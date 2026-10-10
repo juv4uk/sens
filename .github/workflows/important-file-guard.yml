@@ -1,30 +1,37 @@
-name: SENS important file guard
+name: SENS file policy guard
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: sens-file-policy-${{ github.sha }}
+  cancel-in-progress: false
+
 jobs:
-  important-file-guard:
-    runs-on: ubuntu-latest
+  file-policy:
+    name: Fail-closed file census
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Fail-closed guard self-test (also under python -O)
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+      - name: Positive and negative witnesses with and without optimization
         run: |
           set -euo pipefail
-          python3 -O tools/important_file_guard.py --self-test
-          python3 tools/important_file_guard.py --self-test
-      - name: Reject new foreign important files and unregistered Python
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          python3 tools/check_source_policy.py --self-test
+          python3 -O tools/check_source_policy.py --self-test
+      - name: Audit complete tree against pinned baseline and per-file census
         run: |
           set -euo pipefail
-          python3 -O tools/important_file_guard.py "$BASE_SHA" "$HEAD_SHA"
+          python3 -O tools/check_source_policy.py
