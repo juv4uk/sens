@@ -28,7 +28,12 @@ core1_profile=0
 while (( $# > 0 )); do
   case "${1:-}" in
     --core1-profile)
-      if (( core1_profile )) || [[ "$source_file" != lib/core1.lisp ]]; then
+      # Профіль без попереднього Core4 потрібен джерелам, що самі визначають
+      # `якщо`; наразі це лише Core1 та Core4.
+      if (( core1_profile )) || {
+        [[ "$source_file" != lib/core1.lisp ]] &&
+          [[ "$source_file" != lib/core4.lisp ]]
+      }; then
         echo "T5M_REPAIR_CORE1_PROFILE_INVALID source=$source_file" >&2
         exit 2
       fi
