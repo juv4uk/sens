@@ -145,6 +145,8 @@ pub(crate) enum DomainPrimitiveKind {
     CodeChar,
     Read,
     WriteToString,
+    Show,
+    Print,
     Equal,
     AtomPredicate,
     AtomEquality,
@@ -179,6 +181,8 @@ pub(crate) fn domain_primitive_kind(identity: CoreDomainIdentity) -> Option<Doma
             0b11101110 => Some(DomainPrimitiveKind::SymbolToString),
             0b11101010 => Some(DomainPrimitiveKind::Read),
             0b11110100 => Some(DomainPrimitiveKind::WriteToString),
+            0b11010110 => Some(DomainPrimitiveKind::Show),
+            0b11011011 => Some(DomainPrimitiveKind::Print),
             0b11110111 => Some(DomainPrimitiveKind::Equal),
             0b11100111 => Some(DomainPrimitiveKind::EnvironmentReflection),
             _ => None,
@@ -204,6 +208,7 @@ fn invoke_domain_primitive(
             DomainPrimitiveKind::CodeChar => 1,
             DomainPrimitiveKind::Read => args.len(),
             DomainPrimitiveKind::WriteToString => 1,
+            DomainPrimitiveKind::Show | DomainPrimitiveKind::Print => 1,
             DomainPrimitiveKind::AtomPredicate => 1,
             DomainPrimitiveKind::AtomEquality => 2,
             DomainPrimitiveKind::PairConstruct => 2,
@@ -299,6 +304,25 @@ fn invoke_domain_primitive(
                 // D8:11110100 owns WRITE-TO-STRING; call the existing
                 // serializer directly, never reconstitute a historical byte.
                 special_forms::write_to_string_values(args, environment, span)
+            }
+            DomainPrimitiveKind::Show => {
+                let output = match &args[0] {
+                    Value::String(text) => text.to_string(),
+                    value => crate::render_value_for_presentation(
+                        value,
+                        crate::PresentationLanguage::Ukrainian,
+                    ),
+                };
+                environment.print(output);
+                Ok(args[0].clone())
+            }
+            DomainPrimitiveKind::Print => {
+                let output = crate::render_value_for_presentation(
+                    &args[0],
+                    crate::PresentationLanguage::Ukrainian,
+                );
+                environment.print(output);
+                Ok(args[0].clone())
             }
         }
     })())

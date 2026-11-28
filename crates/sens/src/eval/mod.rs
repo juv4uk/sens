@@ -598,8 +598,13 @@ fn evaluate_list(
             let exact_callable = surface
                 .as_deref()
                 .and_then(crate::semantic_registry::exact_uk_callable_for_source_head)
-                .filter(|identity| environment.domain_code_slot(*identity).is_some())
-                .and_then(|identity| identity.core_operation());
+                .and_then(|identity| {
+                    let core_identity = identity.core_operation()?;
+                    let has_direct_mechanism =
+                        canon::domain_primitive_kind(core_identity).is_some();
+                    (has_direct_mechanism || environment.domain_code_slot(identity).is_some())
+                        .then_some(core_identity)
+                });
             if let Some(identity) = exact_callable {
                 return dispatch_domain_call(identity, &items[1..], environment, span);
             }
