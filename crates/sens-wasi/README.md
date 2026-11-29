@@ -31,3 +31,14 @@ printf '(як-є ())\n' | wasmtime run target/wasm32-wasip1/debug/sens-wasi.wasm
 потоки WASI та явно встановлює реальний монотонний годинник; запити часу тому
 не є детермінованими. Для повторюваних обчислень через бібліотечний API не
 встановлюй годинник або передай `install_clock` із контрольованим джерелом.
+
+Приклад вбудованого WASI-запуску з фіксованим годинником не залежить від
+годинника хоста:
+
+```sh
+./guix/run dev -- cargo build --locked --target wasm32-wasip1 -p sens-wasi --example controlled-clock
+wasmtime run target/wasm32-wasip1/debug/examples/controlled-clock.wasm
+```
+
+Він друкує `1`: приклад передає SENS годинник зі значенням рівно
+`1_000_000` наносекунд і виконує наявний закон перетворення у мілісекунди.
