@@ -55,10 +55,19 @@ wasmtime run target/wasm32-wasip2/debug/examples/controlled-clock.wasm
 ```
 
 `wasm32-wasip2` видає Component Model-компонент. Wasmtime запускає його
-через експорт `wasi:cli/run`; приклад друкує те саме `1` для фіксованих `1_000_000`
-наносекунд. Перший крок спирається на стандартні CLI streams і не вводить
-власних WIT-інтерфейсів чи імпортів.
+через експорт `wasi:cli/run`; приклад друкує те саме `1` для фіксованих
+`1_000_000` наносекунд. Перший крок спирається на стандартні CLI streams і
+не вводить власних WIT-інтерфейсів чи імпортів.
 
-Довідка, звірена 2026-11-24: [Rust `wasm32-wasip2` target](https://doc.rust-lang.org/stable/rustc/platform-support/wasm32-wasip2.html)
+Для запуску SENS-свідка CONS у цьому компоненті:
+
+```sh
+printf '(сполучити (як-є A) (як-є B))\n' | wasmtime run target/wasm32-wasip2/debug/sens-wasi.wasm
+```
+
+У Wasmtime `51.0.0` вивід — `(A . B)`, як у наявному SENS-свідку
+`tests/semantic/core-d3-car-cdr-cons-law.lisp`. Цей вираз не читає годинник.
+
+Довідка, звірена 2026-11-29: [Rust `wasm32-wasip2` target](https://doc.rust-lang.org/stable/rustc/platform-support/wasm32-wasip2.html)
 визначає компонентний вихід; [Wasmtime CLI](https://docs.wasmtime.dev/cli-options.html#run)
 запускає CLI-компоненти через `wasi:cli/run`.
