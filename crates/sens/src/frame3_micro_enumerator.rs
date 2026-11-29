@@ -847,4 +847,3 @@ pub const fn profile_global_offset(profile: Frame3MicroProfile) -> u128 {
         Frame3MicroProfile::F3M5 => F3M_END,
     }
 }
-

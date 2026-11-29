@@ -248,4 +248,3 @@ impl DomainD10 {
         }
     }
 }
-

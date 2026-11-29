@@ -166,4 +166,3 @@ impl DomainCoordinate {
         Some(((mask.slots[slot] >> (self.bits % 64)) & 1) != 0)
     }
 }
-

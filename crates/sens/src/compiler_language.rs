@@ -1176,4 +1176,3 @@ pub fn compiler_execution_role_from_sens(
         Some(_) | None => Ok(None),
     }
 }
-

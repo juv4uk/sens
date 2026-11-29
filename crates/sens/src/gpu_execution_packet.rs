@@ -326,4 +326,3 @@ impl<'a> Reader<'a> {
         self.offset == self.bytes.len()
     }
 }
-

@@ -958,4 +958,3 @@ pub fn decode_and_eval_with_sens_runtime(
     let expression = decode_candidate(payload).map_err(|error| format!("{error}"))?;
     eval_candidate_with_sens_runtime(&expression, session).map_err(|error| error.to_string())
 }
-

@@ -143,4 +143,3 @@ pub fn unpack7(bytes: &[u8], bit_len: usize) -> Result<Vec<u8>, D7CodecError> {
     }
     Ok(out)
 }
-

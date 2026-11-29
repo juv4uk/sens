@@ -73,7 +73,10 @@ fn main() {
         sorted[5], sorted[9], sorted[0], sorted[10], checksum
     );
     for (index, value) in elapsed_ns.into_iter().enumerate() {
-        println!("RUST_FRAME_SAMPLE sample={} elapsed_ns={}", index + 1, value);
+        println!(
+            "RUST_FRAME_SAMPLE sample={} elapsed_ns={}",
+            index + 1,
+            value
+        );
     }
 }
-

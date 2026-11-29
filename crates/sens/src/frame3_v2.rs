@@ -376,4 +376,3 @@ impl Frame3V2Decoder {
         decode_v2(&self.bytes)
     }
 }
-

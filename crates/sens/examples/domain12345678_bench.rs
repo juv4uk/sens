@@ -152,9 +152,8 @@ fn run_series(case: &str, iterations: u64, samples: usize) -> Result<(), String>
             let started = Instant::now();
             let mut checksum = 0u64;
             for _ in 0..reps {
-                checksum = checksum.wrapping_add(
-                    run_case(case, iterations).expect("validated benchmark case")
-                );
+                checksum = checksum
+                    .wrapping_add(run_case(case, iterations).expect("validated benchmark case"));
             }
             black_box(checksum);
             let elapsed = started.elapsed().as_nanos();
@@ -168,7 +167,9 @@ fn run_series(case: &str, iterations: u64, samples: usize) -> Result<(), String>
             }
             let factor = TARGET_SAMPLE_NS.div_ceil(elapsed.max(1));
             let factor = u64::try_from(factor).unwrap_or(u64::MAX);
-            reps = reps.saturating_mul(factor).clamp(reps.saturating_add(1), MAX_BATCH_REPS);
+            reps = reps
+                .saturating_mul(factor)
+                .clamp(reps.saturating_add(1), MAX_BATCH_REPS);
         };
         let operations = u128::from(iterations) * u128::from(reps);
         let ns_per_iteration = elapsed_ns as f64 / operations as f64;
@@ -184,7 +185,9 @@ fn run_series(case: &str, iterations: u64, samples: usize) -> Result<(), String>
     let mut sorted = values.clone();
     sorted.sort_by(f64::total_cmp);
     let median_index = (sorted.len() - 1) / 2;
-    let p90_index = ((sorted.len() * 9).div_ceil(10)).saturating_sub(1).min(sorted.len() - 1);
+    let p90_index = ((sorted.len() * 9).div_ceil(10))
+        .saturating_sub(1)
+        .min(sorted.len() - 1);
     println!(
         "RUST_DOMAIN_SUMMARY\tcase={case}\tsamples={samples}\tp50_ns_per_iteration={:.3}\tp90_ns_per_iteration={:.3}\titerations_per_repetition={iterations}\tinvariant=exact-width-roundtrip\ttarget_sample_ns={TARGET_SAMPLE_NS}",
         sorted[median_index],

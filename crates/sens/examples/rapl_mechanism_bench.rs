@@ -27,11 +27,14 @@ fn read_u64(path: &Path) -> io::Result<u64> {
 }
 
 fn discover_package() -> Result<PackageMeter, String> {
-    let entries = fs::read_dir(POWERCAP_ROOT)
-        .map_err(|error| format!("ENERGY_NOT_MEASURED reason=powercap_unavailable detail={error}"))?;
+    let entries = fs::read_dir(POWERCAP_ROOT).map_err(|error| {
+        format!("ENERGY_NOT_MEASURED reason=powercap_unavailable detail={error}")
+    })?;
     let mut packages = Vec::new();
     for entry in entries {
-        let entry = entry.map_err(|error| format!("ENERGY_NOT_MEASURED reason=enumeration_failed detail={error}"))?;
+        let entry = entry.map_err(|error| {
+            format!("ENERGY_NOT_MEASURED reason=enumeration_failed detail={error}")
+        })?;
         let file_name = entry.file_name();
         let key = file_name.to_string_lossy();
         // Top-level packages only. Subdomains such as intel-rapl:0:0 are
@@ -47,8 +50,9 @@ fn discover_package() -> Result<PackageMeter, String> {
         if !name.starts_with("package") {
             continue;
         }
-        let max_range_uj = read_u64(&base.join("max_energy_range_uj"))
-            .map_err(|error| format!("ENERGY_NOT_MEASURED reason=range_unavailable detail={error}"))?;
+        let max_range_uj = read_u64(&base.join("max_energy_range_uj")).map_err(|error| {
+            format!("ENERGY_NOT_MEASURED reason=range_unavailable detail={error}")
+        })?;
         if max_range_uj == 0 {
             return Err("ENERGY_NOT_MEASURED reason=zero_counter_range".into());
         }
@@ -82,7 +86,9 @@ fn delta_uj(before: u64, after: u64, max_range_uj: u64) -> Result<u64, String> {
 
 fn run() -> Result<(), String> {
     let mut args = env::args().skip(1);
-    let unit_flag = args.next().ok_or("ENERGY_BENCH_INVALID reason=missing_mode")?;
+    let unit_flag = args
+        .next()
+        .ok_or("ENERGY_BENCH_INVALID reason=missing_mode")?;
     if unit_flag != "--operations" && unit_flag != "--runs" {
         return Err("ENERGY_BENCH_INVALID usage=rapl_mechanism_bench (--operations N | --runs N) -- PROGRAM [ARGS...]".into());
     }
@@ -102,7 +108,11 @@ fn run() -> Result<(), String> {
         .ok_or("ENERGY_BENCH_INVALID reason=missing_program")?;
     let program_args: Vec<String> = args.collect();
     let child_launches = if unit_flag == "--runs" { count } else { 1 };
-    let unit_type = if unit_flag == "--runs" { "process_launch" } else { "declared_internal_operation" };
+    let unit_type = if unit_flag == "--runs" {
+        "process_launch"
+    } else {
+        "declared_internal_operation"
+    };
     // Powercap can be inaccessible under WSL2, non-privileged containers
     // and some Linux hosts. Do not silently substitute watts or TDP.
     let meter = discover_package()?;
@@ -113,9 +123,14 @@ fn run() -> Result<(), String> {
         let status = Command::new(&program)
             .args(&program_args)
             .status()
-            .map_err(|error| format!("ENERGY_NOT_MEASURED reason=program_launch_failed detail={error}"))?;
+            .map_err(|error| {
+                format!("ENERGY_NOT_MEASURED reason=program_launch_failed detail={error}")
+            })?;
         if !status.success() {
-            return Err(format!("ENERGY_BENCH_NOT_VERIFIED reason=program_failed launch={} status={status}", launch + 1));
+            return Err(format!(
+                "ENERGY_BENCH_NOT_VERIFIED reason=program_failed launch={} status={status}",
+                launch + 1
+            ));
         }
     }
     let after = read_u64(&meter.energy)

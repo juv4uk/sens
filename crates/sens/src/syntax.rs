@@ -964,4 +964,3 @@ pub fn decode_exact_fasl_program(bytes: &[u8]) -> Option<(Vec<Expr>, [u8; 32])> 
     let (program, source_hash) = fasl::decode_program(bytes)?;
     exact_ast_transport_admitted(&program).then_some((program, source_hash))
 }
-

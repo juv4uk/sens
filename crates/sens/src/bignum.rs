@@ -894,4 +894,3 @@ impl fmt::Display for BigInt {
         write!(formatter, "{}", self.magnitude)
     }
 }
-

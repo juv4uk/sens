@@ -7,10 +7,8 @@ use std::time::Instant;
 
 use sens::frame3_domain::{decode as decode_v3, encode as encode_v3, Word};
 use sens::universal_frame3::{decode, decode_v2, encode, encode_v2};
+use sens::{parse_binary_source_words, BinarySourceWord};
 use sens_cli::zig_transport;
-use sens::{
-    parse_binary_source_words, BinarySourceWord,
-};
 
 const SAMPLES: usize = 11;
 const REPS: usize = 12;

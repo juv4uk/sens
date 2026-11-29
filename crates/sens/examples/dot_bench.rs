@@ -47,8 +47,9 @@ fn main() {
     println!("WARM_SCALAR {w1}");
     println!("WARM_AVX2 {w2}");
 
-    let (ns_scalar, sum_scalar) =
-        time(reps, || unsafe { sens_dot_scalar(a.as_ptr(), b.as_ptr(), n) });
+    let (ns_scalar, sum_scalar) = time(reps, || unsafe {
+        sens_dot_scalar(a.as_ptr(), b.as_ptr(), n)
+    });
     let (ns_avx2, sum_avx2) = time(reps, || unsafe { sens_dot_avx2(a.as_ptr(), b.as_ptr(), n) });
 
     println!("SCALAR_WALL_NS {ns_scalar}");
@@ -58,7 +59,10 @@ fn main() {
 
     // Співвідношення: >1 означає, що AVX2 швидший.
     if ns_avx2 > 0 {
-        println!("RATIO_SCALAR_OVER_AVX2 {:.4}", ns_scalar as f64 / ns_avx2 as f64);
+        println!(
+            "RATIO_SCALAR_OVER_AVX2 {:.4}",
+            ns_scalar as f64 / ns_avx2 as f64
+        );
     }
 
     // Результати мусять збігатися з точністю до похибки накопичення:
