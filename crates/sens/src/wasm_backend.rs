@@ -488,10 +488,15 @@ mod tests {
 
     const LAW: &str = include_str!("../../../tests/semantic/d3-first-of-singleton-law.lisp");
     const MUTANT: &str = include_str!("../../../tests/semantic/d3-first-of-singleton-mutant.lisp");
+    const UKR_NESTED_TAIL: &str =
+        include_str!("../../../tests/semantic/d3-ukr-nonatomic-nested-tail-law.lisp");
+    const UKR_CDR_CAR: &str =
+        include_str!("../../../tests/semantic/d3-ukr-second-via-cdr-car-law.lisp");
+    const NON_UK_D7: &str = include_str!("../../../tests/semantic/core-d3-car-cdr-cons-law.lisp");
 
     #[test]
-    fn existing_d3_law_and_mutant_compile_without_runtime_fallback() {
-        for source in [LAW, MUTANT] {
+    fn d3_witnesses_with_canonical_uk_d7_compile_without_runtime_fallback() {
+        for source in [LAW, MUTANT, UKR_NESTED_TAIL, UKR_CDR_CAR] {
             let module = compile_core_module(source).expect("supported D3 witness compiles");
             assert!(module.contains("(func $sens_result (export \"sens_result\")"));
             assert!(module.contains("(func (export \"_start\")"));
@@ -504,6 +509,13 @@ mod tests {
             );
             assert!(module.contains("\"wasi_snapshot_preview1\" \"proc_exit\""));
         }
+    }
+
+    #[test]
+    fn symbols_without_uk_d7_encoding_fail_closed() {
+        let error =
+            compile_core_module(NON_UK_D7).expect_err("non-UK D7 symbols are outside this slice");
+        assert!(error.to_string().contains("D7"));
     }
 
     #[test]
