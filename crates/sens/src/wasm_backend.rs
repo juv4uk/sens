@@ -16,6 +16,20 @@ const D1_YES: u32 = 0x4000_0000;
 const TAG_MASK: u32 = 0xf000_0000;
 const PAYLOAD_MASK: u32 = 0x0fff_ffff;
 
+/// Кодує quoted symbol у D7-проєкції, заданій його написанням у джерелі.
+///
+/// Для ASCII чинна identity-проєкція (координата дорівнює ASCII-коду);
+/// не-ASCII написання мають належати українській проєкції. Профіль обирається
+/// один раз за написанням — повторного спробування іншої розкладки немає.
+fn encode_quoted_symbol(name: &str) -> Result<crate::Text7, crate::Text7ProjectionError> {
+    let layout = if name.is_ascii() {
+        crate::Text7Layout::En
+    } else {
+        crate::Text7Layout::Uk
+    };
+    crate::encode_text7(name, layout)
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WasmCompileError {
     message: String,
@@ -302,7 +316,7 @@ impl Compiler {
     fn compile_datum(&mut self, expression: &Expr) -> Result<ValueType, WasmCompileError> {
         match &expression.kind {
             ExprKind::Symbol(name) => {
-                let text = crate::encode_text7(name, crate::Text7Layout::Uk).map_err(|error| {
+                let text = encode_quoted_symbol(name).map_err(|error| {
                     WasmCompileError::new(format!(
                         "quoted symbol не має канонічного D7 кодування: {error}"
                     ))
@@ -484,7 +498,7 @@ fn arity_error(operation: &str, expected: usize, actual: usize) -> WasmCompileEr
 
 #[cfg(test)]
 mod tests {
-    use super::compile_core_module;
+    use super::{compile_core_module, encode_quoted_symbol};
 
     const LAW: &str = include_str!("../../../tests/semantic/d3-first-of-singleton-law.lisp");
     const MUTANT: &str = include_str!("../../../tests/semantic/d3-first-of-singleton-mutant.lisp");
@@ -492,7 +506,9 @@ mod tests {
         include_str!("../../../tests/semantic/d3-ukr-nonatomic-nested-tail-law.lisp");
     const UKR_CDR_CAR: &str =
         include_str!("../../../tests/semantic/d3-ukr-second-via-cdr-car-law.lisp");
-    const NON_UK_D7: &str = include_str!("../../../tests/semantic/core-d3-car-cdr-cons-law.lisp");
+    const CORE_D3_LAW: &str = include_str!("../../../tests/semantic/core-d3-car-cdr-cons-law.lisp");
+    const CORE_D3_MUTANT: &str =
+        include_str!("../../../tests/semantic/core-d3-car-cdr-cons-mutant.lisp");
 
     #[test]
     fn d3_witnesses_with_canonical_uk_d7_compile_without_runtime_fallback() {
@@ -512,10 +528,16 @@ mod tests {
     }
 
     #[test]
-    fn symbols_without_uk_d7_encoding_fail_closed() {
-        let error =
-            compile_core_module(NON_UK_D7).expect_err("non-UK D7 symbols are outside this slice");
-        assert!(error.to_string().contains("D7"));
+    fn quoted_symbols_preserve_exact_d7_coordinates() {
+        assert_eq!(encode_quoted_symbol("a").unwrap().cells(), &[97]);
+        assert_eq!(encode_quoted_symbol("b").unwrap().cells(), &[98]);
+        assert_eq!(encode_quoted_symbol("ф").unwrap().cells(), &[97]);
+        assert_eq!(encode_quoted_symbol("и").unwrap().cells(), &[98]);
+        assert!(encode_quoted_symbol("aф").is_err());
+
+        for source in [CORE_D3_LAW, CORE_D3_MUTANT] {
+            compile_core_module(source).expect("quoted D7 symbols compile");
+        }
     }
 
     #[test]
