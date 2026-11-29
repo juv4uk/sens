@@ -5,6 +5,7 @@
 ;; Valgrind/Cachegrind. Cachegrind рахує модельовані події, а не фізичну енергію.
 (use-modules (guix profiles) (gnu packages))
 
+;; Цільову бібліотеку WASI Preview 1 надає пакунок Rust з packaging/guix.
 (define sens-rust-toolchain
   (primitive-load
    (string-append (dirname (current-filename))

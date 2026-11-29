@@ -47,6 +47,7 @@ fn main() {
     let target_env = env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     let is_wasm = target_arch == "wasm32";
+    let is_wasi = is_wasm && target_os == "wasi";
     let archive_name = if target_env == "msvc" {
         "sens_wasm_source_assets.lib"
     } else {
@@ -78,7 +79,9 @@ fn main() {
         .arg("sens_wasm_source_assets")
         .arg("-O")
         .arg("ReleaseSafe");
-    if is_wasm {
+    if is_wasi {
+        command.arg("-target").arg("wasm32-wasi");
+    } else if is_wasm {
         command
             .arg("-fcompiler-rt")
             .arg("-target")
