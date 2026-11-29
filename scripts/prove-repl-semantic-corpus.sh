@@ -62,6 +62,41 @@ run_case() {
   verified=$((verified + 1))
 }
 
+run_type_error_case() {
+  local label="$1" expected="$2" witness="$3"
+  shift 3
+  local id="${label//\//-}"
+  local request="$tmp/$id.input" output="$tmp/$id.out" error="$tmp/$id.err"
+  : > "$request"
+  local source
+  for source in "$@" "$witness"; do
+    if [[ ! -f "$source" || -L "$source" ]]; then
+      printf 'SENS_REPL_CORPUS_BLOCKED label=%s missing-or-linked=%s\n' "$label" "$source" >&2
+      return 1
+    fi
+    printf ':завантажити %s\n' "$source" >> "$request"
+  done
+  local -a limit=(timeout 90s)
+  if [[ "${SENS_REPL_PORTABLE:-}" == 1 ]]; then limit=(); fi
+  if ! "${limit[@]}" "$cli" --surface=укр < "$request" > "$output" 2> "$error"; then
+    printf 'SENS_REPL_CORPUS_FAIL label=%s executor=error\n' "$label" >&2
+    cat "$error" "$output" >&2
+    return 1
+  fi
+  local error_lines
+  error_lines="$(awk '/^Помилка / { count++ } END { print count + 0 }' "$error")"
+  if ! grep -Fq "Помилка завантаження $witness:" "$error" ||
+     ! grep -Fq "Помилка типу: $expected" "$error" ||
+     [[ "$error_lines" -ne 2 ]] ||
+     grep -Fq 'Помилка ' "$output"; then
+    printf 'SENS_REPL_CORPUS_FAIL label=%s expected=Type:%s actual=missing-or-wrong\n' "$label" "$expected" >&2
+    cat "$error" "$output" >&2
+    return 1
+  fi
+  printf 'SENS_REPL_TYPE_ERROR_PASS label=%s fixture=%s Type=%s path=REPL/Zig/T5M/SENS\n' \
+    "$label" "$witness" "$expected"
+}
+
 # Explicit scope. These are execution witnesses, NOT a false claim that all
 # 1024 D10 names or every historical semantic fixture are callable.
 run_case d1-positive ТАК tests/semantic/lisp-language-laws.lisp
@@ -109,6 +144,8 @@ run_case time-mono-ms-positive ТАК tests/semantic/time-mono-ms-law.lisp lib/c
 run_case time-mono-ms-negative НІ tests/semantic/time-mono-ms-mutant.lisp lib/core4.lisp
 
 [[ "$verified" -eq 39 ]] || { echo "SENS_REPL_CORPUS_FAIL incomplete=$verified" >&2; exit 1; }
+run_type_error_case time-mono-ms-negative-input 'перше очікує непорожній список' \
+  tests/semantic/time-mono-ms-negative-input.lisp lib/core4.lisp
 echo "SENS_REPL_CORPUS=PASS witnesses=$verified families=20 scope=explicit-current-only extended-semantic-coverage=NOT_VERIFIED"
 
 # The corpus is the declared release-scope smoke proof, not the entire language.
