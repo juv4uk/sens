@@ -5,7 +5,8 @@
 ;; Valgrind/Cachegrind. Cachegrind рахує модельовані події, а не фізичну енергію.
 (use-modules (guix profiles) (gnu packages))
 
-;; WASI Preview 1 і браузерну WebAssembly-цілі надає пакунок Rust.
+;; WASI Preview 1, WASI Preview 2/Component Model і браузерну WebAssembly-цілі
+;; надає пакунок Rust.
 (define sens-rust-toolchain
   (primitive-load
    (string-append (dirname (current-filename))
