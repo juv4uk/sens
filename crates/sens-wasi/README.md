@@ -90,8 +90,11 @@ Zig/T5M і SENS, без Rust-кодека як запасного шляху:
 
 ```sh
 ./guix/run dev -- cargo build --locked --target wasm32-wasip1 -p sens-cli --bin sens-trit --features zig-transport
-wasmtime run --dir . target/wasm32-wasip1/debug/sens-trit.wasm backend
-wasmtime run --dir . target/wasm32-wasip1/debug/sens-trit.wasm eval tests/semantic/core-d3-car-cdr-cons-law.sens
+mkdir -p /tmp/sens-wasi-witness
+cp tests/semantic/core-d3-car-cdr-cons-law.sens tests/semantic/core-d3-car-cdr-cons-mutant.sens /tmp/sens-wasi-witness/
+wasmtime run target/wasm32-wasip1/debug/sens-trit.wasm backend
+wasmtime run --dir /tmp/sens-wasi-witness::/witness -S cwd=/witness target/wasm32-wasip1/debug/sens-trit.wasm eval /witness/core-d3-car-cdr-cons-law.sens
+wasmtime run --dir /tmp/sens-wasi-witness::/witness -S cwd=/witness target/wasm32-wasip1/debug/sens-trit.wasm eval /witness/core-d3-car-cdr-cons-mutant.sens
 ```
 
 На Wasmtime `51.0.0` команда `backend` повідомляє `transport=zig codec=T5M
@@ -102,6 +105,33 @@ abi=2 semantic_authority=SENS`; позитивний свідок поверта
 натомість фінальне Rust WASI-лінкування надає libc для потрібних C ABI.
 Файловий Zig-адаптер guard-reference лишається недоступним у WASI; тут файли
 відкриває сам CLI через попередньо надану файлову систему.
+
+Не відкривай весь checkout через `--dir .`: зібраний `sens-trit.wasm`
+імпортує також файлові операції зі зміною стану, зокрема
+`path_create_directory`, `path_link`, `path_rename`, `path_symlink`,
+`path_unlink_file`, `path_remove_directory`, `fd_pwrite` та
+`fd_filestat_set_size`. Імпорт означає, що модуль запитує цей host ABI, але
+сам по собі не доводить, що конкретний виклик відбудеться. Звичайний
+Wasmtime `--dir` надає файловий доступ до вказаного каталогу; тому приклад
+вище відкриває лише тимчасову теку зі свідками як `/witness`, а не репозиторій.
+
+Повний import inventory локального `sens-trit.wasm` Preview 1 можна повторно
+переглянути так:
+
+```sh
+wasm-tools print target/wasm32-wasip1/debug/sens-trit.wasm | grep -E '^[[:space:]]*\(import '
+```
+
+У перевіреному артефакті було 32 імпорти з `wasi_snapshot_preview1`:
+`args_get`, `args_sizes_get`, `clock_res_get`, `clock_time_get`,
+`environ_get`, `environ_sizes_get`, `fd_close`, `fd_fdstat_get`,
+`fd_filestat_get`, `fd_filestat_set_size`, `fd_filestat_set_times`,
+`fd_pread`, `fd_prestat_dir_name`, `fd_prestat_get`, `fd_pwrite`,
+`fd_read`, `fd_readdir`, `fd_seek`, `fd_sync`, `fd_write`,
+`path_create_directory`, `path_filestat_get`, `path_link`, `path_open`,
+`path_readlink`, `path_remove_directory`, `path_rename`, `path_symlink`,
+`path_unlink_file`, `poll_oneoff`, `proc_exit`, `random_get`. Це перелік
+запитаного модулем ABI, не перелік доведених runtime-викликів.
 
 Імпорти фактично зібраного Preview 2-компонента, отримані через
 `wasm-tools 1.263.0 component wit target/wasm32-wasip2/debug/sens-wasi.wasm`:
