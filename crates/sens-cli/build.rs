@@ -99,6 +99,10 @@ fn main() {
     let target_env = env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     let target_arch = env::var("CARGO_CFG_TARGET_ARCH").expect("CARGO_CFG_TARGET_ARCH");
+    assert!(
+        target_os != "wasi" || target_env == "p1",
+        "sens-cli Zig transport currently supports WASI Preview 1 only; Preview 2 uses the separate sens-wasi crate"
+    );
     let portable_linux = env::var("SENS_ZIG_PORTABLE_LINUX").unwrap_or_default() == "1";
     let archive_name = if target_env == "msvc" {
         "sens_zig_transport.lib"
@@ -157,6 +161,10 @@ fn main() {
         command
             .arg("-target")
             .arg(format!("{target_arch}-windows-msvc"));
+    } else if target_os == "wasi" {
+        // Zig names its Preview 1 target wasm32-wasi; do not link this
+        // Preview 1 libc archive into Rust's Preview 2 component.
+        command.arg("-target").arg("wasm32-wasi");
     }
     if target_os != "windows" {
         command.arg("-fPIC");
@@ -197,6 +205,9 @@ fn main() {
         runtime
             .arg("-target")
             .arg(format!("{target_arch}-windows-msvc"));
+    } else if target_os == "wasi" {
+        // Match the Preview 1 transport archive above.
+        runtime.arg("-target").arg("wasm32-wasi");
     }
     if target_os != "windows" {
         runtime.arg("-fPIC");
