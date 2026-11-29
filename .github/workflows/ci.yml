@@ -6,12 +6,22 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      suite:
+        description: "Ручний набір перевірок"
+        required: true
+        type: choice
+        options:
+          - full
+          - wasi-runtime-pilot
+        default: full
 
 permissions:
   contents: read
 
 jobs:
   sens-and-mechanisms:
+    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'full'
     name: Rust/Zig механізми та SENS REPL
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -139,6 +149,7 @@ jobs:
         run: bash scripts/prove-repl-environment.sh "$PWD/target/debug/sens"
 
   research-tools:
+    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'full'
     name: Інструменти досліду · синтетичні перевірки
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -187,7 +198,7 @@ jobs:
 
   cross-platform-parity:
     name: Відтворення parity на другій платформі (ручний запуск)
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
     strategy:
       fail-fast: false
       matrix:
@@ -209,3 +220,26 @@ jobs:
           "$RUNNER_TEMP/copy_c" "$RUNNER_TEMP/corpus.bin" 8192
           python3 copy.py "$RUNNER_TEMP/corpus.bin" 8192
           python3 -c 'import sys;d=open(sys.argv[1],"rb").read();n=int(sys.argv[2]);print(f"PHYSICAL_COPY\tbytes={len(d)}\tcopies={n}\tobserved={sum(d[i % len(d)] for i in range(n))}")' "$RUNNER_TEMP/corpus.bin" 8192
+
+  wasi-runtime-pilot:
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'wasi-runtime-pilot'
+    name: Native проти WASI · D3 CONS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.99.0
+        with:
+          targets: wasm32-wasip1,wasm32-wasip2
+      - name: Зібрати три незалежні набори та виміряти
+        run: python3 benchmarks/wasi-runtime-pilot/run.py
+      - name: Зберегти сирі дані та інтервали
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasi-runtime-pilot-${{ github.run_id }}
+          path: ${{ runner.temp }}/wasi-runtime-pilot/
+          if-no-files-found: warn
+          retention-days: 3
