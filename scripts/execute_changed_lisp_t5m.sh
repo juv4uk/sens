@@ -55,7 +55,7 @@ run_native_t5m_program() {
   # D24+ корені «число-*» та мовна Д6 «довжина» створюються Core4;
   # профіль однаковий для парного й автономного фізичного виконання.
   case "$file" in
-    tests/semantic/exact-arithmetic-laws.lisp|tests/semantic/exact-arithmetic-mutant.lisp|tests/semantic/d5-arithmetic-native-t5m-law.lisp|tests/semantic/d5-arithmetic-native-t5m-mutant.lisp|tests/semantic/time-mono-ms-law.lisp|tests/semantic/time-mono-ms-mutant.lisp|tests/semantic/d5-quotient-mod-gcd-laws.lisp|tests/semantic/d8-div-quotient-remainder-native-laws.lisp|tests/semantic/d8-floor-divide-rem-logbitp-laws.lisp|tests/semantic/d9-d10-defined-functions-law.lisp|tests/semantic/d11-frequencies-key-order-law.lisp|tests/semantic/d11-frequencies-key-order-mutant.lisp|tests/semantic/d10-empty-queue-law.lisp|tests/semantic/d10-empty-queue-mutant.lisp|lib/lisp-fs.lisp)
+    tests/semantic/exact-arithmetic-laws.lisp|tests/semantic/exact-arithmetic-mutant.lisp|tests/semantic/d5-arithmetic-native-t5m-law.lisp|tests/semantic/d5-arithmetic-native-t5m-mutant.lisp|tests/semantic/time-mono-ms-law.lisp|tests/semantic/time-mono-ms-mutant.lisp|tests/semantic/time-mono-ms-negative-input.lisp|tests/semantic/d5-quotient-mod-gcd-laws.lisp|tests/semantic/d8-div-quotient-remainder-native-laws.lisp|tests/semantic/d8-floor-divide-rem-logbitp-laws.lisp|tests/semantic/d9-d10-defined-functions-law.lisp|tests/semantic/d11-frequencies-key-order-law.lisp|tests/semantic/d11-frequencies-key-order-mutant.lisp|tests/semantic/d10-empty-queue-law.lisp|tests/semantic/d10-empty-queue-mutant.lisp|lib/lisp-fs.lisp)
       paired_runtime_args=(--core4-runtime)
       standalone_runtime=("$native_open" eval-core4)
       ;;
@@ -220,6 +220,7 @@ run_native_t5m_program() {
   # а не провалом кодека. Zig спершу зберіг точні байти й перевірив roundtrip.
   # Названі випадки проходять і paired, і standalone; інша причина відмови — RED.
   local negative_type_diagnostic=""
+  local negative_type_diagnostic_paired=""
   case "$file" in
     tests/semantic/d11-srfi1-zip-with-improper-*-negative.lisp)
       negative_type_diagnostic='car expects a non-empty list' ;;
@@ -267,6 +268,8 @@ run_native_t5m_program() {
       negative_type_diagnostic='car expects a non-empty list' ;;
     tests/semantic/d3-car-empty-list-type-negative.lisp)
       negative_type_diagnostic='car expects a non-empty list' ;;
+    tests/semantic/time-mono-ms-negative-input.lisp)
+      negative_type_diagnostic='перше очікує непорожній список' ;;
     tests/semantic/core-d3-car-cdr-cons-mutant.lisp)
       negative_type_diagnostic='car expects a non-empty list' ;;
     tests/semantic/d11-srfi1-member-improper-hit-negative.lisp|tests/semantic/d11-srfi1-subset-improper-empty-negative.lisp)
@@ -295,9 +298,13 @@ run_native_t5m_program() {
       negative_type_diagnostic='write-to-string cannot serialize contextual predicate results' ;;
   esac
   if [[ -n "$negative_type_diagnostic" ]]; then
+    negative_type_diagnostic_paired="$negative_type_diagnostic"
+    if [[ "$file" == "tests/semantic/time-mono-ms-negative-input.lisp" ]]; then
+      negative_type_diagnostic_paired='car expects a non-empty list'
+    fi
     local rejection_status
     # Третій незалежний свідок: пряме українське Lisp-джерело.
-    # Помилка Type має збігатися до і після фізичного Zig/T5M.
+    # Клас Type має збігатися до й після Zig/T5M; текст може локалізуватися.
     # Залежний D11-свідок запускається з живим DEFINE, а не з host-оракулом.
     local direct_source="$file"
     if [[ "$file" == tests/semantic/d11-srfi1-zip-with-improper-*-negative.lisp ]]; then
@@ -410,7 +417,7 @@ run_native_t5m_program() {
       rejection_status=$?
     fi
     if (( rejection_status == 124 || rejection_status == 137 )) ||
-       ! grep -Fq "$negative_type_diagnostic" "$dir/native-paired.stderr" ||
+       ! grep -Fq "$negative_type_diagnostic_paired" "$dir/native-paired.stderr" ||
        ! grep -Fq 'kind=Type' "$dir/native-paired.stderr"; then
       sed 's/^/SENS negative paired: /' "$dir/native-paired.stderr" >&2
       echo "::error::T5M_EXPECTED_TYPE_PAIRED_MISMATCH source=$file status=$rejection_status" >&2
@@ -603,11 +610,11 @@ run_native_t5m_program() {
               "$file" == "tests/semantic/d11-srfi1-subset-improper-empty-negative.lisp" ]] &&
            grep -Fq 'domain identity is not callable under its ratified law: D7 ' "$dir/native-standalone.stderr"; }; }; then
       native_paired_executed_paths["$file"]=1
-      echo "::notice file=$file,title=SENS negative Type::PASS direct=REJECTED paired=REJECTED standalone=NOT_APPLICABLE reason=external-D11-binding diagnostic=$negative_type_diagnostic"
+      echo "::notice file=$file,title=SENS negative Type::PASS direct=REJECTED paired=REJECTED standalone=NOT_APPLICABLE reason=external-D11-binding diagnostic-direct=$negative_type_diagnostic diagnostic-paired=$negative_type_diagnostic_paired"
       return
     fi
     if (( rejection_status == 124 || rejection_status == 137 )) ||
-       ! grep -Fq "$negative_type_diagnostic" "$dir/native-standalone.stderr"; then
+       ! grep -Fq "$negative_type_diagnostic_paired" "$dir/native-standalone.stderr"; then
       sed 's/^/SENS negative standalone: /' "$dir/native-standalone.stderr" >&2
       echo "::error::T5M_EXPECTED_TYPE_STANDALONE_MISMATCH source=$file status=$rejection_status" >&2
       mark_file_failed
@@ -617,7 +624,7 @@ run_native_t5m_program() {
     # відхиляються незалежно з однаковою очікуваною Type-помилкою.
     native_paired_executed_paths["$file"]=1
     native_standalone_parity_paths["$file"]=1
-    echo "::notice file=$file,title=SENS negative Type::PASS physical=Zig/T5M direct=REJECTED paired=REJECTED standalone=REJECTED diagnostic=$negative_type_diagnostic"
+    echo "::notice file=$file,title=SENS negative Type::PASS physical=Zig/T5M direct=REJECTED paired=REJECTED standalone=REJECTED diagnostic-direct=$negative_type_diagnostic diagnostic-paired=$negative_type_diagnostic_paired"
     return
   fi
 
