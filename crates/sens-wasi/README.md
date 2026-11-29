@@ -1,13 +1,17 @@
 # sens-wasi
 
-`sens-wasi` — окремий адаптер процесу для WASI Preview 1. Він залежить лише
-від `sens`, а не від `sens-wasm`, `wasm-bindgen`, `js-sys` чи `web-sys`.
+`sens-wasi` — окремий адаптер процесу для WASI. Той самий пакет збирається
+як core-модуль WASI Preview 1 (`wasm32-wasip1`) і як Component Model-компонент
+WASI Preview 2 (`wasm32-wasip2`). Він залежить лише від `sens`, а не від
+`sens-wasm`, `wasm-bindgen`, `js-sys` чи `web-sys`.
 
 Бібліотечний API надає `WasiSession::evaluate` і
 `WasiSession::reset_session` для керування станом сесії в межах процесу.
 Команда читає одну програму SENS зі стандартного вводу WASI та записує її
-вивід і канонічне подання значення у стандартний вивід. Preview 1 визначає
-межу процесу й потоків, але не експорти функцій Component Model.
+вивід і канонічне подання значення у стандартний вивід. Preview 1 лишається
+сумісним процесним ABI. Preview 2 збирає команду у Component Model; Wasmtime
+запускає CLI-компонент через `wasi:cli/run`. Окремого WIT API для вбудованих
+викликів цей перший крок не вводить.
 
 Джерело монотонного часу вже належить наявній поверхні SENS
 `монотонний-наносекунди` (D10); мілісекунди, минулий час і дедлайни є
@@ -20,7 +24,7 @@ WASI-годинника або `install_clock` із контрольованим
 
 ## Зібрати й запустити
 
-Збирай виконуваний Preview 1 модуль і передай йому одну програму через stdin:
+Збирай Preview 1 модуль і передай йому одну програму через stdin:
 
 ```sh
 ./guix/run dev -- cargo build --locked --target wasm32-wasip1 -p sens-wasi
@@ -32,7 +36,7 @@ printf '(як-є ())\n' | wasmtime run target/wasm32-wasip1/debug/sens-wasi.wasm
 не є детермінованими. Для повторюваних обчислень через бібліотечний API не
 встановлюй годинник або передай `install_clock` із контрольованим джерелом.
 
-Приклад вбудованого WASI-запуску з фіксованим годинником не залежить від
+Приклад вбудованого Preview 1 запуску з фіксованим годинником не залежить від
 годинника хоста:
 
 ```sh
@@ -42,3 +46,19 @@ wasmtime run target/wasm32-wasip1/debug/examples/controlled-clock.wasm
 
 Він друкує `1`: приклад передає SENS годинник зі значенням рівно
 `1_000_000` наносекунд і виконує наявний закон перетворення у мілісекунди.
+
+Той самий вбудований приклад збирається також як Preview 2-компонент:
+
+```sh
+./guix/run dev -- cargo build --locked --target wasm32-wasip2 -p sens-wasi --example controlled-clock
+wasmtime run target/wasm32-wasip2/debug/examples/controlled-clock.wasm
+```
+
+`wasm32-wasip2` видає Component Model-компонент. Wasmtime запускає його
+через експорт `wasi:cli/run`; приклад друкує те саме `1` для фіксованих `1_000_000`
+наносекунд. Перший крок спирається на стандартні CLI streams і не вводить
+власних WIT-інтерфейсів чи імпортів.
+
+Довідка, звірена 2026-11-24: [Rust `wasm32-wasip2` target](https://doc.rust-lang.org/stable/rustc/platform-support/wasm32-wasip2.html)
+визначає компонентний вихід; [Wasmtime CLI](https://docs.wasmtime.dev/cli-options.html#run)
+запускає CLI-компоненти через `wasi:cli/run`.
