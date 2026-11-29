@@ -45,6 +45,14 @@ printf '(як-є ())\n' | wasmtime run target/wasm32-wasip1/debug/sens-wasi.wasm
 printf '(монотонний-наносекунди)\n' | wasmtime run target/wasm32-wasip1/debug/sens-wasi.wasm --grant-wasi-clock
 ```
 
+На release-артефактах `sens-wasi` для P1 і P2, зібраних із
+`34752c3255c84a744108ab67dbbdbc19ca426e88`, запит часу без прапорця
+завершився відмовою SENS `монотонний годинник недоступний: host capability
+не надано` з кодом `1`; із `--grant-wasi-clock` обидва targets завершилися
+успішно. Фактичне значення реального годинника недетерміноване й не є
+очікуваним сталим результатом. Це підтверджує, що наявність WASI clock import
+у модулі не означає автоматичного надання clock capability сесії SENS.
+
 Приклад вбудованого Preview 1 запуску з фіксованим годинником не залежить від
 годинника хоста:
 
