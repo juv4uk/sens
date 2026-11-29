@@ -121,7 +121,9 @@ fn exact_domain_resident_from_projection(width: u8, bits: u16) -> Option<DomainI
         )));
     }
     if width == 9 {
-        return Some(DomainIdentity::D9(CoreD9::from_word(crate::Bit9::new(bits)?)));
+        return Some(DomainIdentity::D9(CoreD9::from_word(crate::Bit9::new(
+            bits,
+        )?)));
     }
     if width == 10 {
         return Some(DomainIdentity::D10(crate::DomainD10::new(bits)?));

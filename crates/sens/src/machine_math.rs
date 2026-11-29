@@ -460,4 +460,3 @@ pub fn dot_f64(a: &[f64], b: &[f64]) -> Result<f64, MathError> {
 pub fn squared_norm_f64(values: &[f64]) -> f64 {
     dot_same_length(values, values)
 }
-

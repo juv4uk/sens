@@ -102,7 +102,10 @@ fn lift_pinned_d8_io(
     let mut lifted = items.to_vec();
     let head_spelling = source_spelling(source, &lifted[0]);
     if preserve_legacy_w8_quote && is_legacy_w8_quote_head(source, &lifted[0]) {
-        return Ok(Expr { kind: ExprKind::List(items), span });
+        return Ok(Expr {
+            kind: ExprKind::List(items),
+            span,
+        });
     }
     if is_legacy_w8_quote_head(source, &lifted[0])
         || is_exact_quote(&lifted[0])
@@ -127,7 +130,12 @@ fn lift_pinned_d8_io(
             span: lifted[0].span,
         };
     } else if matches!(&lifted[0].kind, ExprKind::List(_)) {
-        lifted[0] = lift_pinned_d8_io(source, lifted[0].clone(), depth + 1, preserve_legacy_w8_quote)?;
+        lifted[0] = lift_pinned_d8_io(
+            source,
+            lifted[0].clone(),
+            depth + 1,
+            preserve_legacy_w8_quote,
+        )?;
     }
 
     let skip_binding_slot = is_legacy_w8_define_head(source, &items[0])
@@ -282,7 +290,10 @@ fn lift_pinned_d9_language_calls(
     let mut lifted = items.to_vec();
     let spelling = source_spelling(source, &lifted[0]);
     if preserve_legacy_w8_quote && is_legacy_w8_quote_head(source, &lifted[0]) {
-        return Ok(Expr { kind: ExprKind::List(items), span });
+        return Ok(Expr {
+            kind: ExprKind::List(items),
+            span,
+        });
     }
     if is_legacy_w8_quote_head(source, &lifted[0])
         || is_exact_quote(&lifted[0])
@@ -355,7 +366,12 @@ fn lift_pinned_d9_language_calls(
             };
         }
     } else if matches!(&lifted[0].kind, ExprKind::List(_)) {
-        lifted[0] = lift_pinned_d9_language_calls(source, lifted[0].clone(), depth + 1, preserve_legacy_w8_quote)?;
+        lifted[0] = lift_pinned_d9_language_calls(
+            source,
+            lifted[0].clone(),
+            depth + 1,
+            preserve_legacy_w8_quote,
+        )?;
     }
 
     let skip_binding = is_legacy_w8_define_head(source, &items[0])
@@ -366,7 +382,12 @@ fn lift_pinned_d9_language_calls(
         if skip_binding && index == 1 {
             continue;
         }
-        *item = lift_pinned_d9_language_calls(source, item.clone(), depth + 1, preserve_legacy_w8_quote)?;
+        *item = lift_pinned_d9_language_calls(
+            source,
+            item.clone(),
+            depth + 1,
+            preserve_legacy_w8_quote,
+        )?;
     }
     Ok(Expr {
         kind: ExprKind::List(Rc::from(lifted.into_boxed_slice())),
@@ -808,7 +829,11 @@ fn parse_mixed_source(
     source: &str,
     descend_legacy_machine_wrappers: bool,
 ) -> Result<Vec<Expr>, LanguageError> {
-    parse_mixed_source_with_external_bindings(source, descend_legacy_machine_wrappers, &HashSet::new())
+    parse_mixed_source_with_external_bindings(
+        source,
+        descend_legacy_machine_wrappers,
+        &HashSet::new(),
+    )
 }
 
 /// Parse a source fragment with an explicit inventory of names already defined
@@ -1221,10 +1246,7 @@ fn lift_expression(
 // as "п-р"), so domain preservation must use the enclosing source bytes.
 fn exact_quoted_d4_identity(source: &str, quote_span: Span) -> Option<DomainIdentity> {
     let form = source.get(quote_span.start..quote_span.end)?.trim();
-    let payload = form
-        .strip_prefix("(як-є")?
-        .strip_suffix(')')?
-        .trim();
+    let payload = form.strip_prefix("(як-є")?.strip_suffix(')')?.trim();
 
     if payload == "хибне?" {
         return crate::semantic_registry::exact_uk_callable_for_source_head("хибне?")
@@ -1281,8 +1303,7 @@ fn lift_quoted_d4_identity_data(
     // template head, then splice it into executable code. Preserve the D10
     // identity as data here so macro expansion can later call the admitted
     // target; do not project arbitrary quoted D7 names into callability.
-    if source_spelling(source, &expression)
-        == Some("перетворити-клаузи-на-події-повідомлення")
+    if source_spelling(source, &expression) == Some("перетворити-клаузи-на-події-повідомлення")
     {
         if let Some(identity) = crate::semantic_registry::d10_binding_identity_for_definition(
             "перетворити-клаузи-на-події-повідомлення",
@@ -1316,8 +1337,11 @@ fn lift_quoted_d4_identity_data(
                         _ => None,
                     };
                     if let Some(expected_bits) = expected_bits {
-                        let identity = crate::semantic_registry::exact_uk_callable_for_source_head(name)
-                            .filter(|identity| identity.width() == 4 && identity.packed_bits() == expected_bits);
+                        let identity =
+                            crate::semantic_registry::exact_uk_callable_for_source_head(name)
+                                .filter(|identity| {
+                                    identity.width() == 4 && identity.packed_bits() == expected_bits
+                                });
                         if let Some(identity) = identity {
                             head.kind = ExprKind::DomainIdentity(identity);
                         }
@@ -1473,7 +1497,13 @@ fn проєктувати_числові_дані_цитати(
             let projected = items
                 .iter()
                 .cloned()
-                .map(|item| проєктувати_числові_дані_цитати(source, item, depth + 1))
+                .map(|item| {
+                    проєктувати_числові_дані_цитати(
+                        source,
+                        item,
+                        depth + 1,
+                    )
+                })
                 .collect::<Result<Vec<_>, _>>()?;
             Ok(Expr {
                 kind: ExprKind::List(Rc::from(projected.into_boxed_slice())),
@@ -1481,8 +1511,16 @@ fn проєктувати_числові_дані_цитати(
             })
         }
         ExprKind::Pair(car, cdr) => {
-            let car = проєктувати_числові_дані_цитати(source, (*car).clone(), depth + 1)?;
-            let cdr = проєктувати_числові_дані_цитати(source, (*cdr).clone(), depth + 1)?;
+            let car = проєктувати_числові_дані_цитати(
+                source,
+                (*car).clone(),
+                depth + 1,
+            )?;
+            let cdr = проєктувати_числові_дані_цитати(
+                source,
+                (*cdr).clone(),
+                depth + 1,
+            )?;
             Ok(Expr {
                 kind: ExprKind::Pair(Rc::new(car), Rc::new(cdr)),
                 span,
@@ -1511,8 +1549,11 @@ fn проєктувати_цитовані_числа_core4(
             let mut projected = items.to_vec();
             if is_legacy_w8_quote_head(source, &projected[0]) {
                 for item in projected.iter_mut().skip(1) {
-                    *item =
-                        проєктувати_числові_дані_цитати(source, item.clone(), depth + 1)?;
+                    *item = проєктувати_числові_дані_цитати(
+                        source,
+                        item.clone(),
+                        depth + 1,
+                    )?;
                 }
             } else {
                 for item in &mut projected {
@@ -1533,8 +1574,16 @@ fn проєктувати_цитовані_числа_core4(
             span,
         }),
         ExprKind::Pair(car, cdr) => {
-            let car = проєктувати_цитовані_числа_core4(source, (*car).clone(), depth + 1)?;
-            let cdr = проєктувати_цитовані_числа_core4(source, (*cdr).clone(), depth + 1)?;
+            let car = проєктувати_цитовані_числа_core4(
+                source,
+                (*car).clone(),
+                depth + 1,
+            )?;
+            let cdr = проєктувати_цитовані_числа_core4(
+                source,
+                (*cdr).clone(),
+                depth + 1,
+            )?;
             Ok(Expr {
                 kind: ExprKind::Pair(Rc::new(car), Rc::new(cdr)),
                 span,
@@ -1628,4 +1677,3 @@ fn is_exact_cond(expression: &Expr) -> bool {
             if identity.width() == 3 && identity.packed_bits() == 0b110
     )
 }
-

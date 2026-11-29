@@ -362,4 +362,3 @@ impl<'a> BitCursor<'a> {
             .ok_or(OuterEnvelopeError::LengthOverflow { bit: start })
     }
 }
-

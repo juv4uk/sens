@@ -119,4 +119,3 @@ impl<const N: usize> Bits<N> {
         self.0 == (other.0 >> (M - N))
     }
 }
-

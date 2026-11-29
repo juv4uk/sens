@@ -811,4 +811,3 @@ fn explicit_radix_payload<'a>(token: &'a str, prefix: &str) -> Option<&'a str> {
         || payload.chars().next().is_some_and(|ch| ch.is_ascii_digit());
     starts_explicitly.then_some(payload)
 }
-

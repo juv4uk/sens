@@ -474,10 +474,9 @@ impl Environment {
         // усіх дочірніх Edge::Cell. Наявні Rc залишаються розділеними;
         // кожен CONS виконує O(1) роботи, а арена зберігає точні ребра.
         let node = Rc::new(PairNode { head, tail });
-        state.arena_handles.insert(
-            Rc::as_ptr(&node) as usize,
-            (Rc::downgrade(&node), cell),
-        );
+        state
+            .arena_handles
+            .insert(Rc::as_ptr(&node) as usize, (Rc::downgrade(&node), cell));
         Value::Pair(node)
     }
 
@@ -905,4 +904,3 @@ impl Default for Session {
         session
     }
 }
-

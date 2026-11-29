@@ -14,10 +14,8 @@ use std::time::Instant;
 
 use sens::frame3_grammar::{encode_body_at_known_length, ExactWord};
 use sens::universal_frame3::{decode, decode_v2, encode, encode_v2};
+use sens::{parse_binary_source_words, BinarySourceWord};
 use sens_cli::zig_transport;
-use sens::{
-    parse_binary_source_words, BinarySourceWord,
-};
 
 const SAMPLES: usize = 21;
 const REPETITIONS: usize = 12;

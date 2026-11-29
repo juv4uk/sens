@@ -577,4 +577,3 @@ pub fn decode(input: &[u8]) -> Result<Vec<Word>, Error> {
     }
     Ok(result)
 }
-

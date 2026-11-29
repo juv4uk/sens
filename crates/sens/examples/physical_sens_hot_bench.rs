@@ -3,11 +3,10 @@
 //! T5/D2/нижчі механізми і порівнює їхні спостережувані результати.
 
 use sens::{
-    eval_lowered_expressions, eval_parsed_expressions,
-    lower_program, pack_binary_source_tokens, pack_binary_source_words,
-    parse_binary_source_words, parse_canonical_binary, parse_canonical_packed_words,
-    parse_canonical_word_sequence, render_binary_words_spaced, BinaryNumber, DomainIdentity,
-    ExactDomainWord, PhysicalT5Program, Session, Value,
+    eval_lowered_expressions, eval_parsed_expressions, lower_program, pack_binary_source_tokens,
+    pack_binary_source_words, parse_binary_source_words, parse_canonical_binary,
+    parse_canonical_packed_words, parse_canonical_word_sequence, render_binary_words_spaced,
+    BinaryNumber, DomainIdentity, ExactDomainWord, PhysicalT5Program, Session, Value,
 };
 use std::{env, fs, hint::black_box, time::Instant};
 
@@ -152,7 +151,8 @@ fn main() {
     } else {
         fs::read(&args[1]).expect("фізичний T5")
     };
-    let visible = render_binary_words_spaced(&zig_transport::decode_t5m_words(&physical)).expect("чинний фізичний T5/D2");
+    let visible = render_binary_words_spaced(&zig_transport::decode_t5m_words(&physical))
+        .expect("чинний фізичний T5/D2");
     let parsed = parse_canonical_binary(&visible).expect("канонічний D2");
     assert_eq!(parsed.len(), forms, "одна D3 QUOTE форма на один елемент");
     // Prepare one genuinely dense exact-width payload (not the T5 container).
@@ -196,7 +196,8 @@ fn main() {
     assert_eq!(word_parsed.len(), forms, "typed word form count drift");
     // Fair end-to-end T5->AST comparator: unlike t5_open_d2, this
     // completes the canonical visible-word parse and returns an actual AST.
-    let text_round_trip = render_binary_words_spaced(&zig_transport::decode_t5m_words(&physical)).expect("текстовий вид T5");
+    let text_round_trip = render_binary_words_spaced(&zig_transport::decode_t5m_words(&physical))
+        .expect("текстовий вид T5");
     let visible_parsed = parse_canonical_binary(&text_round_trip).expect("T5 -> text -> D2 AST");
     assert_eq!(visible_parsed.len(), forms, "visible T5 form count drift");
     let lowered = lower_program(&parsed);
@@ -270,14 +271,22 @@ fn main() {
             ),
             "t5_open_d2" => measure(
                 || {
-                    black_box(render_binary_words_spaced(&zig_transport::decode_t5m_words(black_box(&physical))).expect("T5/D2"));
+                    black_box(
+                        render_binary_words_spaced(&zig_transport::decode_t5m_words(black_box(
+                            &physical,
+                        )))
+                        .expect("T5/D2"),
+                    );
                 },
                 count,
                 samples,
             ),
             "t5_visible_parse_d2" => measure(
                 || {
-                    let text = render_binary_words_spaced(&zig_transport::decode_t5m_words(black_box(&physical))).expect("видимий вид T5");
+                    let text = render_binary_words_spaced(&zig_transport::decode_t5m_words(
+                        black_box(&physical),
+                    ))
+                    .expect("видимий вид T5");
                     black_box(parse_canonical_binary(&text).expect("visible D2 AST"));
                 },
                 count,
@@ -285,7 +294,8 @@ fn main() {
             ),
             "t5_direct_d2" => measure(
                 || {
-                    let words = zig_transport::decode_t5m_words(black_box(&physical)).expect("T5-байти");
+                    let words =
+                        zig_transport::decode_t5m_words(black_box(&physical)).expect("T5-байти");
                     let widths = words.iter().map(|word| word.width()).collect::<Vec<_>>();
                     let bits = pack_binary_source_words(&words);
                     black_box(parse_canonical_packed_words(&bits, &widths).expect("direct T5/D2"));
@@ -295,7 +305,8 @@ fn main() {
             ),
             "t5_words_d2" => measure(
                 || {
-                    let words = zig_transport::decode_t5m_words(black_box(&physical)).expect("T5-байти");
+                    let words =
+                        zig_transport::decode_t5m_words(black_box(&physical)).expect("T5-байти");
                     black_box(parse_canonical_word_sequence(&words).expect("typed T5/D2"));
                 },
                 count,
@@ -337,7 +348,8 @@ fn main() {
             "t5_encode_streaming" => measure(
                 || {
                     black_box(
-                        zig_transport::encode_t5m_direct(black_box(&t5_words)).expect("потоковий кодувальник T5"),
+                        zig_transport::encode_t5m_direct(black_box(&t5_words))
+                            .expect("потоковий кодувальник T5"),
                     );
                 },
                 count,

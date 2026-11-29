@@ -104,7 +104,9 @@ fn benchmark(case: &str, form: &str, forms: usize, samples: usize) -> Result<(),
     let physical_ast = parse_canonical_packed_words(&packed, &widths)
         .map_err(|e| format!("{case}: packed D2: {e:?}"))?;
     if fingerprint(&visual_ast) != fingerprint(&physical_ast) {
-        return Err(format!("{case}: D2/domain AST parity failed: no performance claim"));
+        return Err(format!(
+            "{case}: D2/domain AST parity failed: no performance claim"
+        ));
     }
     if visual_ast.len() != forms || physical_ast.len() != forms {
         return Err(format!("{case}: expected {forms} complete D2 forms"));

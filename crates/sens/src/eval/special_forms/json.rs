@@ -289,4 +289,3 @@ impl<'a> JsonParser<'a> {
             .map_err(|_| self.error("invalid number"))
     }
 }
-

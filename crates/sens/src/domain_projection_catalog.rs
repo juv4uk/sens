@@ -131,5 +131,3 @@ fn exact_uk_domain_identity(name: &str) -> Option<crate::DomainIdentity> {
 pub fn entry_count() -> usize {
     ENTRIES.len()
 }
-
-

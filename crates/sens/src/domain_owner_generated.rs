@@ -1275,4 +1275,3 @@ pub(crate) const DOMAIN_OWNER_BITMAPS: &[DomainOwnerBitmap] = &[
 /// complete maps. Generated from D8 #3960 / D9 #4008 after exhaustive checks.
 /// A full-width residency certificate is never a callable mechanism.
 pub(crate) const DOMAIN_OWNER_FULL_WIDTHS: &[u8] = &[8, 9];
-

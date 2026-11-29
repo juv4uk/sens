@@ -3,10 +3,7 @@
 //! Reports independent positive phase costs; does NOT subtract noisy medians
 //! or claim the hot evaluator time includes startup, I/O, or Core4 bootstrap.
 //! The same physical bytes must decode, re-encode, parse and execute first.
-use sens::{
-    eval_parsed_expressions,
-    parse_canonical_word_sequence, Session,
-};
+use sens::{eval_parsed_expressions, parse_canonical_word_sequence, Session};
 use std::{env, fs, hint::black_box, process::ExitCode, time::Instant};
 
 use sens_cli::zig_transport;

@@ -222,4 +222,3 @@ pub fn unpack_binary_source_words(
     debug_assert_eq!(bit_offset, packed.bit_len());
     Some(words)
 }
-

@@ -610,7 +610,10 @@ fn evaluate_list(
             }
             // `surface` лишається доступною для діагностики нижче: саме вона
             // показує, у що декодер перетворив Text7-токен.
-            if let Some(name) = surface.as_deref().filter(|name| environment.get(name).is_some()) {
+            if let Some(name) = surface
+                .as_deref()
+                .filter(|name| environment.get(name).is_some())
+            {
                 let head = Expr {
                     kind: ExprKind::Symbol(name.into()),
                     span: items[0].span,
@@ -1087,4 +1090,3 @@ impl ExprKindExt for ExprKind {
         }
     }
 }
-
