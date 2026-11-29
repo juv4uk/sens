@@ -82,6 +82,7 @@ pub(crate) mod eval;
 mod gpu_execution_packet;
 mod language_items;
 mod mixed_source;
+pub mod wasm_backend;
 // Legacy Rust bit-packer retained only as a unit-test reference. Production
 // SENS exposes no Rust OuterEnvelope carrier; physical packing belongs to the
 // sterile Zig corridor.
