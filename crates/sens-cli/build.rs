@@ -136,8 +136,12 @@ fn main() {
         .arg("-O")
         // Zig ABI reads caller-owned physical bytes: keep optimization AND
         // runtime safety checks at the default Rust-to-Zig ingress.
-        .arg("ReleaseSafe")
-        .arg("-lc");
+        .arg("ReleaseSafe");
+    if target_os != "wasi" {
+        // Zig 0.16's WASI allocator selects its POSIX fallback seed when
+        // `-lc` is set, introducing the unsupported `env::getpid` import.
+        command.arg("-lc");
+    }
     if portable_linux {
         assert_eq!(
             target_os, "linux",

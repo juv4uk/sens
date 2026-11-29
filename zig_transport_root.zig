@@ -2,6 +2,7 @@
 //! The root module alone can @embedFile checked-in assets in lib/; Zig copies
 //! exact bytes, never decides Lisp meaning or executable SENS identities.
 const std = @import("std");
+const builtin = @import("builtin");
 const abi = @import("research/zig-codecs/transport_abi.zig");
 
 // Keep all existing public C exports reachable without re-implementing them.
@@ -332,36 +333,49 @@ pub export fn sens_zig_compiler_d4_authority_bytes_copy(dst: [*]u8, capacity: us
 }
 
 // This live host-data file intentionally remains reloadable without rebuilding
-// the CLI. Rust receives bytes only through this Zig-owned, fixed-path adapter.
-const CFile = opaque {};
-extern "c" fn fopen([*:0]const u8, [*:0]const u8) ?*CFile;
-extern "c" fn fclose(*CFile) c_int;
-extern "c" fn fseek(*CFile, c_long, c_int) c_int;
-extern "c" fn ftell(*CFile) c_long;
-extern "c" fn fread([*]u8, usize, usize, *CFile) usize;
+// the native CLI. WASI callers use their preopened filesystem through Rust;
+// keeping libc out of this Zig build also avoids non-WASI process imports.
+const guard_reference_reader = if (builtin.os.tag == .wasi)
+    struct {
+        pub fn copy(_: [*]u8, _: usize) isize {
+            return -1;
+        }
+    }
+else
+    struct {
+        const CFile = opaque {};
+        extern "c" fn fopen([*:0]const u8, [*:0]const u8) ?*CFile;
+        extern "c" fn fclose(*CFile) c_int;
+        extern "c" fn fseek(*CFile, c_long, c_int) c_int;
+        extern "c" fn ftell(*CFile) c_long;
+        extern "c" fn fread([*]u8, usize, usize, *CFile) usize;
 
-const guard_reference_path: [*:0]const u8 = "knowledge/guard-reference.lisp";
-const guard_reference_crate_relative_path: [*:0]const u8 = "../../knowledge/guard-reference.lisp";
-const guard_reference_read_limit: usize = 8 * 1024 * 1024;
+        const path: [*:0]const u8 = "knowledge/guard-reference.lisp";
+        const crate_relative_path: [*:0]const u8 = "../../knowledge/guard-reference.lisp";
+        const read_limit: usize = 8 * 1024 * 1024;
+
+        pub fn copy(dst: [*]u8, capacity: usize) isize {
+            const file = fopen(path, "rb") orelse fopen(crate_relative_path, "rb") orelse return -1;
+            defer _ = fclose(file);
+            if (fseek(file, 0, 2) != 0) return -1;
+            const end = ftell(file);
+            if (end <= 0) return -1;
+            const len: usize = @intCast(end);
+            if (len > read_limit) return -3;
+            if (capacity == 0) return @intCast(len);
+            if (capacity < len) return -2;
+            if (fseek(file, 0, 0) != 0) return -1;
+
+            const temporary = std.heap.page_allocator.alloc(u8, len) catch return -4;
+            defer std.heap.page_allocator.free(temporary);
+            if (fread(temporary.ptr, 1, len, file) != len) return -1;
+            @memcpy(dst[0..len], temporary);
+            return @intCast(len);
+        }
+    };
 
 pub export fn sens_zig_guard_reference_bytes_copy(dst: [*]u8, capacity: usize) isize {
-    const file = fopen(guard_reference_path, "rb") orelse
-        fopen(guard_reference_crate_relative_path, "rb") orelse return -1;
-    defer _ = fclose(file);
-    if (fseek(file, 0, 2) != 0) return -1;
-    const end = ftell(file);
-    if (end <= 0) return -1;
-    const len: usize = @intCast(end);
-    if (len > guard_reference_read_limit) return -3;
-    if (capacity == 0) return @intCast(len);
-    if (capacity < len) return -2;
-    if (fseek(file, 0, 0) != 0) return -1;
-
-    const temporary = std.heap.page_allocator.alloc(u8, len) catch return -4;
-    defer std.heap.page_allocator.free(temporary);
-    if (fread(temporary.ptr, 1, len, file) != len) return -1;
-    @memcpy(dst[0..len], temporary);
-    return @intCast(len);
+    return guard_reference_reader.copy(dst, capacity);
 }
 
 fn expectOpaqueAssetCopy(copy_fn: anytype) !void {
@@ -422,4 +436,3 @@ test "Rust bootstrap slot checks copy nonempty SENS-owned T5M assets" {
     try expectOpaqueAssetCopy(sens_zig_meta_eval_t5m_bytes_copy);
     try expectOpaqueAssetCopy(sens_zig_linter_t5m_bytes_copy);
 }
-

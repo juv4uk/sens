@@ -80,6 +80,29 @@ printf '(сполучити (як-є A) (як-є B))\n' | wasmtime run target/wa
 Для програми, якій потрібен годинник, передай `--grant-wasi-clock` після
 шляху до компонента; без прапорця запит часу завершується відмовою механізму.
 
+## Preview 1 CLI з Zig/T5M
+
+Окремий `sens-trit` можна зібрати як Preview 1 CLI, щоб явно відкрити або
+виконати наявний фізичний `.sens` файл. На відміну від `sens-wasi`, ця команда
+читає файл із доступної WASI файлової системи; Wasmtime має надати корінь
+каталогу через `--dir`. Фізичне читання та виконання `.sens` проходять через
+Zig/T5M і SENS, без Rust-кодека як запасного шляху:
+
+```sh
+./guix/run dev -- cargo build --locked --target wasm32-wasip1 -p sens-cli --bin sens-trit --features zig-transport
+wasmtime run --dir . target/wasm32-wasip1/debug/sens-trit.wasm backend
+wasmtime run --dir . target/wasm32-wasip1/debug/sens-trit.wasm eval tests/semantic/core-d3-car-cdr-cons-law.sens
+```
+
+На Wasmtime `51.0.0` команда `backend` повідомляє `transport=zig codec=T5M
+abi=2 semantic_authority=SENS`; позитивний свідок повертає `1`. Парний
+`core-d3-car-cdr-cons-mutant.sens` завершується помилкою SENS evaluator, як і
+належить відхиленому мутанту. WASI-збірка Zig не лінкує власний libc: `-lc`
+вибирає в Zig 0.16 POSIX seed із недоступним у Preview 1 `env::getpid`;
+натомість фінальне Rust WASI-лінкування надає libc для потрібних C ABI.
+Файловий Zig-адаптер guard-reference лишається недоступним у WASI; тут файли
+відкриває сам CLI через попередньо надану файлову систему.
+
 Імпорти фактично зібраного Preview 2-компонента, отримані через
 `wasm-tools 1.263.0 component wit target/wasm32-wasip2/debug/sens-wasi.wasm`:
 
