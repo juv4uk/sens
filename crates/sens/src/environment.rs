@@ -1,4 +1,5 @@
 use crate::arena::{Arena, ArenaHandles, CellRef, Edge};
+use crate::clock::{default_monotonic_clock, MonotonicClock};
 use crate::{DomainIdentity, PairNode, Value};
 use std::{
     cell::RefCell,
@@ -171,6 +172,8 @@ struct SessionState {
     /// Сесійний транскрипт друку. Живе тут, у спільному стані сесії, а не
     /// окремим `Rc` у кожному `Environment`.
     transcript: Transcript,
+    /// Явна можливість годинника, спільна для середовищ цієї сесії.
+    monotonic_clock: Option<Rc<dyn MonotonicClock>>,
 }
 
 impl Default for SessionState {
@@ -198,6 +201,7 @@ impl Default for SessionState {
             bootstrap_results: HashMap::new(),
             legacy_code_slots: HashMap::new(),
             transcript: Transcript::default(),
+            monotonic_clock: default_monotonic_clock(),
         }
     }
 }
@@ -240,6 +244,29 @@ impl Environment {
             (),
             Rc::new(RefCell::new(SessionState::default())),
         )
+    }
+
+    /// Надати цій сесії явну можливість монотонного годинника.
+    ///
+    /// Сесії WASI починають без неї. Хост має явно встановити джерело часу;
+    /// сама збірка для WASI не імпортує системний годинник.
+    pub fn with_monotonic_clock(self, clock: Rc<dyn MonotonicClock>) -> Self {
+        self.2.borrow_mut().monotonic_clock = Some(clock);
+        self
+    }
+
+    /// Відібрати в сесії можливість монотонного годинника.
+    pub fn without_monotonic_clock(self) -> Self {
+        self.2.borrow_mut().monotonic_clock = None;
+        self
+    }
+
+    pub(crate) fn monotonic_nanoseconds(&self) -> Option<u128> {
+        self.2
+            .borrow()
+            .monotonic_clock
+            .as_ref()
+            .map(|clock| clock.monotonic_nanoseconds())
     }
 
     /// Opts this session into a maximum `cons` allocation count — past it,

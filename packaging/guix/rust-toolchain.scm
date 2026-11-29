@@ -21,7 +21,10 @@
      (x86_64-unknown-linux-gnumsan x86_64-unknown-linux-gnutsan))))
 
 ;; cargo/rustc/rust-std беруться з minimal; документацію не завантажуємо.
-(let ((toolchain (rustup "1.99.0" #:profile 'minimal #:components '(rustfmt clippy))))
+(let ((toolchain (rustup "1.99.0"
+                         #:profile 'minimal
+                         #:components '(rustfmt clippy)
+                         #:targets '(wasm32-wasip1))))
   (package
     (inherit toolchain)
     ;; Спостережений дефект пакування: успадкована Guix-фаза

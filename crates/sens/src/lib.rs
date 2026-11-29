@@ -17,6 +17,7 @@ mod binary_number;
 mod bit9;
 mod bits;
 mod canonical_reader;
+mod clock;
 pub mod d7_keyboard;
 mod d7_projection;
 mod domain_numeric;
@@ -300,6 +301,7 @@ pub use text7::{Text7, Text7CellError, Text7W7Error, Text7WireError, Text7WordEr
 pub use text7_projection::{encode_text7, render_text7, Text7Layout, Text7ProjectionError};
 
 pub use binary_execution::{eval_e1_program, E1ExecutionError, ExactDomainWord, PhysicalT5Program};
+pub use clock::MonotonicClock;
 
 pub use eval::lower::lower_program;
 pub use eval::parse_json;
