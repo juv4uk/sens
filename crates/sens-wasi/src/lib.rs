@@ -111,4 +111,23 @@ mod tests {
         let second = session.evaluate("(монотонний-наносекунди)").unwrap().value;
         assert_eq!(first, second);
     }
+
+    #[test]
+    fn derived_milliseconds_use_the_sens_time_law_with_a_fixed_clock() {
+        for (nanoseconds, expected_milliseconds) in [
+            (0, "0"),
+            (999_999, "0"),
+            (1_000_000, "1"),
+            (1_000_000_000_000_000_000, "1000000000000"),
+        ] {
+            let mut session = WasiSession::new().unwrap();
+            session.install_clock(Rc::new(FixedClock(nanoseconds)));
+
+            let actual = session.evaluate("(монотонний-мс)").unwrap().value;
+            assert_eq!(
+                actual, expected_milliseconds,
+                "clock reading {nanoseconds} ns"
+            );
+        }
+    }
 }

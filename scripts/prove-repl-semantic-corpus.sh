@@ -105,10 +105,12 @@ run_case d10-if-positive ТАК tests/semantic/d10-core4-if-law.lisp
 run_case d10-if-negative НІ tests/semantic/d10-core4-if-mutant.lisp
 run_case time-mixed-width-positive ТАК tests/semantic/time-mixed-width-law.lisp lib/core4.lisp
 run_case time-mixed-width-negative НІ tests/semantic/time-mixed-width-mutant.lisp lib/core4.lisp
+run_case time-mono-ms-positive ТАК tests/semantic/time-mono-ms-law.lisp lib/core4.lisp
+run_case time-mono-ms-negative НІ tests/semantic/time-mono-ms-mutant.lisp lib/core4.lisp
 
-[[ "$verified" -eq 37 ]] || { echo "SENS_REPL_CORPUS_FAIL incomplete=$verified" >&2; exit 1; }
-echo "SENS_REPL_CORPUS=PASS witnesses=$verified families=19 scope=explicit-current-only extended-semantic-coverage=NOT_VERIFIED"
+[[ "$verified" -eq 39 ]] || { echo "SENS_REPL_CORPUS_FAIL incomplete=$verified" >&2; exit 1; }
+echo "SENS_REPL_CORPUS=PASS witnesses=$verified families=20 scope=explicit-current-only extended-semantic-coverage=NOT_VERIFIED"
 
 # The corpus is the declared release-scope smoke proof, not the entire language.
 tracked_laws="$(find tests/semantic -maxdepth 1 -type f -name '*-law.lisp' -print | wc -l | tr -d ' ')"
-echo "REPL_SEMANTIC_COVERAGE=PARTIAL tracked_law_sources=$tracked_laws repl_families=19 complete_language_proof=NOT_VERIFIED"
+echo "REPL_SEMANTIC_COVERAGE=PARTIAL tracked_law_sources=$tracked_laws repl_families=20 complete_language_proof=NOT_VERIFIED"

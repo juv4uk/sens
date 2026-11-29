@@ -112,6 +112,9 @@ jobs:
               tests/semantic/d10-core4-if-*.lisp)
                 # Core4 is the runtime profile; do not reload its root D10 definition.
                 profile_args=(--core4-runtime);;
+              tests/semantic/time-mono-ms-law.lisp|tests/semantic/time-mono-ms-mutant.lisp)
+                # The time witnesses call the SENS-defined D9 conversion from Core4.
+                profile_args=(--core4-runtime);;
               tests/integration/core1/reject-core1-cond-empty.lisp|tests/integration/core1/reject-core1-cond-number-zero.lisp)
                 binding_args=(--binding-source lib/core1.lisp)
                 expected_error='D4:0100 NOT requires an exact D1 PredicateBit';;
@@ -243,6 +246,8 @@ jobs:
                   binding_args=(--binding-source lib/core1.lisp);;
                 tests/semantic/d10-core4-if-*.lisp)
                   # Core4 is the runtime profile; do not reload its root D10 definition.
+                  profile_args=(--core4-runtime);;
+                tests/semantic/time-mono-ms-law.lisp|tests/semantic/time-mono-ms-mutant.lisp)
                   profile_args=(--core4-runtime);;
                 tests/integration/core1/reject-core1-cond-empty.lisp|tests/integration/core1/reject-core1-cond-number-zero.lisp)
                   binding_args=(--binding-source lib/core1.lisp)
