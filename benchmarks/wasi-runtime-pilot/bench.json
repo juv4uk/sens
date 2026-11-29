@@ -8,12 +8,12 @@
     "FALSIFIER"
   ],
   "question": "On one standard hosted runner, how do matched native, WASI Preview 1 and WASI Preview 2 runs of the same SENS D3 CONS witness compare for cold process startup and repeated evaluation?",
-  "claim": "Exploratory same-CPU measurement of the sens-wasi CLI and identical D3 CONS SENS input only. Includes process and Wasmtime startup; does not establish general SENS speed, energy use, or a cross-machine ranking.",
+  "claim": "Exploratory same-CPU measurement of source-level sens-wasi CLI evaluation of the D3 CONS .lisp witness, not physical .sens execution. Includes process and Wasmtime startup; does not establish general SENS speed, energy use, or a cross-machine ranking.",
   "witness": [
     "README.md",
     "run.py"
   ],
-  "status": "PROCESS-LEVEL PILOT MEASURED; LONG-LIVED EMBEDDER PENDING",
+  "status": "SOURCE-LEVEL CLI PILOT MEASURED; PHYSICAL .sens AND EMBEDDER PENDING",
   "generation": "WASI Preview 1/2 runtime comparison; 2026-11",
   "axis": "performance/native-wasip1-wasip2-process-wall-time-and-rss",
   "reproduce": "python3 benchmarks/wasi-runtime-pilot/run.py"
