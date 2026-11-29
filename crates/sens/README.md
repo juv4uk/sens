@@ -25,6 +25,52 @@ Rust містить мінімальну семантичну механіку, 
 
 Rust enthält die minimale semantische Mechanik einschließlich lexikalischem `lambda`. Abgeleitete Formen und Bibliotheksfunktionen werden in der Sprache selbst gebootstrappt.
 
+## Експериментальний WebAssembly backend
+
+`sens-wasm <джерело.lisp> <модуль.wat>` компілює малу точну підмножину Core
+SENS у WebAssembly Core module. Початковий зріз приймає D3 `QUOTE`, `CONS`,
+`CAR`, `CDR`, `ATOM`, `EQ`, `COND`, D1-значення та quoted-символи/структури.
+Невідомі форми відхиляються під час компіляції. Модуль виконує операції сам,
+без Rust evaluator import; він експортує `sens_result` та `_start`.
+
+Це **не** браузерний `sens-wasm` binding і поки що **не** повний WASI порт.
+Target першого зрізу — Core WebAssembly module з ABI WASI Preview 1. Він має
+один імпорт `wasi_snapshot_preview1.proc_exit`, потрібний лише для передачі
+D1:так/ні як exit status `0`/`1`; filesystem, clock, stdin і stdout не
+імпортуються. Preview 2 додавав би Component Model/WIT межу, непотрібну для
+цього чистого обчислення; браузерний WASM залишається окремим шляхом.
+Наприклад, згенерований `_start` передає D1:так як exit status `0`:
+
+```sh
+cargo run --locked -p sens-cli --no-default-features --bin sens-wasm -- \
+  tests/semantic/d3-first-of-singleton-law.lisp /tmp/sens-law.wat
+wasmtime run /tmp/sens-law.wat
+echo $?
+```
+
+Окремий експорт `sens_result` повертає D1-проєкцію `1`/`0`; `_start` лише
+адаптує її до звичайного процесного статусу `0`/`1`. Це host-проєкція для
+smoke-запуску, не нове правило SENS. Негативна пара лишається D1:ні, тому
+WASI-процес завершується статусом `1`:
+
+```sh
+cargo run --locked -p sens-cli --no-default-features --bin sens-wasm -- \
+  tests/semantic/d3-first-of-singleton-mutant.lisp /tmp/sens-mutant.wat
+wasmtime run /tmp/sens-mutant.wat
+echo $?
+```
+
+Перевірено на Wasmtime 51.0.0: закон завершується зі статусом `0`, мутант —
+зі статусом `1`; окремий `sens_result` зберігає спостереження D1 як `1`/`0`.
+Це підтверджує лише наявну пару в цьому вузькому зрізі, не загальну parity
+мови чи підтримку всіх доменів SENS.
+
+Внутрішні i32 теги та адреси heap — лише backend representation. Це не
+доменні коди й не нова SENS семантика. Quoted symbols приймаються лише якщо
+їхні символи точно кодуються чинним D7 uk-профілем. Операційний зріз обмежений
+однією сторінкою Wasm-пам'яті й наведеними D3-формами; інші домени, числа,
+closures, ріст пам'яті та додаткові WASI imports не реалізовані.
+
 ## Test · Тестування · Test
 
 ```sh

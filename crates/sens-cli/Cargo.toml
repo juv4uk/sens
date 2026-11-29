@@ -37,6 +37,10 @@ name = "sens-trit"
 path = "src/bin/sens-trit.rs"
 
 [[bin]]
+name = "sens-wasm"
+path = "src/bin/sens-wasm.rs"
+
+[[bin]]
 name = "lisp-source-guard"
 path = "src/bin/lisp-source-guard.rs"
 
