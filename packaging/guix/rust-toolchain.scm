@@ -24,7 +24,7 @@
 (let ((toolchain (rustup "1.99.0"
                          #:profile 'minimal
                          #:components '(rustfmt clippy)
-                         #:targets '(wasm32-wasip1))))
+                         #:targets '(wasm32-wasip1 wasm32-unknown-unknown))))
   (package
     (inherit toolchain)
     ;; Спостережений дефект пакування: успадкована Guix-фаза
