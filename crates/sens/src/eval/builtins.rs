@@ -2,11 +2,10 @@
 //! Identity та допуск до виклику визначає `canon`, не назви цього модуля.
 
 use crate::environment::Environment;
-use crate::eval::arithmetic::exact_value;
 use crate::eval::special_forms::{
     string_first_values, string_rest_values, string_to_codepoint_values,
 };
-use crate::{Rational, Span, Value};
+use crate::{BinaryNumber, Span, Value};
 
 fn exact_args(args: &[Value], expected: usize, span: Span) -> Result<(), crate::LanguageError> {
     if args.len() != expected {
@@ -36,7 +35,33 @@ pub(super) fn monotonic_nanoseconds(
             span,
         )
     })?;
-    Ok(exact_value(Rational::integer(elapsed as i64)))
+    let mut magnitude_bits = Vec::new();
+    let mut remaining = elapsed;
+    while remaining != 0 {
+        magnitude_bits.push((remaining & 1) as u8);
+        remaining >>= 1;
+    }
+    if magnitude_bits.is_empty() {
+        magnitude_bits.push(0);
+    } else {
+        magnitude_bits.reverse();
+    }
+    let magnitude = BinaryNumber::from_bits(magnitude_bits).map_err(|_| {
+        crate::LanguageError::new(
+            crate::ErrorKind::NumericOverflow,
+            "не вдалося подати монотонний час у числовому домені D12+",
+            span,
+        )
+    })?;
+    let numeric =
+        BinaryNumber::from_signed_magnitude_growing(12, false, &magnitude).ok_or_else(|| {
+            crate::LanguageError::new(
+                crate::ErrorKind::NumericOverflow,
+                "монотонний час виходить за межі підтриманих числових доменів D12+",
+                span,
+            )
+        })?;
+    Ok(Value::BinaryNumber(numeric))
 }
 
 #[cfg(test)]
@@ -57,7 +82,20 @@ mod monotonic_clock_tests {
     fn monotonic_clock_uses_the_explicit_session_capability() {
         let environment = Environment::root().with_monotonic_clock(Rc::new(FixedClock(123_456)));
         let value = monotonic_nanoseconds(&[], &environment, Span::default()).unwrap();
-        assert_eq!(value, exact_value(Rational::integer(123_456)));
+        let Value::BinaryNumber(ref number) = value else {
+            panic!("clock observations must use an explicitly qualified D12+ value");
+        };
+        assert_eq!(number.numeric_domain_width(), Some(24));
+    }
+
+    #[test]
+    fn monotonic_clock_preserves_full_u128_observation_in_wider_domain() {
+        let environment = Environment::root().with_monotonic_clock(Rc::new(FixedClock(u128::MAX)));
+        let value = monotonic_nanoseconds(&[], &environment, Span::default()).unwrap();
+        let Value::BinaryNumber(ref number) = value else {
+            panic!("clock observations must use an explicitly qualified D12+ value");
+        };
+        assert_eq!(number.numeric_domain_width(), Some(192));
     }
 
     #[test]
@@ -161,4 +199,3 @@ fn string_prefix_answer(
         }
     }
 }
-
