@@ -68,6 +68,19 @@ printf '(сполучити (як-є A) (як-є B))\n' | wasmtime run target/wa
 У Wasmtime `51.0.0` вивід — `(A . B)`, як у наявному SENS-свідку
 `tests/semantic/core-d3-car-cdr-cons-law.lisp`. Цей вираз не читає годинник.
 
+Імпорти фактично зібраного Preview 2-компонента, отримані через
+`wasm-tools 1.263.0 component wit target/wasm32-wasip2/debug/sens-wasi.wasm`:
+
+- `wasi:io/{poll,error,streams}@0.2.12`
+- `wasi:clocks/{monotonic-clock,wall-clock}@0.2.12`
+- `wasi:cli/{stdout,stderr,stdin,environment,exit}@0.2.12`
+- `wasi:cli/{terminal-input,terminal-output,terminal-stdin,terminal-stdout,terminal-stderr}@0.2.12`
+- `wasi:random/insecure-seed@0.2.12`
+
+Компонент експортує `wasi:cli/run@0.2.0`. Отже це не лише stdin/stdout:
+WASI-хост має зв'язати весь перелік імпортованих інтерфейсів. У цьому
+артефакті немає filesystem імпортів або власного SENS WIT-інтерфейсу.
+
 Довідка, звірена 2026-11-29: [Rust `wasm32-wasip2` target](https://doc.rust-lang.org/stable/rustc/platform-support/wasm32-wasip2.html)
 визначає компонентний вихід; [Wasmtime CLI](https://docs.wasmtime.dev/cli-options.html#run)
 запускає CLI-компоненти через `wasi:cli/run`.
