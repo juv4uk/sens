@@ -139,7 +139,7 @@ debug-збірки; обидві збірки мали ті самі 32 імпо
 release-збірка пройшла той самий позитивний свідок і відхилила мутант.
 
 Імпорти фактично зібраного Preview 2-компонента, отримані через
-`wasm-tools 1.263.0 component wit target/wasm32-wasip2/debug/sens-wasi.wasm`:
+`wasm-tools 1.263.0 component wit target/wasm32-wasip2/release/sens-wasi.wasm`:
 
 - `wasi:io/{poll,error,streams}@0.2.12`
 - `wasi:clocks/{monotonic-clock,wall-clock}@0.2.12`
@@ -150,6 +150,22 @@ release-збірка пройшла той самий позитивний св�
 Компонент експортує `wasi:cli/run@0.2.0`. Отже це не лише stdin/stdout:
 WASI-хост має зв'язати весь перелік імпортованих інтерфейсів. У цьому
 артефакті немає filesystem імпортів або власного SENS WIT-інтерфейсу.
+
+Для окремого Preview 1 stdin/stdout адаптера `sens-wasi` import section можна
+переглянути так:
+
+```sh
+wasm-tools print target/wasm32-wasip1/release/sens-wasi.wasm | grep -E '^[[:space:]]*\(import '
+```
+
+У release-артефакті, зібраному з `c2bd673b618ef7115c6e6cff7b4f65de7f76e919`,
+було 9 імпортів `wasi_snapshot_preview1`: `args_get`, `args_sizes_get`,
+`clock_time_get`, `environ_get`, `environ_sizes_get`, `fd_read`, `fd_write`,
+`proc_exit`, `random_get`. P1-артефакт не має файлових імпортів. У тому самому
+Wasmtime `51.0.0` запуску P1 та P2 адаптери отримали
+`(сполучити (як-є A) (як-є B))` через stdin і вивели `(A . B)`. Це runtime
+smoke для двох різних targets, не окреме доведення мовного закону чи пари
+закон/мутант.
 
 Довідка, звірена 2026-11-29: [Rust `wasm32-wasip2` target](https://doc.rust-lang.org/stable/rustc/platform-support/wasm32-wasip2.html)
 визначає компонентний вихід; [Wasmtime CLI](https://docs.wasmtime.dev/cli-options.html#run)
