@@ -13,7 +13,7 @@
     "README.md",
     "run.py"
   ],
-  "status": "MANUAL-PILOT; NO MEASUREMENT UNTIL HOSTED RUN",
+  "status": "PROCESS-LEVEL PILOT MEASURED; LONG-LIVED EMBEDDER PENDING",
   "generation": "WASI Preview 1/2 runtime comparison; 2026-11",
   "axis": "performance/native-wasip1-wasip2-process-wall-time-and-rss",
   "reproduce": "python3 benchmarks/wasi-runtime-pilot/run.py"
