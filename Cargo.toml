@@ -7,6 +7,7 @@ members = [
     "crates/sens-embed",
     "crates/sens-literate",
     "crates/sens-wasm",
+    "crates/sens-wasi",
     "crates/swarm-node",
     "crates/sens-host",
     "crates/sens-semantic",

@@ -25,13 +25,47 @@ fn exact_args(args: &[Value], expected: usize, span: Span) -> Result<(), crate::
 /// Виконавець точного D10-механізму монотонного годинника.
 pub(super) fn monotonic_nanoseconds(
     args: &[Value],
-    _env: &Environment,
+    environment: &Environment,
     span: Span,
 ) -> Result<Value, crate::LanguageError> {
     exact_args(args, 0, span)?;
-    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
-    let elapsed = START.get_or_init(std::time::Instant::now).elapsed();
-    Ok(exact_value(Rational::integer(elapsed.as_nanos() as i64)))
+    let elapsed = environment.monotonic_nanoseconds().ok_or_else(|| {
+        crate::LanguageError::new(
+            crate::ErrorKind::MechanismUnavailable,
+            "монотонний годинник недоступний: host capability не надано",
+            span,
+        )
+    })?;
+    Ok(exact_value(Rational::integer(elapsed as i64)))
+}
+
+#[cfg(test)]
+mod monotonic_clock_tests {
+    use super::*;
+    use std::rc::Rc;
+
+    #[derive(Debug)]
+    struct FixedClock(u128);
+
+    impl crate::MonotonicClock for FixedClock {
+        fn monotonic_nanoseconds(&self) -> u128 {
+            self.0
+        }
+    }
+
+    #[test]
+    fn monotonic_clock_uses_the_explicit_session_capability() {
+        let environment = Environment::root().with_monotonic_clock(Rc::new(FixedClock(123_456)));
+        let value = monotonic_nanoseconds(&[], &environment, Span::default()).unwrap();
+        assert_eq!(value, exact_value(Rational::integer(123_456)));
+    }
+
+    #[test]
+    fn monotonic_clock_fails_when_the_session_has_no_capability() {
+        let environment = Environment::root().without_monotonic_clock();
+        let error = monotonic_nanoseconds(&[], &environment, Span::default()).unwrap_err();
+        assert_eq!(error.kind, crate::ErrorKind::MechanismUnavailable);
+    }
 }
 
 /// Snapshot the current lexical environment as a Lisp list of name/value pairs.

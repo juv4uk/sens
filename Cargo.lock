@@ -729,6 +729,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "sens-wasi"
+version = "0.42.3"
+dependencies = [
+ "sens",
+]
+
+[[package]]
 name = "sens-wasm"
 version = "0.42.3"
 dependencies = [
