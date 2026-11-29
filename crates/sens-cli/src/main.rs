@@ -165,9 +165,7 @@ fn physical_t5_request(args: &[String]) -> Option<Result<&str, &'static str>> {
 }
 
 /// Explicit instrumentation mode: its only input is the physical binary.
-fn physical_t5_benchmark_request(
-    args: &[String],
-) -> Option<Result<(&str, bool), &'static str>> {
+fn physical_t5_benchmark_request(args: &[String]) -> Option<Result<(&str, bool), &'static str>> {
     let position = args
         .iter()
         .position(|argument| argument == "--benchmark-physical")?;
@@ -347,9 +345,7 @@ type T5mPairRequest<'a> =
 /// Парне виконання дозволяє читати D24+ з реальних байтів Zig T5M,
 /// лише якщо український Lisp свідчить ТОЧНО ту саму доменну послідовність.
 /// Це не дозвіл трактувати довільний W24 за числову ідентичність.
-fn t5m_pair_request(
-    args: &[String],
-) -> T5mPairRequest<'_> {
+fn t5m_pair_request(args: &[String]) -> T5mPairRequest<'_> {
     if !args.iter().skip(1).any(|item| item == "--t5m-pair") {
         return None;
     }
@@ -380,7 +376,9 @@ fn t5m_pair_request(
             }
             "--core1-profile" => {
                 if core1_profile || load_core4 {
-                    return Some(Err("--core1-profile may be specified once and without --core4-runtime"));
+                    return Some(Err(
+                        "--core1-profile may be specified once and without --core4-runtime",
+                    ));
                 }
                 core1_profile = true;
                 index += 1;
@@ -427,7 +425,7 @@ fn decode_physical_t5m_words(bytes: &[u8]) -> Result<Vec<sens::ExactDomainWord>,
         return zig_transport::decode_t5m_exact_words(bytes)?
             .into_iter()
             .map(|word| sens::ExactDomainWord::from_physical_width_bits(word.width, &word.bits))
-            .collect()
+            .collect();
     }
     #[cfg(not(feature = "zig-transport"))]
     {
@@ -644,11 +642,7 @@ fn main() {
                     let bindings = read_t5m_binding_sources(&binding_paths)?;
                     #[cfg(feature = "zig-transport")]
                     {
-                        repl::mint_t5m_source_pair_with_bindings_profile(
-                            &source,
-                            &bindings,
-                            false,
-                        )
+                        repl::mint_t5m_source_pair_with_bindings_profile(&source, &bindings, false)
                     }
                     #[cfg(not(feature = "zig-transport"))]
                     {
@@ -667,28 +661,34 @@ fn main() {
     }
     if let Some(request) = t5m_pair_request(&raw_args) {
         let result = match request {
-            Ok((source_path, physical_path, binding_paths, load_core4, core1_profile)) => fs::read_to_string(source_path)
-                .map_err(|error| format!("read Ukrainian Lisp source: {error}"))
-                .and_then(|source| {
-                    let physical = fs::read(physical_path)
-                        .map_err(|error| format!("read physical .sens: {error}"))?;
-                    let bindings = read_t5m_binding_sources(&binding_paths)?;
-                    #[cfg(feature = "zig-transport")]
-                    {
-                        if core1_profile {
-                            repl::eval_t5m_paired_file_with_core1_profile(&source, &physical, &bindings)
-                        } else if load_core4 {
-                            repl::eval_t5m_paired_file_with_core4(&source, &physical, &bindings)
-                        } else {
-                            repl::eval_t5m_paired_file_with_bindings(&source, &physical, &bindings)
+            Ok((source_path, physical_path, binding_paths, load_core4, core1_profile)) => {
+                fs::read_to_string(source_path)
+                    .map_err(|error| format!("read Ukrainian Lisp source: {error}"))
+                    .and_then(|source| {
+                        let physical = fs::read(physical_path)
+                            .map_err(|error| format!("read physical .sens: {error}"))?;
+                        let bindings = read_t5m_binding_sources(&binding_paths)?;
+                        #[cfg(feature = "zig-transport")]
+                        {
+                            if core1_profile {
+                                repl::eval_t5m_paired_file_with_core1_profile(
+                                    &source, &physical, &bindings,
+                                )
+                            } else if load_core4 {
+                                repl::eval_t5m_paired_file_with_core4(&source, &physical, &bindings)
+                            } else {
+                                repl::eval_t5m_paired_file_with_bindings(
+                                    &source, &physical, &bindings,
+                                )
+                            }
                         }
-                    }
-                    #[cfg(not(feature = "zig-transport"))]
-                    {
-                        let _ = (source, physical, bindings);
-                        Err("--t5m-pair requires the Zig T5M transport corridor".into())
-                    }
-                }),
+                        #[cfg(not(feature = "zig-transport"))]
+                        {
+                            let _ = (source, physical, bindings);
+                            Err("--t5m-pair requires the Zig T5M transport corridor".into())
+                        }
+                    })
+            }
             Err(message) => Err(message.to_owned()),
         };
         match result {
@@ -1126,5 +1126,3 @@ fn main() {
         repl::run_repl(session, repl_surface, sens_loop);
     }
 }
-
-

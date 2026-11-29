@@ -13,7 +13,6 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-
 const MAX_TCP_REPL_LINE_BYTES: usize = 256 * 1024;
 const TCP_REPL_FRAME_DEADLINE: Duration = Duration::from_secs(5);
 const MAX_TCP_REPL_CONNECTIONS: usize = 4;
@@ -29,8 +28,17 @@ impl LineConnectionSlot {
     fn acquire(active: &Arc<AtomicUsize>, limit: usize) -> Option<Self> {
         let mut count = active.load(Ordering::Acquire);
         while count < limit {
-            match active.compare_exchange_weak(count, count + 1, Ordering::AcqRel, Ordering::Acquire) {
-                Ok(_) => return Some(Self { active: Arc::clone(active) }),
+            match active.compare_exchange_weak(
+                count,
+                count + 1,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            ) {
+                Ok(_) => {
+                    return Some(Self {
+                        active: Arc::clone(active),
+                    })
+                }
                 Err(current) => count = current,
             }
         }
@@ -62,7 +70,9 @@ fn read_bounded_tcp_line(
         let remaining = deadline
             .checked_duration_since(Instant::now())
             .filter(|duration| !duration.is_zero())
-            .ok_or_else(|| io::Error::new(io::ErrorKind::TimedOut, "TCP frame deadline exceeded"))?;
+            .ok_or_else(|| {
+                io::Error::new(io::ErrorKind::TimedOut, "TCP frame deadline exceeded")
+            })?;
         reader.get_ref().set_read_timeout(Some(remaining))?;
 
         let chunk = reader.fill_buf()?;
@@ -70,9 +80,9 @@ fn read_bounded_tcp_line(
             return if bytes.is_empty() {
                 Ok(None)
             } else {
-                String::from_utf8(bytes)
-                    .map(Some)
-                    .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "TCP frame is not UTF-8"))
+                String::from_utf8(bytes).map(Some).map_err(|_| {
+                    io::Error::new(io::ErrorKind::InvalidData, "TCP frame is not UTF-8")
+                })
             };
         }
 
@@ -249,6 +259,3 @@ fn handle_tcp_line_connection(stream: TcpStream, allowed: &[String]) {
     }
     eprintln!("TCP REPL: {peer} disconnected");
 }
-
-
-

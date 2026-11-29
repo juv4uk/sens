@@ -6,8 +6,8 @@
 
 use sens::{
     compiler_semantic_input_from_sens_with_sources, parse_binary_source_words, sha256_source,
-    Bija3, BinarySourceWord, CompilerLanguageSources, CompilerLoweringRole,
-    CompilerSemanticInput, CoreD4, CoreDomainIdentity,
+    Bija3, BinarySourceWord, CompilerLanguageSources, CompilerLoweringRole, CompilerSemanticInput,
+    CoreD4, CoreDomainIdentity,
 };
 use std::path::Path;
 
@@ -261,4 +261,3 @@ pub fn run(repo_root: &str, options: ExportOptions) -> Result<String, String> {
 
     Ok(format!("{}\n", rendered.join("\n\n")))
 }
-

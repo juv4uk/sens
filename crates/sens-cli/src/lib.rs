@@ -12,10 +12,7 @@ pub mod zig_transport;
 #[cfg(feature = "zig-transport")]
 pub fn bootstrap_f6_t5m_libraries(session: &mut sens::Session) -> Result<(), String> {
     let mut assets = zig_transport::repl_reasoning_t5m_assets()?;
-    assets.push((
-        "persistent-map",
-        zig_transport::persistent_map_t5m_bytes()?,
-    ));
+    assets.push(("persistent-map", zig_transport::persistent_map_t5m_bytes()?));
     assets.push(("world", zig_transport::f6_world_t5m_bytes()?));
     assets.push((
         "content-store",

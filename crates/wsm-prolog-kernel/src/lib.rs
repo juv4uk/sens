@@ -431,4 +431,3 @@ unsafe extern "C" fn prolog_exchange(
     }
     WsmStatus::Ok
 }
-

@@ -378,4 +378,3 @@ fn parse_functions(source: &str) -> HashMap<String, GuardFunction> {
     }
     out
 }
-

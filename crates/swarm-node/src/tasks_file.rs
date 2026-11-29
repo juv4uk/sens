@@ -75,13 +75,18 @@ fn parse_target(value: Option<&Sexp>, task: &str) -> Result<Option<Sexp>, String
             return Err(format!("task `{task}` target field name must be an atom"));
         };
         if atom_text(dot).as_deref() != Some(".") {
-            return Err(format!("task `{task}` target field must use dotted-alist syntax"));
+            return Err(format!(
+                "task `{task}` target field must use dotted-alist syntax"
+            ));
         }
-        if !matches!(key.as_str(), "функція" | "властивість" | "клас-входу") {
+        if !matches!(key.as_str(), "функція" | "властивість" | "клас-входу")
+        {
             return Err(format!("task `{task}` has unknown target field `{key}`"));
         }
         if atom_text(value).is_none() {
-            return Err(format!("task `{task}` target value for `{key}` must be one name"));
+            return Err(format!(
+                "task `{task}` target value for `{key}` must be one name"
+            ));
         }
         normalized.push(Sexp::list(vec![Sexp::atom(key), value.clone()]));
     }
@@ -189,4 +194,3 @@ pub fn parse_tasks_file(text: &str) -> Result<Vec<ParsedTask>, String> {
     }
     Ok(parsed)
 }
-

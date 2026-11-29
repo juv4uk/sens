@@ -65,9 +65,9 @@ fn d7_text_data(value: &str) -> Expr {
             value
                 .bytes()
                 .map(|byte| Expr {
-                    kind: ExprKind::DomainIdentity(DomainIdentity::D7(
-                        D7DataWord::from_word(Bit7::new(byte).expect("ASCII byte fits D7")),
-                    )),
+                    kind: ExprKind::DomainIdentity(DomainIdentity::D7(D7DataWord::from_word(
+                        Bit7::new(byte).expect("ASCII byte fits D7"),
+                    ))),
                     span: Span::default(),
                 })
                 .collect::<Vec<_>>()
@@ -207,4 +207,3 @@ fn exact_d8_equal() -> DomainIdentity {
         sens::Bit8::new(0b11110111).expect("D8 equal identity"),
     ))
 }
-

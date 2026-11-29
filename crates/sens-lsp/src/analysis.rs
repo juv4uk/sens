@@ -370,4 +370,3 @@ pub fn span_text(source: &str, span: Span) -> &str {
 // `Rc` is used by ExprKind; keep the import honest even if unused today.
 #[allow(unused)]
 fn _rc_witness(_: Rc<str>) {}
-

@@ -832,7 +832,9 @@ mod d7_zig_cli_boundary_tests {
             true,
         )
         .expect_err("D8 PAIR has no admitted value-call mechanism");
-        assert!(error.contains("D8 11111101"), "unexpected diagnostic: {error}");
+        assert!(
+            error.contains("D8 11111101"),
+            "unexpected diagnostic: {error}"
+        );
     }
-
 }

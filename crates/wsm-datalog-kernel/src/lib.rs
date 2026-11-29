@@ -670,4 +670,3 @@ unsafe extern "C" fn datalog_exchange(
     }
     WsmStatus::Ok
 }
-

@@ -136,7 +136,6 @@ struct BenchmarkCase {
     name: &'static str,
     setup: Option<String>,
     source: String,
-
 }
 
 fn benchmark_surface(surface: ReplSurface) -> ReplSurface {
@@ -203,10 +202,7 @@ fn evaluate_visible(state: &mut ReplState, source: &str) -> Result<String, Strin
             result.output
         ));
     }
-    Ok(render_repl_reply(
-        &result.value,
-        state.surface,
-    ))
+    Ok(render_repl_reply(&result.value, state.surface))
 }
 
 fn run_suite(
@@ -351,7 +347,9 @@ fn draw_report(frame: &mut Frame, report: &BenchmarkReport) {
     lines.push(Line::from(
         "Мікровимірювання: порівнюй те саме обладнання, профіль збірки й SHA.",
     ));
-    lines.push(Line::from("Результат = спостереження SENS; семантичну правильність доводять SENS-свідки."));
+    lines.push(Line::from(
+        "Результат = спостереження SENS; семантичну правильність доводять SENS-свідки.",
+    ));
     lines.push(Line::from("Звіт виведено без зміни стану REPL."));
 
     let block = Block::default()
@@ -367,4 +365,3 @@ fn draw_report(frame: &mut Frame, report: &BenchmarkReport) {
         frame.area(),
     );
 }
-

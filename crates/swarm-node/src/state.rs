@@ -420,4 +420,3 @@ pub fn help_requests(journal: &Journal) -> Vec<HelpRequest> {
         .filter_map(|id| requests.remove(&id))
         .collect()
 }
-

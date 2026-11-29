@@ -1826,9 +1826,7 @@ fn handle_emit(node: &Arc<Node>, msg: &Sexp, stream: &mut TcpStream) {
             stream,
             &Sexp::list(vec![
                 Sexp::atom("error"),
-                Sexp::string(
-                    "UNAUTHORIZED_EVENT_TYPE: use fenced task/claim transitions",
-                ),
+                Sexp::string("UNAUTHORIZED_EVENT_TYPE: use fenced task/claim transitions"),
             ]),
         );
         return;
@@ -2596,7 +2594,9 @@ fn task_target_fields_problem(kind: Option<&str>, target: Option<&Sexp>) -> Opti
         return None;
     }
     let Some(Sexp::List(entries)) = target else {
-        return Some("тест/бенчмарк потребує ціль із функцією реєстру, властивістю та класом входу");
+        return Some(
+            "тест/бенчмарк потребує ціль із функцією реєстру, властивістю та класом входу",
+        );
     };
     let mut seen = [false; 3];
     for entry in entries {
@@ -2613,7 +2613,11 @@ fn task_target_fields_problem(kind: Option<&str>, target: Option<&Sexp>) -> Opti
             "функція" => 0,
             "властивість" => 1,
             "клас-входу" => 2,
-            _ => return Some("ціль містить невідоме поле; дозволено функцію, властивість і клас входу"),
+            _ => {
+                return Some(
+                    "ціль містить невідоме поле; дозволено функцію, властивість і клас входу",
+                )
+            }
         };
         if seen[index] {
             return Some("ціль містить повторене поле");
@@ -2625,7 +2629,10 @@ fn task_target_fields_problem(kind: Option<&str>, target: Option<&Sexp>) -> Opti
         };
         let normalized = value.to_lowercase();
         if normalized.is_empty()
-            || matches!(normalized.as_str(), "невідомо" | "будь-яка" | "усе" | "all" | "*" | "unknown")
+            || matches!(
+                normalized.as_str(),
+                "невідомо" | "будь-яка" | "усе" | "all" | "*" | "unknown"
+            )
         {
             return Some("ціль тесту/бенчмарку не може містити порожній або невизначений селектор");
         }
@@ -2670,17 +2677,12 @@ fn handle_define_task(node: &Arc<Node>, msg: &Sexp, stream: &mut TcpStream) {
         .unwrap_or(Sexp::List(vec![]));
     let description = msg.field_atom("description");
     let kind = msg.field_atom("вид");
-    let target = msg
-        .field("ціль")
-        .map(|fields| Sexp::list(fields.to_vec()));
+    let target = msg.field("ціль").map(|fields| Sexp::list(fields.to_vec()));
 
     if let Some(problem) = task_target_problem(msg, kind) {
         send(
             stream,
-            &Sexp::list(vec![
-                Sexp::atom("error"),
-                Sexp::string(problem),
-            ]),
+            &Sexp::list(vec![Sexp::atom("error"), Sexp::string(problem)]),
         );
         return;
     }
@@ -2718,7 +2720,9 @@ fn handle_define_task(node: &Arc<Node>, msg: &Sexp, stream: &mut TcpStream) {
         payload_fields.push(Sexp::list(vec![Sexp::atom("вид"), Sexp::atom(k)]));
     }
     if let Some(t) = &target {
-        let Sexp::List(fields) = t else { unreachable!("target is constructed as a list") };
+        let Sexp::List(fields) = t else {
+            unreachable!("target is constructed as a list")
+        };
         let mut target_field = vec![Sexp::atom("ціль")];
         target_field.extend(fields.iter().cloned());
         payload_fields.push(Sexp::list(target_field));
@@ -3706,4 +3710,3 @@ fn handle_list_members(node: &Arc<Node>, stream: &mut TcpStream) {
         &Sexp::list(vec![Sexp::atom("members"), Sexp::list(entries)]),
     );
 }
-

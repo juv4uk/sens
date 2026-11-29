@@ -507,4 +507,3 @@ pub unsafe extern "C" fn sens_embed_free_bits(bytes: *mut u8, len: usize) {
         drop(Box::from_raw(ptr::slice_from_raw_parts_mut(bytes, len)));
     }
 }
-

@@ -61,9 +61,8 @@ unsafe extern "C" {
     ) -> isize;
     fn sens_zig_f3c_pack(input: *const u8, len: usize, output: *mut u8, capacity: usize) -> isize;
     fn sens_zig_f3c_unpack(input: *const u8, len: usize, output: *mut u8, capacity: usize)
-                           -> isize;
+        -> isize;
 }
-
 
 /// Pack caller-owned exact-width raw fields through Zig's canonical raw
 /// MSB-first bitpacker. Each nine-byte record is [width:u8][value:u64 BE].
@@ -94,7 +93,9 @@ pub fn pack_raw_bit_fields(records: &[u8]) -> Result<Vec<u8>, String> {
         )
     };
     if written != queried {
-        return Err(format!("Zig raw bitpack length mismatch: expected={queried} actual={written}"));
+        return Err(format!(
+            "Zig raw bitpack length mismatch: expected={queried} actual={written}"
+        ));
     }
     Ok(output)
 }
@@ -183,9 +184,9 @@ pub fn encode_t5m_exact_words_and_restore(
     };
     if written <= 0
         || usize::try_from(written)
-        .ok()
-        .filter(|&n| n <= physical.len())
-        .is_none()
+            .ok()
+            .filter(|&n| n <= physical.len())
+            .is_none()
     {
         return Err(format!("Zig exact T5M encode rejected: code={written}"));
     }
@@ -952,9 +953,9 @@ pub fn decode_legacy_t5_words(bytes: &[u8]) -> Result<Vec<sens::BinarySourceWord
         unsafe { sens_zig_t5_decode_be3(bytes.as_ptr(), bytes.len(), be3.as_mut_ptr(), be3.len()) };
     if written <= 0
         || usize::try_from(written)
-        .ok()
-        .filter(|&n| n <= be3.len() && n % 3 == 0)
-        .is_none()
+            .ok()
+            .filter(|&n| n <= be3.len() && n % 3 == 0)
+            .is_none()
     {
         return Err(format!("legacy T5 Zig decode rejected: code={written}"));
     }
@@ -983,7 +984,7 @@ pub fn decode_legacy_t5_words(bytes: &[u8]) -> Result<Vec<sens::BinarySourceWord
             9 => sens::Bit9::new(payload).map(sens::BinarySourceWord::W9),
             _ => None,
         }
-            .ok_or_else(|| format!("legacy T5 BE3 invalid exact word width={width}"))?;
+        .ok_or_else(|| format!("legacy T5 BE3 invalid exact word width={width}"))?;
         words.push(word);
     }
     Ok(words)
@@ -1006,9 +1007,9 @@ pub fn encode_e1_direct(words: &[sens::BinarySourceWord]) -> Result<Vec<u8>, Str
     };
     if written <= 0
         || usize::try_from(written)
-        .ok()
-        .filter(|&n| n <= output.len())
-        .is_none()
+            .ok()
+            .filter(|&n| n <= output.len())
+            .is_none()
     {
         return Err(format!("Zig E1 physical encode rejected: code={written}"));
     }
@@ -1036,9 +1037,9 @@ pub fn decode_e1_words(bytes: &[u8]) -> Result<Vec<sens::BinarySourceWord>, Stri
         unsafe { sens_zig_e1_decode_be3(bytes.as_ptr(), bytes.len(), be3.as_mut_ptr(), be3.len()) };
     if written <= 0
         || usize::try_from(written)
-        .ok()
-        .filter(|&n| n <= be3.len() && n % 3 == 0)
-        .is_none()
+            .ok()
+            .filter(|&n| n <= be3.len() && n % 3 == 0)
+            .is_none()
     {
         return Err(format!("Zig E1 physical decode rejected: code={written}"));
     }
@@ -1067,7 +1068,7 @@ pub fn decode_e1_words(bytes: &[u8]) -> Result<Vec<sens::BinarySourceWord>, Stri
             9 => sens::Bit9::new(payload).map(sens::BinarySourceWord::W9),
             _ => None,
         }
-            .ok_or_else(|| format!("Zig E1 BE3 invalid exact word width={width}"))?;
+        .ok_or_else(|| format!("Zig E1 BE3 invalid exact word width={width}"))?;
         words.push(word);
     }
     Ok(words)
@@ -1098,9 +1099,9 @@ pub fn encode_f3(t5: &[u8]) -> Result<Option<Vec<u8>>, String> {
     // Zig may never claim more bytes than the caller-owned buffer.
     if len <= 0
         || usize::try_from(len)
-        .ok()
-        .filter(|&n| n < legacy.len() && n <= bytes.len())
-        .is_none()
+            .ok()
+            .filter(|&n| n < legacy.len() && n <= bytes.len())
+            .is_none()
     {
         return Err(format!("Zig F3C pack rejected: code={len}"));
     }
@@ -1122,9 +1123,9 @@ pub fn decode_f3(carrier: &[u8]) -> Result<Vec<u8>, String> {
     // Fail closed on non-positive or capacity overreport before any truncate.
     if len <= 0
         || usize::try_from(len)
-        .ok()
-        .filter(|&n| n <= output.len())
-        .is_none()
+            .ok()
+            .filter(|&n| n <= output.len())
+            .is_none()
     {
         return Err(format!("explicit Zig F3C rejected: code={len}"));
     }
@@ -1353,7 +1354,11 @@ mod zig_exact_egress_tests {
 #[cfg(test)]
 mod core1_t5m_d7_inventory_tests {
     use super::decode_t5m_exact_words;
-    use std::{collections::{BTreeMap, HashMap}, fs, path::PathBuf};
+    use std::{
+        collections::{BTreeMap, HashMap},
+        fs,
+        path::PathBuf,
+    };
 
     fn d7_text_frame(expression: &sens::Expr) -> Option<String> {
         let sens::ExprKind::List(items) = &expression.kind else {
@@ -1503,20 +1508,17 @@ mod core1_t5m_d7_inventory_tests {
         // Names are D7 text frames in structural/value positions; actual
         // callable domain heads remain separate exact identities. Show a
         // concrete Core1-defined helper beside its D4 selector dependency.
-        let exact_selector = sens::semantic_registry_export::exact_uk_callable_for_source_head(
-            "друге",
-        )
-        .expect("друге is an admitted exact domain call head");
-        let define_identity = sens::semantic_registry_export::exact_uk_callable_for_source_head(
-            "визначити",
-        )
-        .and_then(sens::DomainIdentity::core_operation)
-        .expect("визначити has an exact domain call identity");
-        let quote_identity = sens::semantic_registry_export::exact_uk_callable_for_source_head(
-            "як-є",
-        )
-        .and_then(sens::DomainIdentity::core_operation)
-        .expect("як-є has an exact domain call identity");
+        let exact_selector =
+            sens::semantic_registry_export::exact_uk_callable_for_source_head("друге")
+                .expect("друге is an admitted exact domain call head");
+        let define_identity =
+            sens::semantic_registry_export::exact_uk_callable_for_source_head("визначити")
+                .and_then(sens::DomainIdentity::core_operation)
+                .expect("визначити has an exact domain call identity");
+        let quote_identity =
+            sens::semantic_registry_export::exact_uk_callable_for_source_head("як-є")
+                .and_then(sens::DomainIdentity::core_operation)
+                .expect("як-є has an exact domain call identity");
         let if_identity = sens::DomainIdentity::D10(
             sens::DomainD10::new(0b0000000110).expect("якщо is the ratified D10 identity"),
         );
@@ -1567,7 +1569,8 @@ mod core1_t5m_d7_inventory_tests {
         );
         let core4_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../lib/core4.sens");
         let core4_physical = fs::read(&core4_path).expect("read committed Core4 T5M");
-        let core4_words = decode_t5m_exact_words(&core4_physical).expect("decode Core4 through Zig");
+        let core4_words =
+            decode_t5m_exact_words(&core4_physical).expect("decode Core4 through Zig");
         let core4_exact_words = core4_words
             .iter()
             .map(|word| {
@@ -1575,8 +1578,9 @@ mod core1_t5m_d7_inventory_tests {
                     .expect("Core4 T5M word has a ratified exact domain")
             })
             .collect::<Vec<_>>();
-        let core4_program = sens::PhysicalT5Program::from_exact_domain_words_owned(core4_exact_words)
-            .expect("Core4 physical forms parse as SENS");
+        let core4_program =
+            sens::PhysicalT5Program::from_exact_domain_words_owned(core4_exact_words)
+                .expect("Core4 physical forms parse as SENS");
         let core4_if_definitions = core4_program
             .forms()
             .iter()

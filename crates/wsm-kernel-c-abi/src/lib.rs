@@ -117,4 +117,3 @@ pub extern "C" fn wsm_kernel_kind_name(kind: WsmKernelKind) -> *const c_char {
         WsmKernelKind::Datalog => c"datalog".as_ptr(),
     }
 }
-

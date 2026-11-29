@@ -384,4 +384,3 @@ impl Journal {
         &self.path
     }
 }
-

@@ -16,8 +16,12 @@ fn f6_record_type_error(value: &Value) -> String {
         Value::Bool(_) => "F6_RECORD_TYPE expected=String-or-Text7 actual=Bool".to_owned(),
         Value::Number(_, _) => "F6_RECORD_TYPE expected=String-or-Text7 actual=Number".to_owned(),
         Value::Rational(_) => "F6_RECORD_TYPE expected=String-or-Text7 actual=Rational".to_owned(),
-        Value::BinaryNumber(_) => "F6_RECORD_TYPE expected=String-or-Text7 actual=BinaryNumber".to_owned(),
-        Value::NumericComposition(_) => "F6_RECORD_TYPE expected=String-or-Text7 actual=NumericComposition".to_owned(),
+        Value::BinaryNumber(_) => {
+            "F6_RECORD_TYPE expected=String-or-Text7 actual=BinaryNumber".to_owned()
+        }
+        Value::NumericComposition(_) => {
+            "F6_RECORD_TYPE expected=String-or-Text7 actual=NumericComposition".to_owned()
+        }
         Value::Sid(_) => "F6_RECORD_TYPE expected=String-or-Text7 actual=LegacySlot".to_owned(),
         Value::DomainIdentity(identity) => format!(
             "F6_RECORD_TYPE expected=String-or-Text7 actual=DomainIdentity D{}:{}",
@@ -28,9 +32,13 @@ fn f6_record_type_error(value: &Value) -> String {
         Value::Closure(_) => "F6_RECORD_TYPE expected=String-or-Text7 actual=Closure".to_owned(),
         Value::Macro(_) => "F6_RECORD_TYPE expected=String-or-Text7 actual=Macro".to_owned(),
         Value::Builtin(_) => "F6_RECORD_TYPE expected=String-or-Text7 actual=Builtin".to_owned(),
-        Value::HostHandle { .. } => "F6_RECORD_TYPE expected=String-or-Text7 actual=HostHandle".to_owned(),
+        Value::HostHandle { .. } => {
+            "F6_RECORD_TYPE expected=String-or-Text7 actual=HostHandle".to_owned()
+        }
         Value::Vector(_) => "F6_RECORD_TYPE expected=String-or-Text7 actual=Vector".to_owned(),
-        Value::NumericBuffer(_) => "F6_RECORD_TYPE expected=String-or-Text7 actual=NumericBuffer".to_owned(),
+        Value::NumericBuffer(_) => {
+            "F6_RECORD_TYPE expected=String-or-Text7 actual=NumericBuffer".to_owned()
+        }
         Value::Pair(_) => "F6_RECORD_TYPE expected=String-or-Text7 actual=Pair".to_owned(),
         Value::String(_) | Value::Text7(_) => "F6_RECORD_TYPE internal-classifier-error".to_owned(),
     }
@@ -63,7 +71,13 @@ fn bounded_two_line_records(value: &Value) -> Result<[String; 2], String> {
                     Value::Pair(_) => {
                         return Err("F6_RECORD_TYPE expected=String-or-Text7 actual=Pair".to_owned())
                     }
-                    other => return Err(format!("{} record_index={}", f6_record_type_error(other), records.len()))
+                    other => {
+                        return Err(format!(
+                            "{} record_index={}",
+                            f6_record_type_error(other),
+                            records.len()
+                        ))
+                    }
                 };
                 let bytes = record.as_bytes();
                 if bytes.is_empty() || bytes.len() > MAX_RECORD_BYTES {
@@ -71,7 +85,10 @@ fn bounded_two_line_records(value: &Value) -> Result<[String; 2], String> {
                 }
                 // Зовнішній протокол — один запис на рядок. Дані SENS
                 // не повинні додавати третій фізичний рядок чи NUL.
-                if bytes.iter().any(|byte| matches!(*byte, b'\n' | b'\r' | b'\0')) {
+                if bytes
+                    .iter()
+                    .any(|byte| matches!(*byte, b'\n' | b'\r' | b'\0'))
+                {
                     return Err("F6_RECORD_DELIMITER expected=single-line".to_owned());
                 }
                 records.push(record);
@@ -110,9 +127,7 @@ fn main() {
     // a generic "non-string" would misclassify this *semantic* rejection
     // as a Rust record-envelope problem. Rust does not decide that law.
     if let Value::Symbol(marker) = &result.value {
-        eprintln!(
-            "wsm-fs-record-producer: F6_SENS_WITNESS_REJECTED marker={marker} layer=sens"
-        );
+        eprintln!("wsm-fs-record-producer: F6_SENS_WITNESS_REJECTED marker={marker} layer=sens");
         std::process::exit(1);
     }
     let records = match bounded_two_line_records(&result.value) {
@@ -134,4 +149,3 @@ fn main() {
         println!("{record}");
     }
 }
-

@@ -102,15 +102,10 @@ mod paired {
                 .strip_prefix('-')
                 .or_else(|| token.strip_prefix('+'))
                 .unwrap_or(token);
-            let starts_with_digit = unsigned
-                .as_bytes()
-                .first()
-                .is_some_and(u8::is_ascii_digit);
-            let comma_prefixed_digits = unsigned
-                .strip_prefix(',')
-                .is_some_and(|digits| {
-                    !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit())
-                });
+            let starts_with_digit = unsigned.as_bytes().first().is_some_and(u8::is_ascii_digit);
+            let comma_prefixed_digits = unsigned.strip_prefix(',').is_some_and(|digits| {
+                !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit())
+            });
             let has_fractional_marker = unsigned
                 .bytes()
                 .any(|byte| matches!(byte, b',' | b'.' | b'e' | b'E'))
@@ -134,11 +129,11 @@ mod paired {
                 };
                 !integer_token(token)
             }
-            ExprKind::List(items)
-            | ExprKind::Call(_, items)
-            | ExprKind::DomainCall(_, items) => items
-                .iter()
-                .any(|item| contains_non_integer_numeric_lexeme(item, source)),
+            ExprKind::List(items) | ExprKind::Call(_, items) | ExprKind::DomainCall(_, items) => {
+                items
+                    .iter()
+                    .any(|item| contains_non_integer_numeric_lexeme(item, source))
+            }
             ExprKind::Pair(left, right) => {
                 contains_non_integer_numeric_lexeme(left, source)
                     || contains_non_integer_numeric_lexeme(right, source)
@@ -147,10 +142,7 @@ mod paired {
         }
     }
 
-    fn qualify_with_minimum_width(
-        source: &str,
-        minimum_width: usize,
-    ) -> Result<Expr, String> {
+    fn qualify_with_minimum_width(source: &str, minimum_width: usize) -> Result<Expr, String> {
         // Вхід — людський Lisp; encoded literals cannot grant numeric identity.
         if source.lines().any(|line| {
             let code = line.split(';').next().unwrap_or("");
@@ -159,7 +151,10 @@ mod paired {
             return Err("SENS admission: encoded literals forbidden in executable Lisp".into());
         }
         let parsed = sens::parse(source).map_err(|error| format!("SENS reader: {error}"))?;
-        if parsed.iter().any(|expr| contains_non_integer_numeric_lexeme(expr, source)) {
+        if parsed
+            .iter()
+            .any(|expr| contains_non_integer_numeric_lexeme(expr, source))
+        {
             return Err(
                 "SENS admission: the D12/T5M operand profile accepts signed decimal integers only; exact rationals remain REPL values"
                     .into(),
@@ -353,8 +348,7 @@ mod paired {
             std::process::exit(1);
         }
     }
-
-    }
+}
 
 #[cfg(feature = "zig-transport")]
 fn main() {

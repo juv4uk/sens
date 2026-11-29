@@ -254,4 +254,3 @@ impl ClaimPromiseStore {
         Ok(promises)
     }
 }
-
