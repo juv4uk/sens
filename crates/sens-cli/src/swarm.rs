@@ -38,7 +38,11 @@ enum RequestFrame {
 /// Read one newline-delimited frame without ever allocating more than `limit`
 /// bytes for it. Oversized frames are drained through the newline and then
 /// reported, so the connection cannot be desynchronised by the rejected data.
-fn read_request_frame(reader: &mut BufReader<TcpStream>, limit: usize, deadline: Instant) -> io::Result<RequestFrame> {
+fn read_request_frame(
+    reader: &mut BufReader<TcpStream>,
+    limit: usize,
+    deadline: Instant,
+) -> io::Result<RequestFrame> {
     let mut bytes = Vec::with_capacity(limit.min(4096));
     let mut too_large = false;
     loop {
@@ -46,10 +50,15 @@ fn read_request_frame(reader: &mut BufReader<TcpStream>, limit: usize, deadline:
         let remaining = deadline
             .checked_duration_since(Instant::now())
             .filter(|duration| !duration.is_zero())
-            .ok_or_else(|| io::Error::new(io::ErrorKind::TimedOut, "TCP frame deadline exceeded"))?;
+            .ok_or_else(|| {
+                io::Error::new(io::ErrorKind::TimedOut, "TCP frame deadline exceeded")
+            })?;
         reader.get_ref().set_read_timeout(Some(remaining))?;
         let chunk = reader.fill_buf().map_err(|error| {
-            if matches!(error.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) {
+            if matches!(
+                error.kind(),
+                io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+            ) {
                 io::Error::new(io::ErrorKind::TimedOut, "TCP frame deadline exceeded")
             } else {
                 error
@@ -555,8 +564,17 @@ impl OracleConnectionSlot {
     fn acquire(active: &Arc<AtomicUsize>, limit: usize) -> Option<Self> {
         let mut count = active.load(Ordering::Acquire);
         while count < limit {
-            match active.compare_exchange_weak(count, count + 1, Ordering::AcqRel, Ordering::Acquire) {
-                Ok(_) => return Some(Self { active: Arc::clone(active) }),
+            match active.compare_exchange_weak(
+                count,
+                count + 1,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            ) {
+                Ok(_) => {
+                    return Some(Self {
+                        active: Arc::clone(active),
+                    })
+                }
                 Err(current) => count = current,
             }
         }
@@ -564,7 +582,9 @@ impl OracleConnectionSlot {
     }
 }
 impl Drop for OracleConnectionSlot {
-    fn drop(&mut self) { self.active.fetch_sub(1, Ordering::AcqRel); }
+    fn drop(&mut self) {
+        self.active.fetch_sub(1, Ordering::AcqRel);
+    }
 }
 
 pub(crate) fn run_tcp_repl_sexpr(
@@ -700,9 +720,15 @@ fn handle_sexpr_connection(
             Ok(frame) => frame,
             Err(error) => {
                 let (kind, message) = if error.kind() == io::ErrorKind::TimedOut {
-                    ("request-timeout", "request frame deadline exceeded".to_string())
+                    (
+                        "request-timeout",
+                        "request frame deadline exceeded".to_string(),
+                    )
                 } else {
-                    ("input-read-error", format!("could not read TCP frame: {error}"))
+                    (
+                        "input-read-error",
+                        format!("could not read TCP frame: {error}"),
+                    )
                 };
                 let resp = error_response(&Value::Nil, kind, &message, &contract_version);
                 let _ = writeln!(stream, "{resp}");
@@ -978,4 +1004,3 @@ pub(crate) fn run_client(address: &str) {
         }
     }
 }
-

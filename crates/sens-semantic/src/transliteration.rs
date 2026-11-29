@@ -175,4 +175,3 @@ pub fn iast_to_slp1(iast: &str) -> Result<String, TransliterationError> {
     }
     Ok(out)
 }
-

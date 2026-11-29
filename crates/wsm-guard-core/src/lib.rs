@@ -4,7 +4,7 @@
 
 #[cfg(feature = "zig-source")]
 use sens::ExactDomainWord;
-use sens::{eval_program, PhysicalT5Program, Session, Value};
+use sens::{PhysicalT5Program, Session, Value, eval_program};
 
 // Zig decodes the physical T5M carrier into exact width + 0/1 bit records.
 // Rust resolves those records through SENS's ratified domain identities.

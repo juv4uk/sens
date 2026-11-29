@@ -412,4 +412,3 @@ pub fn run(repo_root: &str, options: RunOptions) -> Result<bool, String> {
     }
     Ok(accepted)
 }
-

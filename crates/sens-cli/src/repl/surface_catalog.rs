@@ -265,9 +265,8 @@ pub(super) fn identities_for_surface_name(
     Ok(registry_entries()?
         .iter()
         .filter(|entry| {
-            surface_name(entry, surface).is_some_and(|name| {
-                name.symbolic_name && name.name.as_deref() == Some(requested)
-            })
+            surface_name(entry, surface)
+                .is_some_and(|name| name.symbolic_name && name.name.as_deref() == Some(requested))
         })
         .map(|entry| entry.identity.clone())
         .collect())
@@ -532,4 +531,3 @@ pub(crate) fn render_name(surface: &str, requested: &str) -> Result<String, Stri
 
     Ok(output)
 }
-

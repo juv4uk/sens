@@ -46,13 +46,22 @@ pub fn is_legacy_math_id(legacy_abi_byte: u8) -> bool {
 /// no W8 byte, D7 text or domain-width guessing can select a mechanism here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ArithmeticMechanism {
-    Add, Sub, Mul, Div, Abs, Min, Max, Mod, Quotient,
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Abs,
+    Min,
+    Max,
+    Mod,
+    Quotient,
 }
 
 /// Execute an already-selected *mechanism*. This API accepts neither SID8
 /// nor domain words: choosing their meaning remains exclusively SENS's job.
 pub fn parse_arithmetic_mechanism(
-    operation: ArithmeticMechanism, payload: &str,
+    operation: ArithmeticMechanism,
+    payload: &str,
 ) -> Result<NumericExpr, DatalogMathError> {
     parse_math_operation(operation, payload)
 }
@@ -153,7 +162,10 @@ impl fmt::Display for DatalogMathError {
                 write!(formatter, "datalog-math-invalid-argument:{value}")
             }
             Self::UnsupportedLegacyAbiId(sid) => {
-                write!(formatter, "datalog-math-unsupported-legacy-abi-slot:{sid:08b}")
+                write!(
+                    formatter,
+                    "datalog-math-unsupported-legacy-abi-slot:{sid:08b}"
+                )
             }
             Self::DivisionByZero => write!(formatter, "datalog-math-division-by-zero"),
             Self::Overflow => write!(formatter, "datalog-math-overflow"),
@@ -185,7 +197,8 @@ pub fn parse_legacy_abi_request(
 }
 
 fn parse_math_operation(
-    operation: ArithmeticMechanism, payload: &str,
+    operation: ArithmeticMechanism,
+    payload: &str,
 ) -> Result<NumericExpr, DatalogMathError> {
     let args: Result<Vec<i64>, DatalogMathError> = payload
         .split_whitespace()
@@ -255,4 +268,3 @@ fn parse_math_operation(
 
     Ok(expr)
 }
-
