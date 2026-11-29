@@ -91,9 +91,18 @@ fn main() {
         .arg("ReleaseSafe")
         .arg("-lc");
     if portable_linux {
-        assert_eq!(target_os, "linux", "portable Linux Zig target requested for non-Linux build");
-        assert_eq!(target_arch, "x86_64", "portable Linux Zig target is x86-64 only");
-        assert_eq!(target_env, "gnu", "portable Linux Zig target requires the GNU ABI");
+        assert_eq!(
+            target_os, "linux",
+            "portable Linux Zig target requested for non-Linux build"
+        );
+        assert_eq!(
+            target_arch, "x86_64",
+            "portable Linux Zig target is x86-64 only"
+        );
+        assert_eq!(
+            target_env, "gnu",
+            "portable Linux Zig target requires the GNU ABI"
+        );
         command
             .arg("-target")
             .arg("x86_64-linux-gnu.2.35")
@@ -148,7 +157,10 @@ fn main() {
         .arg(format!("-femit-bin={}", runtime_archive.display()))
         .status()
         .expect("Cannot execute pinned Zig compiler-rt compiler");
-    assert!(runtime_result.success(), "Zig compiler-rt archive compilation failed");
+    assert!(
+        runtime_result.success(),
+        "Zig compiler-rt archive compilation failed"
+    );
     println!("cargo:rustc-link-lib=static=sens_zig_compiler_rt");
     if target_env != "msvc" {
         println!("cargo:rustc-link-lib=c");

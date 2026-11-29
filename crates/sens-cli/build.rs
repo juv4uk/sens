@@ -135,9 +135,18 @@ fn main() {
         .arg("ReleaseSafe")
         .arg("-lc");
     if portable_linux {
-        assert_eq!(target_os, "linux", "portable Linux Zig target requested for non-Linux build");
-        assert_eq!(target_arch, "x86_64", "portable Linux Zig target is x86-64 only");
-        assert_eq!(target_env, "gnu", "portable Linux Zig target requires the GNU ABI");
+        assert_eq!(
+            target_os, "linux",
+            "portable Linux Zig target requested for non-Linux build"
+        );
+        assert_eq!(
+            target_arch, "x86_64",
+            "portable Linux Zig target is x86-64 only"
+        );
+        assert_eq!(
+            target_env, "gnu",
+            "portable Linux Zig target requires the GNU ABI"
+        );
         // The Linux release asset must not inherit the hosted runner CPU or glibc.
         command
             .arg("-target")

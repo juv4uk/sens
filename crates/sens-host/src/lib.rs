@@ -153,17 +153,23 @@ fn read_energy_microjoules(
         let value: u64 = text.trim().parse().map_err(|error| {
             LanguageError::new(
                 ErrorKind::InvalidForm,
-                format!("читати-енергію-у-мікроджоулях: {label} counter is not an integer: {error}"),
+                format!(
+                    "читати-енергію-у-мікроджоулях: {label} counter is not an integer: {error}"
+                ),
                 span,
             )
         })?;
         // Лічильник RAPL — u64, але числовий домен починається з D12 і
-            // йде кроками 12: D24, D48, D96. D64 у драбині НЕМАЄ, тож
-            // 64-бітне значення розширюємо до D96 (як clock-mono-raw).
+        // йде кроками 12: D24, D48, D96. D64 у драбині НЕМАЄ, тож
+        // 64-бітне значення розширюємо до D96 (як clock-mono-raw).
         let bits: Vec<u8> = (0..WIDTH)
             .rev()
             .map(|shift| {
-                if shift >= 64 { 0 } else { ((value >> shift) & 1) as u8 }
+                if shift >= 64 {
+                    0
+                } else {
+                    ((value >> shift) & 1) as u8
+                }
             })
             .collect();
         let exact = sens::BinaryNumber::from_numeric_domain_bits(WIDTH, &bits)
@@ -187,14 +193,26 @@ fn read_energy_microjoules(
             span,
         ));
     }
-    let package = read_one("/sys/class/powercap/intel-rapl:0/energy_uj", "package", span)?;
+    let package = read_one(
+        "/sys/class/powercap/intel-rapl:0/energy_uj",
+        "package",
+        span,
+    )?;
     let domains = std::fs::read_dir("/sys/class/powercap").map_err(|error| {
-        LanguageError::new(ErrorKind::InvalidForm, format!("RAPL domains unavailable: {error}"), span)
+        LanguageError::new(
+            ErrorKind::InvalidForm,
+            format!("RAPL domains unavailable: {error}"),
+            span,
+        )
     })?;
     let mut dram_path = None;
     for entry in domains {
         let entry = entry.map_err(|error| {
-            LanguageError::new(ErrorKind::InvalidForm, format!("RAPL domain unreadable: {error}"), span)
+            LanguageError::new(
+                ErrorKind::InvalidForm,
+                format!("RAPL domain unreadable: {error}"),
+                span,
+            )
         })?;
         let name = entry.file_name();
         let name = name.to_string_lossy();
@@ -906,7 +924,10 @@ pub fn install() {
     register_evaluated_capability("читати-сирий-текст-файла", 1, evaluate_read_file_utf8_raw);
     register_capability("записати-байти-файла", evaluate_write_file_bytes);
     register_capability("process-run-raw", process_raw::evaluate_process_run_raw);
-    register_capability("запустити-процес-сирий", process_raw::evaluate_process_run_raw);
+    register_capability(
+        "запустити-процес-сирий",
+        process_raw::evaluate_process_run_raw,
+    );
     // Та сама сира можливість процесу для українського виконуваного Lisp.
     register_capability(
         "процес-запустити-сирий",
@@ -951,4 +972,3 @@ pub fn install() {
         native_exec::evaluate_native_call_u64_raw,
     );
 }
-

@@ -969,4 +969,3 @@ unsafe extern "C" fn clips_snapshot(
     };
     copy_response(&bytes, response, written)
 }
-

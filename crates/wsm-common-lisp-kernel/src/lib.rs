@@ -353,4 +353,3 @@ unsafe extern "C" fn common_lisp_exchange(
     }
     WsmStatus::Ok
 }
-

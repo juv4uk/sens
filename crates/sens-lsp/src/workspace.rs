@@ -198,4 +198,3 @@ impl WorkspaceIndex {
         self.by_name.values().flatten().cloned().collect()
     }
 }
-

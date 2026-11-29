@@ -38,4 +38,3 @@ pub fn write_message(output: &mut impl Write, json: &str) -> std::io::Result<()>
     output.write_all(json.as_bytes())?;
     output.flush()
 }
-

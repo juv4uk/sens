@@ -307,10 +307,7 @@ fn append_t5m_expression_context(
                     // An explicit Ukrainian identifier typed on the English
                     // projection keeps its established D7 keyboard spelling.
                     // The evaluator still decides whether that Text7 key is bound.
-                    if !quoted_data
-                        && layout == sens::Text7Layout::En
-                        && !name.is_ascii()
-                    {
+                    if !quoted_data && layout == sens::Text7Layout::En && !name.is_ascii() {
                         sens::encode_text7(name, sens::Text7Layout::Uk)
                     } else {
                         Err(surface_error)
@@ -356,9 +353,8 @@ fn append_t5m_expression_context(
         }
         ExprKind::Rational(value) => {
             let spelling = value.to_string();
-            let (numerator, denominator) = spelling
-                .split_once('/')
-                .unwrap_or((spelling.as_str(), "1"));
+            let (numerator, denominator) =
+                spelling.split_once('/').unwrap_or((spelling.as_str(), "1"));
             let numerator = exact_integer_source_word(numerator)?;
             let denominator = exact_integer_source_word(denominator)?;
             let quotient = exact_d5_surface("частка")?;
@@ -553,7 +549,8 @@ fn selected_surface_callable(
     // exact callable identity remains.
     let mut admitted = Vec::new();
     for identity_text in surface_catalog::identities_for_surface_name("sym", name)? {
-        if let Some(identity) = admitted_catalog_callable(surface, &projected_name, &identity_text)? {
+        if let Some(identity) = admitted_catalog_callable(surface, &projected_name, &identity_text)?
+        {
             admitted.push(identity);
         }
     }
@@ -593,21 +590,23 @@ fn admitted_catalog_callable(
     let Some(ukr_name) = surface_catalog::ukr_name_for_identity(identity_text)? else {
         return Ok(None);
     };
-    Ok(sens::semantic_registry_export::exact_uk_callable_for_source_head(&ukr_name)
-        .filter(|admitted| *admitted == identity)
-        .and_then(DomainIdentity::core_operation)
-        .map(DomainIdentity::from)
-        .or_else(|| {
-            sens::semantic_registry_export::is_admitted_exact_definition_target(identity)
-                .then_some(identity)
-        })
-        .or_else(|| {
-            (identity.width() == 8
-                && projected_name == ukr_name
-                && matches!(surface, ReplSurface::UkrainianFull | ReplSurface::Ukrainian))
-            .then(|| identity.core_operation().map(DomainIdentity::from))
-            .flatten()
-        }))
+    Ok(
+        sens::semantic_registry_export::exact_uk_callable_for_source_head(&ukr_name)
+            .filter(|admitted| *admitted == identity)
+            .and_then(DomainIdentity::core_operation)
+            .map(DomainIdentity::from)
+            .or_else(|| {
+                sens::semantic_registry_export::is_admitted_exact_definition_target(identity)
+                    .then_some(identity)
+            })
+            .or_else(|| {
+                (identity.width() == 8
+                    && projected_name == ukr_name
+                    && matches!(surface, ReplSurface::UkrainianFull | ReplSurface::Ukrainian))
+                .then(|| identity.core_operation().map(DomainIdentity::from))
+                .flatten()
+            }),
+    )
 }
 
 fn is_t5m_callable_definition_form(expression: &Expr) -> bool {
@@ -694,9 +693,7 @@ fn t5m_text7_surface_name(expression: &Expr, layout: sens::Text7Layout) -> Optio
     let cells = items
         .iter()
         .map(|item| match &item.kind {
-            ExprKind::DomainIdentity(DomainIdentity::D7(word)) => {
-                Some(word.word().packed_bits())
-            }
+            ExprKind::DomainIdentity(DomainIdentity::D7(word)) => Some(word.word().packed_bits()),
             _ => None,
         })
         .collect::<Option<Vec<_>>>()?;
@@ -727,14 +724,18 @@ fn project_repl_surface_expression_in_scope(
                 .iter()
                 .any(|candidate| candidate.as_ref() == name.as_str())
         {
-            if let Some(number) = session.environment.get(&name).as_ref().and_then(|value| {
-                match value {
-                    Value::BinaryNumber(number) if number.numeric_domain_width().is_some() => {
-                        Some(number)
-                    }
-                    _ => None,
-                }
-            }) {
+            if let Some(number) =
+                session
+                    .environment
+                    .get(&name)
+                    .as_ref()
+                    .and_then(|value| match value {
+                        Value::BinaryNumber(number) if number.numeric_domain_width().is_some() => {
+                            Some(number)
+                        }
+                        _ => None,
+                    })
+            {
                 return Ok(Expr {
                     kind: ExprKind::BinaryNumber(number.clone()),
                     span: expression.span,
@@ -1937,7 +1938,9 @@ fn render_repl_reply(value: &Value, surface: ReplSurface) -> String {
         Value::Symbol(symbol) => {
             if let Ok(text7) = sens::Text7::from_canonical_wire_token(symbol) {
                 sens::render_text7(&text7, t5m_surface_layout(surface))
-                    .unwrap_or_else(|_| render_value_for_presentation(value, surface.presentation()))
+                    .unwrap_or_else(|_| {
+                        render_value_for_presentation(value, surface.presentation())
+                    })
                     .to_uppercase()
             } else {
                 render_value_for_presentation(value, surface.presentation()).to_uppercase()
@@ -2098,7 +2101,9 @@ fn print_surface_help() {
         "Виміряти REPL через Zig T5M і переглянути термінальний звіт: :бенч [вимірів 100..10000]"
     );
     println!("Ділення D8: (/ ділене дільник) дає точний результат; (: ділене дільник) дає (ціла-частка остача). Обидва оператори приймають рівно два аргументи.");
-    println!("Приклад: (: 7 2) → (3 1); частка — (перше (: 7 2)), остача — (перше (решта (: 7 2))).");
+    println!(
+        "Приклад: (: 7 2) → (3 1); частка — (перше (: 7 2)), остача — (перше (решта (: 7 2)))."
+    );
     println!("Мовний перегляд лексичного середовища: (середовище) / (env); D8: (відобразити-середовище).");
     println!("Технічний знімок REPL: :env / :середовище (команда оболонки).");
     println!("LISP — окрема проєкція з доменних таблиць; core — канонічний машинний шар.");
@@ -2142,10 +2147,7 @@ fn handle_meta_command(line: &str, state: &mut ReplState) -> bool {
                             println!("{out}");
                         }
                         println!("Завантажено: {path}");
-                        println!(
-                            "{}",
-                            render_repl_reply(&result.value, state.surface)
-                        );
+                        println!("{}", render_repl_reply(&result.value, state.surface));
                     }
                     Err(error) => eprintln!("Помилка завантаження {path}: {error}"),
                 }
@@ -2268,10 +2270,7 @@ fn handle_meta_command(line: &str, state: &mut ReplState) -> bool {
                                 for out in result.output {
                                     println!("{out}");
                                 }
-                                println!(
-                                    "{}",
-                                    render_repl_reply(&result.value, state.surface)
-                                );
+                                println!("{}", render_repl_reply(&result.value, state.surface));
                             }
                             Err(error) => eprintln!("Помилка виконання SENS:\n{error}"),
                         }
@@ -2367,10 +2366,7 @@ pub(crate) fn run_repl(session: Session, initial_surface: ReplSurface, sens_loop
                         for out in result.output {
                             println!("{out}");
                         }
-                        println!(
-                            "{}",
-                            render_repl_reply(&result.value, state.surface)
-                        );
+                        println!("{}", render_repl_reply(&result.value, state.surface));
                     }
                     Err(error) => {
                         if is_interaction_only_unresolved_name(line, &error) {
@@ -2390,5 +2386,3 @@ pub(crate) fn run_repl(session: Session, initial_surface: ReplSurface, sens_loop
         }
     }
 }
-
-

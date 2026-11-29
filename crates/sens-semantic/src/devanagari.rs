@@ -205,4 +205,3 @@ pub fn devanagari_to_slp1(deva: &str) -> Result<String, DevanagariError> {
     }
     Ok(out)
 }
-

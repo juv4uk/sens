@@ -1477,4 +1477,3 @@ pub fn run(args: &[String]) -> Result<String, String> {
         _ => Err(format!("unknown islands command: {command}")),
     }
 }
-
