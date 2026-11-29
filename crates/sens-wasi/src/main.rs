@@ -7,6 +7,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     io::stdin().read_to_string(&mut source)?;
 
     let mut session = WasiSession::new()?;
+    // The standalone process explicitly grants the existing SENS clock
+    // mechanism access to the WASI monotonic clock.
+    session.install_wasi_monotonic_clock();
     let evaluation = session.evaluate(&source)?;
     let stdout = io::stdout();
     let mut output = stdout.lock();
