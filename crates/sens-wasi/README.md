@@ -89,12 +89,12 @@ printf '(сполучити (як-є A) (як-є B))\n' | wasmtime run target/wa
 Zig/T5M і SENS, без Rust-кодека як запасного шляху:
 
 ```sh
-./guix/run dev -- cargo build --locked --target wasm32-wasip1 -p sens-cli --bin sens-trit --features zig-transport
+./guix/run dev -- cargo build --release --locked --target wasm32-wasip1 -p sens-cli --bin sens-trit --features zig-transport
 mkdir -p /tmp/sens-wasi-witness
 cp tests/semantic/core-d3-car-cdr-cons-law.sens tests/semantic/core-d3-car-cdr-cons-mutant.sens /tmp/sens-wasi-witness/
-wasmtime run target/wasm32-wasip1/debug/sens-trit.wasm backend
-wasmtime run --dir /tmp/sens-wasi-witness::/witness -S cwd=/witness target/wasm32-wasip1/debug/sens-trit.wasm eval /witness/core-d3-car-cdr-cons-law.sens
-wasmtime run --dir /tmp/sens-wasi-witness::/witness -S cwd=/witness target/wasm32-wasip1/debug/sens-trit.wasm eval /witness/core-d3-car-cdr-cons-mutant.sens
+wasmtime run target/wasm32-wasip1/release/sens-trit.wasm backend
+wasmtime run --dir /tmp/sens-wasi-witness::/witness -S cwd=/witness target/wasm32-wasip1/release/sens-trit.wasm eval /witness/core-d3-car-cdr-cons-law.sens
+wasmtime run --dir /tmp/sens-wasi-witness::/witness -S cwd=/witness target/wasm32-wasip1/release/sens-trit.wasm eval /witness/core-d3-car-cdr-cons-mutant.sens
 ```
 
 На Wasmtime `51.0.0` команда `backend` повідомляє `transport=zig codec=T5M
@@ -119,7 +119,7 @@ Wasmtime `--dir` надає файловий доступ до вказаног�
 переглянути так:
 
 ```sh
-wasm-tools print target/wasm32-wasip1/debug/sens-trit.wasm | grep -E '^[[:space:]]*\(import '
+wasm-tools print target/wasm32-wasip1/release/sens-trit.wasm | grep -E '^[[:space:]]*\(import '
 ```
 
 У перевіреному артефакті було 32 імпорти з `wasi_snapshot_preview1`:
@@ -132,6 +132,11 @@ wasm-tools print target/wasm32-wasip1/debug/sens-trit.wasm | grep -E '^[[:space:
 `path_readlink`, `path_remove_directory`, `path_rename`, `path_symlink`,
 `path_unlink_file`, `poll_oneoff`, `proc_exit`, `random_get`. Це перелік
 запитаного модулем ABI, не перелік доведених runtime-викликів.
+На перевіреному source SHA `9e598b9f3d4991eab61832b576c90497ad859348`
+оптимізований артефакт займав 4,247,244 байти проти 20,694,134 байтів у
+debug-збірки; обидві збірки мали ті самі 32 імпорти. Це порівняння розміру
+артефакту, не вимірювання швидкості або енергії. У Wasmtime `51.0.0`
+release-збірка пройшла той самий позитивний свідок і відхилила мутант.
 
 Імпорти фактично зібраного Preview 2-компонента, отримані через
 `wasm-tools 1.263.0 component wit target/wasm32-wasip2/debug/sens-wasi.wasm`:
