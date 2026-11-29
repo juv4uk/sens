@@ -98,6 +98,7 @@ fn check_domain_result_limit(
 }
 
 /// No literal/legacy fallback: one admitted D12+ arithmetic execution path.
+/// Mixed-width inputs are aligned exactly to their widest operand domain.
 pub(super) fn arithmetic_on_values(
     operator: &str,
     values: &[Value],
@@ -113,7 +114,7 @@ pub(super) fn arithmetic_on_values(
     .ok_or_else(|| {
         LanguageError::new(
             ErrorKind::Type,
-            "numeric Dn composition requires same-domain operands and a supported operation",
+            "numeric Dn composition requires admitted operands and a supported operation",
             span,
         )
     })?;
@@ -136,22 +137,20 @@ pub(super) fn division_on_values(
         ));
     }
     require_math_domain(values, span)?;
-    // An arithmetic Dn / D(2n) operand pair is invalid *before*
-    // checking for division by zero (which needs an admitted division).
+    // Validate both numeric domains before checking for division by zero.
     let admitted_operands = match values {
         [single] => domain_numeric::is_domain_value(single),
-        // Domain admission is an exact-width identity check, not a
-        // rational equality query. Comparing fractions here would multiply
-        // potentially huge numerators before the actual division even starts.
+        // Common-domain selection is metadata-only; it does not compare
+        // rational values or multiply potentially huge numerators.
         [lhs, rhs] if argument_count == 2 => {
-            domain_numeric::shared_numeric_domain_width(lhs, rhs).is_some()
+            domain_numeric::common_numeric_domain_width(lhs, rhs).is_some()
         }
         _ => false,
     };
     if !admitted_operands {
         return Err(LanguageError::new(
             ErrorKind::Type,
-            "numeric division requires admitted same-Dn values",
+            "numeric division requires admitted D12+ values",
             span,
         ));
     }
@@ -171,7 +170,7 @@ pub(super) fn division_on_values(
     .ok_or_else(|| {
         LanguageError::new(
             ErrorKind::Type,
-            "Dn rational division requires exactly two same-domain inputs or unary reciprocal",
+            "Dn rational division requires exactly two admitted inputs or unary reciprocal",
             span,
         )
     })?;
@@ -193,7 +192,7 @@ pub(super) fn comparison_on_values(
     .ok_or_else(|| {
         LanguageError::new(
             ErrorKind::Type,
-            "Dn comparison requires exactly two same-domain numeric values",
+            "Dn comparison requires exactly two admitted numeric values",
             span,
         )
     })?;

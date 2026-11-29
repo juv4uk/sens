@@ -48,7 +48,7 @@
   (owner-decision . "2026-10-18: D24+ integers use fixed-width two's complement; fractions retain existing NEG/RATIO composition")
   (scope . "D24, D48, D96, D192, ... exact-width integer words only; D1-D10 unchanged")
   (integer-law . "For exact n-bit Dn word u, value=u when MSB=0, otherwise value=u-2^n; range is -2^(n-1)..2^(n-1)-1. Every word denotes exactly one integer; there is no negative zero.")
-  (arithmetic . "Same-Dn + - * / and comparisons are exact. If an integer result does not fit signed Dn, widen to the smallest allowed D24+ successor that fits. Never wrap, truncate, round, infer domain identity, or coerce mixed Dn operands.")
+  (arithmetic . "Historical 2026-10-18 scope: same-Dn + - * / and comparisons are exact, with result widening and no loss. Its mixed-Dn restriction is superseded for mathematical operations by numeric-dn-common-widening-1; original domain identities remain distinct.")
   (fraction-law . "Keep the existing exact reduced ratio composition: explicit sign plus unsigned numerator magnitude and positive unsigned denominator magnitude; gcd reduction, denominator zero rejected, zero and denominator one canonicalize as before. Integer two's-complement words do not replace the fraction composition.")
   (transport . "T5M transports already-formed exact-width words unchanged; it does not assign numeric meaning. Physical NEG/RATIO serialization remains separate.")
 )
@@ -70,10 +70,27 @@
   (canonical-domain-names . (D12 D24 D48 D96 D192))
   (domain-rule . "D(12 * 2^n), n >= 0")
   (integer-law . "D12 and every successor Dn use exact n-bit two's-complement words; D12 range is -2048..2047. Every word has one integer value, with no negative zero.")
-  (arithmetic . "For same-Dn admitted operands, exact mathematical + - * / and comparison preserve value; a signed integer result outside Dn widens to the smallest admitted successor D(2n), without wrapping or truncation. Mixed-Dn coercion is not implied.")
+  (arithmetic . "For admitted Dn operands, choose the widest input domain Dm and represent every narrower signed integer or canonical NEG/RATIO composition exactly in Dm before applying + - * / or numeric comparison. This explicit common-domain widening preserves mathematical values and does not collapse the operands' original identities. A result outside Dm widens to the smallest admitted successor D(2m), without wrapping, truncation or rounding.")
   (fraction-law . "Exact reduced RATIO remains a semantic composition of admitted integer magnitudes with positive denominator, gcd reduction and no rounding; denominator zero is invalid, zero numerator and unit denominator canonicalize. Float is distinct and never an implicit replacement for exact RATIO.")
   (identity-law . "D12 is a numeric domain, not a D12 callable-function codebook, not D7 text, not a width-only inference and not a source literal. D12 and D24 identities remain distinct even at equal mathematical values.")
   (transport-law . "T5M/Zig carry already-admitted exact domain and payload bits; codec padding or byte framing never decides arithmetic identity, sign, ratio or float semantics.")
   (implementation-status . "The D12 Core carrier/admission, explicit decimal projection profile, and paired source-to-Zig/T5M-to-SENS D5 arithmetic route now have implementation and targeted boundary tests. Do not report D12 operational before the current native Rust/Zig/T5M CI and positive/negative execution witnesses pass; standalone Envelope E3 numeric framing and physical NEG/RATIO serialization remain separate deferred contracts.")
   (current-normative-source . "contracts/numeric-domains-ratification.lisp")
+)
+
+; Пряме уточнення власника: числова драбина D12, D24, D48, ... від початку
+; задумана як спільна математична шкала. Різні Dn зберігають різні identity,
+; але точні математичні операції вирівнюють значення до найширшого входу.
+(
+  (schema . numeric-dn-common-widening-1)
+  (status . owner-ratified)
+  (date . "2026-11-29")
+  (owner-decision . "Пряме рішення власника 2026-11-29: явне розширення між доменами драбини D12 із подвоєнням було задумом від початку, зокрема для математики.")
+  (scope . "D12, D24, D48, D96, D192, ... exact signed integers and canonical NEG/RATIO compositions")
+  (common-domain . "For binary mathematical + - * / and numeric < > =, select the wider of the two admitted input Dn domains and represent both exact values in that common Dn before computing.")
+  (value-preservation . "Widening preserves the exact signed integer or reduced rational value; no rounding, truncation, wraparound, float conversion or narrowing.")
+  (identity-preservation . "Original Dn identities remain distinct for structural identity and outside the mathematical operation; arithmetic alignment does not establish cross-domain identity equality.")
+  (result-growth . "Compute from the common input Dn and widen an out-of-range signed integer result to the smallest admitted successor D(2n) that contains it.")
+  (n-ary . "Existing operator arity laws are unchanged; this amendment concerns only the admitted operands of each binary mathematical operation.")
+  (prohibited . "D1-D10 arithmetic coercion, unqualified Number/Rational admission, implicit conversion outside mathematical operators, lossy conversion, and result narrowing remain forbidden.")
 )

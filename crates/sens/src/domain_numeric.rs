@@ -1,8 +1,9 @@
 //! Exact arithmetic for signed D12+ integers and exact NEG/RATIO compositions.
 //! This is a Core VALUE mechanism, NOT a new SENS domain. Integer words use
 //! two's complement; fraction components keep private unsigned magnitudes.
-//! Domain identities remain explicit, with no host floats, mixed-domain
-//! coercion, decimal literals, or invented binary semantic opcodes.
+//! Domain identities remain explicit. Mixed-width operands are aligned to
+//! their widest input domain before exact arithmetic; no host floats, decimal
+//! literals, or invented binary semantic opcodes are involved.
 use crate::{BinaryNumber, Value};
 use std::cmp::Ordering;
 
@@ -139,9 +140,8 @@ pub fn canonical_parts(
     )
 }
 
-/// Fast, non-semantic Dn admission. No rational cross-product, host magnitude
-/// conversion, or shared binary prefix may stand in for the exact domain tag.
-/// This does not compare mathematical values or authorize mixed-Dn coercion.
+/// Return the common arithmetic domain: the widest exact D12+ operand domain.
+/// This promotion rule does not collapse the operands' original identities.
 pub fn numeric_value_domain_width(value: &Value) -> Option<usize> {
     match value {
         Value::BinaryNumber(n) => n.numeric_domain_width(),
@@ -150,17 +150,54 @@ pub fn numeric_value_domain_width(value: &Value) -> Option<usize> {
     }
 }
 
-pub fn shared_numeric_domain_width(lhs: &Value, rhs: &Value) -> Option<usize> {
-    let width = numeric_value_domain_width(lhs)?;
-    (numeric_value_domain_width(rhs) == Some(width)).then_some(width)
+pub fn common_numeric_domain_width(lhs: &Value, rhs: &Value) -> Option<usize> {
+    let left = numeric_value_domain_width(lhs)?;
+    let right = numeric_value_domain_width(rhs)?;
+    (BinaryNumber::is_numeric_domain_width(left) && BinaryNumber::is_numeric_domain_width(right))
+        .then_some(left.max(right))
 }
 
 pub fn is_domain_value(v: &Value) -> bool {
     numeric_value_domain_width(v).is_some()
 }
 
-/// Машинне обчислення двох доменно-допущених цілих D24/D48.
-/// Точне зростання D24->D48 і D48->D96, без f64 і змішаних доменів.
+/// Preserve an admitted numeric value exactly while representing it in a
+/// wider common Dn. Narrowing and unqualified values are never inferred.
+fn widen_to_numeric_domain(value: &Value, target_width: usize) -> Option<Value> {
+    let source_width = numeric_value_domain_width(value)?;
+    if target_width < source_width || !BinaryNumber::is_numeric_domain_width(target_width) {
+        return None;
+    }
+    if target_width == source_width {
+        return Some(value.clone());
+    }
+    match value {
+        Value::BinaryNumber(number) => {
+            let (negative, magnitude) = number.signed_magnitude()?;
+            Some(Value::BinaryNumber(BinaryNumber::from_signed_magnitude(
+                target_width,
+                negative,
+                &magnitude,
+            )?))
+        }
+        Value::NumericComposition(composition) => {
+            let denominator = composition
+                .denominator
+                .as_ref()
+                .map_or_else(BinaryNumber::one, normalized);
+            canonical(
+                composition.negative,
+                normalized(&composition.numerator),
+                denominator,
+                target_width,
+            )
+        }
+        _ => None,
+    }
+}
+
+/// Машинне обчислення двох вирівняних доменно-допущених цілих D24/D48.
+/// Вирівнювання до спільного Dn відбувається до цього механізму.
 fn signed_small_integer_fast(op: &str, lhs: &BinaryNumber, rhs: &BinaryNumber) -> Option<Value> {
     let width = lhs.numeric_domain_width()?;
     if !matches!(width, 24 | 48) || rhs.numeric_domain_width() != Some(width) {
@@ -449,16 +486,20 @@ fn signed_wide_div_exact_fast(lhs: &BinaryNumber, rhs: &BinaryNumber) -> Option<
     Some(Value::BinaryNumber(signed))
 }
 
-/// Exactly two operands in the SAME Dn; arithmetic creates no unqualified
-/// identity. The specific result-domain growth is explicit and validated.
+/// Align operands to their widest input Dn, then execute exact arithmetic.
+/// Their original identities remain distinct outside this operation.
 pub fn compute(operator: &str, lhs: &Value, rhs: &Value) -> Option<Value> {
-    // Reject mixed-domain or unqualified operands BEFORE cloning potentially
-    // wide rational constituents into the private calculation.
-    let width = shared_numeric_domain_width(lhs, rhs)?;
+    // Reject unqualified operands before cloning potentially wide rational
+    // constituents, then align both exact values to the widest input Dn.
+    let width = common_numeric_domain_width(lhs, rhs)?;
+    let aligned_lhs = widen_to_numeric_domain(lhs, width)?;
+    let aligned_rhs = widen_to_numeric_domain(rhs, width)?;
     // Для широких Dn машинний DIVQ повертає лише точні цілі частки.
     // Остача або великий дільник переходять до існуючого RATIO.
     if width >= 96 && operator == "/" {
-        if let (Value::BinaryNumber(left), Value::BinaryNumber(right)) = (lhs, rhs) {
+        if let (Value::BinaryNumber(left), Value::BinaryNumber(right)) =
+            (&aligned_lhs, &aligned_rhs)
+        {
             if let Some(result) = signed_wide_div_exact_fast(left, right) {
                 return Some(result);
             }
@@ -467,7 +508,9 @@ pub fn compute(operator: &str, lhs: &Value, rhs: &Value) -> Option<Value> {
     // У D24/D48 машинний IDIV працює лише для цілих часток.
     // Із ненульовою остачею повертаємося до точного закону RATIO.
     if matches!(width, 24 | 48) && matches!(operator, "+" | "-" | "*" | "/") {
-        if let (Value::BinaryNumber(left), Value::BinaryNumber(right)) = (lhs, rhs) {
+        if let (Value::BinaryNumber(left), Value::BinaryNumber(right)) =
+            (&aligned_lhs, &aligned_rhs)
+        {
             if let Some(result) = signed_small_integer_fast(operator, left, right) {
                 return Some(result);
             }
@@ -478,7 +521,9 @@ pub fn compute(operator: &str, lhs: &Value, rhs: &Value) -> Option<Value> {
     }
     // Два допущені цілі D96: +/- через ADC/SBB, * через повний 192-бітний MUL.
     if width == 96 && matches!(operator, "+" | "-" | "*") {
-        if let (Value::BinaryNumber(left), Value::BinaryNumber(right)) = (lhs, rhs) {
+        if let (Value::BinaryNumber(left), Value::BinaryNumber(right)) =
+            (&aligned_lhs, &aligned_rhs)
+        {
             return if operator == "*" {
                 signed_d96_mul_fast(left, right)
             } else {
@@ -488,7 +533,9 @@ pub fn compute(operator: &str, lhs: &Value, rhs: &Value) -> Option<Value> {
     }
     // D192+ цілі: ASM ADD/SUB/MUL; доменний закон зберігає знак і Dn.
     if width >= 192 && matches!(operator, "+" | "-" | "*") {
-        if let (Value::BinaryNumber(left), Value::BinaryNumber(right)) = (lhs, rhs) {
+        if let (Value::BinaryNumber(left), Value::BinaryNumber(right)) =
+            (&aligned_lhs, &aligned_rhs)
+        {
             return if operator == "*" {
                 signed_wide_mul_fast(left, right)
             } else {
@@ -496,8 +543,8 @@ pub fn compute(operator: &str, lhs: &Value, rhs: &Value) -> Option<Value> {
             };
         }
     }
-    let (_, x_neg, x_num, x_den) = ingredients(lhs)?;
-    let (_, y_neg, y_num, y_den) = ingredients(rhs)?;
+    let (_, x_neg, x_num, x_den) = ingredients(&aligned_lhs)?;
+    let (_, y_neg, y_num, y_den) = ingredients(&aligned_rhs)?;
 
     let (negative, numerator, denominator) = match operator {
         "+" | "-" => {
@@ -535,19 +582,14 @@ pub fn unary(operator: &str, value: &Value) -> Option<Value> {
     }
 }
 
-/// Exact mathematical signed-rational compare under one explicit Dn.
+/// Exact signed-rational comparison after alignment to the widest input Dn.
 /// The semantic identity in Value::eq remains domain-qualified and structural.
 pub fn compare(operator: &str, lhs: &Value, rhs: &Value) -> Option<bool> {
-    // Admitted integer values already carry their exact D24/D48/... identity.
-    // Compare their normalized binary magnitudes directly: the generic
-    // rational path below allocates four clones and two products needlessly.
-    // Domain width is checked BEFORE comparing; equal naked bits in
-    // different domains must never become comparable through this shortcut.
-    if let (Value::BinaryNumber(left), Value::BinaryNumber(right)) = (lhs, rhs) {
-        let width = left.numeric_domain_width()?;
-        if right.numeric_domain_width() != Some(width) {
-            return None;
-        }
+    let width = common_numeric_domain_width(lhs, rhs)?;
+    let aligned_lhs = widen_to_numeric_domain(lhs, width)?;
+    let aligned_rhs = widen_to_numeric_domain(rhs, width)?;
+    // Compare integer values directly after validating and aligning domains.
+    if let (Value::BinaryNumber(left), Value::BinaryNumber(right)) = (&aligned_lhs, &aligned_rhs) {
         let (left_negative, left_magnitude) = left.signed_magnitude()?;
         let (right_negative, right_magnitude) = right.signed_magnitude()?;
         let order = match (left_negative, right_negative) {
@@ -570,11 +612,9 @@ pub fn compare(operator: &str, lhs: &Value, rhs: &Value) -> Option<bool> {
         });
     }
 
-    // The generic signed/rational comparison needs exact products only after
-    // both operands have independently passed the domain-identity gate.
-    shared_numeric_domain_width(lhs, rhs)?;
-    let (_, x_neg, xn, xd) = ingredients(lhs)?;
-    let (_, y_neg, yn, yd) = ingredients(rhs)?;
+    // Compare rational values exactly after alignment to the common domain.
+    let (_, x_neg, xn, xd) = ingredients(&aligned_lhs)?;
+    let (_, y_neg, yn, yd) = ingredients(&aligned_rhs)?;
     let order = match (x_neg, y_neg) {
         (true, false) => Ordering::Less,
         (false, true) => Ordering::Greater,
