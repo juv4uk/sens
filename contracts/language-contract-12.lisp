@@ -21,7 +21,7 @@
   (implementation-completeness . not-asserted)
   (legacy-runtime-removal . required-not-yet-verified)
   (supersedes . ("language-contract.lisp:11.9" "legacy-SID8-Sens8-execution-admission"))
-  (preserves . ("D1-D11 ratified resident identities" "D3 L1-L5" "D10 whole-domain authority" "D12 numeric-first decision 2026-10-24"))
+  (preserves . ("D1-D11 ratified resident identities" "D3 L1-L5" "D10 whole-domain authority" "D12 numeric-first decision 2026-10-24" "D12+ common-widening decision 2026-11-29"))
   (scope . (semantic-identity predicates derived-results control binary-machine legacy-retirement numeric-ladder execution-evidence))
 
   ; K12.1. Предикат не є пошуком і не має третього значення істинності.
@@ -126,7 +126,7 @@
 
   ; K12.7. Числова драбина починається з D12, а не D24.
   (numeric-mathematics
-    . ((authority . "contracts/numeric-domains-ratification.lisp:numeric-d12-start-extension-1")
+    . ((authority . "contracts/numeric-domains-ratification.lisp:numeric-d12-start-extension-1 + numeric-dn-common-widening-1")
        (first-domain . D12)
        (domain-sequence . (D12 D24 D48 D96 D192))
        (successor-rule . double-width)
@@ -137,7 +137,9 @@
        (implicit-rounded-float . forbidden)
        (exact-ratio . reduced-composition)
        (denominator-zero . named-error)
-       (mixed-domain-implicit-coercion . forbidden)
+       (mixed-domain-operation . "widen both exact D12+ values to the widest input domain before each binary mathematical operation")
+       (implicit-domain-conversion-outside-math . forbidden)
+       (cross-domain-structural-identity-collapse . forbidden)
        (D1-as-number . forbidden)
        (D7-digits-as-number . forbidden)
        (D12-as-callable-codebook . forbidden)
