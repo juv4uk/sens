@@ -217,27 +217,23 @@ impl BinaryNumber {
         }
     }
 
-    /// Same-domain signed integer addition. Retains Dn when representable and
-    /// widens exactly to a ratified successor when the signed range is crossed.
+    /// Exact signed addition after aligning operands to their widest Dn.
+    /// Retains that width when representable and widens on result overflow.
     pub fn add_admitted_numeric(&self, other: &Self) -> Option<Self> {
         self.compute_admitted_integer(other, "+")
     }
 
-    /// Same-domain signed integer multiplication, widening without truncation.
+    /// Exact signed multiplication after widening narrower operands.
     pub fn mul_admitted_numeric(&self, other: &Self) -> Option<Self> {
         self.compute_admitted_integer(other, "*")
     }
 
-    /// Same-domain signed integer subtraction, widening rather than wrapping.
+    /// Exact signed subtraction after widening narrower operands.
     pub fn checked_sub_admitted_numeric(&self, other: &Self) -> Option<Self> {
         self.compute_admitted_integer(other, "-")
     }
 
     fn compute_admitted_integer(&self, other: &Self, operator: &str) -> Option<Self> {
-        let width = self.numeric_domain_width?;
-        if other.numeric_domain_width != Some(width) {
-            return None;
-        }
         match crate::domain_numeric::compute(
             operator,
             &crate::Value::BinaryNumber(self.clone()),
@@ -248,12 +244,20 @@ impl BinaryNumber {
         }
     }
 
-    /// Euclidean quotient and remainder for nonnegative Dn operands.
+    /// Euclidean quotient and remainder for nonnegative Dn operands,
+    /// aligned exactly to the widest input domain.
     /// Signed language division is handled by the canonical RATIO evaluator;
     /// this magnitude helper is retained for gcd/component calculations.
     pub fn div_rem_admitted_numeric(&self, other: &Self) -> Option<(Self, Self)> {
-        let width = self.numeric_domain_width?;
-        if other.numeric_domain_width != Some(width) || other.is_zero() {
+        let width = self
+            .numeric_domain_width
+            .filter(|width| Self::is_numeric_domain_width(*width))?
+            .max(
+                other
+                    .numeric_domain_width
+                    .filter(|width| Self::is_numeric_domain_width(*width))?,
+            );
+        if other.is_zero() {
             return None;
         }
         let (left_negative, left_magnitude) = self.signed_magnitude()?;
@@ -262,8 +266,8 @@ impl BinaryNumber {
             return None;
         }
         // Raw div_rem is intentionally a magnitude mechanism. Explicitly
-        // strip tags only inside this private calculation and RE-ADMIT both
-        // results into their original Dn at its boundary.
+        // strip tags only inside this private calculation and re-admit both
+        // results into the widest input Dn at its boundary.
         let (quotient, remainder) = left_magnitude.div_rem(&right_magnitude)?;
         let admit =
             |value: Self| -> Option<Self> { Self::from_signed_magnitude(width, false, &value) };
@@ -488,7 +492,8 @@ impl BinaryNumber {
     /// remains Dn when representable or widens to the next D12+ rung.
     /// Returned bits retain the selected domain's FULL width.
     /// The (width, bits) pair is a mechanism boundary, not itself a SENS
-    /// language value; generic mixed-domain coercion remains unratified.
+    /// language value; mixed-width inputs must first be explicitly aligned by
+    /// the mathematical evaluator before using this fixed-domain helper.
     /// Both arguments MUST already carry the same explicit Dn identity.
     /// Passing a width alone must not promote an unqualified historical Number.
     pub fn add_in_numeric_domain(

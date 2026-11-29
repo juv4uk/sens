@@ -379,8 +379,17 @@ fn ukrainian_message(message: &str) -> String {
         "unclosed numeric buffer" => "незакритий числовий буфер".to_string(),
         "unexpected end of input" | "unexpected eof" => "неочікуваний кінець вводу".to_string(),
         "division by zero" => "Ділення на нуль".to_string(),
-        "numeric division requires admitted same-Dn values" => {
-            "числове ділення потребує допущених значень одного числового домену".to_string()
+        "numeric division requires admitted D12+ values" => {
+            "числове ділення потребує допущених числових значень D12+".to_string()
+        }
+        "numeric Dn composition requires admitted operands and a supported operation" => {
+            "числова операція Dn потребує допущених операндів і підтримуваної операції".to_string()
+        }
+        "Dn rational division requires exactly two admitted inputs or unary reciprocal" => {
+            "точне ділення Dn потребує двох допущених операндів або унарного обернення".to_string()
+        }
+        "Dn comparison requires exactly two admitted numeric values" => {
+            "порівняння Dn потребує двох допущених числових значень".to_string()
         }
         "a dotted pair is not executable code" => {
             "крапкова пара не є виконуваним кодом".to_string()
@@ -483,7 +492,6 @@ pub fn render_error_for_presentation(
         message = uk_error_line(error),
     )
 }
-
 
 /// Один рядок подання вузла дерева розбору: текст і байтовий спан вузла.
 ///
