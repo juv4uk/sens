@@ -233,6 +233,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.99.0
         with:
           targets: wasm32-wasip1,wasm32-wasip2
+      - uses: ./.github/actions/install-zig
       - name: Зібрати три незалежні набори та виміряти
         run: python3 benchmarks/wasi-runtime-pilot/run.py
       - name: Зберегти сирі дані та інтервали
