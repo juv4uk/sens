@@ -661,4 +661,3 @@ pub(crate) fn encode_extension(expr: &Frame3MicroExpr) -> Result<u128, Frame3Mic
     }
     Ok(rank)
 }
-

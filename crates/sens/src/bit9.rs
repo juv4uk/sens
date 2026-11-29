@@ -39,4 +39,3 @@ impl Bit9 {
         Some(((self.0 >> shift) & 1) != 0)
     }
 }
-

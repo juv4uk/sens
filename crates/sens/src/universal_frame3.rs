@@ -371,4 +371,3 @@ impl Frame3Decoder {
         decode(&self.buffer)
     }
 }
-

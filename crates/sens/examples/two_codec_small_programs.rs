@@ -16,8 +16,8 @@ use std::{
 };
 
 use sens::{
-    eval_parsed_expressions, parse_binary_source_words,
-    parse_canonical_binary, parse_canonical_word_sequence, Session,
+    eval_parsed_expressions, parse_binary_source_words, parse_canonical_binary,
+    parse_canonical_word_sequence, Session,
 };
 #[path = "support/reference_t5m.rs"]
 mod reference_t5m;
@@ -115,7 +115,8 @@ fn select_from_t5(raw: &[u8]) -> Result<Choice, String> {
         .into_iter()
         .map(|w| w.word)
         .collect::<Vec<_>>();
-    if zig_transport::encode_t5m_direct(&retyped).map_err(|e| format!("independent bridge encode: {e:?}"))?
+    if zig_transport::encode_t5m_direct(&retyped)
+        .map_err(|e| format!("independent bridge encode: {e:?}"))?
         != raw
     {
         return Err("F3 bridge not bit-exact against production physical T5".into());
@@ -148,8 +149,8 @@ fn explicit_decode(raw: &[u8], extension: &str) -> Result<Vec<u8>, String> {
                 .into_iter()
                 .map(|t| t.word)
                 .collect::<Vec<_>>();
-            let reconstructed =
-                zig_transport::encode_t5m_direct(&words).map_err(|e| format!("F3 -> production T5: {e:?}"))?;
+            let reconstructed = zig_transport::encode_t5m_direct(&words)
+                .map_err(|e| format!("F3 -> production T5: {e:?}"))?;
             read_t5_canon(&reconstructed)?;
             let selected = select_from_t5(&reconstructed)?;
             if selected.codec != Codec::OriginalFrame3 || selected.physical != raw {
@@ -182,7 +183,8 @@ fn self_test() -> Result<(), String> {
         .into_iter()
         .map(|x| x.word)
         .collect::<Vec<_>>();
-    let raw = zig_transport::encode_t5m_direct(&words).map_err(|e| format!("self-test T5: {e:?}"))?;
+    let raw =
+        zig_transport::encode_t5m_direct(&words).map_err(|e| format!("self-test T5: {e:?}"))?;
     let chosen = select_from_t5(&raw)?;
     verify_roundtrip(&raw, &chosen)?;
     // Prove this is executable SENS code, not merely a balanced D2 tree.
@@ -230,7 +232,8 @@ fn self_test() -> Result<(), String> {
         .into_iter()
         .map(|t| t.word)
         .collect::<Vec<_>>();
-    let huge = zig_transport::encode_t5m_direct(&huge_words).map_err(|e| format!("large T5: {e:?}"))?;
+    let huge =
+        zig_transport::encode_t5m_direct(&huge_words).map_err(|e| format!("large T5: {e:?}"))?;
     let large = select_from_t5(&huge)?;
     if large.codec != Codec::T5 || large.reason != "T5_OVER_16B" {
         return Err("large T5 was not preserved".into());

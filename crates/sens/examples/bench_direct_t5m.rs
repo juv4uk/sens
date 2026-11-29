@@ -1,14 +1,14 @@
 //! Measurement-only pilot: separate physical decode, D2 admission,
 //! visible-source baseline, and repeated interpretation on the SAME hardware.
 //! Reports observations, never asserts a synthetic speedup or a native ISA.
-use sens::{render_binary_words_spaced,
-    eval_parsed_expressions, lower_program,
-    parse_canonical_binary, PhysicalT5Program, Session,
+use sens::{
+    eval_parsed_expressions, lower_program, parse_canonical_binary, render_binary_words_spaced,
+    PhysicalT5Program, Session,
 };
 #[path = "support/reference_t5m.rs"]
 mod reference_t5m;
-use std::{hint::black_box, time::Instant};
 use sens_cli::zig_transport;
+use std::{hint::black_box, time::Instant};
 const QUOTE: &[u8] =
     include_bytes!("../../../tests/fixtures/migration-quote-cohort-main/quote-legacy.sens");
 const ATOM: &[u8] = include_bytes!("../../../tests/fixtures/migration-atom-cohort/atom-empty.sens");

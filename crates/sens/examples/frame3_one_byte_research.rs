@@ -8,12 +8,12 @@
 
 use std::{collections::HashSet, path::Path};
 
-use sens_cli::zig_transport;
 use sens::{
     eval_parsed_expressions,
     frame3_micro_enumerator::{decode_payload, encode_expr, Frame3MicroExpr},
     parse_binary_source_words, parse_canonical_binary, Session,
 };
+use sens_cli::zig_transport;
 #[path = "support/reference_t5m.rs"]
 mod reference_t5m;
 
@@ -92,8 +92,7 @@ fn bench_speed() -> Result<(), Box<dyn std::error::Error>> {
     let visible = exact.join(" ");
     let tokens = parse_binary_source_words(&visible)?;
     let typed = tokens.iter().map(|token| token.word).collect::<Vec<_>>();
-    let full_t5 =
-        zig_transport::encode_t5m_direct(&typed).map_err(|error| error.to_string())?;
+    let full_t5 = zig_transport::encode_t5m_direct(&typed).map_err(|error| error.to_string())?;
     if full_t5.len() != 5 || encode_expr(&expr)? != one_byte {
         return Err("wrong physical size or broken dense roundtrip".into());
     }

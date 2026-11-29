@@ -330,4 +330,3 @@ pub fn canonical_value_sha256_mechanism() -> Value {
         Ok(Value::String(Rc::from(digest)))
     }))
 }
-

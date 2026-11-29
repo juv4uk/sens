@@ -90,4 +90,3 @@ pub fn decode_explicit_small_f3(input: &[u8]) -> Result<Vec<u8>, SmallF3Error> {
     // Original F3 decode_senc already performs canonical physical re-encode.
     Ok(t5)
 }
-

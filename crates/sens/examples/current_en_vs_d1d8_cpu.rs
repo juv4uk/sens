@@ -110,7 +110,8 @@ fn preflight(candidate: &str, source: &str) -> Result<(), String> {
     // exact-width binary source (QUOTE/CAR only). It deliberately does not
     // grant callable meaning to English aliases or use a legacy SID table.
     let mut session = Session::default();
-    let result = eval_lowered_expressions(&lowered, &mut session).map_err(|error| error.to_string())?;
+    let result =
+        eval_lowered_expressions(&lowered, &mut session).map_err(|error| error.to_string())?;
     emit(
         0,
         &semantic_trace,
@@ -155,8 +156,8 @@ fn measure(candidate: &str, phase: &str, source: &str, repeat: usize) -> Result<
             let lowered = lower_program(&parsed);
             let mut session = prepared_session()?;
             let started = Instant::now();
-            let result =
-                eval_lowered_expressions(&lowered, &mut session).map_err(|error| error.to_string())?;
+            let result = eval_lowered_expressions(&lowered, &mut session)
+                .map_err(|error| error.to_string())?;
             emit(
                 started.elapsed().as_nanos(),
                 "",
@@ -169,8 +170,8 @@ fn measure(candidate: &str, phase: &str, source: &str, repeat: usize) -> Result<
             let mut session = prepared_session()?;
             let parsed = parse_source(candidate, source)?;
             let lowered = lower_program(&parsed);
-            let result =
-                eval_lowered_expressions(&lowered, &mut session).map_err(|error| error.to_string())?;
+            let result = eval_lowered_expressions(&lowered, &mut session)
+                .map_err(|error| error.to_string())?;
             emit(
                 started.elapsed().as_nanos(),
                 "",

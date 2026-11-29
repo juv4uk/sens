@@ -66,4 +66,3 @@ pub fn frame3_micro_profile(
 ) -> Result<Frame3MicroProfile, UnsupportedFrame3MicroLength> {
     frame3_micro_profile_from_len(payload.len())
 }
-

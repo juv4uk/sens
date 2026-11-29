@@ -812,4 +812,3 @@ impl fmt::Display for BinaryFrameError {
 }
 
 impl std::error::Error for BinaryFrameError {}
-

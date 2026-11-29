@@ -22,4 +22,3 @@ pub fn projection_sources(mut bytes: &[u8]) -> Result<Vec<&str>, &'static str> {
     }
     Ok(sources)
 }
-

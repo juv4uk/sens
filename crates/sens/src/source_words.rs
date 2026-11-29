@@ -385,4 +385,3 @@ fn parse_word(token: &str) -> Option<BinarySourceWord> {
         _ => return None,
     })
 }
-

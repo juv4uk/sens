@@ -554,9 +554,7 @@ fn apply_callable_value(
                 Some(Value::Closure(ref closure)) => {
                     closures::apply_values(closure.clone(), arguments, span)
                 }
-                Some(Value::Builtin(ref builtin)) => {
-                    (builtin.func)(arguments, environment, span)
-                }
+                Some(Value::Builtin(ref builtin)) => (builtin.func)(arguments, environment, span),
                 _ => Err(LanguageError::new(
                     ErrorKind::Type,
                     format!(

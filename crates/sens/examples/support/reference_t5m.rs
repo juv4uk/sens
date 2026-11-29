@@ -1,7 +1,7 @@
 //! Research-only composition of the Rust reference T5M codec and exact-word
 //! SENS admission. Production ingress is owned by the Zig corridor.
 
-use sens::{PhysicalT5Program};
+use sens::PhysicalT5Program;
 
 use sens_cli::zig_transport;
 pub fn program(physical: &[u8]) -> std::io::Result<PhysicalT5Program> {

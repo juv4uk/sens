@@ -638,8 +638,7 @@ fn bind_d10_environment_mechanism(environment: &Environment) {
         DomainD10::new(ENVIRONMENT_D10).expect("the exact D10 environment coordinate is ten bits"),
     );
     if environment.domain_code_slot(identity).is_none() {
-        let _ = environment
-            .bind_domain_code_slot_once(identity, eval::d10_environment_builtin());
+        let _ = environment.bind_domain_code_slot_once(identity, eval::d10_environment_builtin());
     }
 }
 
@@ -1172,18 +1171,19 @@ mod d10_core4_if_tests {
                 .count()
         })
         .expect("decode embedded Core4 program");
-        assert_eq!(embedded_if_definitions, 1, "embedded Core4 T5M must contain D10 якщо");
+        assert_eq!(
+            embedded_if_definitions, 1,
+            "embedded Core4 T5M must contain D10 якщо"
+        );
         let mut session = Session::default();
         load_core_library(&mut session).expect("load pinned Core4 T5M");
         assert!(
             session.environment.has_domain_code_slot(identity),
             "Core4 bootstrap must install the concrete exact D10 якщо macro"
         );
-        let result = eval_core_library_source(
-            "(якщо (однакові? (як-є а) (як-є а)) так ні)",
-            &mut session,
-        )
-        .expect("execute Core4's exact D10 якщо macro");
+        let result =
+            eval_core_library_source("(якщо (однакові? (як-є а) (як-є а)) так ні)", &mut session)
+                .expect("execute Core4's exact D10 якщо macro");
         assert_eq!(
             result.value,
             Value::DomainIdentity(DomainIdentity::D1(PredicateBit::from_word(
@@ -1192,4 +1192,3 @@ mod d10_core4_if_tests {
         );
     }
 }
-

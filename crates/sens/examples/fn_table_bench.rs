@@ -100,12 +100,7 @@ fn verify_clean_pair(src_a: &str, src_b: &str) -> Result<(String, String), Strin
     Ok((a, b))
 }
 
-fn bench(
-    src_a: &str,
-    src_b: &str,
-    samples: usize,
-    target_ms: f64,
-) -> (f64, f64, f64, f64) {
+fn bench(src_a: &str, src_b: &str, samples: usize, target_ms: f64) -> (f64, f64, f64, f64) {
     let fa = parse(src_a).unwrap();
     let fb = parse(src_b).unwrap();
     // Калібрування має власне середовище: прогрів не змінює стан замірів.
@@ -262,12 +257,8 @@ fn main() {
             );
             continue;
         }
-        let (en_ns, sens_ns, rmin, rmax) = bench(
-            &format!("({en} {a})"),
-            &sens_src,
-            samples,
-            target_ms,
-        );
+        let (en_ns, sens_ns, rmin, rmax) =
+            bench(&format!("({en} {a})"), &sens_src, samples, target_ms);
         println!(
             "FN\t{code}\t{en}\tok\t{a}\t{en_ns:.1}\t{sens_ns:.1}\t{:.3}\t{rmin:.3}\t{rmax:.3}\t{}",
             en_ns / sens_ns,
@@ -284,4 +275,3 @@ fn main() {
         std::process::exit(2);
     }
 }
-

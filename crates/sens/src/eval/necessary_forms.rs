@@ -122,4 +122,3 @@ pub(crate) fn identity_for_semantic_id(
 pub(crate) fn identity_for_symbol(name: &str) -> Option<NecessaryFormIdentity> {
     domain_identity_for_symbol(name).and_then(identity_for_domain_identity)
 }
-

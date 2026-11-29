@@ -4,10 +4,8 @@
 use std::hint::black_box;
 use std::time::Instant;
 
+use sens::{parse_binary_source_words, BinarySourceWord};
 use sens_cli::zig_transport;
-use sens::{
-    parse_binary_source_words, BinarySourceWord,
-};
 
 #[global_allocator]
 static ALLOCATOR: std::alloc::System = std::alloc::System;
@@ -29,10 +27,14 @@ fn trial(
     for _ in 0..repetitions {
         match operation {
             "encode" => {
-                black_box(zig_transport::encode_t5m_direct(black_box(words)).expect("T5-кодування"));
+                black_box(
+                    zig_transport::encode_t5m_direct(black_box(words)).expect("T5-кодування"),
+                );
             }
             "decode" => {
-                black_box(zig_transport::decode_t5m_words(black_box(physical)).expect("T5-декодування"));
+                black_box(
+                    zig_transport::decode_t5m_words(black_box(physical)).expect("T5-декодування"),
+                );
             }
             _ => panic!("unsupported benchmark operation"),
         }

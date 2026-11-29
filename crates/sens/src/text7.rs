@@ -330,4 +330,3 @@ impl fmt::Debug for Text7 {
         f.write_str(")")
     }
 }
-
