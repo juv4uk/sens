@@ -70,6 +70,17 @@ pub fn compile_core_module(source: &str) -> Result<String, WasmCompileError> {
     Compiler::new().compile(&lowered)
 }
 
+/// Компілює AST, відновлений із точних бінарних слів SENS.
+///
+/// Цей шлях не проходить через Unicode або `.lisp` проєкцію: T5M-транспорт
+/// має бути декодований Zig-входом, а тут SENS читає exact-domain слова та D2.
+pub fn compile_binary_core_module(
+    words: &[crate::ExactDomainWord],
+) -> Result<String, WasmCompileError> {
+    let program = crate::PhysicalT5Program::from_exact_domain_words(words)?;
+    Compiler::new().compile(program.forms())
+}
+
 struct Compiler {
     body: Vec<String>,
     locals: usize,
@@ -321,14 +332,23 @@ impl Compiler {
                         "quoted symbol не має канонічного D7 кодування: {error}"
                     ))
                 })?;
-                let key = text.cells().to_vec();
-                let next_id = self.symbols.len() as u32 + 1;
-                let id = *self.symbols.entry(key).or_insert(next_id);
-                if id > PAYLOAD_MASK {
-                    return Err(WasmCompileError::new("вичерпано ідентичності символів D7"));
-                }
-                self.emit_i32(SYMBOL_TAG | id);
-                Ok(ValueType::Symbol)
+                self.compile_symbol(text.cells().to_vec())
+            }
+            ExprKind::List(items)
+                if !items.is_empty()
+                    && crate::canonical_reader::text7_atom(expression).is_some() =>
+            {
+                let text = crate::canonical_reader::text7_atom(expression)
+                    .expect("guard admitted an exact D7 Text7 value");
+                self.compile_symbol(text.cells().to_vec())
+            }
+            ExprKind::DomainIdentity(identity) if identity.width() == 7 => {
+                let cell = u8::try_from(identity.packed_bits())
+                    .map_err(|_| WasmCompileError::new("D7 комірка не вміщується в носій"))?;
+                let text = crate::Text7::from_cells(vec![cell]).map_err(|error| {
+                    WasmCompileError::new(format!("некоректна D7 комірка: {error}"))
+                })?;
+                self.compile_symbol(text.cells().to_vec())
             }
             ExprKind::DomainIdentity(identity) if identity.width() == 1 => {
                 self.emit_i32(if identity.packed_bits() == 0 {
@@ -396,6 +416,16 @@ impl Compiler {
                 "Wasm backend не підтримує quoted datum {other:?}"
             ))),
         }
+    }
+
+    fn compile_symbol(&mut self, key: Vec<u8>) -> Result<ValueType, WasmCompileError> {
+        let next_id = self.symbols.len() as u32 + 1;
+        let id = *self.symbols.entry(key).or_insert(next_id);
+        if id > PAYLOAD_MASK {
+            return Err(WasmCompileError::new("вичерпано ідентичності символів D7"));
+        }
+        self.emit_i32(SYMBOL_TAG | id);
+        Ok(ValueType::Symbol)
     }
 
     fn require_atom_local(&mut self, local: &str) -> Result<(), WasmCompileError> {
@@ -509,6 +539,9 @@ mod tests {
     const CORE_D3_LAW: &str = include_str!("../../../tests/semantic/core-d3-car-cdr-cons-law.lisp");
     const CORE_D3_MUTANT: &str =
         include_str!("../../../tests/semantic/core-d3-car-cdr-cons-mutant.lisp");
+    const CORE_D3_LAW_BITS: &str = include_str!("../../../tests/semantic/core-d3-car-cdr-cons-law");
+    const CORE_D3_MUTANT_BITS: &str =
+        include_str!("../../../tests/semantic/core-d3-car-cdr-cons-mutant");
 
     #[test]
     fn d3_witnesses_with_canonical_uk_d7_compile_without_runtime_fallback() {
@@ -537,6 +570,24 @@ mod tests {
 
         for source in [CORE_D3_LAW, CORE_D3_MUTANT] {
             compile_core_module(source).expect("quoted D7 symbols compile");
+        }
+    }
+
+    #[test]
+    fn exact_binary_d7_symbol_witnesses_compile_without_text_projection() {
+        for source in [CORE_D3_LAW_BITS, CORE_D3_MUTANT_BITS] {
+            let words = crate::parse_binary_source_words(source).expect("exact domain-word view");
+            let exact = words
+                .into_iter()
+                .map(|word| {
+                    crate::ExactDomainWord::Identity(crate::DomainIdentity::from_source_word(
+                        word.word,
+                    ))
+                })
+                .collect::<Vec<_>>();
+            let module =
+                super::compile_binary_core_module(&exact).expect("binary SENS words compile");
+            assert!(module.contains("\"wasi_snapshot_preview1\" \"proc_exit\""));
         }
     }
 
