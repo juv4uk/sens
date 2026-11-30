@@ -234,6 +234,44 @@ jobs:
         with:
           targets: wasm32-wasip1,wasm32-wasip2
       - uses: ./.github/actions/install-zig
+      - name: Перевірити фізичний декодер у WASI Preview 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=51.0.0
+          archive="$RUNNER_TEMP/wasmtime-v${version}-x86_64-linux.tar.xz"
+          url="https://github.com/bytecodealliance/wasmtime/releases/download/v${version}/wasmtime-v${version}-x86_64-linux.tar.xz"
+          expected_sha=a18020674fac4107f329bc9ed720ea9c88e4b30a61e8a527787bcce051123d32
+          curl --fail --location --retry 3 --silent --show-error "$url" --output "$archive"
+          printf '%s  %s\n' "$expected_sha" "$archive" | sha256sum --check -
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          wasmtime="$RUNNER_TEMP/wasmtime-v${version}-x86_64-linux/wasmtime"
+          test -x "$wasmtime"
+          "$wasmtime" --version
+
+          out="$RUNNER_TEMP/sens-wasm-wasi"
+          mkdir -p "$out/witness" "$out/output"
+          cp tests/semantic/core-d3-car-cdr-cons-law.sens \
+            tests/semantic/core-d3-car-cdr-cons-mutant.sens "$out/witness/"
+          cargo build --locked --target wasm32-wasip1 \
+            -p sens-cli --bin sens-wasm --features zig-transport
+          module=target/wasm32-wasip1/debug/sens-wasm.wasm
+
+          "$wasmtime" run --dir "$out/witness::/witness" --dir "$out/output::/out" \
+            "$module" /witness/core-d3-car-cdr-cons-law.sens /out/law.wat
+          "$wasmtime" run "$out/output/law.wat"
+          "$wasmtime" run --dir "$out/witness::/witness" --dir "$out/output::/out" \
+            "$module" /witness/core-d3-car-cdr-cons-mutant.sens /out/mutant.wat
+          if "$wasmtime" run "$out/output/mutant.wat" >"$out/mutant.log" 2>&1; then
+            echo "WASI-compiled mutant unexpectedly succeeded" >&2
+            exit 1
+          fi
+          if ! grep -Fq 'wasm trap:' "$out/mutant.log"; then
+            cat "$out/mutant.log" >&2
+            echo "mutant failed without the expected WebAssembly trap" >&2
+            exit 1
+          fi
+          echo "WASI sens-wasm decoded the physical law and mutant; law passed and mutant trapped."
       - name: Зібрати три незалежні набори та виміряти
         run: python3 benchmarks/wasi-runtime-pilot/run.py
       - name: Зберегти сирі дані та інтервали

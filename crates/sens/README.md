@@ -62,8 +62,38 @@ wasmtime run /tmp/sens-binary-mutant.wat
 Для цього негативного свідка компілятор читає фізичний `.sens` так само, як
 закон; під час запуску Wasmtime має відхилити мутант trap-ом на гілці з
 невикличним виразом. Це механічна відмова backend-а, а не окреме D1-значення.
-У Wasmtime 51.0.0 фізичний закон завершився зі статусом `0`, а мутант
-зупинився на trap зі статусом `3`.
+У локальному Windows-запуску з Wasmtime 51.0.0 фізичний закон завершився зі
+статусом `0`, а мутант зупинився на trap зі статусом `3`.
+
+Той самий CLI можна зібрати як WASI Preview 1: у цьому запуску всередині
+WASM працюють і читання `.sens`, і Zig/T5M-декодер. Wasmtime відкриває лише
+каталоги зі свідками та вихідними WAT-файлами:
+
+```sh
+./guix/run dev -- cargo build --locked --target wasm32-wasip1 \
+  -p sens-cli --bin sens-wasm --features zig-transport
+mkdir -p /tmp/sens-wasm-witness /tmp/sens-wasm-output
+cp tests/semantic/core-d3-car-cdr-cons-law.sens \
+  tests/semantic/core-d3-car-cdr-cons-mutant.sens /tmp/sens-wasm-witness/
+wasmtime run \
+  --dir /tmp/sens-wasm-witness::/witness \
+  --dir /tmp/sens-wasm-output::/out \
+  target/wasm32-wasip1/debug/sens-wasm.wasm \
+  /witness/core-d3-car-cdr-cons-law.sens /out/law.wat
+wasmtime run /tmp/sens-wasm-output/law.wat
+wasmtime run \
+  --dir /tmp/sens-wasm-witness::/witness \
+  --dir /tmp/sens-wasm-output::/out \
+  target/wasm32-wasip1/debug/sens-wasm.wasm \
+  /witness/core-d3-car-cdr-cons-mutant.sens /out/mutant.wat
+wasmtime run /tmp/sens-wasm-output/mutant.wat
+```
+
+Обидва запуски `sens-wasm.wasm` мають успішно створити модулі. Виконання
+`law.wat` повертає статус `0`; `mutant.wat` trap-иться з ненульовим статусом.
+Число для trap залежить від хоста: з Wasmtime 51.0.0 тут спостерігали `3` на
+Windows і `134` на Linux x86-64. Це WASI CLI з явно наданими файловими
+каталогами, не браузерний binding і не автономний модуль без WASI.
 
 Людиночитаний `.lisp` маршрут лишається явною проєкційною перевіркою:
 
