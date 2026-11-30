@@ -27,11 +27,17 @@ Rust enthält die minimale semantische Mechanik einschließlich lexikalischem `l
 
 ## Експериментальний WebAssembly backend
 
-`sens-wasm <джерело.lisp> <модуль.wat>` компілює малу точну підмножину Core
-SENS у WebAssembly Core module. Початковий зріз приймає D3 `QUOTE`, `CONS`,
-`CAR`, `CDR`, `ATOM`, `EQ`, `COND`, D1-значення та quoted-символи/структури.
-Невідомі форми відхиляються під час компіляції. Модуль виконує операції сам,
-без Rust evaluator import; він експортує `sens_result` та `_start`.
+`sens-wasm <програма.sens> <модуль.wat>` бере **фізичну двійкову** програму
+T5M: Zig відновлює точні слова, SENS читає їхні домени й D2-структуру, а
+компілятор будує WebAssembly Core module без Unicode-проєкції на цьому шляху.
+Для наявних дослідних `.lisp` свідків збережено окремий вхід
+`sens-wasm <проєкція.lisp> <модуль.wat>`; це конвертація людиночитаного
+джерела, не канонічна тотожність SENS.
+
+Початковий зріз приймає D3 `QUOTE`, `CONS`, `CAR`, `CDR`, `ATOM`, `EQ`,
+`COND`, D1-значення та quoted-D7 текст/структури. Невідомі форми
+відхиляються під час компіляції. Модуль виконує операції сам, без Rust
+evaluator import; він експортує `sens_result` та `_start`.
 
 Це **не** браузерний `sens-wasm` binding і поки що **не** повний WASI порт.
 Target першого зрізу — Core WebAssembly module з ABI WASI Preview 1. Він має
@@ -39,12 +45,32 @@ Target першого зрізу — Core WebAssembly module з ABI WASI Preview
 D1:так/ні як exit status `0`/`1`; filesystem, clock, stdin і stdout не
 імпортуються. Preview 2 додавав би Component Model/WIT межу, непотрібну для
 цього чистого обчислення; браузерний WASM залишається окремим шляхом.
-Наприклад, згенерований `_start` передає D1:так як exit status `0`:
+Для бінарного маршруту збирай CLI з типовим Zig transport feature. Згенерований
+`_start` передає D1:так як exit status `0`:
+
+```sh
+cargo run --locked -p sens-cli --bin sens-wasm -- \
+  tests/semantic/core-d3-car-cdr-cons-law.sens /tmp/sens-binary-law.wat
+wasmtime run /tmp/sens-binary-law.wat
+echo $?
+
+cargo run --locked -p sens-cli --bin sens-wasm -- \
+  tests/semantic/core-d3-car-cdr-cons-mutant.sens /tmp/sens-binary-mutant.wat
+wasmtime run /tmp/sens-binary-mutant.wat
+```
+
+Для цього негативного свідка компілятор читає фізичний `.sens` так само, як
+закон; під час запуску Wasmtime має відхилити мутант trap-ом на гілці з
+невикличним виразом. Це механічна відмова backend-а, а не окреме D1-значення.
+У Wasmtime 51.0.0 фізичний закон завершився зі статусом `0`, а мутант
+зупинився на trap зі статусом `3`.
+
+Людиночитаний `.lisp` маршрут лишається явною проєкційною перевіркою:
 
 ```sh
 cargo run --locked -p sens-cli --no-default-features --bin sens-wasm -- \
-  tests/semantic/d3-first-of-singleton-law.lisp /tmp/sens-law.wat
-wasmtime run /tmp/sens-law.wat
+  tests/semantic/d3-first-of-singleton-law.lisp /tmp/sens-projection-law.wat
+wasmtime run /tmp/sens-projection-law.wat
 echo $?
 ```
 
@@ -69,14 +95,16 @@ echo $?
 parity мови чи підтримку всіх доменів SENS.
 
 Внутрішні i32 теги та адреси heap — лише backend representation. Це не
-доменні коди й не нова SENS семантика. Quoted ASCII symbols кодуються точною
-ASCII identity-проєкцією D7; інші символи мають цілком належати українській
-D7-проєкції. Змішане написання, яке не належить одній вибраній проєкції,
-відхиляється — backend не перебирає профілі як fallback. Для наявної
-`core-d3-car-cdr-cons` пари фізичний `.sens` декодер показує `a` та `b` як
-D7-слова `1100001` і `1100010`. Це дані D7, не викличні назви. Операційний
-зріз обмежений однією сторінкою Wasm-пам'яті й наведеними D3-формами; інші
-домени, числа, closures, ріст пам'яті та додаткові WASI imports не реалізовані.
+доменні коди й не нова SENS семантика. У фізичному маршруті quoted-D7 текст
+береться з точних D7-комірок у двійковому `.sens`; для проєкційного `.lisp`
+входу quoted ASCII-клітинки кодуються ASCII identity-проєкцією D7, а
+не-ASCII написання мають належати українській D7-проєкції. Це лише межа
+перетворення джерела, не текстова машинна тотожність і не викличність.
+Змішане написання без єдиної вибраної проєкції відхиляється, без fallback.
+Фізичний декодер наявної `core-d3-car-cdr-cons` пари показує `a` та `b` як
+D7-слова `1100001` і `1100010`. Операційний зріз обмежений однією сторінкою
+Wasm-пам'яті й наведеними D3-формами; інші домени, числа, closures, ріст
+пам'яті та додаткові WASI imports не реалізовані.
 
 ## Test · Тестування · Test
 
