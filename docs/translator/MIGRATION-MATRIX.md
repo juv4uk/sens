@@ -84,3 +84,8 @@ PR #6364 / translator.zig — частковий frontend candidate, не replac
 
 Не перемикати production default і не видаляти чинні production paths після вузького zig test translator.zig PASS. Перший cutover — тільки після всіх acceptance пунктів #6359.
 
+
+
+## 7. Numeric projection handoff
+
+source_projection.rs is the current behavior authority for numeric source values. The Zig ProgramTranslator must port rather than replace it with a simpler grammar: signed decimal integer literals, exact comma-decimal/exponent rational forms, D12-first signed widths, connected D5 numeric-tree width unification, and D5 частка lowering. Raw machine/tagged wire literals remain fail-closed. The slash spelling 3/4 is not admitted by assumption; require a specific reader witness first.

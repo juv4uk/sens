@@ -101,7 +101,7 @@ Static review конкретного blob виявив:
 - Parser.list / expression не передають role/context; binder/reference/quoted datum розбираються як звичайні токени;
 - quote рекурсивно викликає звичайний expression parser без data mode;
 - unresolved token має fallback до Text7, навіть у позиції виклику;
-- numericCandidate / decimalWord приймають raw numeric-looking tokens, несумісні з поточним CURRENT.md;
+- numericCandidate / decimalWord наразі мають лише integer-oriented lowering: signed decimal integers частково підтримані, але українська comma-decimal/exponent та rational composition із source_projection.rs ще не перенесені; перевірити exact D12+ width/overflow і не губити domain identity;
 - domainSurface повертає лише біти, а не typed (domain,width,bits);
 - код поки не викликає T5M physical writer, не виконує decode parity і не створює visible exact-bit view.
 

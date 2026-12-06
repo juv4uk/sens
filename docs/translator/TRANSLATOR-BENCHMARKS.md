@@ -158,3 +158,8 @@ Translator можна назвати суттєво швидшим лише ко
 ### Поточний prototype receipt
 
 PR #6364 exact head f7ba70e640d8718dbc01524ac876a4b49d74e3b8; hosted run 47678904247 SUCCESS для вузького frontend prototype (issue receipt: T5M tests 2/2 та Translator tests 12/12). Це не повний typed whole-program / physical .sens acceptance і не benchmark result.
+
+
+## Numeric source corpus correction
+
+Use positive input vectors for signed decimal integers such as 12 and -1, and exact comma-decimal/exponent vectors such as 1,25. Expected numeric projection is D12-first exact width, with decimal/rational values lowered through exact D12+ numerator/denominator components and the admitted D5 частка composition. Do not classify these decimal forms as malformed. Negative vectors: malformed decimal/exponent syntax, signed D192 overflow, invalid tagged machine literals #d/#b/#q2, and unsupported syntax. Do not add direct 3/4 slash literal as a positive vector without a reader witness. Source authority: source_projection.rs blob 625f24daf78b8fc584ec021b8b716fb8810ad692 and CURRENT.md owner block OWNER-UKR-DECIMAL-T5M-20261018.

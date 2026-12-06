@@ -191,5 +191,5 @@ car/cdr/cons/eq/cond · apply/eval/define · арифметика й контр�
 
 ## 7. Source-profile correction
 
-Self-hosted ProgramTranslator мусить відтворювати чинний людський source profile, а не загальну D12+ source-number parser теорію. CURRENT.md blob 626771d71643880f153881f1c47757aa83aa5e8a забороняє цифрові викличні голови й numeric atoms у виконуваній українській .lisp. D12+ лишається numeric authority, але raw numeric-looking atoms fail closed; допустимі значення утворюються дозволеними українськими структурами та SENS arithmetic laws.
+Self-hosted ProgramTranslator мусить відтворювати чинний людський source profile та повторно використовувати source_projection.rs: signed decimal integer source values (D12-first), exact comma-decimal/exponent rational values, спільну ширину компонентів у числовому дереві та admitted D5 частка. Власницький блок CURRENT.md OWNER-UKR-DECIMAL-T5M-20261018 скасовує нижчі історичні формулювання про заборону десяткового людського вводу. Raw machine spellings #d/#b/#q2 і недопущені tagged forms fail closed; окреме slash literal 3/4 не включати без reader witness. Жодного host float або domain inference з payload.
 

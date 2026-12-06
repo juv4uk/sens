@@ -244,10 +244,17 @@ D10/D11 residency саме по собі не доводить callable permissi
 
 ### Виправлення source numeric profile
 
-Поточний CURRENT.md blob 626771d71643880f153881f1c47757aa83aa5e8a забороняє цифрові викличні голови й numeric atoms у виконуваній людській .lisp. D12+ лишається ратифікованою numeric ladder, але raw 12, -1, 3/4 не є допустимими source literals. Їх треба відхиляти fail-closed; числові значення мають виникати з дозволеної української структури та SENS arithmetic composition.
+Чинний owner block CURRENT.md `OWNER-UKR-DECIMAL-T5M-20261018` скасовує нижчі історичні формулювання про заборону десяткового людського вводу. Активна source projection (`crates/sens/src/source_projection.rs`, blob `625f24daf78b8fc584ec021b8b716fb8810ad692`) допускає знакові десяткові цілі з D12-first exact width та exact decimal/rational forms із українською комою й експонентою. `exact_source_rational` нормалізує кому/експоненту; `project_rational` переводить чисельник і знаменник у спільний exact D12+ width і формує admitted D5 `частка`, без host float. Сирі machine literals `#d/#b/#q2` та tagged wire forms не є людськими числами. Окреме slash-літерал написання `3/4` не слід вважати admitted без reader witness. ProgramTranslator має повторно використовувати цю source projection, а не окремий спрощений numeric parser. До Zig prototype належить перенести integer, comma-decimal/exponent і rational composition з однаковими boundary/error cases; direct slash-form не додавати без reader witness.
 
 ### T5M та один transaction
 
 Typed IR зберігає domain + width + bits до завершення всієї валідації. Лише після цього exact words адаптуються до механічного T5M Word(width,bits), чинний research/zig-codecs/t5m.zig формує фізичний .sens, а результат перевіряється decode round-trip. Видимий extensionless exact-bit view входить до того самого зовнішнього transaction. Часткова публікація заборонена.
 
 Read-only behavioral donor: crates/sens-cli/src/repl.rs blob 8c99dde8dd830045f00421bb640d6db7588f65ec. Файл не редагувати через активний CLAIM #5029.
+
+
+## 13. Numeric projection handoff — corrected by owner clarification
+
+Чинний owner block CURRENT.md `OWNER-UKR-DECIMAL-T5M-20261018` скасовує нижчі історичні формулювання про заборону десяткового людського вводу. Активна source projection (`crates/sens/src/source_projection.rs`, blob `625f24daf78b8fc584ec021b8b716fb8810ad692`) допускає знакові десяткові цілі з D12-first exact width та exact decimal/rational forms із українською комою й експонентою. `exact_source_rational` нормалізує кому/експоненту; `project_rational` переводить чисельник і знаменник у спільний exact D12+ width і формує admitted D5 `частка`, без host float. Сирі machine literals `#d/#b/#q2` та tagged wire forms не є людськими числами. Окреме slash-літерал написання `3/4` не слід вважати admitted без reader witness.
+
+Current Zig frontend candidate contains an integer-only decimalWord conversion. It must not treat decimal integers as forbidden, and it must not silently accept/approximate comma-decimal or exponent forms as integers. Port the exact SENS source_projection behavior, preserve exact domain/width in typed IR, keep numerator/denominator in a shared numeric domain within one connected D5 expression tree, and test overflow beyond signed D192. Slash-form 3/4 remains unadmitted unless a dedicated reader witness establishes it.
