@@ -1,6 +1,6 @@
 # Покрокове завантаження доменів: стан механізму та контракт
 
-**Зріз стану:** 2026-12-06 · **Issue:** #6383 · **База:** `main@2062f2373242a2f24cf8daeb6f9c9b10baf371d9`.
+**Зріз стану:** 2026-12-06 · **Issue:** #6383 · **База:** `main@9a2bc84b8293d83429d799e1830e1f318f4a55b0`.
 
 Це handoff про фактичну межу staging, а не твердження, що повне lazy loading уже реалізоване. Чинне джерело семантики — Contract 12.0 та ратифіковані таблиці D1–D11; цей документ не визначає нових координат, законів чи викличності.
 
@@ -74,7 +74,7 @@ zig build-exe main_t.zig -O ReleaseSmall -femit-bin=/tmp/translator_artifact
 
 Висновок звіту #6415: довжина зрізів не утримує невикористаний payload; щоб D10/D11 залишилися, їхній вміст має бути реально досяжним. Це окремий відкритий PR на іншому файлі; exact-head CI run `47704037507` завершився **SUCCESS**, але сам PR додає звіт, а не автоматизований binary-retention test. Я не повторював фізичний binary scan самостійно. Вимір на `main@465952e` є **reported evidence**; до додавання scanner/harness він не є автоматичним gate main.
 
-PR #6409 тестує resolver на канонічних `.lisp`-таблицях під час тесту; це не тест binary retention. Злитий #6417 додає окремий `domain_pack.inflateInto()` у caller-owned buffer, але він ще не викликаний `domain_stage` чи root translator.
+PR #6409 тестує resolver на канонічних `.lisp`-таблицях під час тесту; це не тест binary retention. У `main` злиті #6417 (`inflateInto` у caller-owned buffer), #6420 (`inflateVerifiedInto` з optional SHA-256 transport check) та #6422 (gzip-фікстури справжніх D1 і D11). Жоден із цих helper-ів досі не викликається з `domain_stage` або root translator. Єдиний активний writer #6421 має закрити gzip-envelope gap: CRC32/ISIZE, межа одного member і строгий header profile. Його API має консолідуватися з #6420, а SHA-256 не є обов'язковою передумовою `TableLoader`.
 
 Тому поточний staging — це **окремий механізм межі пошуку**, не фізичне завантаження. Він працює з уже готовими `[]const u8` зрізами; він не читає стиснутий payload, не виконує gzip/inflate і не звільняє decoded-таблиці. Фактична економія RAM та інтегрований шлях root translator залишаються **NOT_VERIFIED**.
 
@@ -125,7 +125,7 @@ SHA-256 у TSV — хеші сирих canonical-файлів для контр�
 
 **Уточнення до фрази «D10+D11 = 72 %».** Це частка сирих даних: D10+D11 = 246 160 + 233 441 = **479 601 Б**, тобто близько **72,4 %** від 662 233 Б. У стиснутому TSV ці два домени разом займають 48 569 + 11 301 = **59 870 Б**, близько **61,5 %** від 97 310 Б. Це різні знаменники, їх не слід змішувати. Сума D8–D11 за тим самим TSV: **631 516 Б raw / 87 767 Б gzip-9**, або 95,36% сирої драбини.
 
-Ці числа вимірюють payload таблиць. Вони не включають код декомпресора, метадані майбутнього контейнера, індекси або фактичний peak RSS. Модуль #6417 (`research/zig-codecs/domain_pack.zig`, blob SHA `155faa95653df4cddca87e43b5f9e9152e90df27`) має exact-head CI `47705351020` SUCCESS і 7 вузьких тестів: gzip у наданий буфер, точні межі розміру, non-gzip та поведінка пошкодженого deflate-вмісту. Останній тест доводить саме небезпечну межу: пошкодження всередині deflate може повернути сміття без помилки. Тому caller мусить перевіряти digest розпакованих байтів **до** lookup; цей gate ще не реалізований.
+Ці числа вимірюють payload таблиць. Вони не включають код декомпресора, метадані майбутнього контейнера, індекси або фактичний peak RSS. #6417 додав low-level `inflateInto`; #6420 — optional `inflateVerifiedInto`; #6422 — детерміновані gzip-фікстури справжніх D1 (685 raw Б) і D11 (233 441 raw Б) з тестами декомпресії та перевіркою точних вихідних байтів. Це два реальні крайові свідки, не повний доказ D1–D11. Чинний `inflateInto` досі не перевіряє CRC32/ISIZE з trailer, `FHCRC`, reserved header flags або unread suffix/другий member. Характеристичний тест показав, що пошкоджений deflate може повернути сміття без помилки. #6421 — єдиний відкритий write-set для завершення цієї перевірки; run `47706777498` пройшов merge-tree з 26/26 codec tests, але raw-head-only checkout **NOT_VERIFIED**, а його base передує #6420/#6422. SHA helper може лишитися optional RESEARCH, не обов'язковим gate чи SENS identity.
 
 ## 4. Статичний профіль корпусу та межі доказу
 
@@ -142,7 +142,7 @@ SHA-256 у TSV — хеші сирих canonical-файлів для контр�
 
 ### Пастка наївної перевірки глибини: D7 — клавіатурний домен
 
-Не можна визначати, які домени потрібні програмі, розбивши весь source на слова й шукаючи кожен фрагмент у таблицях. Такий наївний токенізатор помилково рахує окремі літери й символи D7 як використання D7; дослідницька спроба PR #6419 дала D7 у 42/43 і D8 в 1/43, але це не коректна міра доменних залежностей. Викличні голови, текстові дані, quoted datum і символи D7 мають бути розділені за роллю. PR #6419 закрито без merge після перенесення цього застереження сюди.
+Не можна визначати, які домени потрібні програмі, розбивши весь source на слова й шукаючи кожен фрагмент у таблицях. Такий наївний токенізатор помилково рахує окремі літери й символи D7 як використання D7; дослідницька спроба PR #6419 дала D7 у 42/43 і D8 в 1/43, але це не коректна міра доменних залежностей. Викличні голови, текстові дані, quoted datum і символи D7 мають бути розділені за роллю. PR #6419 **злито** в `main@9a2bc84…`; його D7-попередження вже є частиною канонічного документа main. Гіпотеза «максимум D6» лишається NOT_VERIFIED.
 
 Отже гіпотеза «корпус має максимум D6» лишається **NOT_VERIFIED**: ані підтвердженою, ані спростованою. Потрібен точний рольовий токенізатор та реальний translator route; зовнішній сканер за поверхневою підрядковою присутністю не є доказом.
 
@@ -150,48 +150,50 @@ SHA-256 у TSV — хеші сирих canonical-файлів для контр�
 
 | Частина | Стан на цьому зрізі |
 | :--- | :--- |
-| Resolver / локальний курсор #6386 | У main; 12 тестів; працює з уже готовими decoded slices |
-| Відтворювані розміри #6400 і drift check #6403 | У main; TSV має сирі розміри, gzip-9, SHA-256 та --check |
-| Caller-owned gzip unpack #6417 | **Злито** commit adc1e16c8c09a51e0234073f046ff132ca317a00; exact PR CI 47705351020 SUCCESS; 7 вузьких тестів у складі 23/23 Zig suite. Не підключено до loader/root translator; caller digest gate відсутній |
-| Парне порівняння build outputs #6418 | **Злито** commit 2062f2373242a2f24cf8daeb6f9c9b10baf371d9; exact PR CI 47705630208 SUCCESS. Скрипт доданий, але parity саме повного-vs-staged збирань ще не виконано |
-| Loader lifecycle та повна типізована драбина #6407 | Відкритий; exact-head CI 47705123443 SUCCESS, resolver/root tests пройшли; base 763e69a…, не merged у поточний main |
-| Canonical-table witnesses #6409 | Відкритий; exact run 47703772948 SUCCESS на старій base; треба синхронізувати з актуальним main перед merge |
-| Quote/tokenizer fix #6408 | Відкритий; exact CI 47701649006 SUCCESS; domain_profile.py --self-check не є central CI gate |
-| Одномемберне gzip layout #6416 | Відкритий; exact CI 47704649954 SUCCESS; 93 708 Б payload проти 97 310 Б (−3,70%); частковий inflate/RAM не доведені |
-| Наївний D7 depth scan #6419 | Закритий без merge як дубль; висновок перенесено в цей документ, максимум D6 лишається NOT_VERIFIED |
-| Artifact retention #6415 | Відкритий; звіт повідомляє D10/D11 absent у baseline ReleaseSmall та 948 128 Б при force-read; автоматичного binary scanner у main немає |
-| Виправлення profile evidence #6412 | Відкритий; попередній tools job failure; не вважати виправленим у main |
-| SENS-readable D3 #6380 | Відкритий; окремий доменний write-set, не чіпати |
-| Root translator #6364 | Відкритий і продовжує володіти translator.zig; PR #6414 уже merged у 763e69a… і додав binding форми визначити |
-| Фізичне утримання всієї D1–D11 драбини, checksum-before-lookup, реальний lazy loader, bytes-read та peak RAM | **NOT_VERIFIED** |
-| Byte-exact parity staged resolver проти повного root translator на прийнятному корпусі | **NOT_VERIFIED**; корпус contest-uk після #6414 повідомлений як 0/43 через два окремі блокери |
+| Resolver / локальний курсор #6386 | У main; працює з готовими decoded slices, не володіє backing storage |
+| Відтворювані розміри #6400 / drift check #6403 | У main; TSV фіксує raw/gzip-9 розміри та drift check |
+| Low-level caller-owned inflate #6417 | У main (`inflateInto`); ще без gzip trailer/header/suffix validation |
+| Optional verified helper #6420 | У main (`inflateVerifiedInto`); SHA-256 transport witness optional, не обов'язковий для TableLoader і не SENS identity |
+| Реальні gzip fixtures #6422 | У main: D1 і D11 fixtures, 685 Б та 233 441 Б raw; тести перевіряють декомпресію та вихідні байти. Інші дев'ять таблиць не покриті цим real-fixture тестом |
+| Єдиний gzip-envelope writer #6421 | Відкритий, base застаріла (`2062f237…`); merge-ref run `47706777498` SUCCESS (26/26 codec, root translator 21/21), raw-head checkout NOT_VERIFIED. Має об'єднатися з API #6420, не дублювати verified functions; CRC32/ISIZE, FLG/header checks, один member/no suffix, clear-on-all-errors |
+| Loader lifecycle / повна типізована драбина #6407 | Відкритий; новий head `e9fd51c…`, base `9a2bc84…`; попередній merge-tree run `47706939554` SUCCESS на старішому head `d28b11f…`; поточний exact head потребує окремого CI-доказу. Storage lifetime ще не реалізовано |
+| Canonical-table resolver witnesses #6409 | Відкритий на старій базі; exact CI `47703772948` був SUCCESS до #6422; потрібна синхронізація з main |
+| Quote/tokenizer fix #6408 | Відкритий на старій базі; exact run `47701649006` SUCCESS; profile self-check не є central CI gate |
+| Одномемберне gzip layout #6416 | Відкритий; report: 93 708 Б single-member проти 97 310 Б для 11 members (−3,70% payload); не доводить partial inflate/RAM і не ратифікує формат |
+| Artifact retention probe #6426 | Відкритий RESEARCH; 9 focused tests; три справжні Zig 0.16 Linux x86_64 builds і retention measurement ще NOT_VERIFIED |
+| Fail-closed comparator repair #6425 | Єдиний writer, обраний власником; head `c22d414…`; tools SUCCESS, потрібні додаткові status-B та semantic-error witnesses |
+| Duplicate comparator PR #6424 | Draft duplicate; корисні 8 committed regression tests і doc update підлягають перенесенню в #6425; не зливати обидва |
+| D7 depth caveat #6419 | Злито в main `9a2bc84…`; naive scan 42/43 D7 і 1/43 D8 відхилено як некоректний доказ глибини |
+| Root translator #6364 | Відкритий і продовжує володіти `translator.zig`; #6414 раніше додав `визначити` binding, але translator лишається partial frontend candidate |
+| Фізичне утримання D1–D11 у ReleaseSmall, повний lazy loader, gzip envelope validation, stable storage, bytes-read та peak RAM | **NOT_VERIFIED** |
+| Byte-exact parity full translator vs staged loader на прийнятному корпусі | **NOT_VERIFIED**; comparator repair не дорівнює фактичному full-vs-staged прогону |
 
-На проміжному main@763e69a537981e41109b5bfcd85d20043a623ebe run [47704644753](https://github.com/juv4uk/sens/actions/runs/47704644753) був SUCCESS: research/zig-codecs/tests.zig 15/15, root translator.zig 21/21, experimental Zig translator 2/2, TRANSLATOR_COVERAGE_OK corpus=1740 passing=421 baseline=411 lost=0, SENS REPL 51 witnesses / 25 families. Після merge #6417/#6418 поточний main — 2062f2373242a2f24cf8daeb6f9c9b10baf371d9; обидва push CI runs 47706186343 та 47706219712 завершилися SUCCESS. У логах кожного: research/zig-codecs/tests.zig 23/23, root translator.zig 21/21, experimental Zig translator 2/2, TRANSLATOR_COVERAGE_OK corpus=1740 passing=421 baseline=411 lost=0, SENS REPL 51 witnesses / 25 families. Ручні Native/WASI та друга платформа були skipped, а не PASS. У PR exact-head runs #6417 47705351020 і #6418 47705630208 також SUCCESS.
-
-Поточний PR #6404 після оновлення ще потребуватиме нового exact-head CI; попередній run 47704689129 успішно перевіряв старий head c261ff2f…, а не новий документ.
-
+Main `9a2bc84b8293d83429d799e1830e1f318f4a55b0` includes merged D7 caveat #6419. Push CI runs `47707168446` (commit `2257a0c…`, із #6420/#6422) та `47707361704` (commit `9a2bc84…`) були IN_PROGRESS на останньому опитуванні; tools jobs SUCCESS, Native/WASI та друга платформа SKIPPED. #6421 run `47706777498` завершився SUCCESS на synthetic merge ref, не raw PR head. #6426 має 9 focused tests, але його три реальні Zig builds і retention result залишаються NOT_VERIFIED.
 ## 6. Умови наступного інтеграційного кроку
 
 1. Не вибирати остаточний storage format без порівняння SENS-readable representation, окремих gzip members і single-member: payload bytes самі по собі не доводять random access або RAM.
-2. Завершити loader contract #6407: fixed full DomainTables, loader/context lifecycle, стабільні borrowed slices, fail-closed помилки та reset між програмами.
-3. Довести утримання D1–D11 у єдиному optimized executable автоматичним byte scanner/harness, включно з D10/D11; окремо виміряти code size, framing/offsets та payload.
-4. Підключити domain_pack.inflateInto() до loader; до lookup перевіряти embedded, pinned SHA-256 кожної розпакованої canonical table. Додати негативний тест пошкодженого deflate, який має бути відхилений caller-ом, а не прийнятий за таблицю.
-5. Після звільнення translator.zig (зараз його тримає #6364) інтегрувати staging у root translator, не змінюючи production default і не дублюючи semantic identity.
-6. Розблокувати фактичне приймання corpus contest-uk: односимвольні б/н у binder path і core function head довжина мають окремі відтворені дефекти; не рахувати частковий SENS_REPL_CORPUS=PASS як вирішення цих помилок.
-7. Для одного і того ж допустимого корпусу зібрати повний та staged binaries і запустити scripts/compare-translator-builds.sh: однакові accepted/rejected файли, exact trits/output digest та fail-closed error classes.
-8. Виміряти per-program реально розпаковані bytes, кількість доменів, peak working buffer/RSS і загальний artifact size; лише тоді розглядати cutover. MIGRATION-MATRIX.md §6–7 лишається чинним.
-
+2. Завершити loader contract #6407: fixed full `DomainTables`, loader/context/lookup identity до reset, fail-closed retry, stable borrowed views та reset між програмами.
+3. Зафіксувати backing-storage invariant: кожна завантажена таблиця займає окремий стабільний caller-owned сегмент; не перезаписувати спільний scratch buffer, бо `LazyState` кешує borrowed slices. При помилці не просувати ні `loaded`, ні storage cursor; повторна спроба має працювати.
+4. Доробити gzip envelope в єдиному write-set #6421, об'єднавши API з уже наявним #6420 helper:
+   - перевіряти trailer CRC32 та ISIZE за фактичними decoded bytes;
+   - приймати рівно один завершений gzip member на таблицю, відхиляти unread suffix і другий member;
+   - відхиляти reserved/unsupported flags; generated fixture profile має FLG=0, тож або вимагати цей profile, або повністю перевіряти optional fields, включно з FHCRC;
+   - очищати весь output buffer при будь-якій помилці, також `OutputTooSmall`, header/deflate/trailer error і trailing data;
+   - повертати decoded slice та збільшувати `LazyState.loaded` лише після всіх перевірок.
+   SHA-256 API з #6420 може залишитися optional RESEARCH transport witness; **не робити його обов'язковим для TableLoader**, не вводити digest manifest чи digest-залежну ідентичність SENS.
+5. Пропустити справжні D1/D11 fixtures з #6422 через остаточний envelope-validation path; додати негативні witnesses для corrupt deflate, CRC32, ISIZE, reserved flags, unsupported optional/FHCRC, trailing bytes/second member та повного очищення буфера після помилок.
+6. Довести утримання всіх D1–D11 у ReleaseSmall автоматичним probe #6426; доки три реальні Zig builds не виконано, цифри #6415 лишаються звітними, не повторно виміряними.
+7. Після звільнення `translator.zig` (зараз його тримає #6364) інтегрувати staging у root translator, не змінюючи production default і не дублюючи semantic identity.
+8. Перед parity усунути підтверджені блокери приймання корпусу; після цього зібрати full і staged binaries та прогнати один і той самий прийнятний корпус через fail-closed comparator #6425. Зіставити accepted/rejected files, exact output/trits та error classes.
+9. Виміряти per-program decoded bytes, кількість доменів, peak working storage/RSS і artifact size. Лише після цього обговорювати cutover. `MIGRATION-MATRIX.md` §6–7 лишається чинним.
 ## 7. Стратегічна класифікація та handoff
 
-- **SENS capability:** поки створено лише допоміжні механізми для майбутнього вибору та отримання доменних таблиць; нової SENS-native capability ще немає.
-- **Implementation substrate:** Zig 0.16.0 (domain_stage.zig, domain_pack.zig, root translator.zig) та shell comparator; документація/вимірювання — Markdown/TSV/Python tooling.
-- **Strategic status:** domain_stage.zig і domain_pack.zig — RESEARCH; root translator.zig — migration/frontend candidate, не SENS-native і не production cutover. scripts/compare-translator-builds.sh — RESEARCH harness.
-- **Semantic authority:** Contract 12.0, CURRENT.md, ратифіковані lib/domains/d1.lisp…d11.lisp, числова ратифікація та чинні ADR. Жоден Zig тип, hash map або gzip формат не створює SENS identity.
-- **Verification:** main 2062f237…; push CI #6417 47706186343 і #6418 47706219712 SUCCESS (23 Zig suite tests, root translator 21/21, exp translator 2/2, REPL witnesses 51/25); exact PR runs #6417 47705351020 і #6418 47705630208 SUCCESS. New doc PR exact-head run ще перевіряється окремо.
-- **Host dependency:** Zig 0.16.0 stdlib flate, hosted CI/tooling, shell; runtime gzip decode, digest verification і loader integration поки не увімкнені.
-- **Migration path:** перенести доведені loader/data access capabilities до SENS-native reader/runtime; залишити Zig як independent reference до parity.
-- **Exit criteria:** функціональна та негативна parity, точні Dn+bits identities, перевірка integrity до lookup, реальний SENS-native маршрут, reproducible build/evidence та відсутність старого host dependency. До того зовнішні модулі не переводити в LEGACY і не прибирати.
-
-
-
+- **SENS capability:** наразі створені лише дослідницькі механізми для вибору, розпакування й порівняння доменних таблиць; нової SENS-native capability ще немає.
+- **Implementation substrate:** Zig 0.16.0 (`domain_stage.zig`, `domain_pack.zig`, root `translator.zig`), shell comparator та Python probe/test tooling.
+- **Strategic status:** `domain_stage.zig`, `domain_pack.zig`, comparator і artifact-retention probe — **RESEARCH**; root `translator.zig` — migration/frontend candidate, не SENS-native і не production cutover.
+- **Semantic authority:** Contract 12.0, `CURRENT.md`, ратифіковані `lib/domains/d1.lisp`…`d11.lisp`, числова ратифікація та чинні ADR. CRC32/ISIZE перевіряють лише transport integrity; SHA-256 helper — optional research; жоден checksum/hash не створює SENS identity.
+- **Verification:** current main `9a2bc84…`; main push CI `47707361704` ще IN_PROGRESS на останньому опитуванні. #6421 run `47706777498` SUCCESS на merge-ref із 26/26 codec tests, root translator 21/21, exp translator 2/2; raw-head-only NOT_VERIFIED. #6407 previous merge-tree run `47706939554` SUCCESS на попередньому head; поточний `e9fd51c…` потребує свіжої перевірки. #6426 має 9 focused tests, але справжні Zig builds не виконані.
+- **Host dependency:** Zig 0.16 stdlib flate (CRC/hash APIs у RESEARCH), hosted CI/tooling, shell та Python stdlib для одноразового probe; жоден із них не є джерелом SENS semantics.
+- **Migration path:** перенести перевірене table loading, caller-owned storage та діагностику в SENS-native reader/runtime; утримувати Zig як незалежний RESEARCH/REFERENCE механізм до повної відповідності.
+- **Exit criteria:** повна функціональна й негативна відповідність, точні domain+bits identity, валідований gzip envelope перед публікацією таблиці, стабільні backing slices, реальний SENS-native маршрут, reproducible builds і відсутність прихованої залежності від старого host-компонента. SHA-256 не є критерієм доменної ідентичності. До цього зовнішні модулі не переводити в `LEGACY` і не прибирати.
 **Заборонені скорочення:** зміна `lib/domains/*.lisp`, вигадування координат/семантики, висновок про runtime-економію з розміру gzip payload, або оголошення повного lazy loading лише за наявністю resolver callback.
