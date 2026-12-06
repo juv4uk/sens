@@ -48,6 +48,12 @@ const max_nesting: usize = 256;
 const numeric_buffer_digits: usize = 64;
 const numeric_max_width: usize = 192;
 
+const DecimalWord = struct {
+    bits: [numeric_max_width]u8,
+    width: usize,
+};
+
+
 pub const Trit = enum(u2) {
     zero = 0,
     one = 1,
@@ -286,10 +292,15 @@ fn fitsSignedDomain(negative: bool, reversed_magnitude: []const u8, width: usize
     return true;
 }
 
-fn decimalWord(token: []const u8) Error!struct { bits: [numeric_max_width]u8, width: usize } {
-    var result = .{
+const DecimalWord = struct {
+    bits: [numeric_max_width]u8,
+    width: usize,
+};
+
+fn decimalWord(token: []const u8) Error!DecimalWord {
+    var result: DecimalWord = .{
         .bits = [_]u8{0} ** numeric_max_width,
-        .width = @as(usize, 0),
+        .width = 0,
     };
 
     var negative = false;
