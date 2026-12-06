@@ -197,6 +197,11 @@ def compare_results(
                 f"({subset_value})"
             )
 
+    # A real parity defect must never be hidden by a missing-profile or
+    # negative-control precondition. Surface it first; only a mismatch-free
+    # comparison can be considered for coverage/negative-control checks.
+    if mismatches:
+        return both_accepted, only_full, mismatches
     if both_accepted == 0:
         raise HarnessError("no corpus file was accepted by both builds")
     if only_full == 0:
