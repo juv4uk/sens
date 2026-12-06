@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -231,6 +232,38 @@ class InputAndProcessTests(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(checker.HarnessError):
                     checker.validate_domains(value)
+
+    def test_existing_repo_lock_refuses_without_touching_foreign_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            lock = root / ".subset-equivalence.lock"
+            lock.mkdir()
+            owner = lock / "owner"
+            owner.write_text("other-process-token", encoding="utf-8")
+            generated = root / "translator_subset.zig"
+            generated.write_text("owned by another process", encoding="utf-8")
+
+            with patch.object(checker, "ROOT", root):
+                with self.assertRaisesRegex(checker.HarnessError, "another subset-equivalence run"):
+                    with checker.repository_build_lock():
+                        self.fail("a pre-existing lock must reject acquisition")
+
+            self.assertEqual(owner.read_text(encoding="utf-8"), "other-process-token")
+            self.assertEqual(
+                generated.read_text(encoding="utf-8"),
+                "owned by another process",
+            )
+            self.assertTrue(lock.is_dir())
+
+    def test_repo_lock_is_released_only_by_its_owner(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            lock = root / ".subset-equivalence.lock"
+
+            with patch.object(checker, "ROOT", root):
+                with checker.repository_build_lock():
+                    self.assertTrue((lock / "owner").is_file())
+                self.assertFalse(lock.exists())
 
     def make_runner(self, directory, source):
         path = Path(directory) / "runner.py"
