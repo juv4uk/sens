@@ -24,6 +24,21 @@ rust_only_accepted=0
 zig_only_accepted=0
 accepted_output_mismatches=0
 
+rust_word_at() {
+    local mismatch_index="$1"
+    local tag trit_start trit_end domain width bits source_start source_end role
+    while IFS=$'\t' read -r tag trit_start trit_end domain width bits source_start source_end role; do
+        [[ "$tag" == "TRACE" ]] || continue
+        if (( mismatch_index >= trit_start && mismatch_index < trit_end )); then
+            printf 'Rust D%s width=%s bits=%s role=%s source bytes [%s,%s), trits [%s,%s)' \
+                "$domain" "$width" "$bits" "$role" "$source_start" "$source_end" \
+                "$trit_start" "$trit_end"
+            return 0
+        fi
+    done < "$TEMP/rust.trace"
+    printf 'Rust word trace unavailable at trit %s' "$mismatch_index"
+}
+
 compare_case() {
     local source="$1"
     local expected_kind="$2"
@@ -32,9 +47,10 @@ compare_case() {
     local zig_status=0
     local rust_kind= rust_payload= zig_kind= zig_payload=
     local rust_description zig_description rust_count zig_count
-    local result=PASS first_mismatch=none expectation_match=yes
+    local result=PASS first_mismatch=none expectation_match=yes trace_index=-1
+    local rust_trace_description='not applicable'
 
-    "$RUST_BIN" < "$source" > "$TEMP/rust.out" || rust_status=$?
+    "$RUST_BIN" --trace < "$source" > "$TEMP/rust.out" 2> "$TEMP/rust.trace" || rust_status=$?
     "$ZIG_BIN" < "$source" > "$TEMP/zig.out" || zig_status=$?
 
     IFS=$'\t' read -r rust_kind rust_payload < "$TEMP/rust.out" || true
@@ -88,8 +104,10 @@ compare_case() {
             done
             if [[ $index -lt $limit ]]; then
                 first_mismatch="trit[$index] (0-based): Zig=${zig_payload:index:1}; Rust=${rust_payload:index:1}"
+                trace_index=$index
             else
                 first_mismatch="trit length: Zig=${#zig_payload}; Rust=${#rust_payload}"
+                trace_index=$limit
             fi
         elif [[ "$rust_kind" == "ERR" && "$zig_kind" == "ERR" ]]; then
             first_mismatch="error type: Zig=$zig_payload; Rust=$rust_payload"
@@ -110,6 +128,9 @@ compare_case() {
             first_mismatch="golden expectation: $expected_kind${expected_error:+ ($expected_error)}"
         fi
     fi
+    if [[ $trace_index -ge 0 ]]; then
+        rust_trace_description="$(rust_word_at "$trace_index")"
+    fi
 
     case_count=$((case_count + 1))
     if [[ "$result" == "PASS" ]]; then
@@ -123,7 +144,7 @@ compare_case() {
     printf 'TRIT_COUNT_ZIG: %s\n' "$zig_count"
     printf 'TRIT_COUNT_RUST: %s\n' "$rust_count"
     printf 'FIRST_MISMATCH: %s\n' "$first_mismatch"
-    printf 'DOMAIN_AND_SOURCE_SPAN: unavailable from thin CLI adapters\n'
+    printf 'DOMAIN_AND_SOURCE_SPAN: Zig unavailable; %s\n' "$rust_trace_description"
     printf 'EXPECTED: %s%s\n' "$expected_kind" "${expected_error:+ ($expected_error)}"
     printf 'RESULT: %s\n\n' "$result"
 }
