@@ -171,6 +171,25 @@ test "a later token rechecks canonical D1 after a D7 lookup" {
     try std.testing.expectEqual(@as(usize, 7), state.peakDomain());
 }
 
+test "canonical D11 derived selector resolves after the full ladder is searched" {
+    var canonical = try LoadedCanonicalTables.init(std.testing.allocator);
+    defer canonical.deinit();
+    var state = domain_stage.State.init();
+    const maybe_hit = domain_stage.resolve(
+        &state,
+        "решта-від-перше-від-перше-від-перше-від-перше-від-перше-від-перше-від-перше-від-перше",
+        &canonical.tables,
+        lookupCanonicalTable,
+    );
+    try std.testing.expect(maybe_hit != null);
+    const hit = maybe_hit.?;
+
+    try std.testing.expectEqual(@as(usize, 11), hit.domain);
+    try std.testing.expectEqualStrings("01100000000", hit.bits);
+    try std.testing.expectEqual(domain_stage.max_domains, state.loaded);
+    try std.testing.expectEqual(@as(usize, 11), state.peakDomain());
+}
+
 test "a canonical-table miss returns null only after all eleven domains were searched" {
     var canonical = try LoadedCanonicalTables.init(std.testing.allocator);
     defer canonical.deinit();
