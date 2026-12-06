@@ -103,6 +103,8 @@ run_case d1-positive ТАК tests/semantic/lisp-language-laws.lisp
 run_case d1-negative НІ tests/semantic/lisp-language-negative.lisp
 run_case d1-not-positive ТАК tests/semantic/d1-not-law.lisp
 run_case d1-not-negative НІ tests/semantic/d1-not-mutant.lisp
+run_case d3-self-table-positive ТАК tests/semantic/d3-self-table-witness.lisp
+run_case d3-self-table-negative НІ tests/semantic/d3-self-table-mutant.lisp
 run_case d2-laziness-positive ТАК tests/semantic/d2-cond-laziness-law.lisp
 run_case d2-laziness-negative НІ tests/semantic/d2-cond-laziness-mutant.lisp
 run_case d4-lambda-positive ТАК tests/semantic/d4-lambda-application-law.lisp
@@ -143,7 +145,7 @@ run_case time-mixed-width-negative НІ tests/semantic/time-mixed-width-mutant.l
 run_case time-mono-ms-positive ТАК tests/semantic/time-mono-ms-law.lisp lib/core4.lisp
 run_case time-mono-ms-negative НІ tests/semantic/time-mono-ms-mutant.lisp lib/core4.lisp
 
-[[ "$verified" -eq 39 ]] || { echo "SENS_REPL_CORPUS_FAIL incomplete=$verified" >&2; exit 1; }
+[[ "$verified" -eq 41 ]] || { echo "SENS_REPL_CORPUS_FAIL incomplete=$verified" >&2; exit 1; }
 run_type_error_case time-mono-ms-negative-input 'перше очікує непорожній список' \
   tests/semantic/time-mono-ms-negative-input.lisp lib/core4.lisp
 echo "SENS_REPL_CORPUS=PASS witnesses=$verified families=20 scope=explicit-current-only extended-semantic-coverage=NOT_VERIFIED"
