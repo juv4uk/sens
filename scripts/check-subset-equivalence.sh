@@ -14,20 +14,22 @@ if ! command -v "$zig_bin" >/dev/null 2>&1; then
   exit 2
 fi
 
-work="$(mktemp -d)"
 generated_subset="$root_dir/translator_subset.zig"
 subset_build="$root_dir/translator_subset_build.zig"
+
+# Check before installing cleanup: a pre-existing file belongs to the caller
+# and must survive this refusal path unchanged.
+if [[ -e "$generated_subset" || -e "$subset_build" ]]; then
+  echo "SUBSET_EQUIVALENCE_TEMP_PATH_EXISTS: refusing to overwrite generated source" >&2
+  exit 2
+fi
+
+work="$(mktemp -d)"
 cleanup() {
   rm -rf "$work"
   rm -f "$generated_subset" "$subset_build"
 }
 trap cleanup EXIT
-
-# Never delete a file that was already present before this run.
-if [[ -e "$generated_subset" || -e "$subset_build" ]]; then
-  echo "SUBSET_EQUIVALENCE_TEMP_PATH_EXISTS: refusing to overwrite generated source" >&2
-  exit 2
-fi
 
 # Build the generated source from repository root so @embedFile resolves
 # against the canonical lib/domains paths.
