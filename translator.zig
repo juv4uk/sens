@@ -704,6 +704,10 @@ const Parser = struct {
 
     fn peekHeadIs(self: *Parser, wanted: []const u8) bool {
         var position = self.cursor;
+        // Виклик відбувається, коли курсор стоїть на `(`. Без цього кроку
+        // сканер голови одразу впирається в дужку й завжди повертає false —
+        // саме тому lambdaList ніколи не викликався.
+        if (position < self.source.len and self.source[position] == '(') position += 1;
         while (position < self.source.len) {
             const byte = self.source[position];
             if (std.ascii.isWhitespace(byte)) {
@@ -728,7 +732,29 @@ const Parser = struct {
     fn binderList(self: *Parser, depth: usize, scope_start: usize) Error!void {
         if (depth > max_nesting) return error.NestingLimit;
         self.skipIgnored();
-        if (self.cursor >= self.source.len or self.source[self.cursor] != '(') return error.InvalidBinder;
+        if (self.cursor >= self.source.len) return error.InvalidBinder;
+
+        // `(функція сирі-форми тіло)` — голий символ замість списку параметрів
+        // означає єдиний параметр-залишок. Така форма є в lib/macro.lisp.
+        if (self.source[self.cursor] != '(') {
+            const token_start = self.cursor;
+            while (self.cursor < self.source.len) {
+                const byte = self.source[self.cursor];
+                if (std.ascii.isWhitespace(byte) or byte == '(' or byte == ')' or byte == ';' or byte == '"' or byte == '.') break;
+                self.cursor += 1;
+            }
+            if (self.cursor == token_start or self.lexical_count >= self.lexical_names.len) return error.InvalidBinder;
+            const rest_name = self.source[token_start..self.cursor];
+            for (self.lexical_names[scope_start..self.lexical_count]) |previous| {
+                if (std.mem.eql(u8, previous, rest_name)) return error.InvalidBinder;
+            }
+            self.lexical_names[self.lexical_count] = rest_name;
+            self.lexical_count += 1;
+            try self.sink.word(try d2Word("відкрити"));
+            try self.text7(rest_name);
+            return self.sink.word(try d2Word("закрити"));
+        }
+
         self.cursor += 1;
         self.skipIgnored();
 
@@ -1350,4 +1376,26 @@ test "визначити не зв'язує ім'я всередині цита�
     // У цитаті `визначити` — дані, а не форма: наступне ім'я не стає зв'язаним.
     const quoted = try Translator.translate("(як-є (визначити к 5))", output[0..]);
     try std.testing.expect(quoted > 0);
+}
+
+test "голий символ як список параметрів" {
+    // `(функція сирі-форми тіло)` — параметр-залишок без дужок. Така форма є
+    // в lib/macro.lisp, і без неї файл падав з InvalidBinder.
+    var output: [4096]Trit = undefined;
+    const rest_form = try Translator.translate("(функція сирі-форми (атом? сирі-форми))", output[0..]);
+    try std.testing.expect(rest_form > 0);
+
+    const listed = try Translator.translate("(функція (сирі-форми) (атом? сирі-форми))", output[0..]);
+    try std.testing.expect(listed > 0);
+}
+
+test "односимвольний кириличний параметр розв'язується як зв'язка" {
+    // До виправлення peekHeadIs курсор стояв на `(`, голова ніколи не
+    // збігалася, lambdaList не викликався — і `(функція (б) 5)` падав з
+    // UnresolvedCallHead, бо `б` розбиралося як голова виклику.
+    var output: [4096]Trit = undefined;
+    for ([_][]const u8{ "(функція (б) 5)", "(функція (н) 5)", "(функція (ні) 5)", "(функція (так) 5)" }) |source| {
+        const length = try Translator.translate(source, output[0..]);
+        try std.testing.expect(length > 0);
+    }
 }
