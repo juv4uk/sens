@@ -213,7 +213,7 @@ fn buildDomainIndex() [domain_lookup_capacity]DomainIndexEntry {
     return entries;
 }
 
-const domain_index = comptime buildDomainIndex();
+const domain_lookup = buildDomainIndex();
 
 fn domainSurface(token: []const u8) Error!?ResolvedWord {
     const hash = surfaceHash(token);
@@ -221,7 +221,7 @@ fn domainSurface(token: []const u8) Error!?ResolvedWord {
     var probes: usize = 0;
 
     while (probes < domain_lookup_capacity) : (probes += 1) {
-        const entry = domain_index[slot];
+        const entry = domain_lookup[slot];
         if (!entry.occupied) return null;
         if (entry.hash == hash and std.mem.eql(u8, entry.surface, token)) {
             if (entry.ambiguous) return error.AmbiguousDomainSurface;
