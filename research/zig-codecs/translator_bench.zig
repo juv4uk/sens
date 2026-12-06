@@ -247,18 +247,18 @@ fn countLogicalTrits(source: []const u8) !usize {
     var index: usize = 0;
     while (index < source.len) {
         const byte = source[index];
-        if (byte == ' ' or byte == '\\t' or byte == '\\n' or byte == '\\r') {
+        if (byte == ' ' or byte == '\t' or byte == '\n' or byte == '\r') {
             index += 1;
             continue;
         }
         if (byte == ';') {
-            while (index < source.len and source[index] != '\\n') index += 1;
+            while (index < source.len and source[index] != '\n') index += 1;
             continue;
         }
         const start = index;
         while (index < source.len) {
             const c = source[index];
-            if (c == ' ' or c == '\\t' or c == '\\n' or c == '\\r' or c == ';') break;
+            if (c == ' ' or c == '\t' or c == '\n' or c == '\r' or c == ';') break;
             index += 1;
         }
         const width = index - start;
