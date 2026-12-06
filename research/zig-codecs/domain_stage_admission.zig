@@ -375,7 +375,8 @@ test "failed admitted load is not cached and can be retried" {
         callableDomain,
         fixtureLookup,
     )).?;
-    try std.testing.expectEqual(@as(usize, 3), result.domain);
+    // D2 is skipped, D3 misses, and the matching callable fixture is in D4.
+    try std.testing.expectEqual(@as(usize, 4), result.domain);
     try std.testing.expect(state.isLoaded(2));
     try std.testing.expectEqual(@as(usize, 2), loader.calls[2]);
 }
