@@ -70,7 +70,7 @@ pub fn main(init: std.process.Init) !void {
                 width += 1;
             }
         }
-        if (domainOfWidth(width)) |domain| seen[domain] = true;
+        try markDomain(&seen, width, path);
 
         var first = true;
         for (seen, 0..) |present, domain| {
