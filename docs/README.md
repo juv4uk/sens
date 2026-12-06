@@ -60,6 +60,7 @@ D10 ratification — нормативне рішення над повним к�
 - [`../evidence/benchmark-sweep-2026-10-12.json`](../evidence/benchmark-sweep-2026-10-12.json) — повний sweep 54/54 зі збереженими чотирма FAIL, без оголошення глобального green.
 - [`../benchmarks/support-exemptions.json`](../benchmarks/support-exemptions.json) + [`../benchmarks/support-exemptions.schema.json`](../benchmarks/support-exemptions.schema.json) — явно перевірені support-каталоги, які не є benchmark stands; `scripts/benchmark_registry.py --coverage` показує решту backfill debt #4172, а `--strict` лишається фінальним воротом.
 - [`research/nano-sens-seed-v0-20261012.uk.md`](research/nano-sens-seed-v0-20261012.uk.md) — виміряний Nano-SENS baseline з відкритим seed closure.
+- [`core1-seed-closure-audit-2026-12-06.uk.md`](core1-seed-closure-audit-2026-12-06.uk.md) — **аудит 06.12**: де саме ланцюг SENS-на-SENS спирається на Rust і Zig; статичне читання, без прогонів.
 - [`../evidence/nano-sens-static-source-edges-2026-10-12.json`](../evidence/nano-sens-static-source-edges-2026-10-12.json) — receipt успішного статичного source-edge аудиту (окремо від повного seed-closure gate).
 - [`benchmarks/2026-10-09-domain-occupancy-bitmask.uk.md`](benchmarks/2026-10-09-domain-occupancy-bitmask.uk.md) — історичний occupancy-механізм; його старі виміри не переіменовуються в D10 runtime-admission доказ.
 
