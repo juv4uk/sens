@@ -29,8 +29,6 @@ pub const Lookup = *const fn (table: []const u8, needle: []const u8) ?[]const u8
 pub const State = struct {
     /// Скільки доменів уже доступно для пошуку.
     loaded: usize = start_domains,
-    /// До якого домену вже дошукалися — щоб не сканувати те саме двічі.
-    scanned: usize = 0,
     /// Найвищий домен, якого програма реально потребувала. Це та величина,
     /// від якої залежить, скільки стиснутих таблиць доведеться розпакувати.
     peak: usize = 0,
@@ -47,7 +45,6 @@ pub const State = struct {
     /// Скидання на початковий набір. Потрібне між програмами.
     pub fn reset(self: *State) void {
         self.loaded = start_domains;
-        self.scanned = 0;
         self.peak = 0;
     }
 };
@@ -71,17 +68,20 @@ pub fn resolve(
     std.debug.assert(tables.len <= max_domains);
     std.debug.assert(state.loaded >= 1);
 
+    // Цей курсор належить тільки поточному needle. Завантажені домени
+    // зберігаються між токенами, але кожен новий токен починає пошук із D1.
+    var scanned: usize = 0;
     while (true) {
-        var domain = state.scanned;
+        var domain = scanned;
         while (domain < state.loaded) : (domain += 1) {
             if (lookup(tables[domain], needle)) |bits| {
-                state.scanned = domain;
                 if (domain + 1 > state.peak) state.peak = domain + 1;
                 return .{ .domain = domain + 1, .bits = bits };
             }
         }
-        // Дошукалися до краю завантаженого. Якщо є що довантажити — робимо це
-        // й повторюємо той самий токен, а не оголошуємо його відсутнім.
+        // Поточний токен не знайдено в усіх завантажених доменах. Курсор
+        // рухається лише всередині цього resolve(); наступний токен почне з D1.
+        scanned = state.loaded;
         if (state.loaded >= tables.len) return null;
         state.loaded += 1;
     }
@@ -103,18 +103,20 @@ fn lookupFixture(table: []const u8, needle: []const u8) ?[]const u8 {
     return null;
 }
 
+const d11_surface = "решта-від-перше-від-перше-від-перше-від-перше-від-перше-від-перше-від-перше-від-перше";
+
 const fixture = [_][]const u8{
-    "ні=0,так=1", // D1
-    "пропуск=00,крапка=11", // D2
-    "як-є=001,атом?=010,решта=011,перше=100", // D3
-    "застосувати=0000,обчислити=0001", // D4
-    "додати=01010,відняти=01011", // D5
-    "елемент=000100", // D6
-    "клавіша=0000001", // D7
-    "вісім=00000001", // D8
-    "девʼять=000000001", // D9
-    "десять=0000000001", // D10
-    "одинадцять=00000000001", // D11
+    "ні=0,так=1", // D1 · lib/domains/d1.lisp
+    "пропуск=00,крапка=11", // D2 · lib/domains/d2.lisp
+    "як-є=001,атом?=010,решта=011,перше=100", // D3 · lib/domains/d3.lisp
+    "застосувати=0000,обчислити=0001", // D4 · lib/domains/d4.lisp
+    "додати=01010,відняти=01011", // D5 · lib/domains/d5.lisp
+    "елемент-списку-за-індексом=000100", // D6 · lib/domains/d6.lisp
+    "б=0101100", // D7 · lib/domains/d7.lisp
+    "для-кожного-елемента=00000001", // D8 · lib/domains/d8.lisp
+    "пояснити-відповідь=000000001", // D9 · lib/domains/d9.lisp
+    "кількість-результатів-спостереження=0000000001", // D10 · lib/domains/d10.lisp
+    d11_surface ++ "=01100000000", // D11 · lib/domains/d11.lisp
 };
 
 test "старт із трьох доменів: поверхня D3 розв'язується без довантаження" {
@@ -134,14 +136,14 @@ test "поверхня D1 і D2 розв'язується на стартово�
 
 test "поверхня D7 довантажує рівно до сьомого домену" {
     var state = State.init();
-    const hit = resolve(&state, "клавіша", &fixture, lookupFixture).?;
+    const hit = resolve(&state, "б", &fixture, lookupFixture).?;
     try std.testing.expectEqual(@as(usize, 7), hit.domain);
     try std.testing.expectEqual(@as(usize, 7), state.loaded);
 }
 
 test "поверхня D11 довантажує всю драбину" {
     var state = State.init();
-    const hit = resolve(&state, "одинадцять", &fixture, lookupFixture).?;
+    const hit = resolve(&state, d11_surface, &fixture, lookupFixture).?;
     try std.testing.expectEqual(@as(usize, 11), hit.domain);
     try std.testing.expectEqual(max_domains, state.loaded);
 }
@@ -172,19 +174,37 @@ test "немає хибних негативів: кожна наявна пов
 
 test "після reset стан повертається до стартового набору" {
     var state = State.init();
-    _ = resolve(&state, "одинадцять", &fixture, lookupFixture);
+    _ = resolve(&state, d11_surface, &fixture, lookupFixture);
     try std.testing.expectEqual(max_domains, state.loaded);
     state.reset();
     try std.testing.expectEqual(start_domains, state.loaded);
-    try std.testing.expectEqual(@as(usize, 0), state.scanned);
+    try std.testing.expectEqual(@as(usize, 0), state.peakDomain());
 }
 
-test "стан не зменшується під час послідовних розв'язань" {
+test "новий токен після D7 повторно перевіряє D1" {
     var state = State.init();
-    _ = resolve(&state, "клавіша", &fixture, lookupFixture);
-    const after_seven = state.loaded;
-    _ = resolve(&state, "так", &fixture, lookupFixture);
-    try std.testing.expect(state.loaded >= after_seven);
+    const late = resolve(&state, "б", &fixture, lookupFixture).?;
+    try std.testing.expectEqual(@as(usize, 7), late.domain);
+    try std.testing.expectEqualStrings("0101100", late.bits);
+
+    const early = resolve(&state, "так", &fixture, lookupFixture).?;
+    try std.testing.expectEqual(@as(usize, 1), early.domain);
+    try std.testing.expectEqualStrings("1", early.bits);
+    try std.testing.expectEqual(@as(usize, 7), state.loaded);
+    try std.testing.expectEqual(@as(usize, 7), state.peakDomain());
+}
+
+test "новий токен після D11 повторно перевіряє D1" {
+    var state = State.init();
+    const late = resolve(&state, d11_surface, &fixture, lookupFixture).?;
+    try std.testing.expectEqual(@as(usize, 11), late.domain);
+    try std.testing.expectEqualStrings("01100000000", late.bits);
+
+    const early = resolve(&state, "так", &fixture, lookupFixture).?;
+    try std.testing.expectEqual(@as(usize, 1), early.domain);
+    try std.testing.expectEqualStrings("1", early.bits);
+    try std.testing.expectEqual(max_domains, state.loaded);
+    try std.testing.expectEqual(max_domains, state.peakDomain());
 }
 
 test "peak домену показує, скільки таблиць реально потрібно програмі" {
@@ -193,7 +213,7 @@ test "peak домену показує, скільки таблиць реаль
     _ = resolve(&state, "так", &fixture, lookupFixture);
     _ = resolve(&state, "перше", &fixture, lookupFixture);
     _ = resolve(&state, "додати", &fixture, lookupFixture);
-    _ = resolve(&state, "елемент", &fixture, lookupFixture);
+    _ = resolve(&state, "елемент-списку-за-індексом", &fixture, lookupFixture);
     try std.testing.expectEqual(@as(usize, 6), state.peakDomain());
     // D7–D11 не розпаковувалися взагалі.
     try std.testing.expectEqual(@as(usize, 6), state.loaded);
@@ -201,7 +221,7 @@ test "peak домену показує, скільки таблиць реаль
 
 test "peak не росте від повторних звернень до вже завантажених доменів" {
     var state = State.init();
-    _ = resolve(&state, "клавіша", &fixture, lookupFixture);
+    _ = resolve(&state, "б", &fixture, lookupFixture);
     const peak_after_seven = state.peakDomain();
     _ = resolve(&state, "так", &fixture, lookupFixture);
     _ = resolve(&state, "перше", &fixture, lookupFixture);
@@ -210,7 +230,7 @@ test "peak не росте від повторних звернень до вж�
 
 test "reset обнуляє peak: наступна програма міряється окремо" {
     var state = State.init();
-    _ = resolve(&state, "одинадцять", &fixture, lookupFixture);
+    _ = resolve(&state, d11_surface, &fixture, lookupFixture);
     try std.testing.expectEqual(max_domains, state.peakDomain());
     state.reset();
     _ = resolve(&state, "так", &fixture, lookupFixture);
