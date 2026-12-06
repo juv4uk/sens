@@ -266,6 +266,7 @@ pub const LazyState = struct {
     /// Пара loader/context фіксується після першого успішного матеріалізування.
     loader_identity: ?TableLoader = null,
     context_identity: ?*anyopaque = null,
+    lookup_identity: ?Lookup = null,
 
     pub fn init() LazyState {
         return .{};
@@ -277,6 +278,7 @@ pub const LazyState = struct {
         self.tables = [_][]const u8{""} ** max_domains;
         self.loader_identity = null;
         self.context_identity = null;
+        self.lookup_identity = null;
         self.loaded = 0;
         self.peak = 0;
     }
@@ -296,8 +298,8 @@ pub const LazyState = struct {
 /// Якщо loader повертає помилку, loaded не просувається повз невдалий домен:
 /// наступний виклик може безпечно повторити саме його. Помилки loader-а
 /// поширюються до викликача без перетворення на «поверхню не знайдено».
-/// Пара callback/context фіксується після першого успішного load і не може
-/// змінитися, доки не викликано reset(); інакше повертається error.LoaderChanged.
+/// Пара loader/context і lookup callback фіксуються після першого успішного
+/// load та не можуть змінитися до reset(); інакше повертається error.LoaderChanged.
 /// loaded — матеріалізований префікс, peakDomain() — лише max успішного lookup.
 pub fn resolveLazy(
     state: *LazyState,
@@ -310,7 +312,9 @@ pub fn resolveLazy(
     if (state.loaded != 0) {
         const bound_loader = state.loader_identity orelse return error.LoaderChanged;
         const bound_context = state.context_identity orelse return error.LoaderChanged;
-        if (bound_loader != loadTable or bound_context != context) return error.LoaderChanged;
+        const bound_lookup = state.lookup_identity orelse return error.LoaderChanged;
+        if (bound_loader != loadTable or bound_context != context or bound_lookup != lookup)
+            return error.LoaderChanged;
     }
 
     // Початковий робочий набір D1+D2+D3 матеріалізується повністю.
@@ -320,6 +324,7 @@ pub fn resolveLazy(
         if (state.loaded == 0) {
             state.loader_identity = loadTable;
             state.context_identity = context;
+            state.lookup_identity = lookup;
         }
         state.tables[domain] = table;
         state.loaded += 1;
@@ -348,6 +353,10 @@ pub fn resolveLazy(
 }
 
 // ── Тести lazy loader boundary ────────────────────────────────────────────────
+
+fn alternateLookup(table: []const u8, needle: []const u8) ?[]const u8 {
+    return lookupFixture(table, needle);
+}
 
 const FixtureLoader = struct {
     calls: [max_domains]usize = [_]usize{0} ** max_domains,
@@ -478,6 +487,10 @@ test "lazy loader identity is pinned until reset and reset clears borrowed views
         resolveLazy(&state, "так", @ptrCast(&second), FixtureLoader.load, lookupFixture),
     );
     try std.testing.expectEqual(@as(usize, 0), second.calls[0] + second.calls[1] + second.calls[2]);
+    try std.testing.expectError(
+        error.LoaderChanged,
+        resolveLazy(&state, "так", @ptrCast(&first), FixtureLoader.load, alternateLookup),
+    );
 
     state.reset();
     try std.testing.expectEqual(@as(usize, 0), state.loaded);
