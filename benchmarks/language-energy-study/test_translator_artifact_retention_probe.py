@@ -83,6 +83,11 @@ class ArtifactRetentionProbeTests(unittest.TestCase):
                 copied = package_domains / source_path.name
                 self.assertEqual(source_path.read_bytes(), copied.read_bytes())
 
+    def test_baseline_driver_imports_std_for_its_diagnostic_output(self):
+        self.assertIn('const std = @import("std");', PROBE.BASELINE_MAIN)
+        self.assertIn("std.debug.print", PROBE.BASELINE_MAIN)
+        self.assertIn("Translator.translate", PROBE.BASELINE_MAIN)
+
     def test_probe_value_parser_requires_an_explicit_record(self):
         self.assertEqual(512, PROBE.parse_probe_value("noise\nPROBE_VALUE=512\n"))
         with self.assertRaises(RuntimeError):
