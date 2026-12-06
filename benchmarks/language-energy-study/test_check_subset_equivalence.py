@@ -58,7 +58,7 @@ class SubsetCorpusTests(unittest.TestCase):
     def test_missing_record_is_rejected(self):
         expected = ("tests/a.lisp", "lib/b.lisp")
         full = self.write("full.tsv", self.tsv(("a" * 64, expected[0])))
-        with self.assertRaisesRegex(subset.HarnessError, "expected 2 records"):
+        with self.assertRaisesRegex(subset.HarnessError, "missing 1 records"):
             subset.load_records(full, expected, "full")
 
     def test_duplicate_record_is_rejected(self):
