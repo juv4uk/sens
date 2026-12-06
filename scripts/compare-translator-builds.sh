@@ -22,8 +22,8 @@
 set -euo pipefail
 export LC_ALL=C
 
+invocation_dir="$PWD"
 root_dir="$(git rev-parse --show-toplevel)"
-cd "$root_dir"
 
 if [[ $# -lt 2 ]]; then
   echo "usage: compare-translator-builds.sh <bin-a> <bin-b> [corpus...]" >&2
@@ -34,10 +34,20 @@ bin_a="$1"
 bin_b="$2"
 shift 2
 
+# Relative binary paths are relative to the caller's directory, not the repo
+# root to which this script changes below.
+for variable in bin_a bin_b; do
+  value="${!variable}"
+  if [[ "$value" != /* ]]; then
+    printf -v "$variable" '%s/%s' "$invocation_dir" "$value"
+  fi
+done
+
 for binary in "$bin_a" "$bin_b"; do
   [[ -x "$binary" ]] || { echo "COMPARE_TRANSLATOR_MISSING_BINARY $binary" >&2; exit 2; }
 done
 
+cd "$root_dir"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -68,9 +78,18 @@ done
 # Зберігаємо окремо stdout (машинні записи) та stderr (діагностику). Exit
 # status не маскується: однаковий частковий stdout після crash — це не PASS.
 status_a=0
-"$bin_a" "${corpus[@]}" > "$work/a.tsv" 2> "$work/a.stderr" || status_a=$?
+if "$bin_a" "${corpus[@]}" > "$work/a.tsv" 2> "$work/a.stderr"; then
+  status_a=0
+else
+  status_a=$?
+fi
+
 status_b=0
-"$bin_b" "${corpus[@]}" > "$work/b.tsv" 2> "$work/b.stderr" || status_b=$?
+if "$bin_b" "${corpus[@]}" > "$work/b.tsv" 2> "$work/b.stderr"; then
+  status_b=0
+else
+  status_b=$?
+fi
 
 report_execution_failure() {
   local side="$1"
@@ -102,13 +121,21 @@ validate_output() {
   local side="$1"
   local file="$2"
   local count=0
-  local value path extra
+  local line value path
   declare -A seen_paths=()
 
-  while IFS=$'\t' read -r value path extra || [[ -n "${value:-}${path:-}${extra:-}" ]]; do
+  while IFS= read -r line || [[ -n "$line" ]]; do
     count=$((count + 1))
 
-    if [[ -z "${value:-}" || -z "${path:-}" || -n "${extra:-}" ]]; then
+    # Exactly one TAB is required; read with TAB as IFS would collapse
+    # consecutive whitespace separators and could hide an empty field.
+    if [[ "$line" != *$'\t'* || "${line#*$'\t'}" == *$'\t'* ]]; then
+      echo "COMPARE_TRANSLATOR_INVALID_RECORD side=$side line=$count" >&2
+      return 1
+    fi
+    value="${line%%$'\t'*}"
+    path="${line#*$'\t'}"
+    if [[ -z "$value" || -z "$path" ]]; then
       echo "COMPARE_TRANSLATOR_INVALID_RECORD side=$side line=$count" >&2
       return 1
     fi
@@ -116,7 +143,7 @@ validate_output() {
       echo "COMPARE_TRANSLATOR_READ_FAILED side=$side path=$path" >&2
       return 1
     fi
-    if [[ ! "$value" =~ ^([[:xdigit:]]{64}|ERROR:[A-Za-z0-9_]+)$ ]]; then
+    if [[ ! "$value" =~ ^[[:xdigit:]]{64}$ && ! "$value" =~ ^ERROR:[A-Za-z0-9_]+$ ]]; then
       echo "COMPARE_TRANSLATOR_INVALID_VALUE side=$side path=$path value=$value" >&2
       return 1
     fi
@@ -153,7 +180,7 @@ if cmp -s "$work/a.sorted.tsv" "$work/b.sorted.tsv"; then
 fi
 
 diff -u "$work/a.sorted.tsv" "$work/b.sorted.tsv" > "$work/diff.txt" || true
-differences="$(awk '(/^[-+]/ && $0 !~ /^(---|\\+\\+\\+)/) { n++ } END { print n+0 }' "$work/diff.txt")"
+differences="$(awk '(/^[-+]/ && $0 !~ /^(---|\+\+\+)/) { n++ } END { print n+0 }' "$work/diff.txt")"
 echo "COMPARE_TRANSLATOR_DIFF corpus=$total lines=$differences" >&2
 echo "  перші відмінності (< повний набір, > нарощування):" >&2
 sed -n '1,90p' "$work/diff.txt" >&2
