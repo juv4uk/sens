@@ -2437,6 +2437,33 @@ mod t5m_dotted_data_tests {
     }
 
     #[test]
+    fn d1_true_predicate_is_an_exact_datum_in_a_dotted_tail_without_callability() {
+        let session = Session::default();
+        let words = prepare_t5m_repl_words(
+            "(так . так)",
+            ReplSurface::UkrainianFull,
+            &session,
+        )
+        .expect("D1 predicate value is valid as an atomic dotted tail");
+
+        let tail_d1 = words.iter().rev().find_map(|word| match word {
+            ExactDomainWord::Identity(identity) if identity.width() == 1 => {
+                Some(identity.packed_bits())
+            }
+            _ => None,
+        });
+        assert_eq!(Some(1), tail_d1, "the dotted tail must remain exact D1:1");
+        assert!(
+            sens::semantic_registry_export::d1_value_for_uk_surface("так").is_some(),
+            "the dedicated value projection must resolve D1:1"
+        );
+        assert!(
+            sens::semantic_registry_export::admitted_core_domain_for_surface("так").is_none(),
+            "D1 datum support must not grant a callable route"
+        );
+    }
+
+    #[test]
     fn dotted_tail_still_rejects_unknown_text_and_unratified_d2_marker() {
         let session = Session::default();
         let unknown_error = prepare_t5m_repl_words(
