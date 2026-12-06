@@ -218,3 +218,54 @@ test "на справжній таблиці замалий буфер — по�
 //     s=pathlib.Path(f'lib/domains/{n}.lisp').read_bytes(); \
 //     pathlib.Path(f'research/zig-codecs/fixtures/domains/{n}.lisp.gz').write_bytes( \
 //       gzip.compress(s, compresslevel=9, mtime=0)); print(len(s), hashlib.sha256(s).hexdigest())"
+
+// ── Перевірка цілісності на справжніх таблицях ──────────────────────────────
+//
+// `inflateVerifiedInto` перевіряє SHA-256 розпакованого payload. Тести вище
+// роблять це на 38-байтовому рядку. Тут — на реальних таблицях, бо саме їх
+// збирається розпаковувати нарощування.
+//
+// Найважливіший випадок — третій: пошкоджений gzip розпаковується **без
+// помилки**, просто в коротший вихід (перевірено в #6422). Тобто сам
+// `inflateInto` цього не ловить, і єдине, що стоїть між пошкодженою таблицею
+// та тихо неправильним розв'язанням поверхні — контрольна сума.
+const real_d1_sha256_bytes = [_]u8{ 0x4a, 0x4c, 0xcf, 0x10, 0x91, 0x8b, 0x37, 0xe7, 0xa6, 0xca, 0xb1, 0x8d, 0x2e, 0x7e, 0xc3, 0x34, 0xeb, 0x0f, 0x68, 0x43, 0x79, 0x7d, 0xa6, 0x6e, 0x52, 0x7d, 0x72, 0xbe, 0x76, 0xdc, 0x92, 0xd7 };
+const real_d11_sha256_bytes = [_]u8{ 0xd1, 0x92, 0x60, 0x4f, 0xf7, 0x79, 0x8a, 0x7e, 0xbd, 0x20, 0xbb, 0xdc, 0xb2, 0xc9, 0xf3, 0x6c, 0x0e, 0x70, 0x63, 0xed, 0x9d, 0x21, 0x3c, 0x59, 0x04, 0xa0, 0xb3, 0xb5, 0x23, 0xbf, 0x08, 0xb8 };
+
+test "цілісність справжньої таблиці D1 проходить перевірку" {
+    var output: [real_d1_length]u8 = undefined;
+    const length = try inflateVerifiedInto(real_d1_compressed, real_d1_sha256_bytes, output[0..]);
+    try std.testing.expectEqual(real_d1_length, length);
+    try std.testing.expectEqualStrings(real_d1_sha256, &sha256Hex(output[0..length]));
+}
+
+test "цілісність справжньої таблиці D11 проходить перевірку" {
+    var output: [real_d11_length]u8 = undefined;
+    const length = try inflateVerifiedInto(real_d11_compressed, real_d11_sha256_bytes, output[0..]);
+    try std.testing.expectEqual(real_d11_length, length);
+    try std.testing.expectEqualStrings(real_d11_sha256, &sha256Hex(output[0..length]));
+}
+
+test "пошкоджена справжня таблиця D11 відхиляється контрольною сумою" {
+    // Один зіпсований байт усередині стиснутого потоку. inflateInto його
+    // пропустить і поверне коротший вихід — тому перевіряємо саме те, що
+    // цю різницю ловить контрольна сума, а не інфляція.
+    var corrupted: [real_d11_compressed.len]u8 = undefined;
+    @memcpy(corrupted[0..], real_d11_compressed);
+    corrupted[5000] ^= 0xFF;
+
+    var output: [real_d11_length]u8 = undefined;
+    try std.testing.expectError(
+        error.ChecksumMismatch,
+        inflateVerifiedInto(corrupted[0..], real_d11_sha256_bytes, output[0..]),
+    );
+}
+
+test "справжня таблиця з чужою сумою відхиляється" {
+    // D1 із сумою від D11 — перевірка не має пропускати «схоже, але не те».
+    var output: [real_d1_length]u8 = undefined;
+    try std.testing.expectError(
+        error.ChecksumMismatch,
+        inflateVerifiedInto(real_d1_compressed, real_d11_sha256_bytes, output[0..]),
+    );
+}
