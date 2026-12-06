@@ -56,13 +56,23 @@ pub fn resolve(
 
 Кореневий `translator.zig` не імпортує `domain_stage.zig`. Усі D1–D11 оголошені через `@embedFile`, але `buildDomainIndex()` пропускає `domain_index >= 9`; у перевіреному файлі інших runtime-використань `domain_tables` не виявлено. Саме оголошення `@embedFile` не доводить, що D10/D11 переживають оптимізацію й потрапляють у готовий executable.
 
-У #6383 є звіт власника про пробу `ReleaseSmall`: пошук повного payload у зібраному executable знайшов D1–D9, але не знайшов D10/D11. Команда збірки, наведена в issue:
+PR #6415 (`docs/artifact-measurements.md`) фіксує окремий вимір на `main@465952e`, Zig 0.16.0, `-O ReleaseSmall`, x86_64 Linux. Його звіт показує:
+
+| Варіант | Розмір executable | D10/D11 | 
+| :--- | ---: | :--- |
+| звичайний `translate` | 468 224 Б | відсутні |
+| читання `domain_tables.len` | 468 312 Б | відсутні |
+| примусове читання всіх байтів таблиць | **948 128 Б** | присутні |
+
+Команда збірки базового варіанта:
 
 ```sh
 zig build-exe main_t.zig -O ReleaseSmall -femit-bin=/tmp/translator_artifact
 ```
 
-Цей вимір не повторювався мною на `main@465952e`; поточне утримання D10/D11 в оптимізованому артефакті — **NOT_VERIFIED**. PR #6409 тестує resolver на канонічних `.lisp`-таблицях під час тесту; це не тест binary retention.
+Висновок звіту #6415: довжина зрізів не утримує невикористаний payload; щоб D10/D11 залишилися, їхній вміст має бути реально досяжним. Це окремий відкритий PR на іншому файлі; exact-head CI ще виконувався, і я не повторював фізичний binary scan самостійно. Вимір є конкретним звітом на поточному SHA, але до злиття та автоматизації сканування трактуйте його як **reported evidence**, не як тест main.
+
+PR #6409 тестує resolver на канонічних `.lisp`-таблицях під час тесту; це не тест binary retention.
 
 Тому поточний staging — це **окремий механізм межі пошуку**, не фізичне завантаження. Він працює з уже готовими `[]const u8` зрізами; він не читає стиснутий payload, не виконує gzip/inflate і не звільняє decoded-таблиці. Фактична економія RAM та інтегрований шлях root translator залишаються **NOT_VERIFIED**.
 
@@ -137,16 +147,25 @@ OK: … відповідає lib/domains/*.lisp
 | Quote/tokenizer крайові випадки #6408 | Відкритий; exact-head CI success; self-check не підключено до центрального CI |
 | Повна драбина та loader lifecycle #6407 | Відкритий; exact-head CI success; типізований контракт не в main |
 | Свідки resolver-а на canonical tables #6409 | Відкритий; exact-head CI ще виконувався на момент зрізу |
+| Утримання payload у ReleaseSmall #6415 | Відкритий; звіт на `main@465952e` показує D10/D11 відсутні при звичайному `translate`, 948 128 Б при примусовому читанні всіх таблиць; exact-head CI ще виконувався |
 | Корекція документа профілю #6412 | Відкритий; tools job failure |
 | Форматне дослідження #6385 | Злите як дослідження; формат не обрано |
 | SENS-читабельна D3 #6380 | Відкритий; попередній CI failure |
 | Root translator #6364 / #6414 | Обидві гілки торкаються `translator.zig`; write-set зайнятий |
-| Фізичний gzip/front-coded decode, binary retention D10/D11, bytes-read та peak RAM | **NOT_VERIFIED** |
+| Фізичний gzip/front-coded decode, bytes-read та peak RAM | **NOT_VERIFIED**; binary retention описаний у відкритому #6415, ще не автоматизований у main |
 | Byte-exact parity staged resolver проти повного root translator | **NOT_VERIFIED** |
 
-На `main@465952e9156be47469dc3a8bc9e89eebe255f506` GitHub Actions run [47703434504](https://github.com/juv4uk/sens/actions/runs/47703434504) був **IN_PROGRESS** під час оновлення. Не переносіть попередні green результати на цей SHA.
+На `main@465952e9156be47469dc3a8bc9e89eebe255f506` GitHub Actions run [47703434504](https://github.com/juv4uk/sens/actions/runs/47703434504) завершився **SUCCESS**. У логах обов'язкового job:
 
-Для попереднього main `8765dcd261e6e9a0e48610f534d17624fce37c7a` run [47701426812](https://github.com/juv4uk/sens/actions/runs/47701426812) завершився SUCCESS; лог містив `zig test -lc research/zig-codecs/tests.zig` → 15/15 та `zig test translator.zig` → 19/19. Exact-head CI попередньої редакції цього документа — PR run [47701793183](https://github.com/juv4uk/sens/actions/runs/47701793183), SUCCESS на старій базі `8765dcd…`. Ці PASS не є доказом для нового main SHA.
+```text
+zig test -lc research/zig-codecs/tests.zig
+All 15 tests passed.
+
+zig test translator.zig
+All 19 tests passed.
+```
+
+Два ручні кроки Native/WASI та друга платформа були `skipped`, а не PASS. Exact-head CI попередньої редакції цього документа — PR run [47701793183](https://github.com/juv4uk/sens/actions/runs/47701793183), також SUCCESS, але на старій базі `8765dcd…`; після перенесення на `465952e` потрібен новий PR run.
 
 ## 6. Умови наступного інтеграційного кроку
 
