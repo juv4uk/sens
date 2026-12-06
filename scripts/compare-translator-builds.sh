@@ -54,7 +54,19 @@ trap 'rm -rf "$work"' EXIT
 # NUL-розділення зберігає пробіли й glob-символи у шляхах. Вивід golden runner
 # є TSV, тому шляхи з TAB/newline відхиляються явно, а не порівнюються хибно.
 if [[ $# -gt 0 ]]; then
-  printf '%s\0' "$@" | sort -zu > "$work/corpus.nul"
+  # Do not silently turn a repeated argv path into a smaller corpus. The
+  # comparator PASS contract is one result for every requested input.
+  declare -A requested_paths=()
+  for path in "$@"; do
+    if [[ -n "$path" ]]; then
+      if [[ -n "${requested_paths["$path"]+present}" ]]; then
+        echo "COMPARE_TRANSLATOR_DUPLICATE_INPUT_PATH path=$path" >&2
+        exit 2
+      fi
+      requested_paths["$path"]=1
+    fi
+  done
+  printf '%s\0' "$@" | sort -z > "$work/corpus.nul"
 else
   find tests lib -type f -name '*.lisp' -print0 | sort -z > "$work/corpus.nul"
 fi
