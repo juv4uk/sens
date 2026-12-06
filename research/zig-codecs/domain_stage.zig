@@ -528,3 +528,86 @@ test "lazy loader identity is pinned until reset and reset clears borrowed views
         try std.testing.expectEqual(@as(usize, 0), second.calls[domain]);
     }
 }
+
+
+
+/// Фізичний caller-owned arena для тесту borrowed-slice lifetime.
+/// Кожний успішний домен копіюється у нову неперетинну ділянку; помилка
+/// інжектується до резервування, тому cursor і раніше повернені байти сталі.
+const ArenaFixtureLoader = struct {
+    storage: [4096]u8 = [_]u8{0xcc} ** 4096,
+    cursor: usize = 0,
+    calls: [max_domains]usize = [_]usize{0} ** max_domains,
+    fail_domain_once: ?usize = null,
+
+    fn load(context: *anyopaque, domain_index: usize) anyerror![]const u8 {
+        const self: *ArenaFixtureLoader = @ptrCast(@alignCast(context));
+        if (domain_index >= fixture.len) return error.DomainOutOfRange;
+
+        self.calls[domain_index] += 1;
+        if (self.fail_domain_once) |failed| {
+            if (failed == domain_index) {
+                self.fail_domain_once = null;
+                return error.InjectedLoadFailure;
+            }
+        }
+
+        const payload = fixture[domain_index];
+        if (payload.len > self.storage.len - self.cursor) return error.StorageFull;
+        const start = self.cursor;
+        const end = start + payload.len;
+        @memcpy(self.storage[start..end], payload);
+        self.cursor = end;
+        return self.storage[start..end];
+    }
+};
+
+test "caller arena keeps D1 stable across D8 load and failed D8 retry" {
+    var state = LazyState.init();
+    var loader = ArenaFixtureLoader{ .fail_domain_once = 7 };
+
+    // D7 hit матеріалізує рівно сім окремих таблиць.
+    const d7 = (try resolveLazy(&state, "б", @ptrCast(&loader), ArenaFixtureLoader.load, lookupFixture)).?;
+    try std.testing.expectEqual(@as(usize, 7), d7.domain);
+    try std.testing.expectEqualStrings("0101100", d7.bits);
+    try std.testing.expectEqual(@as(usize, 7), state.loaded);
+
+    const d1_before = state.tables[0];
+    const d1_address = @intFromPtr(d1_before.ptr);
+    const d1_length = d1_before.len;
+    const cursor_after_d7 = loader.cursor;
+    try std.testing.expectEqualStrings("ні=0,так=1", d1_before);
+
+    // Перша спроба D8 падає до резервування: ні loaded, ні cursor не рухаються.
+    try std.testing.expectError(
+        error.InjectedLoadFailure,
+        resolveLazy(&state, "для-кожного-елемента", @ptrCast(&loader), ArenaFixtureLoader.load, lookupFixture),
+    );
+    try std.testing.expectEqual(@as(usize, 7), state.loaded);
+    try std.testing.expectEqual(cursor_after_d7, loader.cursor);
+    try std.testing.expectEqual(d1_address, @intFromPtr(state.tables[0].ptr));
+    try std.testing.expectEqualStrings("ні=0,так=1", state.tables[0]);
+
+    // Retry отримує D8 у новому слоті, не перезаписуючи жодну попередню таблицю.
+    const d8 = (try resolveLazy(&state, "для-кожного-елемента", @ptrCast(&loader), ArenaFixtureLoader.load, lookupFixture)).?;
+    try std.testing.expectEqual(@as(usize, 8), d8.domain);
+    try std.testing.expectEqualStrings("00000001", d8.bits);
+    try std.testing.expectEqual(@as(usize, 8), state.loaded);
+    try std.testing.expectEqual(cursor_after_d7 + fixture[7].len, loader.cursor);
+    try std.testing.expectEqual(@as(usize, 2), loader.calls[7]);
+
+    const d8_address = @intFromPtr(state.tables[7].ptr);
+    try std.testing.expect(d8_address >= d1_address + d1_length);
+    try std.testing.expectEqualStrings("для-кожного-елемента=00000001", state.tables[7]);
+    try std.testing.expectEqualStrings("ні=0,так=1", state.tables[0]);
+
+    // Наступний lookup D1 повторно використовує ту саму незмінну ділянку.
+    const d1 = (try resolveLazy(&state, "так", @ptrCast(&loader), ArenaFixtureLoader.load, lookupFixture)).?;
+    try std.testing.expectEqual(@as(usize, 1), d1.domain);
+    try std.testing.expectEqualStrings("1", d1.bits);
+    try std.testing.expectEqual(d1_address, @intFromPtr(state.tables[0].ptr));
+    try std.testing.expectEqualStrings("ні=0,так=1", state.tables[0]);
+
+    for (0..7) |domain| try std.testing.expectEqual(@as(usize, 1), loader.calls[domain]);
+    for (8..max_domains) |domain| try std.testing.expectEqual(@as(usize, 0), loader.calls[domain]);
+}
