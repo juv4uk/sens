@@ -20,6 +20,13 @@ from typing import Mapping, Sequence
 ROOT = Path(__file__).resolve().parents[1]
 HASH_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 ERROR_RE = re.compile(r"^ERROR:[A-Za-z0-9_]+$")
+MISSING_DOMAIN_ERROR_VALUES = frozenset(
+    {
+        "ERROR:MissingDomainWord",
+        "ERROR:UnknownTextGlyph",
+        "ERROR:UnresolvedCallHead",
+    }
+)
 
 
 class HarnessError(Exception):
@@ -160,7 +167,8 @@ def compare_results(
 
     Valid outcomes:
     - both accepted: exact hash must match;
-    - full accepted, subset rejected: counts as the required negative control;
+    - full accepted, subset rejected with a justified missing-domain error:
+      counts as the required negative control;
     - both rejected: rejection category must match;
     - subset accepted, full rejected: always a mismatch.
     """
@@ -185,7 +193,13 @@ def compare_results(
             else:
                 both_accepted += 1
         elif full_ok and not subset_ok:
-            only_full += 1
+            if subset_value in MISSING_DOMAIN_ERROR_VALUES:
+                only_full += 1
+            else:
+                mismatches.append(
+                    f"{path}: full accepted ({full_value}) but subset rejected "
+                    f"with non-domain error ({subset_value})"
+                )
         elif not full_ok and subset_ok:
             mismatches.append(
                 f"{path}: full rejected ({full_value}) but subset accepted "
