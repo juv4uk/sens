@@ -64,6 +64,25 @@ class ArtifactRetentionProbeTests(unittest.TestCase):
             self.assertFalse(row["present"])
             self.assertEqual([], row["offsets"])
 
+    def test_driver_copies_canonical_tables_inside_package_root(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source_dir = root / "canonical"
+            source_dir.mkdir()
+            table_paths = []
+            for name, payload in (("d1.lisp", b"exact D1 bytes"), ("d11.lisp", b"exact D11 bytes")):
+                path = source_dir / name
+                path.write_bytes(payload)
+                table_paths.append(path)
+
+            driver = PROBE.make_driver(root / "probe" / "baseline", "translator", "main", table_paths)
+            package_domains = driver.parent / "lib" / "domains"
+            self.assertTrue(driver.is_file())
+            self.assertFalse(package_domains.is_symlink())
+            for source_path in table_paths:
+                copied = package_domains / source_path.name
+                self.assertEqual(source_path.read_bytes(), copied.read_bytes())
+
     def test_probe_value_parser_requires_an_explicit_record(self):
         self.assertEqual(512, PROBE.parse_probe_value("noise\nPROBE_VALUE=512\n"))
         with self.assertRaises(RuntimeError):
