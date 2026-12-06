@@ -8,12 +8,14 @@ does not prove runtime demand loading.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import uuid
 from pathlib import Path
 from typing import Mapping, Sequence
 
@@ -255,73 +257,127 @@ def run_checked(command: Sequence[str], label: str) -> None:
         )
 
 
+@contextmanager
+def repository_build_lock():
+    """Serialize use of the generator's fixed translator_subset.zig path.
+
+    mkdir is the atomic acquisition operation. The owner token ensures cleanup
+    never removes a lock directory that another process may have recreated.
+    """
+    lock_dir = ROOT / ".subset-equivalence.lock"
+    try:
+        lock_dir.mkdir()
+    except FileExistsError as exc:
+        raise HarnessError(
+            f"another subset-equivalence run holds {lock_dir}; "
+            "refusing to touch shared temporary sources"
+        ) from exc
+
+    token = f"{os.getpid()}:{uuid.uuid4().hex}"
+    owner_file = lock_dir / "owner"
+    try:
+        with owner_file.open("x", encoding="utf-8") as stream:
+            stream.write(token)
+    except OSError as exc:
+        # We created the directory, but remove it only if it is still empty.
+        try:
+            lock_dir.rmdir()
+        except OSError:
+            pass
+        raise HarnessError(f"could not record subset lock ownership: {exc}") from exc
+
+    try:
+        yield
+    finally:
+        # If the lock was externally removed/recreated, the new token differs;
+        # leave the other process's lock and files untouched.
+        try:
+            current_token = owner_file.read_text(encoding="utf-8").strip()
+        except FileNotFoundError:
+            current_token = None
+        if current_token == token:
+            owner_file.unlink()
+            try:
+                lock_dir.rmdir()
+            except OSError as exc:
+                raise HarnessError(
+                    f"could not release owned subset lock {lock_dir}: {exc}"
+                ) from exc
+
+
 def build_and_compare(domains: str, corpus: Sequence[str]) -> tuple[int, int]:
     zig = resolve_zig()
     generated = ROOT / "translator_subset.zig"
     subset_source = ROOT / f"translator_subset_build_{os.getpid()}.zig"
 
-    # The generator has a fixed output name. Never overwrite or delete a file
-    # that may belong to another checkout process.
-    if generated.exists() or subset_source.exists():
-        raise HarnessError(
-            "temporary subset source already exists; refusing to overwrite it"
-        )
+    # The generator has a fixed output name, so the complete critical section
+    # (generate -> move -> build -> compare -> cleanup) must be serialized.
+    with repository_build_lock():
+        if generated.exists() or subset_source.exists():
+            raise HarnessError(
+                "temporary subset source already exists; refusing to overwrite it"
+            )
 
-    try:
-        run_checked(
-            [sys.executable, "scripts/translator_subset_check.py", domains],
-            "subset source generation",
-        )
-        if not generated.is_file():
-            raise HarnessError("subset generator did not create translator_subset.zig")
-        generated.rename(subset_source)
-
-        with tempfile.TemporaryDirectory(prefix="sens-subset-check-") as temp:
-            full_binary = Path(temp) / "translator-full"
-            subset_binary = Path(temp) / "translator-subset"
-
-            common = [
-                zig,
-                "build-exe",
-                "--dep",
-                "translator",
-                "-Mroot=scripts/translator_golden_tool.zig",
-            ]
+        # These flags become true only after the paths were proven absent while
+        # holding the exclusive lock. Cleanup is restricted to files owned here.
+        generated_owned = True
+        subset_source_owned = False
+        try:
             run_checked(
-                common
-                + [
-                    "-Mtranslator=translator.zig",
-                    f"-femit-bin={full_binary}",
-                ],
-                "full translator build",
+                [sys.executable, "scripts/translator_subset_check.py", domains],
+                "subset source generation",
             )
-            run_checked(
-                common
-                + [
-                    f"-Mtranslator={subset_source.name}",
-                    f"-femit-bin={subset_binary}",
-                ],
-                "subset translator build",
-            )
+            if not generated.is_file():
+                raise HarnessError("subset generator did not create translator_subset.zig")
+            generated.rename(subset_source)
+            generated_owned = False
+            subset_source_owned = True
 
-            full_results = run_runner(full_binary, corpus, "full")
-            subset_results = run_runner(subset_binary, corpus, "subset")
-            both, only_full, mismatches = compare_results(
-                full_results, subset_results, corpus
-            )
-            if mismatches:
-                sample = "\n".join(mismatches[:20])
-                raise ParityMismatch(
-                    f"{len(mismatches)} output mismatch(es), "
-                    f"first {min(20, len(mismatches))}:\n{sample}"
+            with tempfile.TemporaryDirectory(prefix="sens-subset-check-") as temp:
+                full_binary = Path(temp) / "translator-full"
+                subset_binary = Path(temp) / "translator-subset"
+
+                common = [
+                    zig,
+                    "build-exe",
+                    "--dep",
+                    "translator",
+                    "-Mroot=scripts/translator_golden_tool.zig",
+                ]
+                run_checked(
+                    common
+                    + [
+                        "-Mtranslator=translator.zig",
+                        f"-femit-bin={full_binary}",
+                    ],
+                    "full translator build",
                 )
-            return both, only_full
-    finally:
-        if generated.exists():
-            generated.unlink()
-        if subset_source.exists():
-            subset_source.unlink()
+                run_checked(
+                    common
+                    + [
+                        f"-Mtranslator={subset_source.name}",
+                        f"-femit-bin={subset_binary}",
+                    ],
+                    "subset translator build",
+                )
 
+                full_results = run_runner(full_binary, corpus, "full")
+                subset_results = run_runner(subset_binary, corpus, "subset")
+                both, only_full, mismatches = compare_results(
+                    full_results, subset_results, corpus
+                )
+                if mismatches:
+                    sample = "\n".join(mismatches[:20])
+                    raise ParityMismatch(
+                        f"{len(mismatches)} output mismatch(es), "
+                        f"first {min(20, len(mismatches))}:\n{sample}"
+                    )
+                return both, only_full
+        finally:
+            if generated_owned and generated.exists():
+                generated.unlink()
+            if subset_source_owned and subset_source.exists():
+                subset_source.unlink()
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
