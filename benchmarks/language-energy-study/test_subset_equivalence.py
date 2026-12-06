@@ -121,22 +121,25 @@ class CompareResultsTests(unittest.TestCase):
             "beta.lisp": "ERROR:MissingDomainWord",
             "gamma.lisp": "ERROR:UnresolvedCallHead",
         }
-        with self.assertRaisesRegex(checker.ParityMismatch, "full rejected"):
-            checker.compare_results(full, subset, self.corpus)
+        _, _, mismatches = checker.compare_results(full, subset, self.corpus)
+        self.assertEqual(len(mismatches), 1)
+        self.assertIn("full rejected", mismatches[0])
 
     def test_different_hashes_are_a_parity_mismatch(self):
         full = {
             "alpha.lisp": HASH_A,
             "beta.lisp": HASH_B,
-            "gamma.lisp": "ERROR:UnresolvedCallHead",
+            "gamma.lisp": HASH_A,
         }
         subset = {
             "alpha.lisp": HASH_A,
             "beta.lisp": HASH_A,
-            "gamma.lisp": "ERROR:UnresolvedCallHead",
+            "gamma.lisp": "ERROR:MissingDomainWord",
         }
-        with self.assertRaisesRegex(checker.ParityMismatch, "output mismatch"):
-            checker.compare_results(full, subset, self.corpus)
+        _, only_full, mismatches = checker.compare_results(full, subset, self.corpus)
+        self.assertEqual(only_full, 1)
+        self.assertEqual(len(mismatches), 1)
+        self.assertIn("beta.lisp", mismatches[0])
 
     def test_different_rejection_categories_are_not_equivalent(self):
         full = {
@@ -149,8 +152,10 @@ class CompareResultsTests(unittest.TestCase):
             "beta.lisp": "ERROR:MissingDomainWord",
             "gamma.lisp": "ERROR:InvalidBinder",
         }
-        with self.assertRaisesRegex(checker.ParityMismatch, "output mismatch"):
-            checker.compare_results(full, subset, self.corpus)
+        _, only_full, mismatches = checker.compare_results(full, subset, self.corpus)
+        self.assertEqual(only_full, 1)
+        self.assertEqual(len(mismatches), 1)
+        self.assertIn("gamma.lisp", mismatches[0])
 
     def test_no_common_accepted_file_is_not_a_pass(self):
         full = {
