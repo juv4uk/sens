@@ -46,6 +46,7 @@ pub fn main(init: std.process.Init) !void {
             if (trit == .separator) {
                 markDomain(&seen, width) catch |err| {
                     try out.print("ERROR:{s} width={d}\t{s}\n", .{ @errorName(err), width, path });
+                    try out.flush();
                     return err;
                 };
                 width = 0;
@@ -55,6 +56,7 @@ pub fn main(init: std.process.Init) !void {
         }
         markDomain(&seen, width) catch |err| {
             try out.print("ERROR:{s} width={d}\t{s}\n", .{ @errorName(err), width, path });
+            try out.flush();
             return err;
         };
 
