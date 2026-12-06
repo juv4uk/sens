@@ -50,16 +50,24 @@ Git tree SENS на HEAD f0951a1 містить 2339 .lisp файлів і 1621 .
 
 | Варіант | Повна робота |
 |---|---|
-| Поточний Rust/SENS route | source bytes → parser/mixed exact-domain lowering → exact words → Zig T5M .sens |
+| Поточний людський baseline | `sens --t5m-mint-pair <source.lisp> <output.sens> [--binding-source <bindings.lisp> ...]`: цілий human source + binding sources → SENS reader/resolver/Core session → typed exact words → Zig T5M encode/decode → `.sens` + extensionless exact-bit view |
 | Новий Zig Translator | ті самі source bytes → exact words → той самий T5M writer → .sens |
-| Legacy migration route | окремий migration-only baseline, лише якщо caller досі виконує ту саму роботу |
+| Historical Python migration route | окремий migration-only comparand; не підміняє current human-source baseline і не є production dependency |
 | Physical transport only | допоміжний baseline, ніколи не зараховувати як source Translator |
 
-У ci-heavy.yml є адресна команда для D2 source pair:
+### Поточний human-source baseline
+
+~~~sh
+target/debug/sens --t5m-mint-pair SOURCE.lisp OUTPUT.sens [--binding-source BINDING.lisp ...]
 ~~~
-cargo run --locked -p sens-cli --bin sens -- --t5m-pair lib/codec-d2.lisp lib/codec-d2.sens
-~~~
-Це один конкретний шлях, не загальна benchmark-команда.
+
+Це реальна команда поточного `.lisp → .sens + visible view` шляху в `crates/sens-cli/src/main.rs` blob `c2a01d6ccdc02348a8db3e64f2a5d3cba16ce0fd`. Вона викликає `repl::mint_t5m_source_pair_with_bindings_profile` у `crates/sens-cli/src/repl.rs` blob `8c99dde8dd830045f00421bb640d6db7588f65ec`, створює Core4-backed SENS session, попередньо завантажує всі передані `--binding-source`, а далі робить source parse/resolution/lowering і чинний Zig T5M round-trip. `write_new_t5m_pair()` створює `.sens` та extensionless view через `create_new`; для кожного повтору потрібний окремий свіжий output path, без видалення або перезапису tracked artifacts.
+
+Це baseline поточного людського source route, а не майбутня Zig-only реалізація: Rust наразі бере участь у reader/resolver/evaluator path. Для чесного A/B потрібно pin-ити source SHA, кожний binding-source SHA, SENS CLI build/toolchain SHA і profile/session. Якщо файл використовує зовнішні визначення, їхні джерела мають бути однаковими для old/new; інакше вимір буде різних програм.
+
+`sens-trit encode` не є цим baseline: його input — уже видимі exact binary words (`parse_binary_source_words`), тобто BitView→T5M. Він придатний лише для окремого transport microbenchmark. Не подавати його як human `.lisp` source translator.
+
+Не використовувати `lib/domains/*.lisp` як executable benchmark input: це domain-table data, не програма. У corpus мають входити лише перевірені executable `.lisp` програми з повним переліком bindings.
 
 T5M-only benchmark:
 ~~~
@@ -73,14 +81,14 @@ python3 research/zig-codecs/t5m/run_paired_bench.py --out-dir /tmp/sens-zig-asm-
 2. Обидва варіанти отримують однакові source bytes на одному runner/hardware profile.
 3. До таймінгу довести exact word equality, physical byte equality та independent decode parity; RED означає BLOCKED_NO_TIMING.
 4. Окремо вимірювати cold process startup, in-process transform, T5M pack, disk read/write і full end-to-end.
-5. Виконати щонайменше 11 незалежних paired launches у збалансованому наперед визначеному AB/BA порядку.
-6. Публікувати raw samples, environment, compiler flags/version, CPU/OS, source/result SHA, p50/p90 та bootstrap confidence interval.
+5. Виконати 21 незалежний paired run у наперед зафіксованому збалансованому ABBA порядку.
+6. Публікувати raw samples, environment, compiler flags/version, CPU/OS, source/binding/output SHA, p50/p95 та bootstrap confidence interval.
 7. Окремо виміряти allocations, bytes allocated, growth/reallocations і peak RSS.
 8. Окремо виміряти invalid-input latency та error category.
 9. Не порівнювати абсолютні секунди між різними CPU.
 10. Не оцінювати енергію за TDP або використовувати CPU-package energy як процесну енергію.
 
-Це відповідає AGENTS.md SENS: randomized balanced AB/BA, raw data, p50/p90, confidence intervals, block count і negative outcomes. benchmarks/measurement-triad/verdict.py використовує hierarchical paired bootstrap; це не точний Kalibera–Jones estimator.
+Це відповідає #6359: 21 paired run у balanced ABBA, raw data, p50/p95, confidence intervals, block count і negative outcomes. benchmarks/measurement-triad/verdict.py використовує hierarchical paired bootstrap; це не точний Kalibera–Jones estimator.
 
 ## 6. Метрики
 
@@ -99,11 +107,11 @@ python3 research/zig-codecs/t5m/run_paired_bench.py --out-dir /tmp/sens-zig-asm-
 
 ## 7. Критерій приймання продуктивності
 
-Не вводити довільний поріг на кшталт «30% швидше». Спочатку потрібна достовірна базова лінія.
+Чинна вимога #6359 для default cutover: мінімум 2× median throughput gain, ціль — 4×. Це ще не доведений результат; спочатку потрібна достовірна baseline та parity.
 
 Translator можна назвати суттєво швидшим лише коли:
 - exact semantic/structural parity пройшов;
-- paired confidence interval aggregate end-to-end speed ratio показує практично значуще покращення;
+- 21 paired ABBA runs підтверджують щонайменше 2× median end-to-end throughput gain на pinned representative corpus; 4× залишається ціллю;
 - ефект є на короткому, середньому й великому корпусі, не лише на мікрофрагменті;
 - peak memory, failure behavior і cold startup не погіршилися неприйнятно;
 - raw results відтворюються на тому самому hardware profile.
@@ -163,3 +171,11 @@ PR #6364 exact head f7ba70e640d8718dbc01524ac876a4b49d74e3b8; hosted run 4767890
 ## Numeric source corpus correction
 
 Use positive input vectors for signed decimal integers such as 12 and -1, and exact comma-decimal/exponent vectors such as 1,25. Expected numeric projection is D12-first exact width, with decimal/rational values lowered through exact D12+ numerator/denominator components and the admitted D5 частка composition. Do not classify these decimal forms as malformed. Negative vectors: malformed decimal/exponent syntax, signed D192 overflow, invalid tagged machine literals #d/#b/#q2, and unsupported syntax. Do not add direct 3/4 slash literal as a positive vector without a reader witness. Source authority: source_projection.rs blob 625f24daf78b8fc584ec021b8b716fb8810ad692 and CURRENT.md owner block OWNER-UKR-DECIMAL-T5M-20261018.
+
+
+## 10. Нові benchmark-lane findings (#6374–#6376)
+
+- У #6374 були опубліковані 15.06–23.48 ms виміри на 16 BitView inputs; власник позначив їх INVALIDATED через накопичувальний timer у translator_bench.zig: new timer включав old run. Не використовувати 1.56×, 43.0/27.6 MB/s чи похідне пояснення pipeline як evidence.
+- #6375 повторно використовував той самий помилковий timer; таблицю класів не злили в production. Його 15–17 ms / 22–27 ms таблиця також INVALIDATED; висновок, що structure/fusion повільніша, не доведений.
+- #6376 поки не виміряв масштабування: exact CI упав під час компіляції stale виклику translator.translate, а запропонований shell runner передавав human .lisp до sens-trit encode, який очікує canonical binary words. Після виправлення build це лишається окремим input-contract mismatch.
+- Правильний human-source comparator — sens CLI --t5m-mint-pair, перелічений вище. BitView→T5M benchmark і human .lisp→typed program→.sens benchmark — різні вимірювані роботи й не можуть мати спільний speed ratio.
