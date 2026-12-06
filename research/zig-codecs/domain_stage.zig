@@ -254,7 +254,7 @@ test "loader errors propagate and do not advance the loaded frontier" {
     try std.testing.expectEqual(start_domains, state.loaded);
     try std.testing.expectEqual(start_domains, loader.materialized_count);
     try std.testing.expect(state.cached_tables[3] == null);
-};
+}
 
 test "старт із трьох доменів: поверхня D3 розв'язується без довантаження" {
     var state = State.init();
