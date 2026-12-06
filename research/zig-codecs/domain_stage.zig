@@ -27,6 +27,10 @@ pub const start_domains: usize = 3;
 /// Стеля драбини — D1…D11.
 pub const max_domains: usize = 11;
 
+/// Повна драбина таблиць. Коротший зріз не можна передати resolver-у:
+/// інакше `null` означав би лише «не знайдено у фрагменті», а не в D1–D11.
+pub const DomainTables = [max_domains][]const u8;
+
 /// Шукає поверхню в одній таблиці. Повертає біти або `null`.
 pub const Lookup = *const fn (table: []const u8, needle: []const u8) ?[]const u8;
 
@@ -66,11 +70,12 @@ pub const Resolution = struct {
 pub fn resolve(
     state: *State,
     needle: []const u8,
-    tables: []const []const u8,
+    tables: *const DomainTables,
     lookup: Lookup,
 ) ?Resolution {
-    std.debug.assert(tables.len <= max_domains);
-    std.debug.assert(state.loaded >= 1);
+    // Тип DomainTables гарантує повні D1–D11; стан має залишатися в межах
+    // цього самого набору, щоб індексування не виходило за драбину.
+    std.debug.assert(state.loaded >= start_domains and state.loaded <= max_domains);
 
     // Цей курсор належить тільки поточному needle. Завантажені домени
     // зберігаються між токенами, але кожен новий токен починає пошук із D1.
@@ -86,7 +91,7 @@ pub fn resolve(
         // Поточний токен не знайдено в усіх завантажених доменах. Курсор
         // рухається лише всередині цього resolve(); наступний токен почне з D1.
         scanned = state.loaded;
-        if (state.loaded >= tables.len) return null;
+        if (state.loaded >= max_domains) return null;
         state.loaded += 1;
     }
 }
@@ -109,7 +114,7 @@ fn lookupFixture(table: []const u8, needle: []const u8) ?[]const u8 {
 
 const d11_surface = "решта-від-перше-від-перше-від-перше-від-перше-від-перше-від-перше-від-перше-від-перше";
 
-const fixture = [_][]const u8{
+const fixture: DomainTables = .{
     "ні=0,так=1", // D1 · lib/domains/d1.lisp
     "пропуск=00,крапка=11", // D2 · lib/domains/d2.lisp
     "як-є=001,атом?=010,решта=011,перше=100", // D3 · lib/domains/d3.lisp
