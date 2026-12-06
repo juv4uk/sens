@@ -252,14 +252,23 @@ fn append_t5m_expression_context(
             words.push(control(0b01)?);
         }
         ExprKind::Pair(head, tail) => {
+            // D1 predicates are exact datum values in a pair tail, not callable
+            // heads. Resolve them through the dedicated value projection rather
+            // than weakening the callable-surface registry.
+            let d1_tail_value = if let ExprKind::Symbol(name) = &tail.kind {
+                sens::semantic_registry_export::d1_value_for_uk_surface(name)
+            } else {
+                None
+            };
+
             // Multi-glyph Text7 still lowers as a D2/W7 sequence and cannot
             // stand in for an atomic improper tail. In quoted data, one glyph
             // is the exact scalar D7 datum encoded above, so that case is safe.
             if let ExprKind::Symbol(name) = &tail.kind {
-                let single_glyph_datum = if quoted_data
-                    && sens::semantic_registry_export::admitted_core_domain_for_surface(name)
-                        .is_none()
-                {
+                let has_callable_identity =
+                    sens::semantic_registry_export::admitted_core_domain_for_surface(name)
+                        .is_some();
+                let single_glyph_datum = if quoted_data && !has_callable_identity {
                     let symbol_layout = if name.is_ascii() {
                         sens::Text7Layout::En
                     } else {
@@ -269,9 +278,7 @@ fn append_t5m_expression_context(
                 } else {
                     false
                 };
-                if sens::semantic_registry_export::admitted_core_domain_for_surface(name).is_none()
-                    && !single_glyph_datum
-                {
+                if !has_callable_identity && d1_tail_value.is_none() && !single_glyph_datum {
                     return Err(format!(
                         "T5M_DOTTED_TEXT_TAIL_NOT_ATOMIC symbol={name:?}: multi-glyph D7 sequence cannot replace a dotted-pair atom"
                     ));
@@ -280,7 +287,11 @@ fn append_t5m_expression_context(
             words.push(control(0b10)?);
             append_t5m_expression_context(head, layout, words, depth + 1, quoted_data)?;
             words.push(control(0b11)?);
-            append_t5m_expression_context(tail, layout, words, depth + 1, quoted_data)?;
+            if let Some(identity) = d1_tail_value {
+                words.push(ExactDomainWord::Identity(identity));
+            } else {
+                append_t5m_expression_context(tail, layout, words, depth + 1, quoted_data)?;
+            }
             words.push(control(0b01)?);
         }
         ExprKind::Symbol(name) => {
@@ -2384,5 +2395,66 @@ pub(crate) fn run_repl(session: Session, initial_surface: ReplSurface, sens_loop
                 break;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod t5m_dotted_data_tests {
+    use super::*;
+
+    #[test]
+    fn d1_predicate_is_an_exact_datum_in_a_dotted_tail_without_callability() {
+        let session = Session::default();
+        let words = prepare_t5m_repl_words(
+            "(так . ні)",
+            ReplSurface::UkrainianFull,
+            &session,
+        )
+        .expect("D1 predicate value is valid as an atomic dotted tail");
+
+        let tail_d1 = words.iter().rev().find_map(|word| match word {
+            ExactDomainWord::Identity(identity) if identity.width() == 1 => {
+                Some(identity.packed_bits())
+            }
+            _ => None,
+        });
+        assert_eq!(Some(0), tail_d1, "the dotted tail must remain exact D1:0");
+        assert!(
+            words.iter().all(|word| !matches!(
+                word,
+                ExactDomainWord::Identity(identity) if identity.width() == 7
+            )),
+            "the D1 predicate must not be expanded into D7 text cells"
+        );
+        assert!(
+            sens::semantic_registry_export::d1_value_for_uk_surface("ні").is_some(),
+            "the dedicated value projection must resolve D1:0"
+        );
+        assert!(
+            sens::semantic_registry_export::admitted_core_domain_for_surface("ні").is_none(),
+            "D1 datum support must not grant a callable route"
+        );
+    }
+
+    #[test]
+    fn dotted_tail_still_rejects_unknown_text_and_unratified_d2_marker() {
+        let session = Session::default();
+        for source in ["(так . невідоме)", "(так . крапка)"] {
+            let error = prepare_t5m_repl_words(
+                source,
+                ReplSurface::UkrainianFull,
+                &session,
+            )
+            .expect_err("non-D1 multi-glyph tail must remain rejected");
+            assert!(
+                error.contains("T5M_DOTTED_TEXT_TAIL_NOT_ATOMIC")
+                    || source == "(так . крапка)",
+                "unexpected rejection for {source}: {error}"
+            );
+        }
+        assert!(
+            sens::semantic_registry_export::admitted_core_domain_for_surface("крапка").is_none(),
+            "the D2 structural marker must not gain a callable route"
+        );
     }
 }
