@@ -195,6 +195,14 @@ pub mod semantic_registry_export {
         super::semantic_registry::domain_identity_for_surface(name)
     }
 
+    /// Точне D1 predicate value з ратифікованої української проєкції.
+    ///
+    /// Це resolver ЗНАЧЕННЯ, не call-head admission: D1:0/D1:1 лишаються
+    /// атомарними даними й не отримують викличного маршруту.
+    pub fn d1_value_for_uk_surface(name: &str) -> Option<super::DomainIdentity> {
+        super::semantic_registry::d1_value_for_uk_surface(name)
+    }
+
     /// Чинні допущені тотожності зберігають точну ширину домену.
     ///
     /// Не стискати різні D3/D4/D5/D6/D8 до одного u8: бітовий payload
