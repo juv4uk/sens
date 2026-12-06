@@ -1,0 +1,632 @@
+//! Простий потоковий перекладач людської проєкції SENS у логічні трити.
+//!
+//! Translator лише знаходить уже визначені exact-domain слова та виводить
+//! їхні біти з розділювачем-тритом 2. Він не створює кодів, не перевіряє
+//! допуск до виконання, не обчислює програму й не пакує байти.
+//!
+//! Таблиці доменів лишаються єдиним джерелом відповідностей. D2 є структурою,
+//! D7 — текстовими клітинками, D12+ — окремою точною числовою драбиною.
+//!
+//! Пам'ять належить викликачеві: жодного allocator, C ABI чи сторонньої бібліотеки.
+
+const std = @import("std");
+const domain_tables = [_][]const u8{
+    @embedFile("lib/domains/d1.lisp"),
+    @embedFile("lib/domains/d2.lisp"),
+    @embedFile("lib/domains/d3.lisp"),
+    @embedFile("lib/domains/d4.lisp"),
+    @embedFile("lib/domains/d5.lisp"),
+    @embedFile("lib/domains/d6.lisp"),
+    @embedFile("lib/domains/d7.lisp"),
+    @embedFile("lib/domains/d8.lisp"),
+    @embedFile("lib/domains/d9.lisp"),
+    @embedFile("lib/domains/d10.lisp"),
+    @embedFile("lib/domains/d11.lisp"),
+};
+
+pub const Error = error{
+    EmptyProgram,
+    OutputTooSmall,
+    MalformedSource,
+    UnexpectedEnd,
+    UnexpectedClose,
+    UnterminatedList,
+    InvalidDottedList,
+    NestingLimit,
+    EmptyText7,
+    UnknownTextGlyph,
+    AmbiguousTextGlyph,
+    AmbiguousDomainSurface,
+    MissingDomainWord,
+    UnsupportedNumericLiteral,
+    NumericOverflow,
+    ForbiddenMachineLiteral,
+    UnsupportedEscape,
+};
+
+const max_nesting: usize = 256;
+const numeric_buffer_digits: usize = 64;
+const numeric_max_width: usize = 192;
+
+pub const Trit = enum(u2) {
+    zero = 0,
+    one = 1,
+    separator = 2,
+};
+
+const Sink = struct {
+    output: []Trit,
+    length: usize = 0,
+    has_word: bool = false,
+
+    fn word(self: *Sink, bits: []const u8) Error!void {
+        if (bits.len == 0) return error.MissingDomainWord;
+        const extra = bits.len + @as(usize, if (self.has_word) 1 else 0);
+        if (extra > self.output.len - self.length) return error.OutputTooSmall;
+
+        if (self.has_word) {
+            self.output[self.length] = .separator;
+            self.length += 1;
+        }
+        for (bits) |bit| {
+            self.output[self.length] = switch (bit) {
+                '0' => .zero,
+                '1' => .one,
+                else => return error.MalformedSource,
+            };
+            self.length += 1;
+        }
+        self.has_word = true;
+    }
+};
+
+fn findBytes(haystack: []const u8, needle: []const u8) ?usize {
+    if (needle.len == 0 or needle.len > haystack.len) return null;
+    var position: usize = 0;
+    while (position + needle.len <= haystack.len) : (position += 1) {
+        if (std.mem.eql(u8, haystack[position..][0..needle.len], needle)) return position;
+    }
+    return null;
+}
+
+fn lineBits(line: []const u8) ?[]const u8 {
+    var position: usize = 0;
+    while (position < line.len and std.ascii.isWhitespace(line[position])) : (position += 1) {}
+    if (position >= line.len or line[position] != '(') return null;
+    position += 1;
+
+    const start = position;
+    while (position < line.len and !std.ascii.isWhitespace(line[position]) and line[position] != ')') : (position += 1) {}
+    const bits = line[start..position];
+    if (bits.len == 0 or bits.len > 11) return null;
+    for (bits) |bit| {
+        if (bit != '0' and bit != '1') return null;
+    }
+    return bits;
+}
+
+fn bareCell(line: []const u8, marker: []const u8) ?[]const u8 {
+    const marker_start = findBytes(line, marker) orelse return null;
+    var position = marker_start + marker.len;
+    while (position < line.len and std.ascii.isWhitespace(line[position])) : (position += 1) {}
+    if (position >= line.len or line[position] == '(' or line[position] == '"') return null;
+
+    const start = position;
+    while (position < line.len and !std.ascii.isWhitespace(line[position]) and line[position] != ')') : (position += 1) {}
+    if (position == start) return null;
+    return line[start..position];
+}
+
+fn domainSurface(token: []const u8) Error!?[]const u8 {
+    var found: ?[]const u8 = null;
+
+    // D2 labels describe syntax, not source-level identifiers. D7 is handled
+    // separately as text cells. All other exact Ukrainian surfaces come
+    // directly from the checked-in domain tables D1–D6 and D8–D11.
+    for (domain_tables, 0..) |table, domain_index| {
+        if (domain_index == 1 or domain_index == 6) continue;
+
+        var line_start: usize = 0;
+        while (line_start < table.len) {
+            var line_end = line_start;
+            while (line_end < table.len and table[line_end] != '\n') : (line_end += 1) {}
+            const line = table[line_start..line_end];
+            line_start = if (line_end < table.len) line_end + 1 else table.len;
+
+            const bits = lineBits(line) orelse continue;
+            const surface = bareCell(line, "(укр ") orelse continue;
+            if (!std.mem.eql(u8, surface, token)) continue;
+
+            if (found) |previous| {
+                if (!std.mem.eql(u8, previous, bits)) return error.AmbiguousDomainSurface;
+            } else {
+                found = bits;
+            }
+        }
+    }
+    return found;
+}
+
+fn d2Word(ukrainian_name: []const u8) Error![]const u8 {
+    const table = domain_tables[1];
+    var line_start: usize = 0;
+    while (line_start < table.len) {
+        var line_end = line_start;
+        while (line_end < table.len and table[line_end] != '\n') : (line_end += 1) {}
+        const line = table[line_start..line_end];
+        line_start = if (line_end < table.len) line_end + 1 else table.len;
+
+        const bits = lineBits(line) orelse continue;
+        const name = bareCell(line, "(укр ") orelse continue;
+        if (std.mem.eql(u8, name, ukrainian_name)) return bits;
+    }
+    return error.MissingDomainWord;
+}
+
+fn d3EmptyWord() Error![]const u8 {
+    const table = domain_tables[2];
+    var line_start: usize = 0;
+    while (line_start < table.len) {
+        var line_end = line_start;
+        while (line_end < table.len and table[line_end] != '\n') : (line_end += 1) {}
+        const line = table[line_start..line_end];
+        line_start = if (line_end < table.len) line_end + 1 else table.len;
+        const bits = lineBits(line) orelse continue;
+        if (std.mem.eql(u8, bits, "000")) return bits;
+    }
+    return error.MissingDomainWord;
+}
+
+const D7Glyph = struct {
+    surface: [16]u8 = [_]u8{0} ** 16,
+    length: usize = 0,
+    bits: []const u8 = "",
+};
+
+fn d7GlyphRow(line: []const u8) ?D7Glyph {
+    const bits = lineBits(line) orelse return null;
+    if (bits.len != 7) return null;
+
+    const marker_start = findBytes(line, "(укр ") orelse return null;
+    var position = marker_start + "(укр ".len;
+    while (position < line.len and std.ascii.isWhitespace(line[position])) : (position += 1) {}
+    if (position >= line.len or line[position] == '(') return null;
+
+    var glyph = D7Glyph{ .bits = bits };
+    if (line[position] == '"') {
+        position += 1;
+        var closed = false;
+        while (position < line.len) {
+            var byte = line[position];
+            if (byte == '"') {
+                closed = true;
+                break;
+            }
+            if (byte == '\\') {
+                position += 1;
+                if (position >= line.len) return null;
+                byte = switch (line[position]) {
+                    '"' => '"',
+                    '\\' => '\\',
+                    'n' => '\n',
+                    'r' => '\r',
+                    't' => '\t',
+                    else => return null,
+                };
+            }
+            if (glyph.length >= glyph.surface.len) return null;
+            glyph.surface[glyph.length] = byte;
+            glyph.length += 1;
+            position += 1;
+        }
+        if (!closed) return null;
+    } else {
+        const start = position;
+        while (position < line.len and !std.ascii.isWhitespace(line[position]) and line[position] != ')') : (position += 1) {}
+        const value = line[start..position];
+        if (value.len == 0 or value.len > glyph.surface.len) return null;
+        @memcpy(glyph.surface[0..value.len], value);
+        glyph.length = value.len;
+    }
+
+    if (glyph.length == 0) return null;
+    return glyph;
+}
+
+const GlyphMatch = struct {
+    bits: []const u8,
+    length: usize,
+};
+
+fn findD7Glyph(source: []const u8) Error!GlyphMatch {
+    const table = domain_tables[6];
+    var best: ?GlyphMatch = null;
+
+    var line_start: usize = 0;
+    while (line_start < table.len) {
+        var line_end = line_start;
+        while (line_end < table.len and table[line_end] != '\n') : (line_end += 1) {}
+        const line = table[line_start..line_end];
+        line_start = if (line_end < table.len) line_end + 1 else table.len;
+
+        const glyph = d7GlyphRow(line) orelse continue;
+        const surface = glyph.surface[0..glyph.length];
+        if (!std.mem.startsWith(u8, source, surface)) continue;
+
+        if (best) |previous| {
+            if (glyph.length > previous.length) {
+                best = .{ .bits = glyph.bits, .length = glyph.length };
+            } else if (glyph.length == previous.length and !std.mem.eql(u8, previous.bits, glyph.bits)) {
+                return error.AmbiguousTextGlyph;
+            }
+        } else {
+            best = .{ .bits = glyph.bits, .length = glyph.length };
+        }
+    }
+
+    return best orelse error.UnknownTextGlyph;
+}
+
+fn numericCandidate(token: []const u8) bool {
+    if (token.len == 0) return false;
+    if (std.ascii.isDigit(token[0])) return true;
+    return token.len > 1 and (token[0] == '-' or token[0] == '+') and std.ascii.isDigit(token[1]);
+}
+
+fn fitsSignedDomain(negative: bool, reversed_magnitude: []const u8, width: usize) bool {
+    if (reversed_magnitude.len < width) return true;
+    if (!negative or reversed_magnitude.len != width) return false;
+
+    // The only magnitude with width significant bits that fits as a negative
+    // signed word is exactly 1000...000 (the minimum signed value).
+    if (reversed_magnitude[width - 1] != 1) return false;
+    for (reversed_magnitude[0 .. width - 1]) |bit| {
+        if (bit != 0) return false;
+    }
+    return true;
+}
+
+fn decimalWord(token: []const u8) Error!struct { bits: [numeric_max_width]u8, width: usize } {
+    var result = .{
+        .bits = [_]u8{0} ** numeric_max_width,
+        .width = @as(usize, 0),
+    };
+
+    var negative = false;
+    var digit_start: usize = 0;
+    if (token.len > 0 and token[0] == '-') {
+        negative = true;
+        digit_start = 1;
+    } else if (token.len > 0 and token[0] == '+') {
+        digit_start = 1;
+    }
+    if (digit_start >= token.len) return error.UnsupportedNumericLiteral;
+    const digit_count = token.len - digit_start;
+    if (digit_count > numeric_buffer_digits) return error.NumericOverflow;
+
+    var decimal: [numeric_buffer_digits]u8 = [_]u8{0} ** numeric_buffer_digits;
+    for (token[digit_start..], 0..) |digit, index| {
+        if (!std.ascii.isDigit(digit)) return error.UnsupportedNumericLiteral;
+        decimal[index] = digit - '0';
+    }
+
+    var first_significant: usize = 0;
+    while (first_significant < digit_count and decimal[first_significant] == 0) : (first_significant += 1) {}
+
+    var reversed: [numeric_max_width]u8 = [_]u8{0} ** numeric_max_width;
+    var bit_count: usize = 0;
+    while (first_significant < digit_count) {
+        var carry: u8 = 0;
+        for (first_significant..digit_count) |index| {
+            const value = carry * 10 + decimal[index];
+            decimal[index] = value / 2;
+            carry = value % 2;
+        }
+        if (bit_count >= reversed.len) return error.NumericOverflow;
+        reversed[bit_count] = carry;
+        bit_count += 1;
+        while (first_significant < digit_count and decimal[first_significant] == 0) : (first_significant += 1) {}
+    }
+
+    const magnitude = reversed[0..bit_count];
+    const widths = [_]usize{ 12, 24, 48, 96, 192 };
+    for (widths) |candidate| {
+        if (fitsSignedDomain(negative, magnitude, candidate)) {
+            result.width = candidate;
+            break;
+        }
+    }
+    if (result.width == 0) return error.NumericOverflow;
+
+    @memset(result.bits[0..result.width], '0');
+    for (magnitude, 0..) |bit, offset| {
+        result.bits[result.width - 1 - offset] = if (bit == 0) '0' else '1';
+    }
+
+    if (negative and bit_count != 0) {
+        // Signed values use exact two's complement: invert the magnitude,
+        // then add one. Zero remains the single canonical zero.
+        for (result.bits[0..result.width]) |*bit| {
+            bit.* = if (bit.* == '0') '1' else '0';
+        }
+
+        var carry = true;
+        var index = result.width;
+        while (index > 0 and carry) {
+            index -= 1;
+            if (result.bits[index] == '0') {
+                result.bits[index] = '1';
+                carry = false;
+            } else {
+                result.bits[index] = '0';
+            }
+        }
+    }
+    return result;
+}
+
+const Parser = struct {
+    source: []const u8,
+    cursor: usize = 0,
+    sink: Sink,
+
+    fn skipIgnored(self: *Parser) void {
+        while (self.cursor < self.source.len) {
+            const byte = self.source[self.cursor];
+            if (std.ascii.isWhitespace(byte)) {
+                self.cursor += 1;
+                continue;
+            }
+            if (byte == ';') {
+                while (self.cursor < self.source.len and self.source[self.cursor] != '\n') : (self.cursor += 1) {}
+                continue;
+            }
+            break;
+        }
+    }
+
+    fn expression(self: *Parser, depth: usize) Error!void {
+        if (depth > max_nesting) return error.NestingLimit;
+        self.skipIgnored();
+        if (self.cursor >= self.source.len) return error.UnexpectedEnd;
+
+        switch (self.source[self.cursor]) {
+            '(' => try self.list(depth),
+            ')' => return error.UnexpectedClose,
+            '"' => try self.string(),
+            '\'' => try self.quote(depth),
+            '.' => return error.InvalidDottedList,
+            else => try self.token(),
+        }
+    }
+
+    fn list(self: *Parser, depth: usize) Error!void {
+        self.cursor += 1;
+        self.skipIgnored();
+
+        if (self.cursor < self.source.len and self.source[self.cursor] == ')') {
+            self.cursor += 1;
+            return self.sink.word(try d3EmptyWord());
+        }
+
+        try self.sink.word(try d2Word("відкрити"));
+        const separator = try d2Word("пропуск");
+        const close = try d2Word("закрити");
+        const dot = try d2Word("крапка");
+
+        var first_item = true;
+        while (true) {
+            self.skipIgnored();
+            if (self.cursor >= self.source.len) return error.UnterminatedList;
+            const current = self.source[self.cursor];
+
+            if (current == ')') {
+                self.cursor += 1;
+                try self.sink.word(close);
+                return;
+            }
+
+            if (current == '.') {
+                if (first_item) return error.InvalidDottedList;
+                self.cursor += 1;
+                try self.sink.word(separator);
+                try self.sink.word(dot);
+                try self.expression(depth + 1);
+                self.skipIgnored();
+                if (self.cursor >= self.source.len or self.source[self.cursor] != ')') return error.InvalidDottedList;
+                self.cursor += 1;
+                try self.sink.word(close);
+                return;
+            }
+
+            if (!first_item) try self.sink.word(separator);
+            try self.expression(depth + 1);
+            first_item = false;
+        }
+    }
+
+    fn quote(self: *Parser, depth: usize) Error!void {
+        self.cursor += 1;
+        try self.sink.word(try d2Word("відкрити"));
+        const quote_bits = (try domainSurface("як-є")) orelse return error.MissingDomainWord;
+        try self.sink.word(quote_bits);
+        try self.sink.word(try d2Word("пропуск"));
+        try self.expression(depth + 1);
+        try self.sink.word(try d2Word("закрити"));
+    }
+
+    fn string(self: *Parser) Error!void {
+        self.cursor += 1;
+        try self.sink.word(try d2Word("відкрити"));
+
+        var glyph_count: usize = 0;
+        const separator = try d2Word("пропуск");
+        const close = try d2Word("закрити");
+
+        while (self.cursor < self.source.len and self.source[self.cursor] != '"') {
+            if (self.source[self.cursor] == '\\') {
+                self.cursor += 1;
+                if (self.cursor >= self.source.len) return error.UnexpectedEnd;
+                const escaped = self.source[self.cursor];
+                if (escaped != '"' and escaped != '\\') return error.UnsupportedEscape;
+                if (glyph_count != 0) try self.sink.word(separator);
+                const match = try findD7Glyph(self.source[self.cursor..][0..1]);
+                try self.sink.word(match.bits);
+                glyph_count += 1;
+                self.cursor += 1;
+                continue;
+            }
+
+            if (glyph_count != 0) try self.sink.word(separator);
+            const match = try findD7Glyph(self.source[self.cursor..]);
+            try self.sink.word(match.bits);
+            glyph_count += 1;
+            self.cursor += match.length;
+        }
+
+        if (self.cursor >= self.source.len) return error.UnexpectedEnd;
+        if (glyph_count == 0) return error.EmptyText7;
+        self.cursor += 1;
+        try self.sink.word(close);
+    }
+
+    fn token(self: *Parser) Error!void {
+        const start = self.cursor;
+        while (self.cursor < self.source.len) {
+            const byte = self.source[self.cursor];
+            if (std.ascii.isWhitespace(byte) or byte == '(' or byte == ')' or byte == ';' or byte == '"' or byte == '.') break;
+            self.cursor += 1;
+        }
+        if (self.cursor == start) return error.MalformedSource;
+        const token_text = self.source[start..self.cursor];
+
+        if (token_text[0] == '#') return error.ForbiddenMachineLiteral;
+
+        if (try domainSurface(token_text)) |bits| {
+            try self.sink.word(bits);
+            return;
+        }
+
+        if (numericCandidate(token_text)) {
+            if (self.cursor + 1 < self.source.len and self.source[self.cursor] == '.' and std.ascii.isDigit(self.source[self.cursor + 1])) {
+                return error.UnsupportedNumericLiteral;
+            }
+            const numeric = try decimalWord(token_text);
+            try self.sink.word(numeric.bits[0..numeric.width]);
+            return;
+        }
+
+        try self.text7(token_text);
+    }
+
+    fn text7(self: *Parser, text: []const u8) Error!void {
+        if (text.len == 0) return error.EmptyText7;
+        const open = try d2Word("відкрити");
+        const separator = try d2Word("пропуск");
+        const close = try d2Word("закрити");
+
+        try self.sink.word(open);
+        var position: usize = 0;
+        var glyph_count: usize = 0;
+        while (position < text.len) {
+            if (glyph_count != 0) try self.sink.word(separator);
+            const glyph = try findD7Glyph(text[position..]);
+            try self.sink.word(glyph.bits);
+            position += glyph.length;
+            glyph_count += 1;
+        }
+        try self.sink.word(close);
+    }
+
+    fn program(self: *Parser) Error!void {
+        while (true) {
+            self.skipIgnored();
+            if (self.cursor >= self.source.len) break;
+            try self.expression(0);
+        }
+        if (!self.sink.has_word) return error.EmptyProgram;
+    }
+};
+
+/// Перетворює людську .lisp-проєкцію у масив логічних значень Trit.
+///
+/// Буфер output належить викликачеві. При помилці він може містити частковий
+/// результат, який потрібно відкинути. Успішний виклик повертає кількість тритів.
+/// Між доменними словами додається один Trit.separator; фінального розділювача немає.
+pub const Translator = struct {
+    pub fn translate(source: []const u8, output: []Trit) Error!usize {
+        var parser = Parser{
+            .source = source,
+            .sink = Sink{ .output = output },
+        };
+        try parser.program();
+        return parser.sink.length;
+    }
+};
+
+fn expectTranslation(source: []const u8, expected: []const u8) !void {
+    var output: [2048]Trit = undefined;
+    const length = try Translator.translate(source, output[0..]);
+    try std.testing.expectEqual(expected.len, length);
+    for (expected, 0..) |digit, index| {
+        const expected_trit: Trit = switch (digit) {
+            '0' => .zero,
+            '1' => .one,
+            '2' => .separator,
+            else => return error.InvalidExpectedTrit,
+        };
+        try std.testing.expectEqual(expected_trit, output[index]);
+    }
+}
+
+test "D1 та D3 людські поверхні переходять у точні слова" {
+    try expectTranslation("так", "1");
+    try expectTranslation("як-є", "001");
+    try expectTranslation("()", "000");
+}
+
+test "D2 структура та зовнішній трит 2 не змішуються" {
+    try expectTranslation("(як-є ())", "1020012002000201");
+}
+
+test "D2 dotted pair і кілька кореневих виразів залишаються структурно точними" {
+    try expectTranslation("(так . ні)", "102120021120201");
+    try expectTranslation("так ні", "120");
+}
+
+test "D7 текстовий символ отримує власне D2 Text7 обрамлення" {
+    try expectTranslation("а", "1021100110201");
+}
+
+test "D10 і похідний D11 беруть точні координати з доменних таблиць" {
+    try expectTranslation("відсутня-можливість-виконання", "0000000000");
+    try expectTranslation(
+        "решта-від-перше-від-перше-від-перше-від-перше-від-перше-від-перше-від-перше-від-перше",
+        "01100000000",
+    );
+}
+
+test "D12 signed minimum, negative neighbours and widening are exact" {
+    try expectTranslation("-1", "111111111111");
+    try expectTranslation("-2047", "100000000001");
+    try expectTranslation("-2048", "100000000000");
+    try expectTranslation("-2049", "111111111111011111111111");
+    try expectTranslation("2047", "011111111111");
+    try expectTranslation("2048", "000000000000100000000000");
+}
+
+test "Text7 рядок з пробілом зберігає клітинки D7" {
+    try expectTranslation("\"а б\"", "10211001102002010000020020101100201");
+}
+
+test "невідображена D7 glyph відхиляється, а не вигадує значення" {
+    var output: [128]Trit = undefined;
+    try std.testing.expectError(error.UnknownTextGlyph, Translator.translate("🧪", output[0..]));
+}
+
+test "raw machine literals, malformed lists та замалий буфер відхиляються" {
+    var output: [128]Trit = undefined;
+    try std.testing.expectError(error.ForbiddenMachineLiteral, Translator.translate("#b101", output[0..]));
+    try std.testing.expectError(error.UnterminatedList, Translator.translate("(так", output[0..]));
+    try std.testing.expectError(error.OutputTooSmall, Translator.translate("так", output[0..0]));
+}
