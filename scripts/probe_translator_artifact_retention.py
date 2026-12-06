@@ -21,7 +21,8 @@ DOMAIN_TABLES = tuple(f"lib/domains/d{number}.lisp" for number in range(1, 12))
 PRIVATE_TABLE_DECL = "const domain_tables = [_][]const u8{"
 PUBLIC_TABLE_DECL = "pub const domain_tables = [_][]const u8{"
 
-BASELINE_MAIN = r'''const T = @import("translator.zig");
+BASELINE_MAIN = r'''const std = @import("std");
+const T = @import("translator.zig");
 
 pub fn main() void {
     var output: [64]T.Trit = undefined;
