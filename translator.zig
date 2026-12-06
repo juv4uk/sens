@@ -396,6 +396,228 @@ fn decimalWord(token: []const u8) Error!DecimalWord {
     return result;
 }
 
+const ExactRational = struct {
+    negative: bool,
+    numerator: u256,
+    denominator: u256,
+};
+
+fn exponentMarkerLength(source: []const u8, position: usize) usize {
+    if (position >= source.len) return 0;
+    if (source[position] == 'e' or source[position] == 'E') return 1;
+    if (std.mem.startsWith(u8, source[position..], "е") or std.mem.startsWith(u8, source[position..], "Е")) return 2;
+    return 0;
+}
+
+fn hasDecimalOrExponentMarker(token: []const u8) bool {
+    var position: usize = 0;
+    while (position < token.len) {
+        if (token[position] == ',' or exponentMarkerLength(token, position) != 0) return true;
+        position += 1;
+    }
+    return false;
+}
+
+fn parseUnsignedDecimal(digits: []const u8) Error!u256 {
+    if (digits.len == 0) return error.UnsupportedNumericLiteral;
+    var value: u256 = 0;
+    for (digits) |digit| {
+        if (!std.ascii.isDigit(digit)) return error.UnsupportedNumericLiteral;
+        const multiplied = @mulWithOverflow(value, @as(u256, 10));
+        if (multiplied[1] != 0) return error.NumericOverflow;
+        const added = @addWithOverflow(multiplied[0], @as(u256, @intCast(digit - '0')));
+        if (added[1] != 0) return error.NumericOverflow;
+        value = added[0];
+    }
+    return value;
+}
+
+fn powerOfTen(power: usize) Error!u256 {
+    var value: u256 = 1;
+    for (0..power) |_| {
+        const multiplied = @mulWithOverflow(value, @as(u256, 10));
+        if (multiplied[1] != 0) return error.NumericOverflow;
+        value = multiplied[0];
+    }
+    return value;
+}
+
+fn greatestCommonDivisor(left: u256, right: u256) u256 {
+    var a = left;
+    var b = right;
+    while (b != 0) {
+        const remainder = a % b;
+        a = b;
+        b = remainder;
+    }
+    return a;
+}
+
+fn parseExactRational(token: []const u8) Error!ExactRational {
+    if (token.len == 0) return error.UnsupportedNumericLiteral;
+
+    var negative = false;
+    var start: usize = 0;
+    if (token[0] == '-') {
+        negative = true;
+        start = 1;
+    } else if (token[0] == '+') {
+        start = 1;
+    }
+    if (start >= token.len) return error.UnsupportedNumericLiteral;
+
+    var exponent_position: ?usize = null;
+    var exponent_marker_len: usize = 0;
+    var comma_position: ?usize = null;
+    var position = start;
+    while (position < token.len) {
+        const marker_len = exponentMarkerLength(token, position);
+        if (marker_len != 0) {
+            exponent_position = position;
+            exponent_marker_len = marker_len;
+            break;
+        }
+        if (token[position] == ',') {
+            if (comma_position != null) return error.UnsupportedNumericLiteral;
+            comma_position = position;
+        } else if (!std.ascii.isDigit(token[position])) {
+            return error.UnsupportedNumericLiteral;
+        }
+        position += 1;
+    }
+
+    const mantissa_end = exponent_position orelse token.len;
+    if (mantissa_end <= start) return error.UnsupportedNumericLiteral;
+    if (comma_position) |comma| {
+        if (comma == start or comma + 1 == mantissa_end) return error.UnsupportedNumericLiteral;
+    }
+
+    // Remove trailing fractional zeroes without changing the exact value.
+    var effective_end = mantissa_end;
+    if (comma_position) |comma| {
+        while (effective_end > comma + 1 and token[effective_end - 1] == '0') {
+            effective_end -= 1;
+        }
+    }
+
+    var digits: [numeric_buffer_digits]u8 = undefined;
+    var digit_count: usize = 0;
+    var fraction_digits: usize = 0;
+    position = start;
+    while (position < effective_end) : (position += 1) {
+        if (token[position] == ',') continue;
+        if (digit_count >= digits.len) return error.NumericOverflow;
+        digits[digit_count] = token[position];
+        digit_count += 1;
+        if (comma_position) |comma| {
+            if (position > comma) fraction_digits += 1;
+        }
+    }
+    if (digit_count == 0) return error.UnsupportedNumericLiteral;
+
+    var numerator = try parseUnsignedDecimal(digits[0..digit_count]);
+    var denominator = try powerOfTen(fraction_digits);
+
+    if (exponent_position) |exponent_start| {
+        var exponent_digit_start = exponent_start + exponent_marker_len;
+        if (exponent_digit_start >= token.len) return error.UnsupportedNumericLiteral;
+
+        var exponent_negative = false;
+        if (token[exponent_digit_start] == '-') {
+            exponent_negative = true;
+            exponent_digit_start += 1;
+        } else if (token[exponent_digit_start] == '+') {
+            exponent_digit_start += 1;
+        }
+        if (exponent_digit_start >= token.len) return error.UnsupportedNumericLiteral;
+
+        var exponent: usize = 0;
+        for (token[exponent_digit_start..]) |digit| {
+            if (!std.ascii.isDigit(digit)) return error.UnsupportedNumericLiteral;
+            const multiplied = @mulWithOverflow(exponent, @as(usize, 10));
+            if (multiplied[1] != 0) return error.NumericOverflow;
+            const added = @addWithOverflow(multiplied[0], @as(usize, @intCast(digit - '0')));
+            if (added[1] != 0) return error.NumericOverflow;
+            exponent = added[0];
+            if (exponent > numeric_max_width) return error.NumericOverflow;
+        }
+
+        const scale = try powerOfTen(exponent);
+        if (exponent_negative) {
+            const multiplied = @mulWithOverflow(denominator, scale);
+            if (multiplied[1] != 0) return error.NumericOverflow;
+            denominator = multiplied[0];
+        } else {
+            const multiplied = @mulWithOverflow(numerator, scale);
+            if (multiplied[1] != 0) return error.NumericOverflow;
+            numerator = multiplied[0];
+        }
+    }
+
+    if (denominator == 0) return error.NumericOverflow;
+    if (numerator == 0) {
+        return .{ .negative = false, .numerator = 0, .denominator = 1 };
+    }
+
+    const divisor = greatestCommonDivisor(numerator, denominator);
+    return .{
+        .negative = negative,
+        .numerator = numerator / divisor,
+        .denominator = denominator / divisor,
+    };
+}
+
+fn u256ToDecimal(value: u256, buffer: *[numeric_buffer_digits]u8) Error![]const u8 {
+    if (value == 0) {
+        buffer[0] = '0';
+        return buffer[0..1];
+    }
+
+    var remaining = value;
+    var position = buffer.len;
+    while (remaining != 0) {
+        if (position == 0) return error.NumericOverflow;
+        position -= 1;
+        buffer[position] = '0' + @as(u8, @intCast(remaining % 10));
+        remaining /= 10;
+    }
+
+    var left = position;
+    var right = buffer.len - 1;
+    while (left < right) {
+        const temporary = buffer[left];
+        buffer[left] = buffer[right];
+        buffer[right] = temporary;
+        left += 1;
+        right -= 1;
+    }
+    return buffer[position..];
+}
+
+fn decimalRationalWord(value: u256, negative: bool) Error!DecimalWord {
+    var digits_buffer: [numeric_buffer_digits]u8 = undefined;
+    const digits = try u256ToDecimal(value, &digits_buffer);
+    var token_buffer: [numeric_buffer_digits + 1]u8 = undefined;
+    var offset: usize = 0;
+    if (negative) {
+        token_buffer[0] = '-';
+        offset = 1;
+    }
+    @memcpy(token_buffer[offset .. offset + digits.len], digits);
+    return decimalWord(token_buffer[0 .. offset + digits.len]);
+}
+
+fn widenDecimalWord(word: DecimalWord, width: usize) Error!DecimalWord {
+    if (width < word.width or width > numeric_max_width) return error.NumericOverflow;
+    var widened: DecimalWord = .{
+        .bits = [_]u8{0} ** numeric_max_width,
+        .width = width,
+    };
+    @memset(widened.bits[0..width], word.bits[0]);
+    @memcpy(widened.bits[width - word.width .. width], word.bits[0..word.width]);
+    return widened;
+}
+
 const Parser = struct {
     source: []const u8,
     cursor: usize = 0,
@@ -685,8 +907,16 @@ const Parser = struct {
             if (self.cursor + 1 < self.source.len and self.source[self.cursor] == '.' and std.ascii.isDigit(self.source[self.cursor + 1])) {
                 return error.UnsupportedNumericLiteral;
             }
+            if (hasDecimalOrExponentMarker(token_text)) {
+                try self.exactRational(token_text);
+                return;
+            }
             const numeric = try decimalWord(token_text);
-            try self.sink.word(numeric.bits[0..numeric.width]);
+            try self.sink.resolvedWord(.{
+                .domain = 12,
+                .width = numeric.width,
+                .bits = numeric.bits[0..numeric.width],
+            });
             return;
         }
 
@@ -711,6 +941,37 @@ const Parser = struct {
             glyph_count += 1;
         }
         try self.sink.word(close);
+    }
+
+    fn exactRational(self: *Parser, token: []const u8) Error!void {
+        const rational = try parseExactRational(token);
+        var numerator = try decimalRationalWord(rational.numerator, rational.negative);
+        var denominator = try decimalRationalWord(rational.denominator, false);
+
+        const common_width = @max(numerator.width, denominator.width);
+        numerator = try widenDecimalWord(numerator, common_width);
+        denominator = try widenDecimalWord(denominator, common_width);
+
+        const quotient = (try domainSurface("частка")) orelse return error.MissingDomainWord;
+        if (quotient.domain != 5 or quotient.width != 5) return error.MissingDomainWord;
+
+        // Exact rational source values lower to the admitted D5 quotient
+        // operation with two same-width D12+ integer operands.
+        try self.sink.word(try d2Word("відкрити"));
+        try self.sink.resolvedWord(quotient);
+        try self.sink.word(try d2Word("пропуск"));
+        try self.sink.resolvedWord(.{
+            .domain = 12,
+            .width = common_width,
+            .bits = numerator.bits[0..common_width],
+        });
+        try self.sink.word(try d2Word("пропуск"));
+        try self.sink.resolvedWord(.{
+            .domain = 12,
+            .width = common_width,
+            .bits = denominator.bits[0..common_width],
+        });
+        try self.sink.word(try d2Word("закрити"));
     }
 
     fn program(self: *Parser) Error!void {
@@ -852,6 +1113,19 @@ test "unknown executable heads fail closed instead of becoming Text7 data" {
         error.UnresolvedCallHead,
         Translator.translate("(невідома-голова)", output[0..]),
     );
+}
+
+test "Ukrainian decimal comma and exponent lower to exact D5 quotient words" {
+    try expectTranslation("1,25", "1021011120020000000001012002000000000100201");
+    try expectTranslation("1е-3", "1021011120020000000000012002001111101000201");
+    try expectTranslation("1e-3", "1021011120020000000000012002001111101000201");
+}
+
+test "malformed rational syntax and slash spellings fail closed" {
+    var output: [2048]Trit = undefined;
+    try std.testing.expectError(error.UnsupportedNumericLiteral, Translator.translate("1,", output[0..]));
+    try std.testing.expectError(error.UnsupportedNumericLiteral, Translator.translate("1е+", output[0..]));
+    try std.testing.expectError(error.UnsupportedNumericLiteral, Translator.translate("3/4", output[0..]));
 }
 
 test "D12 signed minimum, negative neighbours and widening are exact" {
