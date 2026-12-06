@@ -15,7 +15,7 @@ class SubsetShellHarnessTests(unittest.TestCase):
         self.tmp = Path(self.temp.name)
         self.fake_zig = self.tmp / "fake-zig"
         self.fake_zig.write_text(
-            """#!/usr/bin/env bash
+            r"""#!/usr/bin/env bash
 set -euo pipefail
 module=""
 output=""
@@ -37,7 +37,7 @@ mode="MODE_PLACEHOLDER"
 first=1
 last="${!#}"
 for path in "$@"; do
-  if [[ "${FAKE_DROP_LAST:-0}" == "1" && "$path" == "$last" ]]; then
+  if [[ "$mode" == "subset" && "${FAKE_DROP_LAST:-0}" == "1" && "$path" == "$last" ]]; then
     continue
   fi
   if [[ "$mode" == "subset" && "$first" == "1" ]]; then
@@ -46,7 +46,7 @@ for path in "$@"; do
     value="0000000000000000000000000000000000000000000000000000000000000000"
   fi
   printf '%s\t%s\n' "$value" "$path"
-  if [[ "$first" == "1" && "${FAKE_DUPLICATE_FIRST:-0}" == "1" ]]; then
+  if [[ "$mode" == "subset" && "$first" == "1" && "${FAKE_DUPLICATE_FIRST:-0}" == "1" ]]; then
     printf '%s\t%s\n' "$value" "$path"
   fi
   first=0
@@ -58,7 +58,7 @@ exit "${FAKE_SUBSET_EXIT:-0}"
 RUNNER
 sed -i "s/MODE_PLACEHOLDER/$mode/" "$output"
 chmod +x "$output"
-""".replace('MODE_PLACEHOLDER', 'MODE_PLACEHOLDER'),
+""",
             encoding="utf-8",
         )
         self.fake_zig.chmod(0o755)
