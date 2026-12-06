@@ -31,15 +31,24 @@ pub const State = struct {
     loaded: usize = start_domains,
     /// До якого домену вже дошукалися — щоб не сканувати те саме двічі.
     scanned: usize = 0,
+    /// Найвищий домен, якого програма реально потребувала. Це та величина,
+    /// від якої залежить, скільки стиснутих таблиць доведеться розпакувати.
+    peak: usize = 0,
 
     pub fn init() State {
         return .{};
+    }
+
+    /// Скільки доменів знадобилося насправді (0 — жодного розв'язання не було).
+    pub fn peakDomain(self: State) usize {
+        return self.peak;
     }
 
     /// Скидання на початковий набір. Потрібне між програмами.
     pub fn reset(self: *State) void {
         self.loaded = start_domains;
         self.scanned = 0;
+        self.peak = 0;
     }
 };
 
@@ -67,6 +76,7 @@ pub fn resolve(
         while (domain < state.loaded) : (domain += 1) {
             if (lookup(tables[domain], needle)) |bits| {
                 state.scanned = domain;
+                if (domain + 1 > state.peak) state.peak = domain + 1;
                 return .{ .domain = domain + 1, .bits = bits };
             }
         }
@@ -175,4 +185,34 @@ test "стан не зменшується під час послідовних 
     const after_seven = state.loaded;
     _ = resolve(&state, "так", &fixture, lookupFixture);
     try std.testing.expect(state.loaded >= after_seven);
+}
+
+test "peak домену показує, скільки таблиць реально потрібно програмі" {
+    var state = State.init();
+    // Програма, що торкається лише D1–D6: далі шостого домену не йдемо.
+    _ = resolve(&state, "так", &fixture, lookupFixture);
+    _ = resolve(&state, "перше", &fixture, lookupFixture);
+    _ = resolve(&state, "додати", &fixture, lookupFixture);
+    _ = resolve(&state, "елемент", &fixture, lookupFixture);
+    try std.testing.expectEqual(@as(usize, 6), state.peakDomain());
+    // D7–D11 не розпаковувалися взагалі.
+    try std.testing.expectEqual(@as(usize, 6), state.loaded);
+}
+
+test "peak не росте від повторних звернень до вже завантажених доменів" {
+    var state = State.init();
+    _ = resolve(&state, "клавіша", &fixture, lookupFixture);
+    const peak_after_seven = state.peakDomain();
+    _ = resolve(&state, "так", &fixture, lookupFixture);
+    _ = resolve(&state, "перше", &fixture, lookupFixture);
+    try std.testing.expectEqual(peak_after_seven, state.peakDomain());
+}
+
+test "reset обнуляє peak: наступна програма міряється окремо" {
+    var state = State.init();
+    _ = resolve(&state, "одинадцять", &fixture, lookupFixture);
+    try std.testing.expectEqual(max_domains, state.peakDomain());
+    state.reset();
+    _ = resolve(&state, "так", &fixture, lookupFixture);
+    try std.testing.expectEqual(@as(usize, 1), state.peakDomain());
 }
