@@ -1,68 +1,116 @@
-import re, json
-from pathlib import Path
+#!/usr/bin/env python3
+"""Облік ратифікованих викличних поверхонь SENS: що має визначення в SENS.
+
+Джерело координат — згенерований реєстр
+`crates/sens/src/domain_surface_registry_generated.rs`.
+Для кожного `source_routable` імені перевіряється, чи є в `lib/**/*.lisp`
+визначення `(визначити <імʼя> …)` або `(означити <імʼя> …)`, і скільки файлів
+у `tests/**` його згадують (окремо свідки й фальсифікатори).
+
+Облік статичний: наявність визначення не доводить виконання.
+"""
+
+import json
+import re
 from collections import defaultdict
+from pathlib import Path
 
-reg = Path('crates/sens/src/domain_surface_registry_generated.rs').read_text(encoding='utf-8')
-rows = re.findall(r'DomainSurfaceRow \{ width: (\d+), bits: (0b[01]+), source_routable: (\w+), surfaces: &\[(.*?)\] \}', reg)
+REGISTRY = Path("crates/sens/src/domain_surface_registry_generated.rs")
+ROW = re.compile(
+    r"DomainSurfaceRow \{ width: (\d+), bits: (0b[01]+), source_routable: (\w+), "
+    r"surfaces: &\[(.*?)\] \}"
+)
+NAME = re.compile(r'namespace: "ukr?", name: "([^"]*)"')
+DEFINITION = re.compile(r"\(\s*(?:визначити|означити)\s+\(?\s*([^\s()\[\]\"]+)")
+COMMENT = re.compile(r";[^\n]*")
 
-surfaces=[]
-for w,b,rout,surf in rows:
-    uk = re.search(r'namespace: "uk", name: "([^"]*)"', surf)
-    ukr = re.search(r'namespace: "ukr", name: "([^"]*)"', surf)
-    name = (uk.group(1) if uk else '') or (ukr.group(1) if ukr else '')
-    surfaces.append({'width':int(w),'bits':b,'routable':rout=='true','name':name})
 
-# Усі імена, визначені в SENS-джерелах.
-def defs(t):
-    out=[];i=0;n=len(t);ins=False
-    while i<n:
-        c=t[i]
-        if ins:
-            if c=='"': ins=False
-            i+=1; continue
-        if c=='"': ins=True; i+=1; continue
-        if c==';':
-            while i<n and t[i]!='\n': i+=1
-            continue
-        out.append(c); i+=1
-    s=''.join(out)
-    return set(m.group(1) for m in re.finditer(r'\(\s*(?:визначити|означити)\s+\(?\s*([^\s()\[\]"]+)', s))
+def read(path):
+    return Path(path).read_text(encoding="utf-8", errors="replace")
 
-lib_defs=set()
-lib_files=defaultdict(list)
-for p in Path('lib').rglob('*.lisp'):
-    try: d=defs(p.read_text(encoding='utf-8',errors='replace'))
-    except Exception: continue
-    lib_defs |= d
-    for name in d: lib_files[name].append(str(p))
 
-# Свідки: файли тестів, що згадують імʼя.
-test_paths=list(Path('tests').rglob('*.lisp'))+list(Path('tests').rglob('*.sens'))
-test_text={}
-for p in test_paths:
-    try: test_text[str(p)]=p.read_text(encoding='utf-8',errors='replace')
-    except Exception: pass
+def definitions_in(text):
+    """Імена, визначені у файлі. Коментарі відкидаються, щоб не ловити згадки."""
+    return set(DEFINITION.findall(COMMENT.sub("", text)))
 
-out=[]
-for s in surfaces:
-    if not s['routable']: continue
-    nm=s['name']
-    defined = nm in lib_defs
-    hits=[p for p,t in test_text.items() if nm and nm in t]
-    pos=[p for p in hits if 'mutant' not in p and 'negative' not in p]
-    neg=[p for p in hits if 'mutant' in p or 'negative' in p]
-    out.append({**s,'defined_in_sens':defined,
-                'lib_files':lib_files.get(nm,[])[:3],
-                'witness_files':len(pos),'falsifier_files':len(neg)})
 
-print("ратифікованих викличних поверхонь:", len(out))
-print("з визначенням у SENS:", sum(1 for r in out if r['defined_in_sens']))
-print("з хоч одним свідком:", sum(1 for r in out if r['witness_files']>0))
-print("з хоч одним фальсифікатором:", sum(1 for r in out if r['falsifier_files']>0))
-print("з усім трьом:", sum(1 for r in out if r['defined_in_sens'] and r['witness_files']>0 and r['falsifier_files']>0))
-print()
-print("--- без визначення в SENS ---")
-for r in out:
-    if not r['defined_in_sens']:
-        print(f"  D{r['width']} {r['bits']:>8} {r['name']}")
-Path('/tmp/census.json').write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8')
+def registry_rows():
+    for width, bits, routable, surfaces in ROW.findall(read(REGISTRY)):
+        match = NAME.search(surfaces)
+        yield {
+            "width": int(width),
+            "bits": bits,
+            "routable": routable == "true",
+            "name": match.group(1) if match else "",
+        }
+
+
+def collect_definitions():
+    found = set()
+    sources = defaultdict(list)
+    for path in Path("lib").rglob("*.lisp"):
+        for name in definitions_in(read(path)):
+            found.add(name)
+            sources[name].append(str(path))
+    return found, sources
+
+
+def collect_tests():
+    texts = {}
+    for pattern in ("*.lisp", "*.sens"):
+        for path in Path("tests").rglob(pattern):
+            texts[str(path)] = read(path)
+    return texts
+
+
+def classify(row, defined, sources, tests):
+    name = row["name"]
+    hits = [path for path, text in tests.items() if name and name in text]
+    witnesses = [p for p in hits if "mutant" not in p and "negative" not in p]
+    falsifiers = [p for p in hits if "mutant" in p or "negative" in p]
+    return {
+        **row,
+        "defined_in_sens": name in defined,
+        "lib_files": sources.get(name, [])[:3],
+        "witness_files": len(witnesses),
+        "falsifier_files": len(falsifiers),
+    }
+
+
+def main():
+    defined, sources = collect_definitions()
+    tests = collect_tests()
+    census = [
+        classify(row, defined, sources, tests)
+        for row in registry_rows()
+        if row["routable"]
+    ]
+
+    total = len(census)
+    with_definition = sum(1 for r in census if r["defined_in_sens"])
+    with_witness = sum(1 for r in census if r["witness_files"])
+    with_falsifier = sum(1 for r in census if r["falsifier_files"])
+    complete = sum(
+        1
+        for r in census
+        if r["defined_in_sens"] and r["witness_files"] and r["falsifier_files"]
+    )
+
+    print(f"ратифікованих викличних поверхонь: {total}")
+    print(f"з визначенням у SENS: {with_definition}")
+    print(f"з хоч одним свідком: {with_witness}")
+    print(f"з хоч одним фальсифікатором: {with_falsifier}")
+    print(f"з усім трьом: {complete}")
+    print()
+    print("--- без визначення в SENS ---")
+    for row in census:
+        if not row["defined_in_sens"]:
+            print(f"  D{row['width']} {row['bits']:>8} {row['name']}")
+
+    Path("/tmp/census.json").write_text(
+        json.dumps(census, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+
+
+if __name__ == "__main__":
+    main()
