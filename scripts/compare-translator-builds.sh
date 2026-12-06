@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 # Порівняти два збирання транслятора на одному корпусі.
 #
-# Навіщо: головний критерій #6383 — «для будь-якої програми потік тритів той
-# самий, що з повним сирим набором». Коли з'явиться нарощування доменів,
-# доведеться порівняти ДВА збирання: повний набір і нарощування. Цей скрипт
-# робить саме це — і нічого більше.
+# Головний критерій #6383 — повний і побайтно однаковий результат для кожного
+# файла корпусу. Цей інструмент порівнює два вже зібрані golden runners; він
+# не визначає семантику SENS і не замінює виконання власних законів SENS.
 #
-# Обидва аргументи — шляхи до вже зібраних бінарників, які друкують
-# «<sha256 тритів або ERROR:ім'я> <TAB> <шлях>» на кожен файл
-# (див. scripts/translator_golden_tool.zig).
+# Обидва бінарники друкують один рядок на вхідний шлях:
+#   <64 hex SHA-256 тритового потоку або ERROR:<name>><TAB><path>
+# Див. scripts/translator_golden_tool.zig.
 #
 # Використання:
 #   bash scripts/compare-translator-builds.sh <bin-a> <bin-b> [корпус...]
@@ -16,10 +15,12 @@
 # Без списку корпусу береться tests/ + lib/.
 #
 # Код виходу:
-#   0 — виходи побайтово однакові на всьому корпусі
-#   1 — є різниці (друкуються перші 40)
-#   2 — помилка використання або відсутній бінарник
+#   0 — обидва процеси успішні, кожний повернув рівно один запис на шлях,
+#       і нормалізовані результати побайтно однакові
+#   1 — обидва результати повні, але є відмінності
+#   2 — помилка використання, запуску або неповний/невалідний вивід
 set -euo pipefail
+export LC_ALL=C
 
 root_dir="$(git rev-parse --show-toplevel)"
 cd "$root_dir"
@@ -40,38 +41,120 @@ done
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
+# NUL-розділення зберігає пробіли й glob-символи у шляхах. Вивід golden runner
+# є TSV, тому шляхи з TAB/newline відхиляються явно, а не порівнюються хибно.
 if [[ $# -gt 0 ]]; then
-  printf '%s\n' "$@" | sort > "$work/corpus.txt"
+  printf '%s\0' "$@" | sort -zu > "$work/corpus.nul"
 else
-  find tests lib -name '*.lisp' | sort > "$work/corpus.txt"
+  find tests lib -type f -name '*.lisp' -print0 | sort -z > "$work/corpus.nul"
 fi
 
-if [[ ! -s "$work/corpus.txt" ]]; then
+mapfile -d '' -t corpus < "$work/corpus.nul"
+total="${#corpus[@]}"
+if [[ "$total" -eq 0 ]]; then
   echo "COMPARE_TRANSLATOR_EMPTY_CORPUS" >&2
   exit 2
 fi
 
-# shellcheck disable=SC2046
-"$bin_a" $(cat "$work/corpus.txt") > "$work/a.tsv" 2>&1 || true
-# shellcheck disable=SC2046
-"$bin_b" $(cat "$work/corpus.txt") > "$work/b.tsv" 2>&1 || true
+declare -A expected_paths=()
+for path in "${corpus[@]}"; do
+  if [[ -z "$path" || "$path" == *$'\t'* || "$path" == *$'\n'* ]]; then
+    echo "COMPARE_TRANSLATOR_UNSUPPORTED_PATH" >&2
+    exit 2
+  fi
+  expected_paths["$path"]=1
+done
 
-total="$(wc -l < "$work/corpus.txt")"
+# Зберігаємо окремо stdout (машинні записи) та stderr (діагностику). Exit
+# status не маскується: однаковий частковий stdout після crash — це не PASS.
+status_a=0
+"$bin_a" "${corpus[@]}" > "$work/a.tsv" 2> "$work/a.stderr" || status_a=$?
+status_b=0
+"$bin_b" "${corpus[@]}" > "$work/b.tsv" 2> "$work/b.stderr" || status_b=$?
 
-if diff -q "$work/a.tsv" "$work/b.tsv" >/dev/null 2>&1; then
+report_execution_failure() {
+  local side="$1"
+  local status="$2"
+  local stdout_file="$3"
+  local stderr_file="$4"
+
+  echo "COMPARE_TRANSLATOR_EXEC_FAILED side=$side exit=$status" >&2
+  if [[ -s "$stderr_file" ]]; then
+    echo "  stderr (first 20 lines):" >&2
+    sed -n '1,20p' "$stderr_file" >&2
+  fi
+  if [[ -s "$stdout_file" ]]; then
+    echo "  partial stdout (first 10 lines; not a parity result):" >&2
+    sed -n '1,10p' "$stdout_file" >&2
+  fi
+}
+
+if [[ "$status_a" -ne 0 ]]; then
+  report_execution_failure a "$status_a" "$work/a.tsv" "$work/a.stderr"
+  exit 2
+fi
+if [[ "$status_b" -ne 0 ]]; then
+  report_execution_failure b "$status_b" "$work/b.tsv" "$work/b.stderr"
+  exit 2
+fi
+
+validate_output() {
+  local side="$1"
+  local file="$2"
+  local count=0
+  local value path extra
+  declare -A seen_paths=()
+
+  while IFS=$'\t' read -r value path extra || [[ -n "${value:-}${path:-}${extra:-}" ]]; do
+    count=$((count + 1))
+
+    if [[ -z "${value:-}" || -z "${path:-}" || -n "${extra:-}" ]]; then
+      echo "COMPARE_TRANSLATOR_INVALID_RECORD side=$side line=$count" >&2
+      return 1
+    fi
+    if [[ "$value" == ERROR:Read* ]]; then
+      echo "COMPARE_TRANSLATOR_READ_FAILED side=$side path=$path" >&2
+      return 1
+    fi
+    if [[ ! "$value" =~ ^([[:xdigit:]]{64}|ERROR:[A-Za-z0-9_]+)$ ]]; then
+      echo "COMPARE_TRANSLATOR_INVALID_VALUE side=$side path=$path value=$value" >&2
+      return 1
+    fi
+    if [[ -z "${expected_paths["$path"]+present}" ]]; then
+      echo "COMPARE_TRANSLATOR_UNEXPECTED_PATH side=$side path=$path" >&2
+      return 1
+    fi
+    if [[ -n "${seen_paths["$path"]+present}" ]]; then
+      echo "COMPARE_TRANSLATOR_DUPLICATE_PATH side=$side path=$path" >&2
+      return 1
+    fi
+    seen_paths["$path"]=1
+  done < "$file"
+
+  if [[ "$count" -ne "$total" || "${#seen_paths[@]}" -ne "$total" ]]; then
+    echo "COMPARE_TRANSLATOR_INCOMPLETE side=$side expected=$total records=$count unique_paths=${#seen_paths[@]}" >&2
+    return 1
+  fi
+
+  # Порівнюємо за шляхом, а не за порядком обходу argv усередині runner-а.
+  sort -t $'\t' -k2,2 "$file" > "$work/$side.sorted.tsv"
+}
+
+if ! validate_output a "$work/a.tsv"; then
+  exit 2
+fi
+if ! validate_output b "$work/b.tsv"; then
+  exit 2
+fi
+
+if cmp -s "$work/a.sorted.tsv" "$work/b.sorted.tsv"; then
   echo "COMPARE_TRANSLATOR_OK corpus=$total identical=yes"
   exit 0
 fi
 
-# `diff` повертає 1, коли є різниці; з `set -o pipefail` це вбило б скрипт
-# до друку діагностики. Тому кожна підстановка завершується явно успішно.
-differences="$(diff "$work/a.tsv" "$work/b.tsv" | grep -c '^[<>]' || true)"
-changed_files="$(diff "$work/a.tsv" "$work/b.tsv" | grep '^[<>]' | sed 's/^[<>] //' | cut -f1 | sort -u | wc -l || true)"
-
-echo "COMPARE_TRANSLATOR_DIFF corpus=$total lines=$differences files=$changed_files" >&2
-echo "  перші різниці (< повний набір, > нарощування):" >&2
-diff "$work/a.tsv" "$work/b.tsv" | grep '^[<>]' | head -40 | sed 's/^/  /' >&2
-if [[ "$differences" -gt 40 ]]; then
-  echo "  … і ще $((differences - 40)) рядків" >&2
-fi
+diff -u "$work/a.sorted.tsv" "$work/b.sorted.tsv" > "$work/diff.txt" || true
+differences="$(awk '(/^[-+]/ && $0 !~ /^(---|\\+\\+\\+)/) { n++ } END { print n+0 }' "$work/diff.txt")"
+echo "COMPARE_TRANSLATOR_DIFF corpus=$total lines=$differences" >&2
+echo "  перші відмінності (< повний набір, > нарощування):" >&2
+sed -n '1,90p' "$work/diff.txt" >&2
 exit 1
