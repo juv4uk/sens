@@ -83,7 +83,7 @@ def render() -> str:
     for number in range(1, 12):
         path = DOMAINS / f"d{number}.lisp"
         data = path.read_bytes()
-        packed = _gzip9_roundtrip(data)
+        packed = gzip.compress(data, compresslevel=9, mtime=0)
         raw_total += len(data)
         gz_total += len(packed)
         lines.append(
