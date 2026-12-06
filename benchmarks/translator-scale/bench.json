@@ -1,0 +1,18 @@
+{
+  "schema": "sens-benchmark-manifest/v1",
+  "stand": "translator-scale",
+  "wing": "Compiler/translator throughput — source size scaling",
+  "roles": [
+    "MEASUREMENT"
+  ],
+  "question": "How does source-to-T5M encoding latency grow with source size, and at what size does the actual translation work stop being hidden by process startup?",
+  "claim": "Existing translator timings were taken on sources of 17 to 166 bytes, where the median of 2.5 ms is dominated by fork/exec rather than by translation. This stand measures the same command across five real repository sources from 1 KB to 240 KB so the fixed startup cost can be separated from the per-byte cost. It reports process-per-call wall latency only; it does not claim steady-state throughput, semantic correctness of arbitrary programs, or cross-machine comparability.",
+  "witness": [
+    "run.sh",
+    "README.md"
+  ],
+  "status": "READY-TO-RUN; no measurement values asserted by this commit",
+  "generation": "Added 2026-12-06; first hosted replay not yet recorded",
+  "axis": "process-per-call wall latency in milliseconds across five source sizes; fixed startup cost versus per-byte cost",
+  "reproduce": "cargo build --locked --release -p sens-cli --bin sens-trit --features zig-transport && bash benchmarks/translator-scale/run.sh target/release/sens-trit"
+}
