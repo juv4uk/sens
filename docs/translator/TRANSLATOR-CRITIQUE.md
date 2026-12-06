@@ -1,137 +1,113 @@
-# Незалежний критик: перевірка власного пакета
+# Незалежний критик: перевірка SENS ProgramTranslator
 
-**Дата:** 2026-12-06. Роль — Незалежний критик. Цей документ не додає архітектури; він шукає, де пакет перебільшує, помиляється або ховає складність.
+**Дата зрізу:** 2026-12-06.  
+**Статус:** review/falsifier register; не нормативний документ і не дозвіл на cutover.
 
-**Головне застереження:** критик і автор тут — та сама особа. Це слабкість методу, і її не можна закрити самокритикою. Нижче — те, що вдалося знайти; решта потребує другого читача.
+Критик не має права підміняти owner decision, доменну ратифікацію або exact-head CI. Мета — відділити факти від припущень, зафіксувати falsifiers і не переносити транспортні мікробенчмарки на whole-program трансляцію.
 
----
+## 1. Виправлення хибних припущень у пакеті
 
-## 1. Знайдені помилки у власних документах
+### 1.1. Contract 12.0 має одне канонічне джерело
 
-### 1.1 «5 режимів розбору» — насправді 8
+Канонічна чинна влада — contracts/language-contract-12.lisp. Файл sens/language-contract.lisp є compatibility entrypoint; копія у wsm-os-lisp — похідна projection/provenance, а не друга рівноправна мовна влада.
 
-`MIGRATION-MATRIX.md` §7 каже: *«№1 має 5 режимів розбору»*. Перевірка `crates/sens/src/mixed_source.rs`:
+Різниця між похідними текстовими копіями є provenance/синхронізаційним питанням, але не невизначеністю щодо того, який файл ратифікований. Питання «яка з двох копій Contract 12.0 чинна?» було помилковим і вилучається. Будь-який Translator proposal підпорядковується канонічному Contract 12.0 та актуальному CURRENT.md.
 
-| # | Функція | Рядок |
-| ---: | :--- | ---: |
-| 1 | `parse_mixed_exact_domain` | 25 |
-| 2 | `_machine_source` | 37 |
-| 3 | `_reasoning_source` | 401 |
-| 4 | `_guard_reference_source` | 450 |
-| 5 | `_fs_fixture_source` | 469 |
-| 6 | `_utf8_source` | 535 |
-| 7 | `_fs_source` | 738 |
-| 8 | `_process_tcp_source` | 759 |
+### 1.2. 119 / 76 / 43 і 14 не рахують залежності Translator
 
-**Вісім, не п'ять.** Це не дрібниця: кожен режим — окремий шлях розбору, і питання «які з них входять у Translator» стає важчим, ніж я його поставив. `_machine_source` і `_fs_fixture_source` мають по 2 виклики, `_guard_reference_source` — 3; схоже, частина з них тестові, але я цього **не перевірив**.
+- 119 — загальний census ратифікованих callable surfaces.
+- 76 — поверхні з SENS-визначеннями в обліку.
+- 43 — загальний host/runtime/compiler backlog без SENS-визначення.
+- 14 — окремі операції, делеговані meta-eval.
+- 5 D3 primitives + 4 syntax forms — статичний vocabulary compiler-nucleus, не runtime closure.
 
-### 1.2 Contract 12.0 існує у двох копіях, і вони не ідентичні
+Ці величини відповідають на різні питання. 43 не означає «43 surface dependencies ProgramTranslator», а 14 не є повним Translator closure. Для ProgramTranslator потрібен окремий call graph реальних механізмів: reader, global/import bindings, lexical scopes, context resolver, typed IR, exact projection, T5M adapter і publication.
 
-| Файл | Рядків | Статус |
-| :--- | ---: | :--- |
-| `sens/language-contract.lisp` | 171 | чинна точка входу |
-| `wsm-os-lisp/contracts/my-lisp/language-contract.lisp` | 171 | **оголошує себе «ЧИННИЙ КОНТРАКТ SENS 12.0»** |
+### 1.3. Чинний numeric source projection не можна випадково заборонити
 
-Різниця — **6 рядків**, усі редакційні:
+Поточна українська source projection підтримує:
+- signed decimal integer values, зокрема 12 та -1, із D12-first exact width;
+- exact decimal/comma/exponent values, зокрема 1,25, через точну rational projection;
+- чисельник/знаменник у спільній потрібній D12+ ширині та admitted D5 частка композицію;
+- точні перевірки overflow без host float.
 
-- рядок 4: «Контракт 11.9 зберігається…» проти «Попередня версія 11.9 зберігається…»;
-- рядок 53: `supersedes` = «Contract 10.0 flat Function8 identity authority» проти «flat Function8 identity authority of earlier contract versions»;
-- рядок 55: переписано `note` про 11.8/11.9/12.0 без зміни змісту.
+Пряме slash spelling 3/4 не оголошувати admitted без окремого reader witness. Raw machine/tagged forms #d, #b, #q2 і недопущені machine/domain heads залишаються fail-closed. Numeric projection та доменна identity — різні рівні; ширина або payload не визначають домен.
 
-**Семантика та сама, текст різний.** Для Translator це не проблема сьогодні, але це **дрейф нормативного документа**: два файли, кожен з яких називає себе чинним, розійшлися на 6 рядків. Наступного разу розійдуться на 60, і ніхто не помітить, бо немає тесту на рівність копій.
+### 1.4. Є два різні Zig експерименти, і жоден не є повним default ProgramTranslator
 
-**Це варто виправити незалежно від Translator.**
+| Артефакт | Реальний вхід/вихід | Статус |
+|---|---|---|
+| research/zig-codecs/translator.zig на main | Готовий extensionless 0/1 BitView → T5M bytes; API encodeBitViewToT5m | Нижній mechanical encoder; не читає людський .lisp, не розбирає D2/Lisp roles і не вирішує callability |
+| Root translator.zig у PR #6364 | Український .lisp frontend → caller-owned logical []Trit | Frontend prototype; hosted run 47678904247 успішний у вузькому scope, але це не whole-program typed IR, не фізичний T5M output і не default |
 
-### 1.3 «Encode оптимальний» — це оцінка, не доказ
+Не називати ці два файли однією реалізацією. Не перемикати production entrypoint через вузькі inline tests.
 
-`LEGACY-CODEC-AUDIT.md` §2 каже: *«Encode вже оптимальний. Переписувати його нема чого.»*
+## 2. Benchmark audit: три різні одиниці виміру
 
-Це занадто сильне твердження. Я прочитав код і побачив один прохід і одну алокацію — але **не міряв** і не довів, що краще неможливо. Правильне формулювання: *«encode робить один прохід і одну алокацію; це нижня межа для цієї моделі даних, але не доведений оптимум»*.
+### 2.1. Історичні 9466 / 16381 ns/op
 
----
+Run 38556459802 від 2026-10-14 — малий T5 transport microbenchmark, 29 слів / 20 байтів, один прогін без розкиду. Він не є T5M benchmark, не читає український .lisp і не вимірює source resolution або whole-program ProgramTranslator. Ці цифри — лише історичний транспортний орієнтир; не використовувати як end-to-end performance evidence.
 
-## 2. Головний тест: чи не створюємо ми новий кодек під новою назвою?
+Окремий T5M Zig↔ASM benchmark від 2026-10-20 — теж тільки physical word↔byte transport. Він не визначає швидкість повної трансляції програми.
 
-Завдання прямо вимагає цієї перевірки. Застосовую до власної пропозиції.
+### 2.2. Первинний BitView→T5M результат 1.56× відкликано
 
-| Ознака «це просто кодек» | Чи виконується в пропозиції |
-| :--- | :--- |
-| Перетворює байти в байти | **Ні**: вхід — текст проєкції, вихід — фізичний образ |
-| Має реєстр форматів | **Ні**: один формат, заборонено контрактом |
-| Не знає структури | **Ні**: кроки 1–3 працюють із формами й словами |
-| Можна замінити іншим кодеком без втрати | **Ні**: семантика проєкції входить у межі |
-| Оптимізує/стискає | **Ні** |
+У первинному translator_bench.zig новий timer починався до старого шляху. Тому:
+- old_ns вимірював старий шлях;
+- new_ns включав старий плюс новий шлях.
 
-**За цими п'ятьма ознаками Translator не є кодеком.** Але є шоста, яку я не можу закрити:
+Крім того, колонка trits містила allocator requested bytes, а не logical trit count; CountingAllocator не рахував resize/remap callback-и. Отже 23,48 ms, 1,56× slower, 56% slower і похідне пояснення pipeline не є валідним виміром. Цей висновок відкликано; із нього не можна зробити висновок ані про регресію, ані про прискорення.
 
-**Чи відрізняється він від поточного конвеєра по суті, чи лише по формі API?**
+### 2.3. Що виправлено і що ще не доведено
 
-Чесно: **по суті — майже ні.** Ті самі кроки (проєкція → структура → слова → байти) вже існують; Translator їх об'єднує в одну функцію й прибирає проміжний буфер. Реальні відмінності рівно три:
+У main виправлено:
+- окремі old/new timer intervals;
+- чергування AB/BA всередині повторів;
+- logical trit count окремо від фізичних bytes;
+- окремі alloc/resize/remap counters та requested bytes;
+- per-sample allocator, щоб вимірювані буфери не накопичувалися в process arena;
+- точну назву прототипу encodeBitViewToT5m.
 
-1. **один прохід на формування байтів** замість трьох;
-2. **відсутність проміжного тритового масиву** (5× входу);
-3. **заборона реєстру форматів** на рівні контракту, а не документа.
+Це виправлення вимірювача, а не нові performance results. Власник окремо заявив write-set для існуючого manual-only workflow zig-ladder-tools.yml. До завершення цього ручного прогону з artifact/16-file parity правильний статус BitView benchmark — NOT_VERIFIED.
 
-Усе інше — переупакування. **Це треба сказати прямо, а не продавати як нову архітектуру.** Якщо власник очікує від Translator більшого, ніж ці три пункти, пропозиція його не задовольнить.
+### 2.4. Whole-program baseline
 
----
+Поточний human-source baseline — sens --t5m-mint-pair SOURCE.lisp OUTPUT.sens [--binding-source ...]. Він включає source parse/resolution/lowering, typed exact words, поточний Zig T5M encode/decode та pair publication.
 
-## 2.1 Що, навпаки, підтвердилось виміром
+sens-trit encode працює з уже готовими visible binary words і є BitView→T5M, а не human-source baseline. Whole-program .lisp → typed program → .sens → view A/B досі NOT_RUN. Немає валідного speed ratio для майбутнього ProgramTranslator.
 
-Рідкісний випадок, коли статичний висновок перевірено чужим виміром через два місяці:
+## 3. Falsifiers для root Zig frontend / майбутнього ProgramTranslator
 
-| Твердження з аудиту | Джерело | Результат |
-| :--- | :--- | :--- |
-| decode робить більше проходів, ніж encode | читання `t5m.zig` | **підтверджено**: 16 381 проти 9 466 ns/op, ×1,73 |
-| encode — нижня межа для цієї моделі | читання коду | **не спростовано**, але й не доведено |
-| пік пам'яті decode ≈ 6× входу | читання коду | **не вимірювався**; у лог не потрапив |
+1. **Binder collision:** у (функція (так) так) binder і lexical reference не можуть автоматично стати глобальною D1:1 surface лише через збіг написання.
+2. **Quote/data:** quoted datum з назвою, яка збігається з callable surface, класифікується за quote/data контекстом, не як executable call.
+3. **Unknown call-head:** невідомий executable call head має повертати named error; він не може мовчки проходити як Text7 data.
+4. **Residency ≠ callability:** вільний D10/D11 selector або інша resident identity не стає автоматично викличною. Потрібен exact resolver/mechanism.
+5. **Typed identity:** до T5M adapter IR має зберігати domain + width + bits + admitted law. Mechanical T5M Word(width,bits) — похідний transport record, не заміна typed identity.
+6. **Numeric source:** 12, -1 і 1,25 — позитивні exact projection vectors; malformed decimal/exponent, overflow понад signed D192 та raw #d/#b/#q2 — негативи. 3/4 не додавати як прямий slash literal без reader witness.
+7. **Text/string:** Unicode scalar / CODE-CHAR шлях сам по собі не є доказом D7 Text7 parity. Потрібні escape vectors і незалежний witness для чинної D7 projection.
+8. **D2 shape:** proper list, dotted pair, empty list, nested structure, separators, quote і full source consumption мають збігатися з чинним reader.
+9. **Atomic outputs:** помилка будь-якої фази не повинна змінювати destination .sens чи view; existing artifacts не перезаписуються без контрольованої операції.
+10. **Determinism:** той самий source/profile/table SHA і той самий source context мають дати тотожний typed program, physical bytes і view незалежно від chunk boundaries.
 
-Тобто один із трьох висновків має незалежне підтвердження, один лишається оцінкою, один не перевірений узагалі.
+## 4. D2 implementation ≠ актуальний runtime witness
 
-## 3. Де пакет несе приховану складність
+lib/codec-d2.lisp існує як SENS-native structural composition для D2 list/dotted-pair structure. Це не T5M byte codec і не повний UTF-8 source reader.
 
-| Місце | Складність | Чи виправдана |
-| :--- | :--- | :--- |
-| Крок 5 (перевірка результату) | вимагає повного зворотного розбору на кожну трансляцію | **сумнівно**: це подвоює роботу в продакшені |
-| `translated_size()` окремо | третій прохід для підрахунку розміру | **так**, якщо `translate_into` без алокатора |
-| Арена замість окремих алокацій | одна структура, складніше звільняти частково | **так** для вбудованих цілей |
-| 8 режимів розбору в спадок | не описано, які входять | **ні** — треба звузити |
+Старий Rust test target crates/sens/tests/codec_in_sens.rs видалено комітом 1c404da5 як неавторизований Rust semantic oracle. Manual workflow sens-codec-in-sens.yml досі посилається на відсутній target і є stale. Отже:
+- сам Lisp source лишається корисним structural donor;
+- старий Rust test не є чинним proof;
+- manual workflow не є поточним execution evidence;
+- для SENS-native claim потрібен новий SENS-owned positive/negative witness у чинному runtime маршруті.
 
-**Крок 5 — найбільша прихована ціна.** У продакшені він робить трансляцію вдвічі дорожчою. Пропозиція: крок 5 — **опційний режим перевірки** (тестова збірка, CI), а не частина кожного виклику. У поточному документі він виглядає обов'язковим.
+## 5. Що має бути зеленим перед cutover
 
----
+1. Канонічна authority та table/source-profile SHA зафіксовані; Contract 12.0 не змінений.
+2. Context-aware whole-program typed IR з binder/lexical/quote/data/call roles.
+3. Позитивні/негативні source corpus, у тому числі numeric, Text7, D2, unknown/ambiguous call-head, depth/capacity.
+4. Exact-word parity із поточним human-source baseline та independent canonical reader.
+5. T5M encode/decode byte parity і visible view, згенерований із перевіреного фізичного .sens.
+6. Atomic no-clobber publication цілої трійки .lisp/.sens/view.
+7. 21 незалежний paired benchmark у balanced ABBA-порядку, exact parity до timing, окремо cold/warm/startup/transform/T5M/end-to-end; minimum 2× median throughput, target 4×, із raw samples і p95.
+8. Owner approval для default cutover. До цього PR #6364 лишається frontend prototype, BitView encoder — нижнім mechanical path, поточний human-source route — baseline.
 
-## 4. Що спростувало б мої власні твердження
-
-| Твердження | Що його вб'є |
-| :--- | :--- |
-| «decode робить 3 проходи» | лічильник у тестовій збірці покаже 2 |
-| «пік пам'яті ≈ 6× входу» | вимір покаже інше (напр., алокатор перевикористовує) |
-| «SENS-Translator стоятиме на 43 поверхнях» | якщо частина з 43 має SENS-визначення, яке я пропустив через архівні файли |
-| «базової лінії не існує» | якщо в CI зберігся артефакт `codec_compare.log` з числами |
-
-**Останнє — найважливіше, і воно вже спростоване.** Я стверджував, що базової лінії немає, спираючись на статус документа `IMPLEMENTED / UNVERIFIED`. Перевірив артефакти GitHub Actions — і **знайшов реальний прогін**.
-
-```
-run 38556459802 · Zig ladder tools (manual) · main · success · 2026-10-14
-sample impl=zig op=encode ns_per_op=9466 reps=20000
-sample impl=zig op=decode ns_per_op=16381 reps=20000
-```
-
-**Моє твердження було хибним.** Базові числа існують, і вони підтверджують головний статичний висновок аудиту: **decode у 1,73 раза повільніший за encode**, рівно як передбачено з різниці в проходах (3 проти 1). Деталі й обмеження — `TRANSLATOR-BENCHMARKS.md` §0.1.
-
----
-
-## 5. Що треба зробити перед ратифікацією
-
-1. ~~Перевірити артефакти CI~~ — **зроблено**: знайдено прогін `38556459802` із числами; твердження про відсутність базової лінії спростовано, §2 оновлено.
-2. **Звузити 8 режимів розбору** до тих, що входять у Translator; інші — тестові.
-3. **Зробити крок 5 опційним**, а не обов'язковим.
-4. **Звірити дві копії Contract 12.0** і вирішити, яка чинна (це питання власника, не агента).
-5. **Дать пакет другому читачу.** Критик і автор — одна особа; це не замінює незалежної перевірки.
-
----
-
-## 6. Відповідальний
-
-Незалежний критик (у межах можливого при збігу з автором). Розділи 1.2 і 5.4 — питання до власника.
+**Висновок критика:** Translator потрібен як один цілісний source-to-program шлях, але не можна видавати BitView encoder, вузький frontend чи transport microbenchmark за повну трансляцію програми. Усі старі недійсні timing claims відкликано; новий speedup ще не доведений.
