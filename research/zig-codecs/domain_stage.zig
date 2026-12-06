@@ -313,8 +313,8 @@ pub fn resolveLazy(
         const bound_loader = state.loader_identity orelse return error.LoaderChanged;
         const bound_context = state.context_identity orelse return error.LoaderChanged;
         const bound_lookup = state.lookup_identity orelse return error.LoaderChanged;
-        if (bound_loader != loadTable or bound_context != context or bound_lookup != lookup)
-            return error.LoaderChanged;
+        if (bound_loader != loadTable or bound_context != context) return error.LoaderChanged;
+        if (bound_lookup != lookup) return error.LookupChanged;
     }
 
     // Початковий робочий набір D1+D2+D3 матеріалізується повністю.
@@ -488,7 +488,7 @@ test "lazy loader identity is pinned until reset and reset clears borrowed views
     );
     try std.testing.expectEqual(@as(usize, 0), second.calls[0] + second.calls[1] + second.calls[2]);
     try std.testing.expectError(
-        error.LoaderChanged,
+        error.LookupChanged,
         resolveLazy(&state, "так", @ptrCast(&first), FixtureLoader.load, alternateLookup),
     );
 
