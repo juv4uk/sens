@@ -27,6 +27,7 @@ const domain_tables = [_][]const u8{
 pub const Error = error{
     EmptyProgram,
     OutputTooSmall,
+    OverlappingBuffers,
     MalformedSource,
     UnexpectedEnd,
     UnexpectedClose,
@@ -553,6 +554,19 @@ const Parser = struct {
     }
 };
 
+fn slicesOverlap(a: []const Trit, b: []const Trit) bool {
+    if (a.len == 0 or b.len == 0) return false;
+
+    const a_bytes = std.math.mul(usize, a.len, @sizeOf(Trit)) catch return true;
+    const b_bytes = std.math.mul(usize, b.len, @sizeOf(Trit)) catch return true;
+    const a_start = @intFromPtr(a.ptr);
+    const b_start = @intFromPtr(b.ptr);
+    const a_end = std.math.add(usize, a_start, a_bytes) catch return true;
+    const b_end = std.math.add(usize, b_start, b_bytes) catch return true;
+
+    return a_start < b_end and b_start < a_end;
+}
+
 /// Перетворює людську .lisp-проєкцію у масив логічних значень Trit.
 ///
 /// Буфер output належить викликачеві. При помилці він може містити частковий
@@ -584,6 +598,7 @@ pub const Translator = struct {
         output: []Trit,
         staging: []Trit,
     ) Error!usize {
+        if (slicesOverlap(output, staging)) return error.OverlappingBuffers;
         const length = try translate(source, staging);
         if (length > output.len) return error.OutputTooSmall;
         @memcpy(output[0..length], staging[0..length]);
@@ -695,4 +710,26 @@ test "атомарний переклад публікує весь успішн
     try std.testing.expectEqual(Trit.separator, output[1]);
     try std.testing.expectEqual(Trit.one, output[2]);
     for (output[3..]) |trit| try std.testing.expectEqual(Trit.zero, trit);
+}
+
+test "атомарний переклад відхиляє однакові та перекриті буфери" {
+    var shared = [_]Trit{.one} ** 32;
+    const shared_original = shared;
+    try std.testing.expectError(
+        error.OverlappingBuffers,
+        Translator.translateAtomic("так", shared[0..], shared[0..]),
+    );
+    try std.testing.expectEqualSlices(Trit, shared_original[0..], shared[0..]);
+
+    var partially_overlapped = [_]Trit{.one} ** 32;
+    const overlap_original = partially_overlapped;
+    try std.testing.expectError(
+        error.OverlappingBuffers,
+        Translator.translateAtomic(
+            "так",
+            partially_overlapped[0..16],
+            partially_overlapped[8..24],
+        ),
+    );
+    try std.testing.expectEqualSlices(Trit, overlap_original[0..], partially_overlapped[0..]);
 }
