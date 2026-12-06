@@ -1,0 +1,2 @@
+; source comment
+так
