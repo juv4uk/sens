@@ -64,6 +64,8 @@ D10 ratification — нормативне рішення над повним к�
 - [`research/core1-selfhost-audit-2026-12-06.uk.md`](research/core1-selfhost-audit-2026-12-06.uk.md) — аудит межі хост/SENS із точними координатами й беклогом PR; твердження про виконання позначені `NOT_VERIFIED`, бо в середовищі аудиту не було `cargo`/`zig`.
 - [`research/core1-surface-census-2026-12-06.uk.md`](research/core1-surface-census-2026-12-06.uk.md) — облік 119 ратифікованих поверхонь: 76 мають визначення в SENS, **43 — ні**; це і є точний перелік хост-примітивів.
 - [`research/meta-eval-host-surface-2026-12-06.uk.md`](research/meta-eval-host-surface-2026-12-06.uk.md) — вичерпний перелік 14 операцій, які метакруговий оцінювач делегує хосту; чотири з них ідуть через історичний D8.
+- [`research/compiler-host-surface-2026-12-06.uk.md`](research/compiler-host-surface-2026-12-06.uk.md) — вісім зв'язувань, які хост дає компіляторному ядру; справжніх механізмів серед них два.
+- [`research/nucleus-vocabulary-2026-12-06.uk.md`](research/nucleus-vocabulary-2026-12-06.uk.md) — словник компіляторного ядра: 5 примітивів (усі D3), 4 форми, жодного D8-спадку.
 - [`../evidence/nano-sens-static-source-edges-2026-10-12.json`](../evidence/nano-sens-static-source-edges-2026-10-12.json) — receipt успішного статичного source-edge аудиту (окремо від повного seed-closure gate).
 - [`benchmarks/2026-10-09-domain-occupancy-bitmask.uk.md`](benchmarks/2026-10-09-domain-occupancy-bitmask.uk.md) — історичний occupancy-механізм; його старі виміри не переіменовуються в D10 runtime-admission доказ.
 
