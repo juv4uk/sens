@@ -136,5 +136,31 @@ class TranslatorBuildComparatorTests(unittest.TestCase):
         self.assertIn("COMPARE_TRANSLATOR_DUPLICATE_INPUT", result.stderr)
 
 
+    def test_only_left_runner_nonzero_is_rejected(self):
+        left = self.make_binary("left", HASH_A, exit_status=7)
+        right = self.make_binary("right", HASH_A)
+        result = self.run_comparator(left, right)
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("COMPARE_TRANSLATOR_EXEC_FAILED", result.stderr)
+        self.assertNotIn("COMPARE_TRANSLATOR_OK", result.stdout)
+
+    def test_only_right_runner_nonzero_is_rejected(self):
+        left = self.make_binary("left", HASH_A)
+        right = self.make_binary("right", HASH_A, exit_status=7)
+        result = self.run_comparator(left, right)
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("COMPARE_TRANSLATOR_EXEC_FAILED", result.stderr)
+        self.assertNotIn("COMPARE_TRANSLATOR_OK", result.stdout)
+
+    def test_identical_semantic_rejections_are_comparable_results(self):
+        left = self.make_binary("left", "ERROR:UnresolvedCallHead")
+        right = self.make_binary("right", "ERROR:UnresolvedCallHead")
+        result = self.run_comparator(left, right)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("COMPARE_TRANSLATOR_OK corpus=2 identical=yes", result.stdout)
+
 if __name__ == "__main__":
     unittest.main()
