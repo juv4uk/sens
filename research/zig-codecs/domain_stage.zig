@@ -240,3 +240,183 @@ test "reset обнуляє peak: наступна програма міряєт�
     _ = resolve(&state, "так", &fixture, lookupFixture);
     try std.testing.expectEqual(@as(usize, 1), state.peakDomain());
 }
+
+
+/// Повертає decoded-таблицю для домену з індексом від нуля.
+///
+/// Реалізація викликача може розпаковувати тут окремий gzip-потік.
+/// Повернений зріз має залишатися чинним, доки відповідний LazyState
+/// використовує його; володіння пам'яттю та декомпресією лишається у викликача.
+pub const TableLoader = *const fn (context: *anyopaque, domain_index: usize) anyerror![]const u8;
+
+/// Стан розв'язувача з фізично відкладеним отриманням таблиць.
+///
+/// На першому resolveLazy завантажуються D1–D3. Після miss завантажується
+/// рівно наступний домен. Таблиці кешуються як borrowed slices: LazyState
+/// не алокує і не звільняє пам'ять.
+pub const LazyState = struct {
+    loaded: usize = 0,
+    peak: usize = 0,
+    tables: [max_domains][]const u8 = undefined,
+
+    pub fn init() LazyState {
+        return .{};
+    }
+
+    /// Скидає лише посилання/лічильники. Пам'ять таблиць усе ще належить loader-у.
+    pub fn reset(self: *LazyState) void {
+        self.loaded = 0;
+        self.peak = 0;
+    }
+
+    pub fn peakDomain(self: LazyState) usize {
+        return self.peak;
+    }
+};
+
+/// Розв'язує поверхню через loader, який матеріалізує таблиці лише за потреби.
+///
+/// Перша спроба завжди готує D1–D3. Після miss у завантаженому префіксі
+/// функція запитує лише наступну таблицю та повторює пошук того самого needle.
+/// Кожний новий needle починає з D1, але вже завантажені зрізи повторно не
+/// запитуються. null можливий лише після завантаження й перегляду D1–D11.
+///
+/// Якщо loader повертає помилку, loaded не просувається повз невдалий домен:
+/// наступний виклик може безпечно повторити саме його. Помилки loader-а
+/// поширюються до викликача без перетворення на «поверхню не знайдено».
+pub fn resolveLazy(
+    state: *LazyState,
+    needle: []const u8,
+    context: *anyopaque,
+    loadTable: TableLoader,
+    lookup: Lookup,
+) anyerror!?Resolution {
+    std.debug.assert(state.loaded <= max_domains);
+
+    // Початковий робочий набір D1+D2+D3 матеріалізується повністю.
+    while (state.loaded < start_domains) {
+        const domain = state.loaded;
+        const table = try loadTable(context, domain);
+        state.tables[domain] = table;
+        state.loaded += 1;
+    }
+
+    // Курсор сканування локальний для одного needle: наступний токен
+    // завжди повторно перевіряє ранні домени без повторного завантаження.
+    var scanned: usize = 0;
+    while (true) {
+        var domain = scanned;
+        while (domain < state.loaded) : (domain += 1) {
+            if (lookup(state.tables[domain], needle)) |bits| {
+                if (domain + 1 > state.peak) state.peak = domain + 1;
+                return .{ .domain = domain + 1, .bits = bits };
+            }
+        }
+
+        if (state.loaded >= max_domains) return null;
+
+        const next_domain = state.loaded;
+        const table = try loadTable(context, next_domain);
+        state.tables[next_domain] = table;
+        state.loaded += 1;
+        scanned = next_domain;
+    }
+}
+
+// ── Тести lazy loader boundary ────────────────────────────────────────────────
+
+const FixtureLoader = struct {
+    calls: [max_domains]usize = [_]usize{0} ** max_domains,
+    fail_domain_once: ?usize = null,
+
+    fn load(context: *anyopaque, domain_index: usize) anyerror![]const u8 {
+        const self: *FixtureLoader = @ptrCast(@alignCast(context));
+        if (domain_index >= fixture.len) return error.DomainOutOfRange;
+
+        self.calls[domain_index] += 1;
+        if (self.fail_domain_once) |failed| {
+            if (failed == domain_index) {
+                self.fail_domain_once = null;
+                return error.InjectedLoadFailure;
+            }
+        }
+        return fixture[domain_index];
+    }
+};
+
+test "lazy loader warms only D1-D3 before returning an early D1 hit" {
+    var state = LazyState.init();
+    var loader = FixtureLoader{};
+
+    const maybe_hit = try resolveLazy(&state, "так", @ptrCast(&loader), FixtureLoader.load, lookupFixture);
+    try std.testing.expect(maybe_hit != null);
+    const hit = maybe_hit.?;
+
+    try std.testing.expectEqual(@as(usize, 1), hit.domain);
+    try std.testing.expectEqualStrings("1", hit.bits);
+    try std.testing.expectEqual(start_domains, state.loaded);
+    try std.testing.expectEqual(@as(usize, 3), loader.calls[0] + loader.calls[1] + loader.calls[2]);
+    for (start_domains..max_domains) |domain| {
+        try std.testing.expectEqual(@as(usize, 0), loader.calls[domain]);
+    }
+}
+
+test "lazy loader finds D11 then a new D1 token without reloading tables" {
+    var state = LazyState.init();
+    var loader = FixtureLoader{};
+
+    const late_maybe = try resolveLazy(&state, d11_surface, @ptrCast(&loader), FixtureLoader.load, lookupFixture);
+    try std.testing.expect(late_maybe != null);
+    const late = late_maybe.?;
+    try std.testing.expectEqual(@as(usize, 11), late.domain);
+    try std.testing.expectEqualStrings("01100000000", late.bits);
+    try std.testing.expectEqual(max_domains, state.loaded);
+
+    const early_maybe = try resolveLazy(&state, "так", @ptrCast(&loader), FixtureLoader.load, lookupFixture);
+    try std.testing.expect(early_maybe != null);
+    const early = early_maybe.?;
+    try std.testing.expectEqual(@as(usize, 1), early.domain);
+    try std.testing.expectEqualStrings("1", early.bits);
+
+    for (0..max_domains) |domain| {
+        try std.testing.expectEqual(@as(usize, 1), loader.calls[domain]);
+    }
+    try std.testing.expectEqual(max_domains, state.peakDomain());
+}
+
+test "lazy loader returns null only after loading and checking all eleven domains" {
+    var state = LazyState.init();
+    var loader = FixtureLoader{};
+
+    const missing = try resolveLazy(&state, "неіснуюча", @ptrCast(&loader), FixtureLoader.load, lookupFixture);
+    try std.testing.expect(missing == null);
+    try std.testing.expectEqual(max_domains, state.loaded);
+    for (0..max_domains) |domain| {
+        try std.testing.expectEqual(@as(usize, 1), loader.calls[domain]);
+    }
+}
+
+test "lazy loader failure does not advance past an unavailable domain and retries it" {
+    var state = LazyState.init();
+    var loader = FixtureLoader{ .fail_domain_once = 1 };
+
+    try std.testing.expectError(
+        error.InjectedLoadFailure,
+        resolveLazy(&state, "так", @ptrCast(&loader), FixtureLoader.load, lookupFixture),
+    );
+    try std.testing.expectEqual(@as(usize, 1), state.loaded);
+    try std.testing.expectEqual(@as(usize, 1), loader.calls[0]);
+    try std.testing.expectEqual(@as(usize, 1), loader.calls[1]);
+
+    const hit_maybe = try resolveLazy(&state, "так", @ptrCast(&loader), FixtureLoader.load, lookupFixture);
+    try std.testing.expect(hit_maybe != null);
+    const hit = hit_maybe.?;
+    try std.testing.expectEqual(@as(usize, 1), hit.domain);
+    try std.testing.expectEqualStrings("1", hit.bits);
+    try std.testing.expectEqual(@as(usize, 1), loader.calls[0]);
+    try std.testing.expectEqual(@as(usize, 2), loader.calls[1]);
+    try std.testing.expectEqual(@as(usize, 1), loader.calls[2]);
+    for (3..max_domains) |domain| {
+        try std.testing.expectEqual(@as(usize, 0), loader.calls[domain]);
+    }
+}
