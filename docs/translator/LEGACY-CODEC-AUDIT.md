@@ -91,3 +91,18 @@ lib/core4-parts/core4-codec.lisp названо похідним Core4-фраг�
 6. Лише після цього виводити migration-only caller; provenance та архівні дані зберегти.
 
 **Наступний відповідальний:** археолог — caller inventory; критик — перевірка, що transport/cache не названо source codec без доказу.
+
+
+## 7. Уточнення стану ProgramTranslator після PR #6364
+
+На branch head f7ba70e640d8718dbc01524ac876a4b49d74e3b8 файл translator.zig (blob 565dda2e1332acf4143365796610cac83a527e34) — частковий frontend prototype, не повний ProgramTranslator. Його exact-head run 47678904247 успішний у вузькому scope; це не whole-program semantic/physical acceptance.
+
+Static review конкретного blob виявив:
+- Parser.list / expression не передають role/context; binder/reference/quoted datum розбираються як звичайні токени;
+- quote рекурсивно викликає звичайний expression parser без data mode;
+- unresolved token має fallback до Text7, навіть у позиції виклику;
+- numericCandidate / decimalWord приймають raw numeric-looking tokens, несумісні з поточним CURRENT.md;
+- domainSurface повертає лише біти, а не typed (domain,width,bits);
+- код поки не викликає T5M physical writer, не виконує decode parity і не створює visible exact-bit view.
+
+Отже, цей prototype не можна подавати як default або повний .lisp → typed program → .sens → view шлях. Повний перелік доказів і falsifiers зафіксований у https://github.com/juv4uk/sens/issues/6359#issuecomment-7462071906.

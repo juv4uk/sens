@@ -220,3 +220,34 @@ Translator **не вводить нових доменів і нових при�
 
 Межа 4 (формування представлення) пише вихід через **ратифіковану D9-поверхню**, а не через
 новий примітив. Деталі — `SENS-SELF-HOSTING-MIGRATION.md` §7.
+
+
+## 12. Whole-program context і ролі — уточнення за #6359
+
+Це уточнення має пріоритет над попередніми спрощеними формулюваннями, де token → bits виглядав достатнім.
+
+ProgramTranslator є одним зовнішнім викликом для цілої програми. Його accepted pipeline включає source read, global DEFINE/import prepass, lexical scope та binder/reference resolution, quote/data classification, exact domain identity and callability checks, typed whole-program representation, повну валідацію, lowering, physical T5M encode/decode parity та visible exact-bit view.
+
+Typed whole-program representation розрізняє щонайменше:
+- ExactDomainCallable;
+- BoundNameReference;
+- UnresolvedCallHead;
+- LexicalBinding і LexicalReference;
+- QuotedDatum;
+- Text7Datum;
+- Numeric/Data composition;
+- Structure.
+
+Це ролі й типи проміжного представлення, не нові доменні identity. Невідомий executable head не може пройти як Text7Datum. Параметр lambda та його посилання мають лишитися binding/reference навіть коли написання збігається з доменною surface. QuotedDatum не резолвиться як executable call.
+
+D10/D11 residency саме по собі не доводить callable permission. Translator застосовує тільки чинну SENS authority і concrete admitted mechanism.
+
+### Виправлення source numeric profile
+
+Поточний CURRENT.md blob 626771d71643880f153881f1c47757aa83aa5e8a забороняє цифрові викличні голови й numeric atoms у виконуваній людській .lisp. D12+ лишається ратифікованою numeric ladder, але raw 12, -1, 3/4 не є допустимими source literals. Їх треба відхиляти fail-closed; числові значення мають виникати з дозволеної української структури та SENS arithmetic composition.
+
+### T5M та один transaction
+
+Typed IR зберігає domain + width + bits до завершення всієї валідації. Лише після цього exact words адаптуються до механічного T5M Word(width,bits), чинний research/zig-codecs/t5m.zig формує фізичний .sens, а результат перевіряється decode round-trip. Видимий extensionless exact-bit view входить до того самого зовнішнього transaction. Часткова публікація заборонена.
+
+Read-only behavioral donor: crates/sens-cli/src/repl.rs blob 8c99dde8dd830045f00421bb640d6db7588f65ec. Файл не редагувати через активний CLAIM #5029.

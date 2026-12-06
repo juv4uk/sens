@@ -69,3 +69,18 @@
 7. provenance рішення про видалення або збереження legacy.
 
 **Невирішене:** повний caller graph для всіх migration/codec scripts і Core4 helpers не зібраний. Археолог має завершити його до destructive змін.
+
+
+## 6. Whole-program cutover clarification
+
+PR #6364 / translator.zig — частковий frontend candidate, не replacement для всього translation pipeline. Його можна використовувати як логічний scanner prototype, але він ще не замінює:
+
+- #5141 — historical resolver behavior / source-resolution migration;
+- crates/sens-cli/src/repl.rs — read-only whole-program behavioral reference; не редагувати через CLAIM #5029;
+- #5439/#5777 — чинну T5M mechanical/host-neutral boundary;
+- #5957 — Python-free source-pipeline acceptance;
+- typed IR із lexical/quote/data roles;
+- whole-program validation, T5M encode/decode parity та visible exact-bit view.
+
+Не перемикати production default і не видаляти чинні production paths після вузького zig test translator.zig PASS. Перший cutover — тільки після всіх acceptance пунктів #6359.
+
