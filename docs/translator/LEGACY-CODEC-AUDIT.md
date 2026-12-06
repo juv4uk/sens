@@ -1,177 +1,93 @@
-# Аудит старих кодеків і перетворювачів
+# Аудит старих кодеків, конвертерів і механізмів трансформації SENS
 
-**Статус:** перша редакція. **Дата:** 2026-12-06. **База:** `main@453e8863`.
+**Статус:** дослідницький аудит на 2026-12-06; не дає дозволу видаляти код  
+**База:** juv4uk/sens@f0951a1ea8aa3ae8058e137a47683863d1447770  
+**Відповідальний:** археолог репозиторію; перевіряє незалежний критик
 
-**Межа цієї редакції:** назви й ролі — з нормативних документів; проходи, копіювання й місце в
-конвеєрі — з **статичного читання коду** (інвентар на 45 механізмів, з шляхами й рядками).
+## 1. Резюме
 
-**Нічого не збиралося й не запускалося:** у середовищі немає Zig 0.16.0, тож `cargo build`,
-`zig test` і будь-який профіль не виконувались. Усі числа про проходи — **статичні**, не виміряні.
+У репозиторії немає одного чинного компонента, який уже виконує весь задуманий маршрут «людська програма → структурне представлення → канонічні тритові слова». Є кілька часткових механізмів:
+- людські перекладачі написань;
+- Rust source reader і mixed exact-domain bridge;
+- SENS-композиція D2;
+- Zig фізичні T5/T5M/F3 механізми;
+- Python міграційні й parity-помічники;
+- Rust AST snapshot/wire механізми.
 
-## 1. Чинна номенклатура
+Новий Translator має замінювати повну source-трансформацію як одну логічну операцію, але не видаляти T5M фізичний носій, canonical reader або архівний мігратор без окремого доказу.
 
-Джерело: `docs/codec-naming-2026-10-12.uk.md` (12.10.2026).
+## 2. Інвентар
 
-| Назва | Скорочення | Роль | Файл |
-| --- | --- | --- | --- |
-| **T5M** | T5M | чинний канонічний `.sens`, production default | — |
-| **T5** | T5 | legacy `.sens`, лише явний compatibility-маршрут | — |
-| **Frame3** | F3 | компактне сімейство | — |
-| **Frame3-Micro** | F3M | `.f3m`, bounded профіль 1–5 байт | — |
-| **Frame3 Carrier** | F3C | `.senc`, перший байт `0xf3` | — |
-| **Envelope E1** | E1 | RAW/REPEAT + counts + CRC32 (історично S3/v1) | — |
-| **Envelope E2** | E2 | E1 + grammar-rank (S3/v2) | — |
-| **Envelope E3** | E3 | domain-aware envelope з D24+ (S3/v3) | — |
+| Компонент | Мова / шлях | Алгоритм і проходи | Пам’ять / залежності | Тести / статус | Рішення |
+|---|---|---|---|---|---|
+| Переклад людських імен між поверхнями | Python: scripts/translate-domain-program.py | Лексичний прохід; замінює відомі D1–D5 surface імена у позиціях голів; зберігає коментарі, рядки й форматування | Буфер фрагментів і фінальний рядок; stdlib та domain tables | docs/program-surface-translator.md; не будує AST чи .sens | Тимчасово зберегти для сумісності; не є Translator |
+| Переклад написань повної програми | Python: scripts/translate-program.py | Token/frame scan з обробкою quote/literal contexts; переписує тільки дозволені голови | Вихідні фрагменти та frame stack; stdlib | Немає повного canonical parser/output | Поглинути лише доведені lexical rules або лишити migration helper |
+| Історична триетапна міграція | Python: scripts/migrate-three-pass.py | Історична токенізація, структурний розбір і точне зіставлення; physical mint відділено | Проміжні токени/вузли; Python stdlib, domain tables, transport tools | tests/test_three_pass_migration.py і migration workflow | Migration-only; не runtime і не семантичний авторитет |
+| Структурна композиція D2 у SENS | SENS: lib/codec-d2.lisp | Рекурсивно відображає D2-вузли у маркери й назад; D3/D4 композиції | SENS list values; allocation/copy counts не виміряні | crates/sens test target codec_in_sens, ручний ci-heavy workflow | Зберегти як SENS основу; розширити доказами |
+| Core4 helper block | SENS: lib/core4-parts/core4-codec.lisp | Похідний Core4-фрагмент зі структурними селекторами та T5M/T5M3 пов’язаними функціями | SENS runtime/list структура; повний call graph не зібраний | Фізична пара .sens існує; це не доводить кожного шляху | Не видаляти; окремо аудитувати callers |
+| Mixed human source bridge | Rust: crates/sens/src/mixed_source.rs | Звичайний parser, потім traversal/lifting викличних голів у DomainIdentity | AST Expr, Vec/Rc, обмеження вкладеності; Rust parser та registry | Path restrictions для D8/D9; модуль названо migration bridge | Замінити після повного differential corpus |
+| Source parser | Rust: crates/sens/src/parser.rs | Читає форми, рядки, quote, dotted lists; режими compatibility/exact-domain/canonical wire | AST із Span; stack/depth safeguards | Поточна поведінкова база; compatibility не є новою нормою | Зберегти як differential oracle на період Zig parity |
+| Canonical binary reader | Rust: crates/sens/src/canonical_reader.rs | Точні words → D2 structure → AST | Токени, explicit stack та AST; bounded depth | Незалежний structural decoder, вхід уже binary | Зберегти як незалежний reader/oracle |
+| AST cache/snapshot wire | Rust: crates/sens/src/syntax.rs (FASL/wire/exact_domain_codec) | Version/hash і width-preserving AST snapshot | Payload/arrays/decoded AST; окрема мета від .sens | Використовується внутрішніми wire/FASL шляхами | Поза scope Translator |
+| T5M physical codec | Zig: research/zig-codecs/t5m.zig | Перевіряє exact words, вставляє separator trit, групує по 5 тритів, пакує base-3 у byte | Encode preflight + output buffer; decoder має проміжні trit/word/bit buffers; cap 4 MiB | research/zig-codecs/tests.zig, paired mechanical benchmark | Залишити фізичним default .sens transport |
+| T5M file transport | Zig: research/zig-codecs/transport.zig | CLI, file IO, staging і atomic publish | Файлові buffers; Zig 0.16.0, libc IO | transport README і CLI checks | Залишити окремим IO layer |
+| T5/T5M Python reference | Python: scripts/sens_t5_t5m_codec.py | Reference physical packing/unpacking і перевірки ширини/хвоста | Повні Python word/trit/byte objects | parity/migration tests | Залишити як test oracle |
+| Zig bridge | Python + Zig: scripts/zig_codec_bridge.py | Запускає pinned Zig transport executable; Python не є semantic converter | Subprocess і buffers | Pin/bridge checks | Залишити як transport harness |
+| Legacy T5 | Zig: research/zig-codecs/t5/t5.zig | Старе фізичне сімейство T5 | Окремий T5 wire contract | Історичні regression/migration evidence | Лише explicit migration/compatibility |
+| F3C/F3M/E1/E2/E3 | Zig/Rust дослідні сімейства | Окремі carrier/envelope механізми | Власні framing, counts, metadata, CRC або length profile | Незалежні proof gates | Поза Translator; без sniff/fallback |
+| FPC T5M/D2 | Pascal: wsm-lazarus/src/wsm.t5m.pas, wsm.d2source.pas | T5M physical encoder/decoder, потім окремий D2 AST reader | RawByteString і dynamic arrays; явні квоти | README та test scripts | Незалежний механічний reference |
 
-Правило вибору: `.sens` використовує **T5M за замовчуванням**; T5 не є default.
+## 3. Межі, які не можна об’єднувати
 
-## 2. Межа застосування F3C
+### 3.1. Translator і transport codec
 
-Джерело: `docs/codec-two-routes-t5-f3-2026-10-11.uk.md` (рішення Власника 11.10.2026).
+research/zig-codecs/t5m.zig не читає українські імена й не вирішує, що є функцією. Він приймає вже сформовані слова з їхньою шириною та упаковує в байти. Його не можна використовувати як доказ коректності source Translator.
 
-| Умова | Кодек |
-| --- | --- |
-| будь-яка канонічна програма, типово | **T5** |
-| T5-представлення **≤16 фізичних байтів** і F3C менший | **F3C** |
+T5M лишається default physical .sens carrier; T5 — explicit legacy route. F3C/F3M/E1–E3 є різними сімействами й не є синонімами T5M.
 
-**16 байт — політика вибору, не математична межа.** Жодне «невдале стиснення» не є помилкою
-програми. Але під час **декодування** `.senc` помилка — це помилка, не привід виконати байти
-як T5.
+### 3.2. Codec-D2 уже має SENS-реалізацію
 
-**Автовизначення F3, неявного виконання або декодерного fallback немає.** Це вже правильна
-архітектурна властивість — її треба зберегти в Translator.
+lib/codec-d2.lisp — важлива композиція, не кандидат на механічне видалення. Вона оперує структурними значеннями SENS і повертає D2-маркери/структури. Вона не реалізує самостійно людський UTF-8 reader і фізичний T5M writer. Потрібно перевірити її окремими positive/negative witnesses.
 
-## 3. Де насправді живуть маршрути
+### 3.3. Core4 fragment
 
-Твердження документів «два production-маршрути» — правда, але з уточненням, якого в документах
-немає: **обидва маршрути живуть у Zig**, а Rust і Python — це адаптери й референси.
+lib/core4-parts/core4-codec.lisp названо похідним Core4-фрагментом із селекторами та T5M/T5M3 helpers. Не можна робити висновок, що весь файл — застарілий байтовий кодек. Потрібні call graph і перевірка кожного caller.
 
-### Маршрут 1 — T5M, `.sens` (дефолт)
+## 4. Єдиний доступний числовий baseline — лише фізичний T5M
 
-```
-research/zig-codecs/t5m.zig  encode:63  decode:102
-        → transport_abi.zig:119/179
-        → crates/sens-cli/src/zig_transport.rs:143/202
-```
+Датований механічний Zig ↔ ASM benchmark від 2026-10-20 перевіряв byte-exact parity перед таймінгом і порівнював word→byte/byte→word. Це не source parsing, domain binding або SENS semantics.
 
-5 тритів на байт, трит `2` — роздільник, **маркера немає**, кінець задає довжина файла, ширина
-довільна, межа 4 MiB.
+| Слів | Операція | Zig p50 ns/op | ASM p50 ns/op |
+|---:|---|---:|---:|
+| 1 | encode | 52.5 | 35.6 |
+| 1 | decode | 203.8 | 35.5 |
+| 16 | encode | 507.6 | 588.1 |
+| 16 | decode | 1559.7 | 570.5 |
+| 128 | encode | 4005.7 | 3060.9 |
+| 128 | decode | 10952.0 | 4174.1 |
+| 1024 | encode | 27806.2 | 24181.6 |
+| 1024 | decode | 72740.4 | 38365.0 |
 
-### Маршрут 2 — F3C, `.senc`
+Джерело: research/zig-codecs/t5m/RESULTS-2026-10-20.uk.md (blob 72208039fa4564bb2542cb2d1e98cc50daa1c005). Було 3 зовнішні пари й 15 сирих вимірів на клітинку. Rust-стовпець відсутній. Пам’ять, allocations, cachegrind, startup та bootstrap CI були NOT_MEASURED. Ці числа не є показником швидкості Translator.
 
-```
-research/zig-codecs/f3c/f3c.zig  encode:299  decode:326
-```
+## 5. Відкриті питання
 
-Перший байт `0xf3` (`:19`), ранг — трійкова рамка D2, лише W1–W9 (`:160`), лише T5 ≤16 байтів
-і лише якщо носій **строго коротший** (`:311`).
+| Питання | Статус |
+|---|---|
+| Чи існує повний Zig source Translator? | У поточному активному дереві знайдені T5/T5M physical і transport механізми, окремого source→canonical Translator не знайдено |
+| Повний legacy source-to-T5 маршрут | Є кілька migration scripts/workflows; callers і production scope не зведені в повний граф |
+| Число проходів/копій у всіх source routes | Не виміряно |
+| Peak memory/allocations для source translator | Не виміряно |
+| Актуальний full CI для SENS D2 codec | Workflow містить цільові команди; свіжий окремий job результат у цьому аудиті не перевірявся |
+| Усі .lisp/.sens pairs byte/semantic equivalent? | Ні; сама наявність пари не є доказом |
 
-**Неочевидне:** внутрішній носій F3C — **legacy T5, не T5M** (`zig_transport.rs:1084-1085`).
-Тобто «замінити все на T5M» і «зберегти F3C» — це несумісні бажання в поточному коді.
+## 6. Умови заміни
 
-## 4. Наявні перетворювачі
+1. Знайти всіх callers/workflows і віднести до production, test oracle, migration-only або archive.
+2. Зафіксувати golden corpus із source/output SHA та positive/negative fixtures.
+3. Довести exact word parity та T5M byte parity незалежним reader.
+4. Перемкнути один caller, залишивши старий шлях differential oracle.
+5. Дочекатися центрального CI success.
+6. Лише після цього виводити migration-only caller; provenance та архівні дані зберегти.
 
-| Механізм | Шлях | Що робить | Статус |
-| --- | --- | --- | --- |
-| Surface translator | `scripts/translate-domain-program.py` | переписує назви між `en`/`uk`/`ukr`/`san`, не змінюючи identity | **лишається**, інша задача |
-| Кодек D2 | `lib/codec-d2.lisp` (+ `.sens`, бітовий перегляд) | кодек домену D2 на боці SENS | чинний |
-| Zig-транспорт | `zig_transport_root.zig` → `libsens_zig_transport.a` | кодування/декодування T5M | чинний |
-| FFI-межа | `crates/sens-cli/src/zig_transport.rs` | Rust ↔ Zig | чинний |
-
-## 4. Що замінює Translator, а що ні
-
-| Компонент | Доля | Обґрунтування |
-| --- | --- | --- |
-| Виклик кодеків «вручну» з конвеєра | **замінює** | одна точка входу замість вибору між п'ятьма |
-| T5M | **лишається** виходом | Translator продукує саме його |
-| T5 (legacy) | лишається для читання старих артефактів | видалення — окреме рішення |
-| F3/F3C, F3M | **лишаються**, якщо доведено, що Translator їх не покриває | одновбайтові програми — окремий клас |
-| E1/E2/E3 | лишаються для старих артефактів | metadata-heavy, інша роль |
-| Surface translator | **не замінює** | інша трансформація (поверхня → поверхня) |
-
-## 5. Тести: чотири з сорока п'яти
-
-Інвентар знайшов **45 механізмів**. Тести є лише у **чотирьох**:
-
-| Механізм | Тест |
-| --- | --- |
-| T5M (Zig) | `research/zig-codecs/tests.zig:42,63` |
-| `zig_transport_root.zig` | власні тести |
-| `zig_transport.rs` | власні тести |
-| `senc.rs` | 11 тестів |
-
-**Уся Rust-родина Envelope E1/E2/E3 разом із F3M — близько 3400 рядків — нуль `#[test]`.**
-Перевірено незалежно: `universal_frame3.rs` і `frame3_micro_v5_lambda.rs` — по 0.
-
-## 6. Два ручні гейти посилаються на тест, якого немає
-
-Перевірено незалежно:
-
-| Факт | Стан |
-| --- | --- |
-| `crates/sens-cli/tests/` | **тека не існує** |
-| `.github/workflows/zig-transport-gate.yml:37` | `cargo test --test binary_t5m_zig_roundtrip` |
-| `.github/workflows/sens-rust-zig-corridor-guard.yml:29` | те саме |
-
-**Обидва гейти — `workflow_dispatch`, тобто ручні.** Тому вони не фарбують PR і ніхто не помітив,
-що крок падає. Це не «CI зламаний», а точніше: **два ручні гейти зламані й не запускалися**.
-
-Для репозиторію, чия дисципліна — fail-closed, це варте окремої задачі.
-
-## 7. Дублювання форматів
-
-| Формат | Скільки реалізацій | Де |
-| --- | ---: | --- |
-| T5M | **3** | Zig, Python (`scripts/sens_t5_t5m_codec.py`), asm (`research/asm-t5m/t5m_pack.S`) |
-| F3 | **3** | Zig, Rust, Python |
-| E1 | **2** | Zig (production) і Rust `universal_frame3.rs` (CLI не викликає) |
-
-Три реалізації одного формату — це три місця, де семантика може розійтися.
-
-## 8. Ціна fail-closed
-
-`encode_f3` робить **≈11 проходів** по даних на один виклик: round-trip-верифікація вбудована і в
-Rust-адаптері (`zig_transport.rs:1077`), і в самому Zig (`f3c.zig:299` додатково декодує й
-перекодовує).
-
-Це свідомий fail-closed, і він правильний. Але **ціна реальна**, і саме вона — головний кандидат
-на пояснення будь-якого майбутнього «Translator швидший»: прискорення може прийти не від кращого
-алгоритму, а від того, що хтось прибрав перевірку.
-
-## 9. Мертвий код
-
-| Що | Стан |
-| --- | --- |
-| `outer_envelope.rs` | під `#[cfg(test)]`, у реліз не компілюється |
-| `t5m3.zig` | нікуди не імпортується |
-| feature `rust-t5-reference` (`Cargo.toml:26`) | оголошений, жоден `.rs` не використовує; від нього залежать 9 example-цілей |
-
-## 10. Чого аудит ще не містить
-
-| Пункт | Стан |
-| --- | --- |
-| кількість проходів | **статичний** підрахунок за кодом |
-| кількість копіювань | **статичний** підрахунок |
-| пікове споживання пам'яті | `НЕ ВИМІРЯНО` |
-| швидкість | `НЕ ВИМІРЯНО` — немає `cargo`/`zig` |
-| інструментальний профіль (callgrind/dhat) | не запускався |
-
-**Жодне з цих чисел не можна вигадувати.** Вони з'являться після прогону з тулчейном.
-
-## 11. Ризики
-
-1. **Видалити раніше, ніж доведено заміну.** Заборонено пунктом 10 завдання.
-2. **Перетворити Translator на шостий кодек** — головний ризик. Ознака: поява профілів,
-   прапорців і «режимів» у API.
-3. **F3M-клас (1 байт) втратити** при переході. Він документований як робочий; якщо Translator
-   його не покриває — це треба сказати прямо, а не тихо відкинути.
-
-## 12. Відповідальний агент
-
-Археолог авторських репозиторіїв + інженер продуктивності (вимірювання).
-
-## 13. Відкриті питання
-
-1. Чи є в конвеєрі виклики кодеків поза xtask і CLI — не встановлено.
-2. Чи має F3M окремий шлях декодування, відмінний від F3C?
-3. Чи можна використати старий кодек як оракул, не дозволяючи йому визначати семантику?
+**Наступний відповідальний:** археолог — caller inventory; критик — перевірка, що transport/cache не названо source codec без доказу.
