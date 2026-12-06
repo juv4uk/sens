@@ -70,7 +70,7 @@ PR #6415 (`docs/translator/ARTIFACT-MEASUREMENTS.md`) фіксує окреми�
 zig build-exe main_t.zig -O ReleaseSmall -femit-bin=/tmp/translator_artifact
 ```
 
-Висновок звіту #6415: довжина зрізів не утримує невикористаний payload; щоб D10/D11 залишилися, їхній вміст має бути реально досяжним. Це окремий відкритий PR на іншому файлі; exact-head CI ще виконувався, і я не повторював фізичний binary scan самостійно. Вимір є конкретним звітом на поточному SHA, але до злиття та автоматизації сканування трактуйте його як **reported evidence**, не як тест main.
+Висновок звіту #6415: довжина зрізів не утримує невикористаний payload; щоб D10/D11 залишилися, їхній вміст має бути реально досяжним. Це окремий відкритий PR на іншому файлі; exact-head CI run `47704037507` завершився **SUCCESS**, але сам PR додає звіт, а не автоматизований binary-retention test. Я не повторював фізичний binary scan самостійно. Вимір на `main@465952e` є **reported evidence**; до додавання scanner/harness він не є автоматичним gate main.
 
 PR #6409 тестує resolver на канонічних `.lisp`-таблицях під час тесту; це не тест binary retention.
 
@@ -144,10 +144,10 @@ OK: … відповідає lib/domains/*.lisp
 | Відтворювані розміри #6400 | Злиті у main; TSV має SHA та накопичувальні суми |
 | Захист TSV від дрейфу #6403 | Злитий у main; `--check` є |
 | Виправлений профайлер #6399 | Злитий у main; статичний профіль має відомі межі вище |
-| Quote/tokenizer крайові випадки #6408 | Відкритий; exact-head CI success; self-check не підключено до центрального CI |
-| Повна драбина та loader lifecycle #6407 | Відкритий; exact-head CI success; типізований контракт не в main |
-| Свідки resolver-а на canonical tables #6409 | Відкритий; exact-head CI ще виконувався на момент зрізу |
-| Утримання payload у ReleaseSmall #6415 | Відкритий; звіт на `main@465952e` показує D10/D11 відсутні при звичайному `translate`, 948 128 Б при примусовому читанні всіх таблиць; exact-head CI ще виконувався |
+| Quote/tokenizer крайові випадки #6408 | Відкритий; exact-head CI run `47701649006` SUCCESS; self-check не підключено до центрального CI |
+| Повна драбина та loader lifecycle #6407 | Відкритий; exact-head CI run `47702459711` SUCCESS: resolver suite 21/21, root translator 19/19; типізований контракт не в main |
+| Свідки resolver-а на canonical tables #6409 | Відкритий; exact-head CI run `47703772948` SUCCESS: 4 реальні table witnesses, resolver 19/19, root translator 19/19 |
+| Утримання payload у ReleaseSmall #6415 | Відкритий; exact-head CI run `47704037507` SUCCESS; вимір D10/D11 — звіт, scanner не автоматизований |
 | Корекція документа профілю #6412 | Відкритий; tools job failure |
 | Форматне дослідження #6385 | Злите як дослідження; формат не обрано |
 | SENS-читабельна D3 #6380 | Відкритий; попередній CI failure |
@@ -165,7 +165,7 @@ zig test translator.zig
 All 19 tests passed.
 ```
 
-Два ручні кроки Native/WASI та друга платформа були `skipped`, а не PASS. Exact-head CI попередньої редакції цього документа — PR run [47701793183](https://github.com/juv4uk/sens/actions/runs/47701793183), також SUCCESS, але на старій базі `8765dcd…`; після перенесення на `465952e` потрібен новий PR run.
+Два ручні кроки Native/WASI та друга платформа були `skipped`, а не PASS. Новий exact-head CI цього PR після синхронізації base `465952e` — run [47704538430](https://github.com/juv4uk/sens/actions/runs/47704538430): tools job SUCCESS, основний Rust/Zig job ще був IN_PROGRESS на час цього зрізу.
 
 ## 6. Умови наступного інтеграційного кроку
 
