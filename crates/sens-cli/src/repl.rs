@@ -2399,7 +2399,6 @@ pub(crate) fn run_repl(session: Session, initial_surface: ReplSurface, sens_loop
     }
 }
 
-
 #[cfg(test)]
 mod dotted_pair_d1_tail_tests {
     use super::*;
