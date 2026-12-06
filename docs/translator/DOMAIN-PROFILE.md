@@ -32,10 +32,10 @@
 
 ```sh
 awk -F '\t' 'NR > 1 && $1 ~ /^D(8|9|10|11)$/ { raw += $2; gz += $3 }
-  END { printf "D8-D11 raw=%d gzip9=%d\\n", raw, gz }' \
+  END { printf "D8-D11 raw=%d gzip9=%d\n", raw, gz }' \
   docs/translator/DOMAIN-STAGE-MEASUREMENTS.tsv
 awk -F '\t' '$1 == "D10" || $1 == "D11" { raw += $2; gz += $3 }
-  END { printf "D10-D11 raw=%d gzip9=%d\\n", raw, gz }' \
+  END { printf "D10-D11 raw=%d gzip9=%d\n", raw, gz }' \
   docs/translator/DOMAIN-STAGE-MEASUREMENTS.tsv
 ```
 
