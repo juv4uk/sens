@@ -1,4 +1,4 @@
-//! Незалежний механічний кандидат для root `translator.zig`.
+//! Незалежний Rust reference-транслятор для root `translator.zig`.
 //!
 //! Вхід є байтами людської проєкції; результат — логічні трити. Domain
 //! tables читаються безпосередньо з канонічних файлів репозиторію. Цей модуль
@@ -33,6 +33,45 @@ pub enum Trit {
     Zero = 0,
     One = 1,
     Separator = 2,
+}
+
+/// Межі байтового діапазону у UTF-8 джерелі; кінець не включається.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SourceSpan {
+    pub start: usize,
+    pub end: usize,
+}
+
+/// Роль джерельного фрагмента, збережена для кожного точного доменного слова.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum OutputRole {
+    Structure,
+    CallHead,
+    DomainDatum,
+    TextDatum,
+    QuotedDatum,
+    LexicalBinding,
+    LexicalReference,
+    NumericValue,
+}
+
+/// Точне типізоване слово та його діапазон у вихідному потоці тритів.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TranslatedWord {
+    pub domain: u16,
+    pub width: usize,
+    pub bits: Vec<u8>,
+    pub trit_start: usize,
+    pub trit_end: usize,
+    pub source_span: SourceSpan,
+    pub role: OutputRole,
+}
+
+/// Логічний вихід і provenance кожного емітованого доменного слова.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DetailedTranslation {
+    pub trits: Vec<Trit>,
+    pub words: Vec<TranslatedWord>,
 }
 
 /// Категорії помилок відповідають error set root `translator.zig`.
@@ -138,8 +177,8 @@ impl DomainIndex {
         };
 
         for (domain_index, table) in DOMAIN_TABLES.iter().enumerate() {
-            // D2 is structure, D7 is Text7, and D10/D11 residency is not
-            // admitted by this prototype's source-surface index.
+            // У reference-індексі D2 є структурою, D7 — Text7; D10/D11
+            // не додаються до індексу поверхонь цього перекладача.
             if domain_index == 1 || domain_index == 6 || domain_index >= 9 {
                 continue;
             }
@@ -268,24 +307,32 @@ fn bare_cell<'a>(line: &'a [u8], marker: &[u8]) -> Option<&'a [u8]> {
     (position > start).then_some(&line[start..position])
 }
 
-fn d2_word(name: &[u8]) -> Result<&'static [u8], TranslationError> {
+fn d2_word(name: &[u8]) -> Result<ResolvedWord<'static>, TranslationError> {
     for line in DOMAIN_TABLES[1].lines() {
         let line = line.as_bytes();
         let Some(bits) = line_bits(line) else {
             continue;
         };
         if bare_cell(line, "(укр ".as_bytes()) == Some(name) {
-            return Ok(bits);
+            return Ok(ResolvedWord {
+                domain: 2,
+                width: bits.len(),
+                bits,
+            });
         }
     }
     Err(TranslationError::MissingDomainWord)
 }
 
-fn d3_empty_word() -> Result<&'static [u8], TranslationError> {
+fn d3_empty_word() -> Result<ResolvedWord<'static>, TranslationError> {
     for line in DOMAIN_TABLES[2].lines() {
         if let Some(bits) = line_bits(line.as_bytes()) {
             if bits == b"000" {
-                return Ok(bits);
+                return Ok(ResolvedWord {
+                    domain: 3,
+                    width: bits.len(),
+                    bits,
+                });
             }
         }
     }
@@ -371,7 +418,7 @@ fn d7_glyph_row(line: &'static str) -> Option<D7Glyph> {
     (glyph.length != 0).then_some(glyph)
 }
 
-fn find_d7_glyph(source: &[u8]) -> Result<(&'static [u8], usize), TranslationError> {
+fn find_d7_glyph(source: &[u8]) -> Result<(ResolvedWord<'static>, usize), TranslationError> {
     let mut best: Option<(&'static [u8], usize)> = None;
     for line in DOMAIN_TABLES[6].lines() {
         let Some(glyph) = d7_glyph_row(line) else {
@@ -391,21 +438,36 @@ fn find_d7_glyph(source: &[u8]) -> Result<(&'static [u8], usize), TranslationErr
             _ => best = Some((glyph.bits, glyph.length)),
         }
     }
-    best.ok_or(TranslationError::UnknownTextGlyph)
+    let (bits, length) = best.ok_or(TranslationError::UnknownTextGlyph)?;
+    Ok((
+        ResolvedWord {
+            domain: 7,
+            width: bits.len(),
+            bits,
+        },
+        length,
+    ))
 }
 
 struct Sink<'a> {
     output: &'a mut [Trit],
     length: usize,
     has_word: bool,
+    capture_trace: bool,
+    words: Vec<TranslatedWord>,
 }
 
 impl Sink<'_> {
-    fn word(&mut self, bits: &[u8]) -> Result<(), TranslationError> {
-        if bits.is_empty() {
+    fn word(
+        &mut self,
+        word: ResolvedWord<'_>,
+        source_span: SourceSpan,
+        role: OutputRole,
+    ) -> Result<(), TranslationError> {
+        if word.domain == 0 || word.width == 0 || word.width != word.bits.len() {
             return Err(TranslationError::MissingDomainWord);
         }
-        let extra = bits.len() + if self.has_word { 1 } else { 0 };
+        let extra = word.width + if self.has_word { 1 } else { 0 };
         if extra > self.output.len().saturating_sub(self.length) {
             return Err(TranslationError::OutputTooSmall);
         }
@@ -413,7 +475,8 @@ impl Sink<'_> {
             self.output[self.length] = Trit::Separator;
             self.length += 1;
         }
-        for bit in bits {
+        let trit_start = self.length;
+        for bit in word.bits {
             self.output[self.length] = match *bit {
                 b'0' => Trit::Zero,
                 b'1' => Trit::One,
@@ -422,14 +485,18 @@ impl Sink<'_> {
             self.length += 1;
         }
         self.has_word = true;
-        Ok(())
-    }
-
-    fn resolved_word(&mut self, word: ResolvedWord<'_>) -> Result<(), TranslationError> {
-        if word.domain == 0 || word.width == 0 || word.width != word.bits.len() {
-            return Err(TranslationError::MissingDomainWord);
+        if self.capture_trace {
+            self.words.push(TranslatedWord {
+                domain: word.domain,
+                width: word.width,
+                bits: word.bits.to_vec(),
+                trit_start,
+                trit_end: self.length,
+                source_span,
+                role,
+            });
         }
-        self.word(word.bits)
+        Ok(())
     }
 }
 
@@ -441,11 +508,27 @@ enum TokenRole {
     Quoted,
 }
 
+fn token_output_role(role: TokenRole) -> OutputRole {
+    match role {
+        TokenRole::CallHead => OutputRole::CallHead,
+        TokenRole::Quoted => OutputRole::QuotedDatum,
+        TokenRole::TopLevel | TokenRole::Datum => OutputRole::DomainDatum,
+    }
+}
+
 /// Перекладає source у caller-owned буфер тритів.
 ///
 /// Після помилки буфер може містити частковий вивід; для атомарного оновлення
 /// призначення використовуйте [`translate_atomic`].
 pub fn translate(source: &[u8], output: &mut [Trit]) -> Result<usize, TranslationError> {
+    translate_inner(source, output, false).map(|(length, _)| length)
+}
+
+fn translate_inner(
+    source: &[u8],
+    output: &mut [Trit],
+    capture_trace: bool,
+) -> Result<(usize, Vec<TranslatedWord>), TranslationError> {
     let mut parser = Parser {
         source,
         cursor: 0,
@@ -453,13 +536,39 @@ pub fn translate(source: &[u8], output: &mut [Trit]) -> Result<usize, Translatio
             output,
             length: 0,
             has_word: false,
+            capture_trace,
+            words: Vec::new(),
         },
         lexical_names: [None; MAX_LEXICAL_NAMES],
         lexical_count: 0,
         numeric_width: None,
     };
     parser.program()?;
-    Ok(parser.sink.length)
+    Ok((parser.sink.length, parser.sink.words))
+}
+
+/// Перекладає джерело у власні трити зі збереженням доменів і походження слів.
+pub fn translate_detailed(source: &[u8]) -> Result<DetailedTranslation, TranslationError> {
+    let mut capacity = source.len().saturating_mul(8).max(16);
+    loop {
+        let mut trits = Vec::new();
+        trits
+            .try_reserve_exact(capacity)
+            .map_err(|_| TranslationError::OutputTooSmall)?;
+        trits.resize(capacity, Trit::Zero);
+        match translate_inner(source, &mut trits, true) {
+            Ok((length, words)) => {
+                trits.truncate(length);
+                return Ok(DetailedTranslation { trits, words });
+            }
+            Err(TranslationError::OutputTooSmall) => {
+                capacity = capacity
+                    .checked_mul(2)
+                    .ok_or(TranslationError::OutputTooSmall)?;
+            }
+            Err(error) => return Err(error),
+        }
+    }
 }
 
 /// Публікує переклад лише після успішного розбору всього source.
@@ -573,14 +682,29 @@ impl<'source, 'output> Parser<'source, 'output> {
         if self.source.get(self.cursor) != Some(&b'(') {
             return Err(TranslationError::InvalidBinder);
         }
+        let open = self.cursor;
         self.cursor += 1;
         self.skip_ignored();
         if self.source.get(self.cursor) == Some(&b')') {
             self.cursor += 1;
-            return self.sink.word(d3_empty_word()?);
+            return self.sink.word(
+                d3_empty_word()?,
+                SourceSpan {
+                    start: open,
+                    end: self.cursor,
+                },
+                OutputRole::Structure,
+            );
         }
 
-        self.sink.word(d2_word("відкрити".as_bytes())?)?;
+        self.sink.word(
+            d2_word("відкрити".as_bytes())?,
+            SourceSpan {
+                start: open,
+                end: open + 1,
+            },
+            OutputRole::Structure,
+        )?;
         let separator = d2_word("пропуск".as_bytes())?;
         let close = d2_word("закрити".as_bytes())?;
         let mut first_name = true;
@@ -590,8 +714,16 @@ impl<'source, 'output> Parser<'source, 'output> {
                 return Err(TranslationError::InvalidBinder);
             };
             if current == b')' {
+                let close_position = self.cursor;
                 self.cursor += 1;
-                self.sink.word(close)?;
+                self.sink.word(
+                    close,
+                    SourceSpan {
+                        start: close_position,
+                        end: self.cursor,
+                    },
+                    OutputRole::Structure,
+                )?;
                 return Ok(());
             }
             if matches!(current, b'(' | b'.' | b'"' | b'\'') {
@@ -617,23 +749,52 @@ impl<'source, 'output> Parser<'source, 'output> {
             self.lexical_count += 1;
 
             if !first_name {
-                self.sink.word(separator)?;
+                self.sink.word(
+                    separator,
+                    SourceSpan {
+                        start: token_start,
+                        end: token_start,
+                    },
+                    OutputRole::Structure,
+                )?;
             }
-            self.text7(name)?;
+            self.text7(
+                name,
+                SourceSpan {
+                    start: token_start,
+                    end: self.cursor,
+                },
+                OutputRole::LexicalBinding,
+            )?;
             first_name = false;
         }
     }
 
     fn lambda_list(&mut self, depth: usize) -> Result<(), TranslationError> {
+        let open = self.cursor;
         self.cursor += 1;
         self.skip_ignored();
         let saved_lexical_count = self.lexical_count;
-        self.sink.word(d2_word("відкрити".as_bytes())?)?;
+        self.sink.word(
+            d2_word("відкрити".as_bytes())?,
+            SourceSpan {
+                start: open,
+                end: open + 1,
+            },
+            OutputRole::Structure,
+        )?;
         let separator = d2_word("пропуск".as_bytes())?;
         let close = d2_word("закрити".as_bytes())?;
 
         self.expression(depth + 1, TokenRole::CallHead)?;
-        self.sink.word(separator)?;
+        self.sink.word(
+            separator,
+            SourceSpan {
+                start: self.cursor,
+                end: self.cursor,
+            },
+            OutputRole::Structure,
+        )?;
         self.binder_list(depth + 1, saved_lexical_count)?;
 
         let mut body_count = 0;
@@ -648,8 +809,16 @@ impl<'source, 'output> Parser<'source, 'output> {
                     self.lexical_count = saved_lexical_count;
                     return Err(TranslationError::MissingLambdaBody);
                 }
+                let close_position = self.cursor;
                 self.cursor += 1;
-                self.sink.word(close)?;
+                self.sink.word(
+                    close,
+                    SourceSpan {
+                        start: close_position,
+                        end: self.cursor,
+                    },
+                    OutputRole::Structure,
+                )?;
                 self.lexical_count = saved_lexical_count;
                 return Ok(());
             }
@@ -658,7 +827,14 @@ impl<'source, 'output> Parser<'source, 'output> {
                 return Err(TranslationError::InvalidDottedList);
             }
             if body_count != 0 {
-                self.sink.word(separator)?;
+                self.sink.word(
+                    separator,
+                    SourceSpan {
+                        start: self.cursor,
+                        end: self.cursor,
+                    },
+                    OutputRole::Structure,
+                )?;
             }
             self.expression(depth + 1, TokenRole::Datum)?;
             body_count += 1;
@@ -694,6 +870,7 @@ impl<'source, 'output> Parser<'source, 'output> {
             self.numeric_width = previous_numeric_width;
             return result;
         }
+        let open = self.cursor;
         let previous_numeric_width = self.numeric_width;
         let list_numeric_width = if role == TokenRole::Quoted {
             None
@@ -705,10 +882,28 @@ impl<'source, 'output> Parser<'source, 'output> {
         self.skip_ignored();
         if self.source.get(self.cursor) == Some(&b')') {
             self.cursor += 1;
-            return self.sink.word(d3_empty_word()?);
+            return self.sink.word(
+                d3_empty_word()?,
+                SourceSpan {
+                    start: open,
+                    end: self.cursor,
+                },
+                if role == TokenRole::Quoted {
+                    OutputRole::QuotedDatum
+                } else {
+                    OutputRole::DomainDatum
+                },
+            );
         }
 
-        self.sink.word(d2_word("відкрити".as_bytes())?)?;
+        self.sink.word(
+            d2_word("відкрити".as_bytes())?,
+            SourceSpan {
+                start: open,
+                end: open + 1,
+            },
+            OutputRole::Structure,
+        )?;
         let separator = d2_word("пропуск".as_bytes())?;
         let close = d2_word("закрити".as_bytes())?;
         let dot = d2_word("крапка".as_bytes())?;
@@ -732,51 +927,109 @@ impl<'source, 'output> Parser<'source, 'output> {
                 return Err(TranslationError::UnterminatedList);
             };
             if current == b')' {
+                let close_position = self.cursor;
                 self.cursor += 1;
-                self.sink.word(close)?;
+                self.sink.word(
+                    close,
+                    SourceSpan {
+                        start: close_position,
+                        end: self.cursor,
+                    },
+                    OutputRole::Structure,
+                )?;
                 self.numeric_width = previous_numeric_width;
                 return Ok(());
             }
             if current == b'.' {
+                let dot_position = self.cursor;
                 self.cursor += 1;
-                self.sink.word(separator)?;
-                self.sink.word(dot)?;
+                let dot_span = SourceSpan {
+                    start: dot_position,
+                    end: self.cursor,
+                };
+                self.sink.word(separator, dot_span, OutputRole::Structure)?;
+                self.sink.word(dot, dot_span, OutputRole::Structure)?;
                 self.expression(depth + 1, item_role)?;
                 self.skip_ignored();
                 if self.source.get(self.cursor) != Some(&b')') {
                     return Err(TranslationError::InvalidDottedList);
                 }
+                let close_position = self.cursor;
                 self.cursor += 1;
-                self.sink.word(close)?;
+                self.sink.word(
+                    close,
+                    SourceSpan {
+                        start: close_position,
+                        end: self.cursor,
+                    },
+                    OutputRole::Structure,
+                )?;
                 self.numeric_width = previous_numeric_width;
                 return Ok(());
             }
-            self.sink.word(separator)?;
+            self.sink.word(
+                separator,
+                SourceSpan {
+                    start: self.cursor,
+                    end: self.cursor,
+                },
+                OutputRole::Structure,
+            )?;
             self.expression(depth + 1, item_role)?;
         }
     }
 
     fn quote(&mut self, depth: usize) -> Result<(), TranslationError> {
+        let quote_position = self.cursor;
         self.cursor += 1;
-        self.sink.word(d2_word("відкрити".as_bytes())?)?;
+        let quote_span = SourceSpan {
+            start: quote_position,
+            end: self.cursor,
+        };
+        self.sink.word(
+            d2_word("відкрити".as_bytes())?,
+            quote_span,
+            OutputRole::Structure,
+        )?;
         let quote_word = domain_index()
             .lookup("як-є".as_bytes())?
             .ok_or(TranslationError::MissingDomainWord)?;
-        self.sink.resolved_word(quote_word)?;
-        self.sink.word(d2_word("пропуск".as_bytes())?)?;
+        self.sink
+            .word(quote_word, quote_span, OutputRole::CallHead)?;
+        self.sink.word(
+            d2_word("пропуск".as_bytes())?,
+            SourceSpan {
+                start: self.cursor,
+                end: self.cursor,
+            },
+            OutputRole::Structure,
+        )?;
         self.expression(depth + 1, TokenRole::Quoted)?;
-        self.sink.word(d2_word("закрити".as_bytes())?)
+        self.sink.word(
+            d2_word("закрити".as_bytes())?,
+            quote_span,
+            OutputRole::Structure,
+        )
     }
 
     fn string(&mut self) -> Result<(), TranslationError> {
+        let open = self.cursor;
         self.cursor += 1;
-        self.sink.word(d2_word("відкрити".as_bytes())?)?;
+        self.sink.word(
+            d2_word("відкрити".as_bytes())?,
+            SourceSpan {
+                start: open,
+                end: self.cursor,
+            },
+            OutputRole::Structure,
+        )?;
         let separator = d2_word("пропуск".as_bytes())?;
         let close = d2_word("закрити".as_bytes())?;
         let mut glyph_count = 0;
 
         while self.cursor < self.source.len() && self.source[self.cursor] != b'"' {
             if self.source[self.cursor] == b'\\' {
+                let escape_start = self.cursor;
                 self.cursor += 1;
                 let Some(&escaped) = self.source.get(self.cursor) else {
                     return Err(TranslationError::UnexpectedEnd);
@@ -785,19 +1038,48 @@ impl<'source, 'output> Parser<'source, 'output> {
                     return Err(TranslationError::UnsupportedEscape);
                 }
                 if glyph_count != 0 {
-                    self.sink.word(separator)?;
+                    self.sink.word(
+                        separator,
+                        SourceSpan {
+                            start: escape_start,
+                            end: escape_start,
+                        },
+                        OutputRole::Structure,
+                    )?;
                 }
-                let (bits, _) = find_d7_glyph(&self.source[self.cursor..self.cursor + 1])?;
-                self.sink.word(bits)?;
+                let (word, _) = find_d7_glyph(&self.source[self.cursor..self.cursor + 1])?;
+                self.sink.word(
+                    word,
+                    SourceSpan {
+                        start: escape_start,
+                        end: self.cursor + 1,
+                    },
+                    OutputRole::TextDatum,
+                )?;
                 glyph_count += 1;
                 self.cursor += 1;
                 continue;
             }
             if glyph_count != 0 {
-                self.sink.word(separator)?;
+                self.sink.word(
+                    separator,
+                    SourceSpan {
+                        start: self.cursor,
+                        end: self.cursor,
+                    },
+                    OutputRole::Structure,
+                )?;
             }
-            let (bits, length) = find_d7_glyph(&self.source[self.cursor..])?;
-            self.sink.word(bits)?;
+            let glyph_start = self.cursor;
+            let (word, length) = find_d7_glyph(&self.source[self.cursor..])?;
+            self.sink.word(
+                word,
+                SourceSpan {
+                    start: glyph_start,
+                    end: glyph_start + length,
+                },
+                OutputRole::TextDatum,
+            )?;
             glyph_count += 1;
             self.cursor += length;
         }
@@ -807,8 +1089,16 @@ impl<'source, 'output> Parser<'source, 'output> {
         if glyph_count == 0 {
             return Err(TranslationError::EmptyText7);
         }
+        let close_position = self.cursor;
         self.cursor += 1;
-        self.sink.word(close)
+        self.sink.word(
+            close,
+            SourceSpan {
+                start: close_position,
+                end: self.cursor,
+            },
+            OutputRole::Structure,
+        )
     }
 
     fn token(&mut self, role: TokenRole) -> Result<(), TranslationError> {
@@ -823,8 +1113,15 @@ impl<'source, 'output> Parser<'source, 'output> {
         if token[0] == b'#' {
             return Err(TranslationError::ForbiddenMachineLiteral);
         }
-        if role == TokenRole::Quoted || self.is_bound(token) {
-            return self.text7(token);
+        let token_span = SourceSpan {
+            start,
+            end: self.cursor,
+        };
+        if role == TokenRole::Quoted {
+            return self.text7(token, token_span, OutputRole::QuotedDatum);
+        }
+        if self.is_bound(token) {
+            return self.text7(token, token_span, OutputRole::LexicalReference);
         }
 
         if let Some(word) = domain_index().lookup(token)? {
@@ -832,9 +1129,9 @@ impl<'source, 'output> Parser<'source, 'output> {
                 if role == TokenRole::CallHead {
                     return Err(TranslationError::UnresolvedCallHead);
                 }
-                return self.text7(token);
+                return self.text7(token, token_span, OutputRole::TextDatum);
             }
-            return self.sink.resolved_word(word);
+            return self.sink.word(word, token_span, token_output_role(role));
         }
 
         if role == TokenRole::CallHead && numeric_candidate(token) {
@@ -849,46 +1146,77 @@ impl<'source, 'output> Parser<'source, 'output> {
                 return Err(TranslationError::UnsupportedNumericLiteral);
             }
             if has_decimal_or_exponent_marker(token) {
-                return self.exact_rational(token);
+                return self.exact_rational(token, token_span);
             }
             let mut numeric = decimal_word(token)?;
             if let Some(width) = self.numeric_width {
                 numeric = widen_decimal_word(numeric, width.max(numeric.width))?;
             }
-            return self.sink.resolved_word(ResolvedWord {
-                domain: 12,
-                width: numeric.width,
-                bits: &numeric.bits[..numeric.width],
-            });
+            return self.sink.word(
+                ResolvedWord {
+                    domain: numeric.width as u16,
+                    width: numeric.width,
+                    bits: &numeric.bits[..numeric.width],
+                },
+                token_span,
+                OutputRole::NumericValue,
+            );
         }
         if role == TokenRole::CallHead {
             return Err(TranslationError::UnresolvedCallHead);
         }
-        self.text7(token)
+        self.text7(token, token_span, OutputRole::TextDatum)
     }
 
-    fn text7(&mut self, text: &[u8]) -> Result<(), TranslationError> {
+    fn text7(
+        &mut self,
+        text: &[u8],
+        source_span: SourceSpan,
+        role: OutputRole,
+    ) -> Result<(), TranslationError> {
         if text.is_empty() {
             return Err(TranslationError::EmptyText7);
         }
-        self.sink.word(d2_word("відкрити".as_bytes())?)?;
+        self.sink.word(
+            d2_word("відкрити".as_bytes())?,
+            source_span,
+            OutputRole::Structure,
+        )?;
         let separator = d2_word("пропуск".as_bytes())?;
         let close = d2_word("закрити".as_bytes())?;
         let mut position = 0;
         let mut glyph_count = 0;
         while position < text.len() {
             if glyph_count != 0 {
-                self.sink.word(separator)?;
+                self.sink.word(
+                    separator,
+                    SourceSpan {
+                        start: source_span.start + position,
+                        end: source_span.start + position,
+                    },
+                    OutputRole::Structure,
+                )?;
             }
-            let (bits, length) = find_d7_glyph(&text[position..])?;
-            self.sink.word(bits)?;
+            let (word, length) = find_d7_glyph(&text[position..])?;
+            self.sink.word(
+                word,
+                SourceSpan {
+                    start: source_span.start + position,
+                    end: source_span.start + position + length,
+                },
+                role,
+            )?;
             position += length;
             glyph_count += 1;
         }
-        self.sink.word(close)
+        self.sink.word(close, source_span, OutputRole::Structure)
     }
 
-    fn exact_rational(&mut self, token: &[u8]) -> Result<(), TranslationError> {
+    fn exact_rational(
+        &mut self,
+        token: &[u8],
+        source_span: SourceSpan,
+    ) -> Result<(), TranslationError> {
         let rational = parse_exact_rational(token)?;
         let mut numerator = decimal_rational_word(rational.numerator, rational.negative)?;
         let mut denominator = decimal_rational_word(rational.denominator, false)?;
@@ -905,21 +1233,46 @@ impl<'source, 'output> Parser<'source, 'output> {
         if quotient.domain != 5 || quotient.width != 5 {
             return Err(TranslationError::MissingDomainWord);
         }
-        self.sink.word(d2_word("відкрити".as_bytes())?)?;
-        self.sink.resolved_word(quotient)?;
-        self.sink.word(d2_word("пропуск".as_bytes())?)?;
-        self.sink.resolved_word(ResolvedWord {
-            domain: 12,
-            width: common_width,
-            bits: &numerator.bits[..common_width],
-        })?;
-        self.sink.word(d2_word("пропуск".as_bytes())?)?;
-        self.sink.resolved_word(ResolvedWord {
-            domain: 12,
-            width: common_width,
-            bits: &denominator.bits[..common_width],
-        })?;
-        self.sink.word(d2_word("закрити".as_bytes())?)
+        self.sink.word(
+            d2_word("відкрити".as_bytes())?,
+            source_span,
+            OutputRole::Structure,
+        )?;
+        self.sink
+            .word(quotient, source_span, OutputRole::CallHead)?;
+        self.sink.word(
+            d2_word("пропуск".as_bytes())?,
+            source_span,
+            OutputRole::Structure,
+        )?;
+        self.sink.word(
+            ResolvedWord {
+                domain: common_width as u16,
+                width: common_width,
+                bits: &numerator.bits[..common_width],
+            },
+            source_span,
+            OutputRole::NumericValue,
+        )?;
+        self.sink.word(
+            d2_word("пропуск".as_bytes())?,
+            source_span,
+            OutputRole::Structure,
+        )?;
+        self.sink.word(
+            ResolvedWord {
+                domain: common_width as u16,
+                width: common_width,
+                bits: &denominator.bits[..common_width],
+            },
+            source_span,
+            OutputRole::NumericValue,
+        )?;
+        self.sink.word(
+            d2_word("закрити".as_bytes())?,
+            source_span,
+            OutputRole::Structure,
+        )
     }
 
     fn program(&mut self) -> Result<(), TranslationError> {
@@ -1560,7 +1913,10 @@ fn widen_decimal_word(word: DecimalWord, width: usize) -> Result<DecimalWord, Tr
 
 #[cfg(test)]
 mod tests {
-    use super::{translate, translate_atomic, translate_to_trit_string, TranslationError, Trit};
+    use super::{
+        translate, translate_atomic, translate_detailed, translate_to_trit_string, OutputRole,
+        TranslationError, Trit,
+    };
 
     fn trits(source: &[u8]) -> String {
         translate_to_trit_string(source).expect("translation should pass")
@@ -1648,14 +2004,142 @@ mod tests {
     }
 
     #[test]
+    fn detailed_translation_preserves_domain_roles_and_source_spans() {
+        let source = "(частка 1 4)".as_bytes();
+        let detailed = translate_detailed(source).expect("detailed translation should pass");
+        let plain = trits(source);
+        let detailed_trits: String = detailed
+            .trits
+            .iter()
+            .map(|trit| match trit {
+                Trit::Zero => '0',
+                Trit::One => '1',
+                Trit::Separator => '2',
+            })
+            .collect();
+        assert_eq!(detailed_trits, plain);
+
+        let call_head = detailed
+            .words
+            .iter()
+            .find(|word| word.role == OutputRole::CallHead && word.domain == 5)
+            .expect("D5 call head should be present");
+        assert_eq!(call_head.bits, b"10111");
+        assert_eq!(
+            call_head.source_span,
+            super::SourceSpan { start: 1, end: 13 }
+        );
+
+        let numeric_words: Vec<_> = detailed
+            .words
+            .iter()
+            .filter(|word| word.role == OutputRole::NumericValue)
+            .collect();
+        assert_eq!(numeric_words.len(), 2);
+        assert_eq!(numeric_words[0].domain, 12);
+        assert_eq!(numeric_words[0].bits, b"000000000001");
+        assert_eq!(
+            numeric_words[0].source_span,
+            super::SourceSpan { start: 14, end: 15 }
+        );
+        assert_eq!(numeric_words[1].domain, 12);
+        assert_eq!(numeric_words[1].bits, b"000000000100");
+        assert_eq!(
+            numeric_words[1].source_span,
+            super::SourceSpan { start: 16, end: 17 }
+        );
+
+        for word in &detailed.words {
+            assert!(word.source_span.start <= word.source_span.end);
+            assert!(word.source_span.end <= source.len());
+            assert_eq!(word.trit_end - word.trit_start, word.width);
+            assert_eq!(word.bits.len(), word.width);
+            let emitted_bits: String = detailed.trits[word.trit_start..word.trit_end]
+                .iter()
+                .map(|trit| match trit {
+                    Trit::Zero => '0',
+                    Trit::One => '1',
+                    Trit::Separator => '2',
+                })
+                .collect();
+            assert_eq!(emitted_bits.as_bytes(), word.bits);
+        }
+
+        let lambda_source = "(функція (так) так)".as_bytes();
+        let lambda = translate_detailed(lambda_source).expect("lambda should translate");
+        let binding_start = lambda_source
+            .windows("так".len())
+            .position(|window| window == "так".as_bytes())
+            .expect("binder source span");
+        let reference_start = lambda_source
+            .windows("так".len())
+            .rposition(|window| window == "так".as_bytes())
+            .expect("reference source span");
+        let bindings: Vec<_> = lambda
+            .words
+            .iter()
+            .filter(|word| {
+                word.role == OutputRole::LexicalBinding
+                    && word.source_span.start >= binding_start
+                    && word.source_span.end <= binding_start + "так".len()
+            })
+            .collect();
+        let references: Vec<_> = lambda
+            .words
+            .iter()
+            .filter(|word| {
+                word.role == OutputRole::LexicalReference
+                    && word.source_span.start >= reference_start
+                    && word.source_span.end <= reference_start + "так".len()
+            })
+            .collect();
+        assert_eq!(bindings.len(), 3);
+        assert_eq!(references.len(), 3);
+
+        let wide = translate_detailed("(частка 1 2048)".as_bytes())
+            .expect("wide numeric expression should translate");
+        let wide_numbers: Vec<_> = wide
+            .words
+            .iter()
+            .filter(|word| word.role == OutputRole::NumericValue)
+            .collect();
+        assert_eq!(wide_numbers.len(), 2);
+        assert!(wide_numbers
+            .iter()
+            .all(|word| word.domain == 24 && word.width == 24));
+    }
+
+    #[test]
+    fn detailed_translation_marks_quoted_text_and_rejects_unadmitted_numbers() {
+        let source = "'так".as_bytes();
+        let detailed = translate_detailed(source).expect("quoted text should translate");
+        let quoted_glyphs: Vec<_> = detailed
+            .words
+            .iter()
+            .filter(|word| word.domain == 7)
+            .collect();
+        assert_eq!(quoted_glyphs.len(), 3);
+        assert!(quoted_glyphs
+            .iter()
+            .all(|word| word.role == OutputRole::QuotedDatum));
+        assert!(quoted_glyphs
+            .iter()
+            .all(|word| &source[word.source_span.start..word.source_span.end] != b""));
+        assert_eq!(
+            translate_detailed(b"3/4").unwrap_err(),
+            TranslationError::UnsupportedNumericLiteral
+        );
+    }
+
+    #[test]
     fn connected_d5_numeric_tree_uses_one_signed_width() {
         let quotient = super::domain_index()
             .lookup("частка".as_bytes())
             .unwrap()
             .unwrap();
-        let open = super::d2_word("відкрити".as_bytes()).unwrap();
-        let separator = super::d2_word("пропуск".as_bytes()).unwrap();
-        let close = super::d2_word("закрити".as_bytes()).unwrap();
+        let open = super::d2_word("відкрити".as_bytes()).unwrap().bits;
+        let separator = super::d2_word("пропуск".as_bytes()).unwrap().bits;
+        let close = super::d2_word("закрити".as_bytes()).unwrap().bits;
         let expected = [
             open,
             b"2",
@@ -1686,9 +2170,9 @@ mod tests {
             .lookup("як-є".as_bytes())
             .unwrap()
             .unwrap();
-        let open = super::d2_word("відкрити".as_bytes()).unwrap();
-        let separator = super::d2_word("пропуск".as_bytes()).unwrap();
-        let close = super::d2_word("закрити".as_bytes()).unwrap();
+        let open = super::d2_word("відкрити".as_bytes()).unwrap().bits;
+        let separator = super::d2_word("пропуск".as_bytes()).unwrap().bits;
+        let close = super::d2_word("закрити".as_bytes()).unwrap().bits;
         let d24_one = &b"000000000000000000000001"[..];
         let d24_two = &b"000000000000000000000010"[..];
         let d24_2048 = &b"000000000000100000000000"[..];
