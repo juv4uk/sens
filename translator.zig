@@ -1021,8 +1021,8 @@ const Parser = struct {
         try self.sink.word(close);
     }
 
-    fn exactRational(self: *Parser, token: []const u8) Error!void {
-        const rational = try parseExactRational(token);
+    fn exactRational(self: *Parser, token_text: []const u8) Error!void {
+        const rational = try parseExactRational(token_text);
         var numerator = try decimalRationalWord(rational.numerator, rational.negative);
         var denominator = try decimalRationalWord(rational.denominator, false);
 
