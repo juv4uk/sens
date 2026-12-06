@@ -1,24 +1,76 @@
 //! Інтеграційні свідки domain_stage на канонічних таблицях D1–D11.
 //!
 //! Це тестує лише точний пошук поверхонь і межу нарощування resolver-а.
-//! @embedFile тримає джерела в тестовому виконуваному файлі: ці перевірки
-//! НЕ доводять відкладеної декомпресії, bytes-read або економії робочої RAM.
+//! Тест читає джерела D1–D11 під час виконання: це не доводить відкладеної
+//! декомпресії, bytes-read або економії робочої RAM.
 
 const std = @import("std");
 const domain_stage = @import("domain_stage.zig");
 
-const canonical_tables = [_][]const u8{
-    @embedFile("../../lib/domains/d1.lisp"),
-    @embedFile("../../lib/domains/d2.lisp"),
-    @embedFile("../../lib/domains/d3.lisp"),
-    @embedFile("../../lib/domains/d4.lisp"),
-    @embedFile("../../lib/domains/d5.lisp"),
-    @embedFile("../../lib/domains/d6.lisp"),
-    @embedFile("../../lib/domains/d7.lisp"),
-    @embedFile("../../lib/domains/d8.lisp"),
-    @embedFile("../../lib/domains/d9.lisp"),
-    @embedFile("../../lib/domains/d10.lisp"),
-    @embedFile("../../lib/domains/d11.lisp"),
+// The CI command runs from the repository root. Reading the canonical
+// files at test time avoids escaping Zig's package root with compile-time embeds.
+const canonical_table_paths = [_][:0]const u8{
+    "lib/domains/d1.lisp",
+    "lib/domains/d2.lisp",
+    "lib/domains/d3.lisp",
+    "lib/domains/d4.lisp",
+    "lib/domains/d5.lisp",
+    "lib/domains/d6.lisp",
+    "lib/domains/d7.lisp",
+    "lib/domains/d8.lisp",
+    "lib/domains/d9.lisp",
+    "lib/domains/d10.lisp",
+    "lib/domains/d11.lisp",
+};
+
+const CFile = opaque {};
+extern "c" fn fopen([*:0]const u8, [*:0]const u8) ?*CFile;
+extern "c" fn fclose(*CFile) c_int;
+extern "c" fn fseek(*CFile, c_long, c_int) c_int;
+extern "c" fn ftell(*CFile) c_long;
+extern "c" fn fread([*]u8, usize, usize, *CFile) usize;
+
+fn readCanonicalTable(allocator: std.mem.Allocator, path: [:0]const u8) ![]u8 {
+    const file = fopen(path.ptr, "rb") orelse return error.CanonicalTableOpenFailed;
+    defer _ = fclose(file);
+
+    if (fseek(file, 0, 2) != 0) return error.CanonicalTableReadFailed;
+    const end = ftell(file);
+    if (end < 0 or fseek(file, 0, 0) != 0) return error.CanonicalTableReadFailed;
+
+    const bytes = try allocator.alloc(u8, @intCast(end));
+    errdefer allocator.free(bytes);
+    if (bytes.len != 0 and fread(bytes.ptr, 1, bytes.len, file) != bytes.len)
+        return error.CanonicalTableReadFailed;
+    return bytes;
+}
+
+const LoadedCanonicalTables = struct {
+    tables: [domain_stage.max_domains][]const u8,
+    owned: [domain_stage.max_domains]?[]u8,
+    allocator: std.mem.Allocator,
+
+    fn init(allocator: std.mem.Allocator) !LoadedCanonicalTables {
+        var loaded = LoadedCanonicalTables{
+            .tables = undefined,
+            .owned = [_]?[]u8{null} ** domain_stage.max_domains,
+            .allocator = allocator,
+        };
+        errdefer loaded.deinit();
+
+        for (canonical_table_paths, 0..) |path, index| {
+            const bytes = try readCanonicalTable(allocator, path);
+            loaded.owned[index] = bytes;
+            loaded.tables[index] = bytes;
+        }
+        return loaded;
+    }
+
+    fn deinit(self: *LoadedCanonicalTables) void {
+        for (self.owned) |maybe_bytes| {
+            if (maybe_bytes) |bytes| self.allocator.free(bytes);
+        }
+    }
 };
 
 fn lineBits(line: []const u8) ?[]const u8 {
@@ -72,8 +124,10 @@ fn lookupCanonicalTable(table: []const u8, needle: []const u8) ?[]const u8 {
 }
 
 test "canonical D1 surface resolves from the initial D1-D3 prefix" {
+    var canonical = try LoadedCanonicalTables.init(std.testing.allocator);
+    defer canonical.deinit();
     var state = domain_stage.State.init();
-    const maybe_hit = domain_stage.resolve(&state, "так", &canonical_tables, lookupCanonicalTable);
+    const maybe_hit = domain_stage.resolve(&state, "так", &canonical.tables, lookupCanonicalTable);
     try std.testing.expect(maybe_hit != null);
     const hit = maybe_hit.?;
 
@@ -84,8 +138,10 @@ test "canonical D1 surface resolves from the initial D1-D3 prefix" {
 }
 
 test "canonical D7 Text7 glyph grows the searched prefix exactly through D7" {
+    var canonical = try LoadedCanonicalTables.init(std.testing.allocator);
+    defer canonical.deinit();
     var state = domain_stage.State.init();
-    const maybe_hit = domain_stage.resolve(&state, "б", &canonical_tables, lookupCanonicalTable);
+    const maybe_hit = domain_stage.resolve(&state, "б", &canonical.tables, lookupCanonicalTable);
     try std.testing.expect(maybe_hit != null);
     const hit = maybe_hit.?;
 
@@ -96,14 +152,16 @@ test "canonical D7 Text7 glyph grows the searched prefix exactly through D7" {
 }
 
 test "a later token rechecks canonical D1 after a D7 lookup" {
+    var canonical = try LoadedCanonicalTables.init(std.testing.allocator);
+    defer canonical.deinit();
     var state = domain_stage.State.init();
 
-    const late_maybe = domain_stage.resolve(&state, "б", &canonical_tables, lookupCanonicalTable);
+    const late_maybe = domain_stage.resolve(&state, "б", &canonical.tables, lookupCanonicalTable);
     try std.testing.expect(late_maybe != null);
     const late = late_maybe.?;
     try std.testing.expectEqual(@as(usize, 7), late.domain);
 
-    const early_maybe = domain_stage.resolve(&state, "так", &canonical_tables, lookupCanonicalTable);
+    const early_maybe = domain_stage.resolve(&state, "так", &canonical.tables, lookupCanonicalTable);
     try std.testing.expect(early_maybe != null);
     const early = early_maybe.?;
 
@@ -114,11 +172,13 @@ test "a later token rechecks canonical D1 after a D7 lookup" {
 }
 
 test "a canonical-table miss returns null only after all eleven domains were searched" {
+    var canonical = try LoadedCanonicalTables.init(std.testing.allocator);
+    defer canonical.deinit();
     var state = domain_stage.State.init();
     const missing = domain_stage.resolve(
         &state,
         "__sens_missing_surface_6383__",
-        &canonical_tables,
+        &canonical.tables,
         lookupCanonicalTable,
     );
 
