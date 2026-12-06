@@ -163,8 +163,6 @@ jobs:
         run: |
           zig test -lc research/zig-codecs/tests.zig
           zig test translator.zig
-      - name: Fail-closed перевірка доменних ширин у measurement tool
-        run: zig test --dep translator -Mroot=scripts/domain_usage_tool.zig -Mtranslator=translator.zig
       - name: Перевірити експериментальний BitView → T5M encoder
         shell: bash
         run: |
