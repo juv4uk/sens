@@ -101,3 +101,64 @@ test "порожній вхід відхиляється" {
     var output: [256]u8 = undefined;
     try std.testing.expectError(error.CorruptStream, inflateInto(&[_]u8{}, output[0..]));
 }
+
+// ── Реальні таблиці, а не іграшкова фікстура ────────────────────────────────
+//
+// Тести вище перевіряють 38-байтовий рядок. Це доводить, що інфляція працює,
+// але не доводить, що вона працює на справжніх таблицях драбини — а саме їх
+// збирається розпаковувати нарощування доменів.
+//
+// Тут — найменша (D1, 685 Б) і найбільша (D11, 233 441 Б) таблиці. D11 обрана
+// навмисно: вона найбільша сира й найкраще стискається (5 %), тобто дає
+// найдовший вихід. Якщо інфляція десь обрізає або плутає порядок блоків, це
+// видно саме на ній.
+//
+// Порівняння йде за SHA-256, а не за вмістом: `@embedFile` не пускає за межі
+// пакета, тож сирий текст таблиці в тест не вбудувати. Хеш дає те саме
+// покриття — будь-яка розбіжність у виході його змінює.
+//
+// Фікстури — `gzip -9` з `mtime=0`, тому детерміновані: повторна генерація
+// дає ті самі байти.
+const real_d1_compressed = @embedFile("fixtures/domains/d1.lisp.gz");
+const real_d1_sha256 = "4a4ccf10918b37e7a6cab18d2e7ec334eb0f6843797da66e527d72be76dc92d7";
+const real_d1_length = 685;
+const real_d11_compressed = @embedFile("fixtures/domains/d11.lisp.gz");
+const real_d11_sha256 = "d192604ff7798a7ebd20bbdcb2c9f36c0e7063ed9d213c5904a0b3b523bf08b8";
+const real_d11_length = 233441;
+
+fn sha256Hex(bytes: []const u8) [64]u8 {
+    var digest: [32]u8 = undefined;
+    std.crypto.hash.sha2.Sha256.hash(bytes, &digest, .{});
+    var hex: [64]u8 = undefined;
+    _ = std.fmt.bufPrint(&hex, "{x}", .{digest}) catch unreachable;
+    return hex;
+}
+
+test "розпаковує справжню таблицю D1 байт-у-байт" {
+    var output: [real_d1_length]u8 = undefined;
+    const length = try inflateInto(real_d1_compressed, output[0..]);
+    try std.testing.expectEqual(real_d1_length, length);
+    try std.testing.expectEqualStrings(real_d1_sha256, &sha256Hex(output[0..length]));
+}
+
+test "розпаковує справжню таблицю D11 байт-у-байт" {
+    var output: [real_d11_length]u8 = undefined;
+    const length = try inflateInto(real_d11_compressed, output[0..]);
+    try std.testing.expectEqual(real_d11_length, length);
+    try std.testing.expectEqualStrings(real_d11_sha256, &sha256Hex(output[0..length]));
+}
+
+test "на справжній таблиці замалий буфер — помилка, не обрізання" {
+    var output: [real_d11_length - 1]u8 = undefined;
+    try std.testing.expectError(error.OutputTooSmall, inflateInto(real_d11_compressed, output[0..]));
+}
+
+// Якщо lib/domains/d1.lisp або d11.lisp зміниться, а фікстуру не
+// перегенерують, тести вище впадуть — і це правильно: вони покажуть, що
+// розпаковане вже не дорівнює чинній таблиці.
+//
+// Перегенерація:
+//   python3 -c "import gzip,pathlib,hashlib; n='d11'; \
+//     s=pathlib.Path(f'lib/domains/{n}.lisp').read_bytes(); \
+//     pathlib.Path(f'research/zig-codecs/fixtures/domains/{n}.lisp.gz').write_bytes( \
+//       gzip.compress(s, compresslevel=9, mtime=0)); print(len(s), hashlib.sha256(s).hexdigest())"
