@@ -100,7 +100,7 @@ $ bash scripts/compare-translator-builds.sh /tmp/ta /nope
 
 ### Автоматичні негативні свідки
 
-`benchmarks/language-energy-study/test_compare_translator_builds.py` запускається загальним Python unittest discovery у CI. Він перевіряє однаковий і різний повний вивід, пробіли в шляхах, ненульові коди процесів після однакового часткового виводу, відсутні/повторні/невідомі записи, дублікати входів і `ERROR:Read`.
+`benchmarks/language-energy-study/test_compare_translator_builds.py` запускається загальним Python unittest discovery у CI. Набір перевіряє однаковий і різний повний вивід, пробіли в шляхах, однаковий частковий вивід із ненульовим exit status, незалежну відмову runner A та runner B, порожні/відсутні/повторні/неочікувані записи, дублікати входів, `ERROR:Read` і допустиме порівняння однакової семантичної відмови на кшталт `ERROR:UnresolvedCallHead`. Ці тести перевіряють harness, а не правильність мовної семантики.
 
 ### Межа доказу
 
