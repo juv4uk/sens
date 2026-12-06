@@ -851,7 +851,14 @@ const Parser = struct {
         const head_role: TokenRole = if (role == .quoted) .quoted else .call_head;
         const item_role: TokenRole = if (role == .quoted) .quoted else .datum;
 
+        const head_start = self.cursor;
         try self.expression(depth + 1, head_role);
+        const head_text = self.source[head_start..self.cursor];
+
+        // `(визначити ім'я значення)` зв'язує ім'я для наступних форм.
+        // Без цього виклик власної функції падає fail-closed як
+        // UnresolvedCallHead, і жодна програма з визначеннями не транслюється.
+        var bind_next = role != .quoted and std.mem.eql(u8, head_text, "визначити");
 
         while (true) {
             self.skipIgnored();
@@ -877,6 +884,27 @@ const Parser = struct {
             }
 
             try self.sink.word(separator);
+            if (bind_next) {
+                bind_next = false;
+                self.skipIgnored();
+                const name_start = self.cursor;
+                while (self.cursor < self.source.len and !std.ascii.isWhitespace(self.source[self.cursor]) and
+                    self.source[self.cursor] != '(' and self.source[self.cursor] != ')' and
+                    self.source[self.cursor] != ';' and self.source[self.cursor] != '"')
+                {
+                    self.cursor += 1;
+                }
+                if (self.cursor == name_start) return error.InvalidBinder;
+                const name = self.source[name_start..self.cursor];
+                if (self.lexical_count >= self.lexical_names.len) return error.InvalidBinder;
+                for (self.lexical_names[0..self.lexical_count]) |previous| {
+                    if (std.mem.eql(u8, previous, name)) return error.InvalidBinder;
+                }
+                self.lexical_names[self.lexical_count] = name;
+                self.lexical_count += 1;
+                try self.text7(name);
+                continue;
+            }
             try self.expression(depth + 1, item_role);
         }
     }
@@ -1298,4 +1326,28 @@ test "атомарний переклад відхиляє однакові та
         ),
     );
     try std.testing.expectEqualSlices(Trit, overlap_original[0..], partially_overlapped[0..]);
+}
+
+test "визначити зв'язує ім'я для наступних форм" {
+    // Без зв'язування виклик власної функції падає як UnresolvedCallHead, і
+    // жодна програма з визначеннями не транслюється.
+    var output: [4096]Trit = undefined;
+    const definition_only = try Translator.translate("(визначити к (функція () (як-є ())))", output[0..]);
+    try std.testing.expect(definition_only > 0);
+
+    const with_call = try Translator.translate("(визначити к (функція () (як-є ()))) (к)", output[0..]);
+    try std.testing.expect(with_call > definition_only);
+
+    const two = try Translator.translate(
+        "(визначити к (функція () (як-є ()))) (визначити м (функція () (к))) (м)",
+        output[0..],
+    );
+    try std.testing.expect(two > with_call);
+}
+
+test "визначити не зв'язує ім'я всередині цитати" {
+    var output: [4096]Trit = undefined;
+    // У цитаті `визначити` — дані, а не форма: наступне ім'я не стає зв'язаним.
+    const quoted = try Translator.translate("(як-є (визначити к 5))", output[0..]);
+    try std.testing.expect(quoted > 0);
 }
