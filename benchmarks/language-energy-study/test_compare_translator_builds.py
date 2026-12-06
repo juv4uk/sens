@@ -120,7 +120,7 @@ class TranslatorBuildComparatorTests(unittest.TestCase):
         result = self.run_comparator(left, right)
 
         self.assertEqual(result.returncode, 2)
-        self.assertIn("COMPARE_TRANSLATOR_DUPLICATE_PATH", result.stderr)
+        self.assertIn("COMPARE_TRANSLATOR_DUPLICATE_RESULT", result.stderr)
 
     def test_unexpected_output_path_is_rejected(self):
         left = self.make_binary("left", HASH_A, mode="unexpected")
@@ -136,7 +136,7 @@ class TranslatorBuildComparatorTests(unittest.TestCase):
         result = self.run_comparator(left, right)
 
         self.assertEqual(result.returncode, 2)
-        self.assertIn("COMPARE_TRANSLATOR_READ_FAILED", result.stderr)
+        self.assertIn("COMPARE_TRANSLATOR_READ_ERROR", result.stderr)
 
     def test_same_semantic_rejection_is_a_comparable_result(self):
         rejection = "ERROR:UnresolvedCallHead"
