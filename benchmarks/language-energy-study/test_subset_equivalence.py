@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Regression tests for the fail-closed SENS subset-equivalence harness."""
-import os
 import sys
 import tempfile
 import unittest
@@ -213,7 +212,7 @@ class InputAndProcessTests(unittest.TestCase):
                 directory,
                 "import sys\n"
                 "for item in sys.argv[1:]:\n"
-                "    print('a' * 64 + '\\\\t' + item)\n",
+                "    print('a' * 64 + '\\t' + item)\n",
             )
             paths = ["alpha.lisp", "folder/beta with spaces.lisp"]
             result = checker.run_runner(runner, paths, "subset")
@@ -225,7 +224,7 @@ class InputAndProcessTests(unittest.TestCase):
             runner = self.make_runner(
                 directory,
                 "import sys\n"
-                "print('a' * 64 + '\\\\t' + sys.argv[1])\n"
+                "print('a' * 64 + '\\t' + sys.argv[1])\n"
                 "sys.exit(7)\n",
             )
             with self.assertRaisesRegex(checker.HarnessError, "exited 7"):
