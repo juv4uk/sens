@@ -419,6 +419,8 @@ test "lazy loader returns null only after loading and checking all eleven domain
     const missing = try resolveLazy(&state, "неіснуюча", @ptrCast(&loader), FixtureLoader.load, lookupFixture);
     try std.testing.expect(missing == null);
     try std.testing.expectEqual(max_domains, state.loaded);
+    // Весь префікс матеріалізований, але жодного успішного lookup не було.
+    try std.testing.expectEqual(@as(usize, 0), state.peakDomain());
     for (0..max_domains) |domain| {
         try std.testing.expectEqual(@as(usize, 1), loader.calls[domain]);
     }
