@@ -38,11 +38,12 @@ crates/sens/src/lib.rs:834-840
 | # | Блокер | Точне місце | Розмір | Доказ виконання |
 | :--- | :--- | :--- | ---: | :--- |
 | **B1** | Оцінювач — Rust | `crates/sens/src/eval/` + `eval/special_forms/` | 4419 + 1225 рядків | `NOT_VERIFIED` (немає toolchain) |
-| **B2** | T5M/D2-декодер — Zig | `crates/sens-cli/src/zig_transport.rs:202` `decode_t5m_exact_words` | — | `NOT_VERIFIED` |
+| **B2** | T5M/D2-декодер — Zig, **два шляхи** (рантайм і збірка) | `crates/sens-cli/src/zig_transport.rs:202` + `crates/sens/build.rs:275` | — | `NOT_VERIFIED` |
 | **B3** | Парсер джерела — Rust | `parse_mixed_exact_domain`, викликається з `compiler_language.rs:667` і `lib.rs:838` | — | `NOT_VERIFIED` |
 | **B4** | Seed closure не доведено | див. §4 | — | частково: статичний аудит 77 файлів / 111 ребер |
-| **B5** | D11 не викличний | `lib/domains/d11.lisp` — 43 нератифіковані позначення | — | власницьке рішення 22.10.2026 |
+| ~~**B5**~~ | ~~D11 не викличний~~ — **знято**, див. §2.1 | `lib/compiler-nucleus.lisp` — 0 згадок D11 | — | перевірено пошуком у джерелах |
 | **B6** | Nano-SENS під Contract 11.8 | `docs/project-reality-2026-10-12.uk.md` §2 | — | C1/C2 байт-у-байт, але `d10_dependency=false` |
+| **B7** | Збірка бінарника вимагає Zig | `crates/sens/build.rs:275–292` → `include!` у `binary_bootstrap.rs:17` | — | `NOT_VERIFIED` |
 
 ### B1 · Компіляторна логіка вже в SENS, двигун — ні
 
@@ -64,6 +65,48 @@ crates/sens/src/compiler_language.rs:874,911
 > «Фізичний T5M декодує лише Zig; Rust відображає вже відновлені точні слова для незалежного SENS-парсера й не вводить власний кодек.»
 
 Це найчистіший блокер: читання 5-бітних слів і D2-синтаксису — арифметика над точними доменами, тобто рівно те, що SENS уміє виразити. На відміну від B1, тут немає семантичної невизначеності.
+
+**Уточнення (редакція 2).** Декодерів **два**, і вони мають різні наслідки:
+
+| Шлях | Де | Що зламається, якщо прибрати |
+| :--- | :--- | :--- |
+| рантаймовий | `crates/sens-cli/src/zig_transport.rs:202` | бінарник перестане декодувати чужі `.sens` |
+| **збиральний** | `crates/sens/build.rs:275–292` | бінарник перестане **відтворюватися** без Rust-компілятора |
+
+### B7 · Збиральний шлях: `.lisp`/`.sens` читає Zig під час збірки
+
+```
+crates/sens/build.rs:239   fn binary_bootstrap_words(root, output, compiler)
+  ├─ перелік .sens: core3, core4, compiler-nucleus, macro, time, utf8,
+  │                 process, tcp, fs, lib/domains/d11.lisp, language-contract.lisp
+  ├─ build.rs:275  Command::new(compiler)          // Zig
+  ├─ build.rs:280  .args(["bootstrap_t5m.zig", "-O", "ReleaseSafe"])
+  └─ build.rs:292  fs::write("binary_bootstrap_words.rs", restored.stdout)
+
+crates/sens/src/binary_bootstrap.rs:17
+  include!(concat!(env!("OUT_DIR"), "/binary_bootstrap_words.rs"));
+
+crates/sens/src/compiler_language.rs:673
+  crate::binary_bootstrap::compiler_nucleus_program()?.execute(session)?;
+```
+
+Наслідок, який легко пропустити: **на рантаймі ядро компілятора — це вже відновлені слова-константи.** `.lisp` і `.sens` читає Zig на етапі збірки, а Rust лише вкомпільовує результат через `include!`.
+
+Тобто навіть якщо прибрати рантаймовий декодер (B2), бінарник **усе одно не відтворити** без Rust і Zig. Це окремий блокер, а не підпункт B2.
+
+### B5 · Знято після перевірки джерел
+
+Попередня редакція подавала D11 як блокер Core1, спираючись на `STATUS.md`. Перевірка джерел це не підтвердила:
+
+| Що | Результат |
+| :--- | :--- |
+| `lib/compiler-nucleus.lisp` | **0** згадок D11 |
+| `lib/core1.lisp` | **1** згадка — і це коментар: «…без opcode D11» (`:850`) |
+| `lib/domains/archive/d11-rejected-43.lisp` | існує, шапка: «НЕ РАТИФІКОВАНО: 22.10.2026 власник заперечив…» |
+
+**Залежності Core1 від нератифікованих адрес D11 немає.** Питання «чи мають 512 похідних селекторів виконувані механізми» лишається відкритим, але це не блокер бутстрапу.
+
+**Методологічний висновок:** я взяв це зі `STATUS.md`, а не з коду. Документ описував стан на 21.10, код пішов далі. Блокер, знайдений у документації й не перевірений у джерелах, — це не блокер, а переказ.
 
 ---
 
@@ -106,6 +149,7 @@ crates/sens/src/compiler_language.rs:874,911
 | 1 | **Parity-тест: `meta-eval` проти Rust-оцінювача** на спільному корпусі програм | частково B1 | однакові trace, значення й категорії помилок; розбіжності перелічені явно, а не приховані |
 | 2 | **Перелік примітивів, які `meta-eval` делегує хосту** | B1 | точний список із доменами й місцями в `eval/builtins.rs` |
 | 3 | **T5M/D2-читач на SENS** | B2 | байт-у-байт збіг із `decode_t5m_exact_words` на наявних `.sens`-фікстурах |
+| 3б | **Зняти Zig зі збірки** | B7 | `binary_bootstrap_words.rs` генерується без `Command::new(zig)` |
 | 4 | **Покриття `compiler-nucleus` з боку `meta-eval`** | B1 | перелік форм ядра, які свідок виконує, і тих, що ні |
 | 5 | **Повтор Nano-SENS під Contract 12.0** | B6 | новий pinned SHA, `d10_dependency` зафіксовано, C1/C2 байт-у-байт |
 
