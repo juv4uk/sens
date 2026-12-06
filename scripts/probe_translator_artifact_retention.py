@@ -124,7 +124,7 @@ def make_driver(directory: Path, translator_source: str, main_source: str) -> Pa
 
 
 def build_artifact(zig: str, source: Path, artifact: Path, *, cwd: Path) -> list[str]:
-    command = [zig, "build-exe", str(source), "-O", "ReleaseSmall", f"-femit-bin={artifact}"]
+    command = [zig, "build-exe", str(source), "-O", "ReleaseSmall", "-target", "x86_64-linux-gnu", f"-femit-bin={artifact}"]
     run_checked(command, cwd=cwd)
     if not artifact.is_file():
         raise RuntimeError(f"compiler succeeded but artifact is missing: {artifact}")
@@ -153,6 +153,8 @@ def run_probe(repo_root: Path, zig: str, output_dir: Path | None = None) -> dict
     if missing:
         raise FileNotFoundError("missing inputs: " + ", ".join(missing))
 
+    if platform.system() != "Linux" or platform.machine().lower() not in ("x86_64", "amd64"):
+        raise RuntimeError("the measured target is pinned to Linux x86_64")
     zig_version = run_checked([zig, "version"], cwd=repo_root).strip()
     if zig_version != "0.16.0":
         raise RuntimeError(f"expected Zig 0.16.0, found {zig_version!r}")
@@ -175,6 +177,7 @@ def run_probe(repo_root: Path, zig: str, output_dir: Path | None = None) -> dict
             "zig_version": zig_version,
             "platform": platform.platform(),
             "optimization": "ReleaseSmall",
+            "target": "x86_64-linux-gnu",
             "repository_head": run_checked(["git", "rev-parse", "HEAD"], cwd=repo_root).strip(),
             "translator_source_sha256": sha256(translator_source.encode("utf-8")),
             "modes": {},
