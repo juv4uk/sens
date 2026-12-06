@@ -8,7 +8,7 @@
 
 (agent-discoveries
   (schema . 3)
-  (updated . "2026-09-28")
+  (updated . "2026-12-06")
   (board-issue . 1599)
   (gpu-witness-journal . 1598)
   (related . (1590 1413 1485 1454))
@@ -39,6 +39,15 @@
          (claim . "Доменну тотожність визначають точні (домен, біти); .sens транспортує вже сформовані слова T5M, а CI-успіх не доводить повної runtime parity")
          (evidence . ("PR #1595"))
          (pending . "Після M8: тристороння перевірка Valgrind на обладнанні")))
+
+    (strict-gzip-domain-payload-boundary
+      . ((status . partial)
+         (agent . "gpt-6-sens-integrity-slice")
+         (claim . "Pinned Zig 0.16 flate.Decompress reads gzip CRC32 and ISIZE trailer fields into metadata but does not compare them with decoded bytes; domain_pack.inflateInto now enforces the one-member FLG=0 canonical profile, verifies CRC32 and ISIZE, rejects trailing/concatenated data, and wipes output on every failure")
+         (evidence . ("sens#6421@d1a6faf3ce97f056406ed5061db7b3bb4c92472a" "ziglang/zig@738d2be9d6b6ef3ff3559130c05159ef53336224/lib/std/compress/flate/Decompress.zig" "sens#6383"))
+         (action . "Future TableLoader must use strict inflateInto before publishing a borrowed table slice or advancing LazyState.loaded; caller-pinned SHA helper remains optional and is not a loader prerequisite")
+         (impact . "Transport corruption checks only; no SENS identity, meaning, or callability is derived from CRC, ISIZE, or SHA")
+         (scope . "juv4uk/sens: research/zig-codecs/domain_pack.zig; PR #6421; RESEARCH")))
 
     (sens-primary-axioms
       . ((status . confirmed)
