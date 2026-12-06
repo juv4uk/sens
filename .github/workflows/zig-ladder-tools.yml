@@ -115,7 +115,7 @@ jobs:
           } > "$OUT/environment.tsv"
 
           "$OUT/translator_bench" "${corpus[@]}" > "$OUT/measurements.tsv"
-          awk -F '\\t' '
+          awk -F '\t' '
             NR == 1 { if ($NF != "equal") exit 2; next }
             NR > 1 { if ($NF != "yes") exit 3; rows++ }
             END { if (NR != 17 || rows != 16) exit 4 }
