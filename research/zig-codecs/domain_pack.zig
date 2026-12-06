@@ -27,11 +27,7 @@ pub const Error = error{
     ChecksumMismatch,
 };
 
-/// Розпаковує gzip-потік у `output`. Повертає довжину розпакованих даних.
-///
-/// Нічого не виділяє. Якщо `output` замалий — `OutputTooSmall`, а не мовчазне
-/// обрізання: часткова таблиця небезпечніша за помилку.
-/// Розпаковує рівно один канонічний gzip-member і перевіряє його trailer.
+/// Внутрішня реалізація канонічної односегментної gzip-декомпресії.
 ///
 /// Профіль вбудованих доменних payload-ів навмисно вузький: 10-байтовий
 /// gzip header із FLG=0, один завершений member, жодних хвостових байтів.
@@ -111,7 +107,7 @@ pub fn inflateVerifiedInto(
 
 // ── Тести ────────────────────────────────────────────────────────────────────
 
-/// gzip -9 для рядка `(domain-table-1 (000 (ukr ())))` — 38 байтів.
+/// Детермінований gzip fixture для `(domain-table-1 (000 (ukr ()))` — 48 байтів.
 const fixture_compressed = [_]u8{
     31, 139, 8, 0, 0, 0, 0, 0, 2, 3, 211, 72, 201, 207, 77, 204, 204,
     211, 45, 73, 76, 202, 73, 213, 53, 84, 208, 48, 48, 48, 80, 208, 40,
@@ -140,16 +136,6 @@ test "перевіряє SHA-256 точних розпакованих байт�
     try std.testing.expectEqualStrings(fixture_plain, output[0..length]);
 }
 
-test "відхиляє таблицю з невідповідною очікуваною контрольною сумою" {
-    var wrong_sha256 = fixture_sha256;
-    wrong_sha256[0] ^= 0x01;
-    var output: [256]u8 = undefined;
-    try std.testing.expectError(
-        error.ChecksumMismatch,
-        inflateVerifiedInto(&fixture_compressed, wrong_sha256, output[0..]),
-    );
-}
-
 fn expectOutputCleared(output: []const u8) !void {
     for (output) |byte| {
         try std.testing.expectEqual(@as(u8, 0), byte);
@@ -159,6 +145,17 @@ fn expectOutputCleared(output: []const u8) !void {
 fn expectCorruptAndCleared(compressed: []const u8) !void {
     var output: [256]u8 = [_]u8{0xaa} ** 256;
     try std.testing.expectError(error.CorruptStream, inflateInto(compressed, output[0..]));
+    try expectOutputCleared(output[0..]);
+}
+
+test "відхиляє таблицю з невідповідною очікуваною контрольною сумою та очищає буфер" {
+    var wrong_sha256 = fixture_sha256;
+    wrong_sha256[0] ^= 0x01;
+    var output: [256]u8 = [_]u8{0xaa} ** 256;
+    try std.testing.expectError(
+        error.ChecksumMismatch,
+        inflateVerifiedInto(&fixture_compressed, wrong_sha256, output[0..]),
+    );
     try expectOutputCleared(output[0..]);
 }
 
@@ -215,26 +212,25 @@ test "буфер рівно в довжину — працює" {
     try std.testing.expectEqualStrings(fixture_plain, output[0..length]);
 }
 
-test "буфер на один байт менший — помилка" {
-    var output: [fixture_plain.len - 1]u8 = undefined;
+test "буфер на один байт менший — помилка і повне очищення" {
+    var output: [fixture_plain.len - 1]u8 = [_]u8{0xaa} ** (fixture_plain.len - 1);
     try std.testing.expectError(error.OutputTooSmall, inflateInto(&fixture_compressed, output[0..]));
+    try expectOutputCleared(output[0..]);
 }
 
-test "не-gzip потік відхиляється" {
+test "не-gzip потік відхиляється і очищає буфер" {
     var broken: [fixture_compressed.len]u8 = fixture_compressed;
-    broken[0] = 0x00; // ламаємо магію
-    var output: [256]u8 = undefined;
-    try std.testing.expectError(error.CorruptStream, inflateInto(&broken, output[0..]));
+    broken[0] = 0x00; // ламаємо magic
+    try expectCorruptAndCleared(&broken);
 }
 
-test "порожній вхід відхиляється" {
-    var output: [256]u8 = undefined;
-    try std.testing.expectError(error.CorruptStream, inflateInto(&[_]u8{}, output[0..]));
+test "порожній вхід відхиляється і очищає буфер" {
+    try expectCorruptAndCleared(&[_]u8{});
 }
 
 // ── Реальні таблиці, а не іграшкова фікстура ────────────────────────────────
 //
-// Тести вище перевіряють 38-байтовий рядок. Це доводить, що інфляція працює,
+// Тести вище перевіряють 48-байтовий gzip fixture. Це доводить, що інфляція працює,
 // але не доводить, що вона працює на справжніх таблицях драбини — а саме їх
 // збирається розпаковувати нарощування доменів.
 //
@@ -278,9 +274,10 @@ test "розпаковує справжню таблицю D11 байт-у-ба�
     try std.testing.expectEqualStrings(real_d11_sha256, &sha256Hex(output[0..length]));
 }
 
-test "на справжній таблиці замалий буфер — помилка, не обрізання" {
-    var output: [real_d11_length - 1]u8 = undefined;
+test "на справжній таблиці замалий буфер — помилка й очищення, не обрізання" {
+    var output: [real_d11_length - 1]u8 = [_]u8{0xaa} ** (real_d11_length - 1);
     try std.testing.expectError(error.OutputTooSmall, inflateInto(real_d11_compressed, output[0..]));
+    try expectOutputCleared(output[0..]);
 }
 
 // Якщо lib/domains/d1.lisp або d11.lisp зміниться, а фікстуру не
