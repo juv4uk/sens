@@ -63,6 +63,7 @@ D10 ratification — нормативне рішення над повним к�
 - [`core1-seed-closure-minimal-2026-12-06.uk.md`](core1-seed-closure-minimal-2026-12-06.uk.md) — **вимір 06.12**: ядро компілятора потребує 10 символів (D1+D3+дві D4-форми), а не D1–D10.
 - [`research/core1-selfhost-audit-2026-12-06.uk.md`](research/core1-selfhost-audit-2026-12-06.uk.md) — аудит межі хост/SENS із точними координатами й беклогом PR; твердження про виконання позначені `NOT_VERIFIED`, бо в середовищі аудиту не було `cargo`/`zig`.
 - [`research/meta-eval-host-surface-2026-12-06.uk.md`](research/meta-eval-host-surface-2026-12-06.uk.md) — вичерпний перелік 14 операцій, які метакруговий оцінювач делегує хосту; чотири з них ідуть через історичний D8.
+- [`research/compiler-host-surface-2026-12-06.uk.md`](research/compiler-host-surface-2026-12-06.uk.md) — вісім зв'язувань, які хост дає компіляторному ядру; справжніх механізмів серед них два.
 - [`../evidence/nano-sens-static-source-edges-2026-10-12.json`](../evidence/nano-sens-static-source-edges-2026-10-12.json) — receipt успішного статичного source-edge аудиту (окремо від повного seed-closure gate).
 - [`benchmarks/2026-10-09-domain-occupancy-bitmask.uk.md`](benchmarks/2026-10-09-domain-occupancy-bitmask.uk.md) — історичний occupancy-механізм; його старі виміри не переіменовуються в D10 runtime-admission доказ.
 
