@@ -67,6 +67,36 @@ jobs:
               require_changed_views(report,changed)
               print(f"NEW_OR_MODIFIED_T5_TRIPLES_PASS: {len(changed)}")
           PY
+      - name: Require every committed view to match its physical carrier
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Перевірка вище — інкрементальна: вона бачить лише .sens, змінені в
+          # цьому діапазоні. Тому перегляд, що застарів без зміни носія, не
+          # ловиться ніколи. Саме так три файли розійшлися зі своїми .sens і
+          # лишалися такими, доки їх не знайшли вручну.
+          #
+          # Цей крок перевіряє ВСІ пари, не лише змінені. Він стосується тільки
+          # перегляду: physical_blocked і pending_oracle лишаються відкритими
+          # питаннями й не блокують цю перевірку.
+          python3 scripts/audit_t5_t5m_file_pairs.py . \
+            --require-spaced-view \
+            --output "$RUNNER_TEMP/t5-all-views.json"
+          python3 - "$RUNNER_TEMP/t5-all-views.json" <<'PY_GATE'
+          import json, sys
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          s = report["summary"]
+          assert report["schema"] == "sens-t5-file-pair-audit/v1"
+          blocked = s["spaced_view_blocked"]
+          missing = s["spaced_view_missing"]
+          passed = s["spaced_view_pass"]
+          print(f"views: pass={passed} blocked={blocked} missing={missing}")
+          assert blocked == 0, f"{blocked} view(s) do not match their physical carrier"
+          assert missing == 0, f"{missing} .sens file(s) have no committed view"
+          assert passed > 0, "no view was actually checked"
+          print("ALL_COMMITTED_VIEWS_MATCH_PHYSICAL_CARRIER")
+          PY_GATE
+
       - name: Require full physical+view roundtrip for admitted Ukrainian D1 COND cohort
         shell: bash
         run: |

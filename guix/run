@@ -3,15 +3,20 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+guix_command=()
 if [[ -z "${GUIX:-}" ]]; then
   if command -v guix >/dev/null 2>&1; then
-    GUIX=guix
+    guix_command=("$(command -v guix)")
   elif [[ -x /usr/local/guix-bin/guix ]]; then
-    GUIX=/usr/local/guix-bin/guix
+    guix_command=(/usr/local/guix-bin/guix)
+  elif [[ -e /.flatpak-info ]] && command -v flatpak-spawn >/dev/null 2>&1 && [[ -S /run/flatpak/bus ]]; then
+    guix_command=(env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/flatpak/bus flatpak-spawn --host guix)
   else
     echo "guix не знайдено; задайте GUIX=/шлях/до/guix" >&2
     exit 127
   fi
+else
+  guix_command=("$GUIX")
 fi
 
 # Вбудований у Guix git-minimal на деяких WSL/Linux хостах не має CA-пакета.
@@ -122,7 +127,7 @@ if [[ $container -eq 1 ]]; then
   shell_args+=(--container --no-cwd "--share=$ROOT=/workspace" --cwd=/workspace)
   [[ $network -eq 1 ]] && shell_args+=(--network)
 fi
-cmd=("$GUIX" time-machine -C "$ROOT/channels.scm" --)
+cmd=("${guix_command[@]}" time-machine -C "$ROOT/channels.scm" --)
 cmd+=("${shell_args[@]}")
 cmd+=("${manifests[@]}")
 

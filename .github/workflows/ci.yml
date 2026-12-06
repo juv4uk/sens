@@ -41,6 +41,8 @@ jobs:
         run: |
           python3 scripts/audit_core1_nucleus_closure.py --self-test
           python3 scripts/audit_core1_nucleus_closure.py
+      - name: Покриття транслятора не зменшується
+        run: bash scripts/check-translator-coverage.sh
       - name: Перевірити двійкові свідки функцій Ліспа 1.5
         run: cargo test --locked -p sens-cli --bin sens-trit d7_zig_cli_boundary_tests
       # Вимірювання власної мови. ЦІЛЬ із реєстру: D6 додати-1 (001110).
@@ -145,8 +147,10 @@ jobs:
             echo "--- повтор $round ---"
             /usr/bin/time -v "$BIN" "$BENCH" 2>&1 | grep -E "PHYSICAL|Maximum resident|Elapsed|SENS_|так|ні" | head -8
           done
-      - name: Перевірити Zig транспортні механізми
-        run: zig test -lc research/zig-codecs/tests.zig
+      - name: Перевірити Zig транспортні механізми та Translator
+        run: |
+          zig test -lc research/zig-codecs/tests.zig
+          zig test translator.zig
       - name: Перевірити експериментальний BitView → T5M encoder
         shell: bash
         run: |
