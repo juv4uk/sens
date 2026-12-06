@@ -641,15 +641,9 @@ fn u256ToDecimal(value: u256, buffer: *[numeric_buffer_digits]u8) Error![]const 
         remaining /= 10;
     }
 
-    var left = position;
-    var right = buffer.len - 1;
-    while (left < right) {
-        const temporary = buffer[left];
-        buffer[left] = buffer[right];
-        buffer[right] = temporary;
-        left += 1;
-        right -= 1;
-    }
+    // Цифри вже записані у правильному порядку: перша цифра лягла в
+    // buffer[position], остання — у buffer[len-1]. Розворот тут зіпсував би
+    // результат: 1000 → "0001" → розбір дає 1.
     return buffer[position..];
 }
 
