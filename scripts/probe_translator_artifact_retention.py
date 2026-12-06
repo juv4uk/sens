@@ -113,13 +113,19 @@ def parse_probe_value(output: str) -> int:
     return int(match.group(1))
 
 
-def make_driver(directory: Path, translator_source: str, main_source: str) -> Path:
+def make_driver(
+    directory: Path,
+    translator_source: str,
+    main_source: str,
+    table_paths: list[Path],
+) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "translator.zig").write_text(translator_source, encoding="utf-8")
     (directory / "main.zig").write_text(main_source, encoding="utf-8")
-    domains_link = directory / "lib" / "domains"
-    domains_link.parent.mkdir(parents=True, exist_ok=True)
-    domains_link.symlink_to(directory.parent.parent / "lib" / "domains", target_is_directory=True)
+    domains_dir = directory / "lib" / "domains"
+    domains_dir.mkdir(parents=True, exist_ok=True)
+    for table_path in table_paths:
+        (domains_dir / table_path.name).write_bytes(table_path.read_bytes())
     return directory / "main.zig"
 
 
@@ -184,7 +190,7 @@ def run_probe(repo_root: Path, zig: str, output_dir: Path | None = None) -> dict
         }
 
         baseline_source = make_driver(
-            source_root / "baseline", translator_source, BASELINE_MAIN
+            source_root / "baseline", translator_source, BASELINE_MAIN, table_paths
         )
         baseline_artifact = artifact_root / "translator-baseline"
         baseline_command = build_artifact(zig, baseline_source, baseline_artifact, cwd=repo_root)
@@ -205,6 +211,7 @@ def run_probe(repo_root: Path, zig: str, output_dir: Path | None = None) -> dict
                 source_root / mode,
                 exported_source,
                 INDEXED_MAIN.replace("VALUE_EXPRESSION", expression),
+                table_paths,
             )
             artifact = artifact_root / f"translator-{mode}"
             command = build_artifact(zig, source, artifact, cwd=repo_root)
