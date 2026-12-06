@@ -124,26 +124,39 @@ Gate: central CI, clean build, byte-exact artifact, independent reader parity і
 
 Відкрите питання: чи можна реалізувати весь lexical processing на поточному SENS vocabulary без додаткових host text primitives. Це потрібно довести, не припускати.
 
-## 6.1 Скільки насправді лишилось переписати: 43, не 14
+## 6.1 Загальний surface census не є замиканням Translator
 
-У цьому документі й у сусідніх згадується **14 операцій** — це те, що делегує `meta-eval`.
-Це число відповідає на вузьке питання «що потрібно свідкові самообчислення».
+У звітах є кілька різних лічильників, які відповідають на різні питання:
 
-Але на питання «скільки Rust реалізує замість SENS» відповідь інша, і вона виміряна окремо
-(облік усіх 126 рядків `domain_surface_registry_generated.rs`):
+| Показник | Кількість | Що саме вимірює |
+| --- | ---: | --- |
+| Ратифіковані callable surfaces | **119** | Загальний census активних поверхонь у всій мові/runtime |
+| Мають SENS-визначення | **76** | Визначення, знайдені в поточному source inventory |
+| Без SENS-визначення | **43** | Загальний host/runtime/compiler backlog, не список потрібних Translator примітивів |
+| Делеговані meta-eval операції | **14** | Окрема залежність свідка meta-eval, не залежність ProgramTranslator |
+| Compiler-nucleus vocabulary | **5 D3 primitives + 4 forms** | Статичний словник candidate seed closure, не доказ виконання |
 
-| Показник | Кількість |
-| --- | ---: |
-| Ратифікованих викличних поверхонь | **119** |
-| Мають визначення в SENS | **76** |
-| **Без визначення в SENS — реалізує Rust** | **43** |
-| Мають визначення, свідка й фальсифікатор | 42 |
+43 — це не «43 поверхні Translator» і не оцінка його обсягу. Чотири історичні D8 операції meta-eval (однакові?, значення-у-текст, текст-у-символ, символ-у-текст) — окремий блокер meta-eval. Для них не можна вигадувати current координати; потрібне owner-рішення або точне доведене перевираження. Це не означає, що всі чотири потрібні Translator.
 
-43 розкладається так: D3 — 7, D4 — 9, D5 — 17, D6 — 10. Це класичне мінімальне ядро Ліспа:
-car/cdr/cons/eq/cond · apply/eval/define · арифметика й контроль · похідні.
+### Фактичні компоненти замикання ProgramTranslator
 
-**Тому 14 ≠ 43, і плутати їх не можна.** 14 — межа свідка; 43 — межа самодостатності.
-Хто оцінить обсяг роботи за 14, недооцінить його втричі.
+Точний dependency closure ще не виміряний. Його потрібно встановити з call graph фактичного Translator, а не з повного surface census. Наразі обґрунтовані класи необхідних механізмів:
+
+1. Повний source reader/scanner для чинної української .lisp граматики зі spans і fail-closed malformed input.
+2. Whole-program prepass для global DEFINE/import та явний контекст lexical scopes, binder/reference.
+3. Role classification до domain lookup: executable call-head, bound name, quoted datum, Text7 data, numeric/data та D2 structure.
+4. Current source resolver: exact domain + width + bits із перевіркою реального callability/admission; residency або збіг назви самі по собі не дають права виклику.
+5. D2 list/dotted-pair structure, Text7/string/escape behavior, exact D12+ numeric projection та зв'язана D5 numeric composition.
+6. Ordered typed whole-program IR, повна валідація, exact-word lowering.
+7. Окремий physical adapter до чинного T5M transport, decode parity, visible exact-bit view і атомарна публікація.
+
+Read-only behavioral reference для whole-source context — crates/sens-cli/src/repl.rs під активним file-level CLAIM. Python scripts/migrate-three-pass.py є історичним behavioral donor, але не production dependency. Production direction у #6359 — Zig-only механізм, з подальшим SENS-source портом.
+
+### D2 source не дорівнює актуальному execution witness
+
+lib/codec-d2.lisp існує як SENS-native структурна композиція D2 через D3/D4. Однак старий Rust test target crates/sens/tests/codec_in_sens.rs видалено комітом 1c404da5 як неавторизований Rust semantic oracle. Ручний workflow sens-codec-in-sens.yml, який досі викликає цей target, є stale. Отже, цей файл — source/mechanism donor; його наявність не доводить сучасного виконання. Потрібен новий належний SENS-owned positive/negative witness до заяви про runtime parity.
+
+**Висновок:** ні 43, ні 14, ні 5+4 не є числом залежностей Translator. Його замикання має бути виписане по конкретних функціях та доведене виконанням і parity corpus.
 
 ## 7. Сумісність зі специфікацією розширення (D11)
 
