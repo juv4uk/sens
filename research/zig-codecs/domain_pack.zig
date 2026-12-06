@@ -299,6 +299,51 @@ test "на справжній таблиці замалий буфер — по�
     try std.testing.expectError(error.OutputTooSmall, inflateInto(real_d11_compressed, output[0..]));
 }
 
+fn expectTamperedTrailerRejected(
+    compressed: []const u8,
+    output: []u8,
+    trailer_bytes_from_end: usize,
+    expected_error: Error,
+) !void {
+    const broken = try std.testing.allocator.dupe(u8, compressed);
+    defer std.testing.allocator.free(broken);
+    broken[broken.len - trailer_bytes_from_end] ^= 0x01;
+
+    @memset(output, 0xaa);
+    try std.testing.expectError(expected_error, inflateInto(broken, output));
+    for (output) |byte| try std.testing.expectEqual(@as(u8, 0), byte);
+}
+
+test "real D1 and D11 fixtures reject CRC32 and ISIZE trailer tampering" {
+    var d1_output: [real_d1_length]u8 = undefined;
+    try expectTamperedTrailerRejected(
+        real_d1_compressed,
+        d1_output[0..],
+        8,
+        error.WrongGzipChecksum,
+    );
+    try expectTamperedTrailerRejected(
+        real_d1_compressed,
+        d1_output[0..],
+        1,
+        error.WrongGzipSize,
+    );
+
+    var d11_output: [real_d11_length]u8 = undefined;
+    try expectTamperedTrailerRejected(
+        real_d11_compressed,
+        d11_output[0..],
+        8,
+        error.WrongGzipChecksum,
+    );
+    try expectTamperedTrailerRejected(
+        real_d11_compressed,
+        d11_output[0..],
+        1,
+        error.WrongGzipSize,
+    );
+}
+
 // Якщо lib/domains/d1.lisp або d11.lisp зміниться, а фікстуру не
 // перегенерують, тести вище впадуть — і це правильно: вони покажуть, що
 // розпаковане вже не дорівнює чинній таблиці.
