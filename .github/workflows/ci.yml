@@ -145,8 +145,10 @@ jobs:
             echo "--- повтор $round ---"
             /usr/bin/time -v "$BIN" "$BENCH" 2>&1 | grep -E "PHYSICAL|Maximum resident|Elapsed|SENS_|так|ні" | head -8
           done
-      - name: Перевірити Zig транспортні механізми
-        run: zig test -lc research/zig-codecs/tests.zig
+      - name: Перевірити Zig транспортні механізми та Translator
+        run: |
+          zig test -lc research/zig-codecs/tests.zig
+          zig test translator.zig
       - name: Перевірити експериментальний BitView → T5M encoder
         shell: bash
         run: |
