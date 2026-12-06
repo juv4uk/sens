@@ -240,3 +240,179 @@ test "reset обнуляє peak: наступна програма міряєт�
     _ = resolve(&state, "так", &fixture, lookupFixture);
     try std.testing.expectEqual(@as(usize, 1), state.peakDomain());
 }
+
+
+// ── Lazy materialization boundary ────────────────────────────────────────────
+//
+// Unlike resolve(), this API does not receive all table byte slices up front.
+// The caller supplies a loader which may decompress/materialize one domain into
+// caller-owned storage. Returned slices must remain valid until LazyState.reset()
+// or until the translation is otherwise discarded. The loader error is
+// propagated; it is never mistaken for an absent surface.
+//
+// Domain indices passed to Loader are zero-based: 0 means D1, 10 means D11.
+pub const Loader = *const fn (context: *anyopaque, domain_index: usize) anyerror![]const u8;
+
+pub const LazyState = struct {
+    /// Stable table views returned by the caller's loader.
+    tables: [max_domains][]const u8 = [_][]const u8{""} ** max_domains,
+    /// Number of domains successfully materialized, forming the prefix D1..Dn.
+    loaded: usize = 0,
+    /// Highest domain that actually resolved a surface.
+    peak: usize = 0,
+
+    pub fn init() LazyState {
+        return .{};
+    }
+
+    pub fn peakDomain(self: LazyState) usize {
+        return self.peak;
+    }
+
+    /// Drops cached views. The caller still owns and manages the backing memory.
+    pub fn reset(self: *LazyState) void {
+        self.tables = [_][]const u8{""} ** max_domains;
+        self.loaded = 0;
+        self.peak = 0;
+    }
+};
+
+/// Resolve through a caller-owned lazy loader.
+///
+/// The first call materializes D1-D3. A miss materializes exactly the next
+/// domain and retries the same needle there. Later calls search the existing
+/// prefix from D1 before requesting more domains, so an earlier exact match
+/// cannot be skipped after a previous token reached D7 or D11.
+///
+/// No storage format is selected here: Loader may expose a raw slice, decode
+/// a compressed table, or read a caller-managed representation. This function
+/// retains the returned slice descriptors but never allocates or frees bytes.
+pub fn resolveLazy(
+    state: *LazyState,
+    needle: []const u8,
+    context: *anyopaque,
+    loader: Loader,
+    lookup: Lookup,
+) anyerror!?Resolution {
+    std.debug.assert(state.loaded <= max_domains);
+
+    // Establish the required starting prefix before looking up any token.
+    while (state.loaded < start_domains) {
+        const domain_index = state.loaded;
+        const table = try loader(context, domain_index);
+        state.tables[domain_index] = table;
+        state.loaded += 1;
+    }
+
+    // Recheck every already materialized domain in canonical D1..Dn order.
+    for (state.tables[0..state.loaded], 0..) |table, domain_index| {
+        if (lookup(table, needle)) |bits| {
+            if (domain_index + 1 > state.peak) state.peak = domain_index + 1;
+            return .{ .domain = domain_index + 1, .bits = bits };
+        }
+    }
+
+    // The current token missed the loaded prefix. Materialize one domain at a
+    // time and retry the same token; null is possible only after D11.
+    while (state.loaded < max_domains) {
+        const domain_index = state.loaded;
+        const table = try loader(context, domain_index);
+        state.tables[domain_index] = table;
+        state.loaded += 1;
+
+        if (lookup(table, needle)) |bits| {
+            if (domain_index + 1 > state.peak) state.peak = domain_index + 1;
+            return .{ .domain = domain_index + 1, .bits = bits };
+        }
+    }
+
+    return null;
+}
+
+const LoaderFixture = struct {
+    calls: [max_domains]usize = [_]usize{0} ** max_domains,
+    fail_at: ?usize = null,
+
+    fn load(context: *anyopaque, domain_index: usize) anyerror![]const u8 {
+        const self: *LoaderFixture = @ptrCast(@alignCast(context));
+        self.calls[domain_index] += 1;
+        if (self.fail_at == domain_index) return error.FixtureLoadFailed;
+        return fixture[domain_index];
+    }
+
+    fn totalCalls(self: *const LoaderFixture) usize {
+        var total: usize = 0;
+        for (self.calls) |count| total += count;
+        return total;
+    }
+};
+
+test "lazy loader materializes exactly D1-D3 for a starting-domain hit" {
+    var loader = LoaderFixture{};
+    var state = LazyState.init();
+
+    const hit = (try resolveLazy(&state, "так", &loader, LoaderFixture.load, lookupFixture)).?;
+
+    try std.testing.expectEqual(@as(usize, 1), hit.domain);
+    try std.testing.expectEqualStrings("1", hit.bits);
+    try std.testing.expectEqual(start_domains, state.loaded);
+    try std.testing.expectEqual(start_domains, loader.totalCalls());
+    for (loader.calls[start_domains..]) |count| try std.testing.expectEqual(@as(usize, 0), count);
+}
+
+test "lazy loader materializes D7 once and reuses the prefix for a later D1 token" {
+    var loader = LoaderFixture{};
+    var state = LazyState.init();
+
+    const late = (try resolveLazy(&state, "б", &loader, LoaderFixture.load, lookupFixture)).?;
+    try std.testing.expectEqual(@as(usize, 7), late.domain);
+    try std.testing.expectEqualStrings("0101100", late.bits);
+    try std.testing.expectEqual(@as(usize, 7), state.loaded);
+    try std.testing.expectEqual(@as(usize, 7), loader.totalCalls());
+
+    const early = (try resolveLazy(&state, "так", &loader, LoaderFixture.load, lookupFixture)).?;
+    try std.testing.expectEqual(@as(usize, 1), early.domain);
+    try std.testing.expectEqualStrings("1", early.bits);
+    try std.testing.expectEqual(@as(usize, 7), state.loaded);
+    try std.testing.expectEqual(@as(usize, 7), loader.totalCalls());
+    for (loader.calls[0..7]) |count| try std.testing.expectEqual(@as(usize, 1), count);
+    for (loader.calls[7..]) |count| try std.testing.expectEqual(@as(usize, 0), count);
+}
+
+test "lazy loader returns null only after materializing all eleven domains" {
+    var loader = LoaderFixture{};
+    var state = LazyState.init();
+
+    try std.testing.expect((try resolveLazy(&state, "неіснуюча", &loader, LoaderFixture.load, lookupFixture)) == null);
+    try std.testing.expectEqual(max_domains, state.loaded);
+    try std.testing.expectEqual(max_domains, loader.totalCalls());
+    for (loader.calls) |count| try std.testing.expectEqual(@as(usize, 1), count);
+}
+
+test "lazy loader failures propagate and do not become false absence" {
+    var loader = LoaderFixture{ .fail_at = start_domains };
+    var state = LazyState.init();
+
+    try std.testing.expectError(
+        error.FixtureLoadFailed,
+        resolveLazy(&state, "неіснуюча", &loader, LoaderFixture.load, lookupFixture),
+    );
+    try std.testing.expectEqual(start_domains, state.loaded);
+    try std.testing.expectEqual(@as(usize, 1), loader.calls[start_domains]);
+    try std.testing.expectEqual(@as(usize, 0), state.peakDomain());
+}
+
+test "lazy reset clears retained views and restarts from D1-D3" {
+    var loader = LoaderFixture{};
+    var state = LazyState.init();
+
+    _ = try resolveLazy(&state, "б", &loader, LoaderFixture.load, lookupFixture);
+    try std.testing.expectEqual(@as(usize, 7), state.loaded);
+    state.reset();
+
+    try std.testing.expectEqual(@as(usize, 0), state.loaded);
+    try std.testing.expectEqual(@as(usize, 0), state.peakDomain());
+    _ = try resolveLazy(&state, "так", &loader, LoaderFixture.load, lookupFixture);
+    try std.testing.expectEqual(start_domains, state.loaded);
+    try std.testing.expectEqual(@as(usize, 10), loader.totalCalls());
+}
