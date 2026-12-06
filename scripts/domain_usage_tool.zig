@@ -1,17 +1,15 @@
-//! Вимірює, які домени транслятор **справді** використав для файлу.
+//! Вимірює доменні набори, які спостерігаються у виході поточного Translator.
 //!
-//! Не профіль за поверхнями, а факт: довжина кожного слова в тріт-потоці
-//! однозначно визначає домен (1→D1 … 11→D11, 12/24/48/96/192→D12+).
-//!
-//! Виводить TSV: `<домени через кому>` табуляція `<шлях>`.
+//! Це не доказ того, що інші домени непотрібні: resolver може не допускати
+//! окремі домени. Невідома ширина є помилкою, а не доменом, який можна пропустити.
 const std = @import("std");
 const translator = @import("translator");
 
-fn domainOfWidth(width: usize) ?u8 {
+fn domainOfWidth(width: usize) error{UnsupportedWordWidth}!u8 {
     return switch (width) {
         1...11 => @intCast(width),
         12, 24, 48, 96, 192 => 12,
-        else => null,
+        else => error.UnsupportedWordWidth,
     };
 }
 
@@ -39,13 +37,21 @@ pub fn main(init: std.process.Init) !void {
         var width: usize = 0;
         for (output[0..length]) |trit| {
             if (trit == .separator) {
-                if (domainOfWidth(width)) |domain| seen[domain] = true;
+                const domain = domainOfWidth(width) catch |err| {
+                    try out.print("ERROR:{s} width={d}\t{s}\n", .{ @errorName(err), width, path });
+                    return err;
+                };
+                seen[domain] = true;
                 width = 0;
             } else {
                 width += 1;
             }
         }
-        if (domainOfWidth(width)) |domain| seen[domain] = true;
+        const final_domain = domainOfWidth(width) catch |err| {
+            try out.print("ERROR:{s} width={d}\t{s}\n", .{ @errorName(err), width, path });
+            return err;
+        };
+        seen[final_domain] = true;
 
         var first = true;
         for (seen, 0..) |present, domain| {
@@ -57,4 +63,23 @@ pub fn main(init: std.process.Init) !void {
         try out.print("\t{s}\n", .{path});
     }
     try out.flush();
+}
+
+test "domainOfWidth accepts the exact current function and numeric domains" {
+    var width: usize = 1;
+    while (width <= 11) : (width += 1) {
+        try std.testing.expectEqual(@as(u8, @intCast(width)), try domainOfWidth(width));
+    }
+
+    const numeric_widths = [_]usize{ 12, 24, 48, 96, 192 };
+    for (numeric_widths) |numeric_width| {
+        try std.testing.expectEqual(@as(u8, 12), try domainOfWidth(numeric_width));
+    }
+}
+
+test "domainOfWidth rejects unknown or unadmitted widths" {
+    const invalid_widths = [_]usize{ 0, 13, 16, 32, 64, 128, 256, 384 };
+    for (invalid_widths) |invalid_width| {
+        try std.testing.expectError(error.UnsupportedWordWidth, domainOfWidth(invalid_width));
+    }
 }
