@@ -14,6 +14,7 @@ on:
         options:
           - full
           - wasi-runtime-pilot
+          - artifact-retention-probe
         default: full
 
 permissions:
@@ -28,7 +29,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Підтвердити точний SHA checkout
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA"
+          echo "CHECKOUT_SHA_VERIFIED=$actual"
       - uses: dtolnay/rust-toolchain@1.99.0
       - uses: ./.github/actions/install-zig
       - name: Перевірити компіляцію workspace
@@ -172,7 +184,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Підтвердити точний SHA checkout
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA"
+          echo "CHECKOUT_SHA_VERIFIED=$actual"
       - name: Перевірити Python-інструменти досліду
         run: |
           python3 --version
@@ -211,6 +234,45 @@ jobs:
               /usr/bin/time -v "$RUNNER_TEMP/copy_rs" "$RUNNER_TEMP/corpus.bin" 8192 2>&1 | grep -E "PHYSICAL_COPY|Maximum resident"
             fi
           done
+
+  artifact-retention-probe:
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'artifact-retention-probe'
+    name: Фізичне утримання D1–D11 в артефакті (ручний RESEARCH)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/install-zig
+      - name: Перевірити інструменти та точну машину
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(zig version)" = "0.16.0"
+          test "$(uname -s)" = "Linux"
+          test "$(uname -m)" = "x86_64"
+          objdump --version | head -1
+          echo "PROBE_HEAD=$(git rev-parse HEAD)"
+          echo "PROBE_RUNNER=$RUNNER_OS-$RUNNER_ARCH"
+      - name: Зібрати baseline/length/bytes і виміряти retention
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/sens-artifact-retention"
+          mkdir -p "$out"
+          python3 scripts/probe_translator_artifact_retention.py \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --output-dir "$out"
+      - name: Зберегти executable, JSON і disassembly witness навіть при RED
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifact-retention-probe-${{ github.run_id }}
+          path: ${{ runner.temp }}/sens-artifact-retention/
+          if-no-files-found: warn
+          retention-days: 3
 
   cross-platform-parity:
     name: Відтворення parity на другій платформі (ручний запуск)
