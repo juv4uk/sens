@@ -13,8 +13,7 @@
 # Exit status:
 #   0 — complete outputs are identical
 #   1 — complete outputs differ
-#   2 — usage, binary, or corpus input error
-#   3 — binary failed or output is incomplete/invalid
+#   2 — usage, input, process, or output/harness failure
 
 set -euo pipefail
 
@@ -94,7 +93,7 @@ if [[ "$status_a" -ne 0 || "$status_b" -ne 0 ]]; then
       sed -n '1,40p' "$work/$side.stderr" >&2
     fi
   done
-  exit 3
+  exit 2
 fi
 
 validate_output() {
@@ -146,10 +145,10 @@ validate_output() {
 }
 
 if ! validate_output a "$work/a.tsv"; then
-  exit 3
+  exit 2
 fi
 if ! validate_output b "$work/b.tsv"; then
-  exit 3
+  exit 2
 fi
 
 # Compare by normalized path rather than trusting process emission order.
@@ -164,13 +163,13 @@ fi
 
 if diff -U0 "$work/a.sorted" "$work/b.sorted" > "$work/diff"; then
   echo "COMPARE_TRANSLATOR_INTERNAL_DIFF_ERROR" >&2
-  exit 3
+  exit 2
 else
   diff_status=$?
 fi
 if [[ "$diff_status" -ne 1 ]]; then
   printf 'COMPARE_TRANSLATOR_DIFF_FAILED status=%s\n' "$diff_status" >&2
-  exit 3
+  exit 2
 fi
 
 differences="$(grep -Ec '^[+-][^+-]' "$work/diff" || true)"
