@@ -1,7 +1,7 @@
-//! Порівняння двох шляхів «джерело → носій T5M» на реальному корпусі.
+//! Порівняння двох шляхів «visible bit-view → T5M» на реальному корпусі.
 //!
-//!   старий:  parseWords (алокація масиву в купі) + t5m.encode
-//!   новий:   translator.translate (без масиву слів)
+//!   старий:  parseWords (масив exact-width слів) + t5m.encode
+//!   новий:   translator.encodeBitViewToT5m (без масиву слів)
 //!
 //! Обидва мусять дати побайтово той самий вихід — інакше прогін зупиняється
 //! з помилкою, і жодні числа швидкості не друкуються.
@@ -99,7 +99,7 @@ pub fn main(init: std.process.Init) !void {
     const argv = try init.minimal.args.toSlice(base);
     const files = argv[1..];
     if (files.len == 0) {
-        std.debug.print("usage: translator_bench <view-file> ...\n", .{});
+        std.debug.print("usage: translator_bench <extensionless-bit-view> ...\n", .{});
         return error.InvalidArgument;
     }
 
@@ -119,7 +119,7 @@ pub fn main(init: std.process.Init) !void {
         defer correct_alloc.free(words_for_check);
         const old_correct = try t5m.encode(correct_alloc, words_for_check);
         defer correct_alloc.free(old_correct);
-        const new_correct = try translator.translate(correct_alloc, source);
+        const new_correct = try translator.encodeBitViewToT5m(correct_alloc, source);
         defer correct_alloc.free(new_correct);
 
         const equal = std.mem.eql(u8, old_correct, new_correct);
@@ -168,7 +168,7 @@ pub fn main(init: std.process.Init) !void {
                 const new_t0 = std.Io.Timestamp.now(init.io, .awake);
                 var new_counter = CountingAllocator{ .child = std.heap.page_allocator };
                 const new_alloc = new_counter.allocator();
-                const translated = try translator.translate(new_alloc, source);
+                const translated = try translator.encodeBitViewToT5m(new_alloc, source);
                 new_alloc.free(translated);
                 new_times[rep] = @intCast(
                     std.Io.Timestamp.now(init.io, .awake).nanoseconds - new_t0.nanoseconds,
@@ -183,7 +183,7 @@ pub fn main(init: std.process.Init) !void {
                 const new_t0 = std.Io.Timestamp.now(init.io, .awake);
                 var new_counter = CountingAllocator{ .child = std.heap.page_allocator };
                 const new_alloc = new_counter.allocator();
-                const translated = try translator.translate(new_alloc, source);
+                const translated = try translator.encodeBitViewToT5m(new_alloc, source);
                 new_alloc.free(translated);
                 new_times[rep] = @intCast(
                     std.Io.Timestamp.now(init.io, .awake).nanoseconds - new_t0.nanoseconds,
