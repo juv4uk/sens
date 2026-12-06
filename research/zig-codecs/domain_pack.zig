@@ -181,9 +181,10 @@ test "буфер рівно в довжину — працює" {
     try std.testing.expectEqualStrings(fixture_plain, output[0..length]);
 }
 
-test "буфер на один байт менший — помилка" {
-    var output: [fixture_plain.len - 1]u8 = undefined;
+test "буфер на один байт менший — помилка й повне очищення" {
+    var output: [fixture_plain.len - 1]u8 = [_]u8{0xaa} ** (fixture_plain.len - 1);
     try std.testing.expectError(error.OutputTooSmall, inflateInto(&fixture_compressed, output[0..]));
+    for (output) |byte| try std.testing.expectEqual(@as(u8, 0), byte);
 }
 
 test "не-gzip потік відхиляється й очищає буфер" {
@@ -257,7 +258,7 @@ test "порожній вхід відхиляється й очищає буф�
 
 // ── Реальні таблиці, а не іграшкова фікстура ────────────────────────────────
 //
-// Тести вище перевіряють 38-байтовий рядок. Це доводить, що інфляція працює,
+// Тести вище перевіряють невелику синтетичну таблицю. Це доводить, що інфляція працює,
 // але не доводить, що вона працює на справжніх таблицях драбини — а саме їх
 // збирається розпаковувати нарощування доменів.
 //
@@ -301,9 +302,10 @@ test "розпаковує справжню таблицю D11 байт-у-ба�
     try std.testing.expectEqualStrings(real_d11_sha256, &sha256Hex(output[0..length]));
 }
 
-test "на справжній таблиці замалий буфер — помилка, не обрізання" {
-    var output: [real_d11_length - 1]u8 = undefined;
+test "на справжній таблиці замалий буфер — помилка й повне очищення" {
+    var output: [real_d11_length - 1]u8 = [_]u8{0xaa} ** (real_d11_length - 1);
     try std.testing.expectError(error.OutputTooSmall, inflateInto(real_d11_compressed, output[0..]));
+    for (output) |byte| try std.testing.expectEqual(@as(u8, 0), byte);
 }
 
 fn expectTamperedTrailerRejected(
@@ -370,9 +372,9 @@ test "optional SHA cross-check accepts the real D11 table" {
 }
 
 test "corrupt real D11 payload is rejected by gzip CRC before optional SHA" {
-    // Один зіпсований байт усередині стиснутого потоку. inflateInto його
-    // пропустить і поверне коротший вихід — тому перевіряємо саме те, що
-    // цю різницю ловить контрольна сума, а не інфляція.
+    // Один байт усередині DEFLATE у справжній D11 fixture змінено. Strict
+    // inflate мусить звірити gzip CRC32 до того, як повернути довжину; при
+    // невідповідності caller buffer очищується, а optional SHA не запускається.
     var corrupted: [real_d11_compressed.len]u8 = undefined;
     @memcpy(corrupted[0..], real_d11_compressed);
     corrupted[5000] ^= 0xFF;
