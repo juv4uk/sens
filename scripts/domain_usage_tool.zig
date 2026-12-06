@@ -7,12 +7,27 @@
 const std = @import("std");
 const translator = @import("translator");
 
-fn domainOfWidth(width: usize) ?u8 {
+fn domainOfWidth(width: usize) error{UnsupportedWordWidth}!u8 {
     return switch (width) {
         1...11 => @intCast(width),
         12, 24, 48, 96, 192 => 12,
-        else => null,
+        else => error.UnsupportedWordWidth,
     };
+}
+
+test "exact domain widths map to their canonical ladder level" {
+    for (1..12) |width| {
+        try std.testing.expectEqual(@as(u8, @intCast(width)), try domainOfWidth(width));
+    }
+    for ([_]usize{ 12, 24, 48, 96, 192 }) |width| {
+        try std.testing.expectEqual(@as(u8, 12), try domainOfWidth(width));
+    }
+}
+
+test "unrecognized output widths fail closed instead of disappearing" {
+    for ([_]usize{ 0, 13, 23, 25, 193, 256 }) |width| {
+        try std.testing.expectError(error.UnsupportedWordWidth, domainOfWidth(width));
+    }
 }
 
 pub fn main(init: std.process.Init) !void {
@@ -39,13 +54,13 @@ pub fn main(init: std.process.Init) !void {
         var width: usize = 0;
         for (output[0..length]) |trit| {
             if (trit == .separator) {
-                if (domainOfWidth(width)) |domain| seen[domain] = true;
+                seen[try domainOfWidth(width)] = true;
                 width = 0;
             } else {
                 width += 1;
             }
         }
-        if (domainOfWidth(width)) |domain| seen[domain] = true;
+        if (width > 0) seen[try domainOfWidth(width)] = true;
 
         var first = true;
         for (seen, 0..) |present, domain| {
