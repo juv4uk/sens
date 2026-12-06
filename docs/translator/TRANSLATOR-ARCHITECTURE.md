@@ -133,9 +133,17 @@ Translator встановлює exact identity, але не runtime-callability.
 
 ## 8. Числові source values
 
-Математичні значення належать D12+ і залишаються точними. Повторно використовується чинний source_projection.rs; host float не може замінити exact values.
+Математичні значення належать D12+ і залишаються точними. ProgramTranslator повторно використовує чинний source_projection.rs (blob 625f24daf78b8fc584ec021b8b716fb8810ad692); host float не може замінити exact values.
 
-Перший прототип підтримує лише форми, підтверджені чинною source projection та golden corpus. Повний перелік integer/rational/decimal/scientific форм потрібно конкретизувати за реалізацією та тестами. Переповнення не обрізається й не конвертується у float; або застосовується чинний numeric law, або повертається named error.
+Поточна поведінка source projection, яку Zig implementation має відтворити:
+- signed decimal integers, зокрема 12 та -1, проєктуються від D12 до найменшої потрібної exact width;
+- українські decimal values із комою та exponent, зокрема 1,25, нормалізуються як exact rational без host float;
+- чисельник і знаменник проєктуються у спільну потрібну D12+ ширину, а числова композиція використовує admitted D5 частка;
+- переповнення понад signed D192 не обрізається, не звужується і повертає named error;
+- raw machine/tagged forms #d/#b/#q2 не є звичайними human numeric literals і відхиляються;
+- пряме slash spelling 3/4 не оголошувати admitted без окремого reader witness.
+
+Це фіксація вже чинної source projection, а не новий numeric law. Positive/negative vectors мають відповідати current parser/source_projection golden tests.
 
 ## 9. Детермінованість і канонічність
 
@@ -196,7 +204,7 @@ Bounds — механічні quotas, не мовні закони: source bytes
 
 1. Canonical framing для кількох top-level forms.
 2. Початковий surface profile: лише укр чи кілька явно обраних aliases.
-3. Повний перелік D12+ source numeric forms та Rational support.
+3. Точне reader conformance для signed integers, comma-decimal/exponent та D12+ rational composition; direct slash form 3/4 потребує окремого reader witness.
 4. D10/D12+ physical admission у кожному активному consumer.
 5. Stable error IDs та ресурсні квоти.
 6. Direct word emitter проти bounded AST.
