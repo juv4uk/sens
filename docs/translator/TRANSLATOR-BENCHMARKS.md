@@ -1,14 +1,14 @@
 # Методологія й результати бенчмарків SENS Translator
 
-**Статус:** baseline та план; повний Translator benchmark ще не запускався  
-**База:** juv4uk/sens@f0951a1ea8aa3ae8058e137a47683863d1447770  
-**Відповідальний:** інженер продуктивності; перевіряє незалежний критик
+- **Статус:** baseline та план; повний Translator benchmark ще не запускався
+- **База:** juv4uk/sens@cbd699f58a88d81042ca2c5a4958a8ddbe174785
+- **Відповідальний:** інженер продуктивності; перевіряє незалежний критик
 
 ## 1. Висновок
 
-Достовірного порівняння Zig Translator проти старої повної source-трансформації наразі немає. На HEAD f0951a1 окремий повний Zig source Translator не знайдений. Є Zig T5/T5M фізичні пакувальники, transport drivers та інші carrier експерименти. Вони не виконують ту саму роботу.
+Достовірного Rust/Zig source Translator benchmark наразі немає. На поточному `HEAD` існує root `translator.zig`: він читає людську українську проєкцію та видає логічні трити, але лишається frontend prototype, а не повний typed ProgramTranslator чи фізичний `.sens` writer. Окремий `research/zig-codecs/translator.zig` усе ще лише перетворює готовий BitView у T5M; це інша робота.
 
-Статус source Translator A/B: **NOT_RUN: BLOCKED_TRANSLATOR_NOT_IMPLEMENTED**. Жоден speedup не заявляється.
+Статус source Translator A/B: **NOT_RUN: Rust/Zig parity не підтверджено**. Жоден speedup не заявляється; доданий у `benchmarks/translator-rust/` кандидат ще потребує фактичної збірки та corpus parity.
 
 ## 2. Що вимірювали раніше
 
@@ -51,7 +51,8 @@ Git tree SENS на HEAD f0951a1 містить 2339 .lisp файлів і 1621 .
 | Варіант | Повна робота |
 |---|---|
 | Поточний людський baseline | `sens --t5m-mint-pair <source.lisp> <output.sens> [--binding-source <bindings.lisp> ...]`: цілий human source + binding sources → SENS reader/resolver/Core session → typed exact words → Zig T5M encode/decode → `.sens` + extensionless exact-bit view |
-| Новий Zig Translator | ті самі source bytes → exact words → той самий T5M writer → .sens |
+| Root Zig frontend prototype | human source bytes → logical trits; не формує typed program чи `.sens` |
+| Незалежний Rust frontend candidate | той самий підтримуваний source зріз → logical trits; ще не перевірений порівняльним запуском |
 | Historical Python migration route | окремий migration-only comparand; не підміняє current human-source baseline і не є production dependency |
 | Physical transport only | допоміжний baseline, ніколи не зараховувати як source Translator |
 
@@ -123,13 +124,14 @@ Translator можна назвати суттєво швидшим лише ко
 | Пункт | Статус |
 |---|---|
 | Zig T5M physical benchmark | Є, датований результат 2026-10-20 |
-| Zig whole-program Translator | Не знайдений у цьому HEAD |
+| Root Zig source frontend | Є; logical-trits prototype, не whole-program physical translator |
+| Незалежний Rust frontend | Реалізацію додано; збірка та parity не виконані |
 | Source Translator A/B | NOT_RUN |
 | Translator peak memory/allocations | NOT_MEASURED |
 | Корпус | Кандидати знайдені; затвердженого manifest ще немає |
 | Hardware-confirmed ranking | Не встановлений |
 
-**Наступний відповідальний:** Zig-інженер створює executable Translator; інженер продуктивності фіксує manifest і raw runner. Жоден speedup не заявляється до цього.
+**Наступний крок:** перевірити Rust-кандидат у pinned середовищі проти root Zig frontend на спільному позитивному/негативному corpus; лише після exact parity планувати окремий benchmark. Жоден speedup не заявляється до цього.
 
 
 ## 9. Додатковий вимірювальний аудит на 2026-12-06
