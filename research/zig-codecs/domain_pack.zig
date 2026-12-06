@@ -151,16 +151,21 @@ test "відхиляє таблицю з невідповідною очікув
     for (output) |byte| try std.testing.expectEqual(@as(u8, 0), byte);
 }
 
-test "пошкоджений gzip-payload не проходить перевірку цілісності" {
+test "пошкоджений gzip-payload відхиляється й очищає буфер" {
     var broken: [fixture_compressed.len]u8 = fixture_compressed;
     broken[20] ^= 0xFF;
-    var output: [256]u8 = undefined;
+    var output: [256]u8 = [_]u8{0xaa} ** 256;
     const result = inflateVerifiedInto(&broken, fixture_sha256, output[0..]);
     if (result) |_| {
         return error.CorruptedPayloadAccepted;
     } else |err| {
-        try std.testing.expect(err == error.CorruptStream or err == error.ChecksumMismatch);
+        try std.testing.expect(
+            err == error.CorruptStream or
+            err == error.WrongGzipChecksum or
+            err == error.ChecksumMismatch,
+        );
     }
+    for (output) |byte| try std.testing.expectEqual(@as(u8, 0), byte);
 }
 
 test "замалий буфер — помилка, а не мовчазне обрізання; output очищено" {
