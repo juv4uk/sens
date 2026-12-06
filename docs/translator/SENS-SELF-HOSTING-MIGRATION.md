@@ -84,3 +84,9 @@ Core1 має розв'язати.
 ## 9. Відповідальний агент
 
 Інженер SENS self-hosting.
+
+## 10. Джерела
+
+- `lib/meta-eval.lisp` — 5 синтаксичних форм, 14 операцій делегування.
+- `lib/compiler-nucleus.lisp` — 10 зовнішніх символів.
+- `docs/SELF_HOSTING_BOUNDARY_AUDIT.md` — наявна межа самодостатності.
