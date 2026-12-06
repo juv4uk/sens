@@ -200,7 +200,7 @@ const FixtureLoader = struct {
         }
         return fixture[domain_index];
     }
-}
+};
 
 test "loader materializes D1-D3 first, then only the needed domains and reuses cache" {
     var state = State.init();
