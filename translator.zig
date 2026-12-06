@@ -137,6 +137,84 @@ fn bareCell(line: []const u8, marker: []const u8) ?[]const u8 {
     return line[start..position];
 }
 
+
+const domain_lookup_capacity: usize = 2048;
+
+const DomainIndexEntry = struct {
+    occupied: bool = false,
+    ambiguous: bool = false,
+    hash: u64 = 0,
+    surface: []const u8 = "",
+    value: ResolvedWord = .{ .domain = 0, .width = 0, .bits = "" },
+};
+
+fn surfaceHash(surface: []const u8) u64 {
+    var hash: u64 = 14695981039346656037;
+    for (surface) |byte| {
+        hash ^= byte;
+        hash = hash *% 1099511628211;
+    }
+    return hash;
+}
+
+/// Immutable index for the small, source-resolvable D1–D9 projection set.
+/// D2 is structural, D7 is text, and D10/D11 residency is not executable
+/// admission; none of those tables belongs in this surface-to-word index.
+fn buildDomainIndex() [domain_lookup_capacity]DomainIndexEntry {
+    @setEvalBranchQuota(2_000_000);
+    var entries = [_]DomainIndexEntry{.{}} ** domain_lookup_capacity;
+
+    for (domain_tables, 0..) |table, domain_index| {
+        if (domain_index == 1 or domain_index == 6 or domain_index >= 9) continue;
+
+        var line_start: usize = 0;
+        while (line_start < table.len) {
+            var line_end = line_start;
+            while (line_end < table.len and table[line_end] != '\n') : (line_end += 1) {}
+            const line = table[line_start..line_end];
+            line_start = if (line_end < table.len) line_end + 1 else table.len;
+
+            const bits = lineBits(line) orelse continue;
+            const surface = bareCell(line, "(укр ") orelse continue;
+            const hash = surfaceHash(surface);
+            const candidate = ResolvedWord{
+                .domain = @intCast(domain_index + 1),
+                .width = bits.len,
+                .bits = bits,
+            };
+
+            var slot: usize = @intCast(hash % domain_lookup_capacity);
+            var probes: usize = 0;
+            while (probes < domain_lookup_capacity) : (probes += 1) {
+                const entry = &entries[slot];
+                if (!entry.occupied) {
+                    entry.* = .{
+                        .occupied = true,
+                        .hash = hash,
+                        .surface = surface,
+                        .value = candidate,
+                    };
+                    break;
+                }
+                if (entry.hash == hash and std.mem.eql(u8, entry.surface, surface)) {
+                    const previous = entry.value;
+                    if (previous.domain != candidate.domain or previous.width != candidate.width or
+                        !std.mem.eql(u8, previous.bits, candidate.bits))
+                    {
+                        entry.ambiguous = true;
+                    }
+                    break;
+                }
+                slot = (slot + 1) & (domain_lookup_capacity - 1);
+            }
+            if (probes == domain_lookup_capacity) @compileError("SENS domain lookup index is full");
+        }
+    }
+    return entries;
+}
+
+const domain_index = comptime buildDomainIndex();
+
 fn domainSurface(token: []const u8) Error!?ResolvedWord {
     var found: ?ResolvedWord = null;
 
@@ -1049,6 +1127,20 @@ fn expectTranslation(source: []const u8, expected: []const u8) !void {
         };
         try std.testing.expectEqual(expected_trit, output[index]);
     }
+}
+
+test "precomputed domain lookup preserves exact identity and excludes D10/D11" {
+    const value = (try domainSurface("так")) orelse return error.MissingDomainWord;
+    try std.testing.expectEqual(@as(u16, 1), value.domain);
+    try std.testing.expectEqual(@as(usize, 1), value.width);
+    try std.testing.expectEqualStrings("1", value.bits);
+
+    const quotient = (try domainSurface("частка")) orelse return error.MissingDomainWord;
+    try std.testing.expectEqual(@as(u16, 5), quotient.domain);
+    try std.testing.expectEqual(@as(usize, 5), quotient.width);
+    try std.testing.expectEqualStrings("10111", quotient.bits);
+
+    try std.testing.expect((try domainSurface("відсутня-можливість-виконання")) == null);
 }
 
 test "D1 та D3 людські поверхні переходять у точні слова" {
