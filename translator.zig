@@ -559,6 +559,10 @@ const Parser = struct {
 /// результат, який потрібно відкинути. Успішний виклик повертає кількість тритів.
 /// Між доменними словами додається один Trit.separator; фінального розділювача немає.
 pub const Translator = struct {
+    /// Перекладає у caller-owned Trit buffer.
+    ///
+    /// При помилці output може містити частковий результат; викликач має
+    /// відкинути його. Для атомарної публікації використовуй translateAtomic.
     pub fn translate(source: []const u8, output: []Trit) Error!usize {
         var parser = Parser{
             .source = source,
@@ -566,6 +570,24 @@ pub const Translator = struct {
         };
         try parser.program();
         return parser.sink.length;
+    }
+
+    /// Атомарно публікує результат перекладу цілої програми.
+    ///
+    /// Спершу весь source переводиться у caller-owned staging. Лише після
+    /// успішного parse/translate та перевірки місткості destination виконується
+    /// копіювання. Будь-яка помилка залишає destination незмінним.
+    ///
+    /// Жодного allocator або прихованого сховища: обидва буфери надає викликач.
+    pub fn translateAtomic(
+        source: []const u8,
+        output: []Trit,
+        staging: []Trit,
+    ) Error!usize {
+        const length = try translate(source, staging);
+        if (length > output.len) return error.OutputTooSmall;
+        @memcpy(output[0..length], staging[0..length]);
+        return length;
     }
 };
 
@@ -634,4 +656,43 @@ test "raw machine literals, malformed lists та замалий буфер ві�
     try std.testing.expectError(error.ForbiddenMachineLiteral, Translator.translate("#b101", output[0..]));
     try std.testing.expectError(error.UnterminatedList, Translator.translate("(так", output[0..]));
     try std.testing.expectError(error.OutputTooSmall, Translator.translate("так", output[0..0]));
+}
+
+
+test "атомарний переклад не публікує частковий результат при помилці" {
+    var output = [_]Trit{ .one, .separator, .one, .separator, .one };
+    const original = output;
+    var staging: [128]Trit = undefined;
+
+    try std.testing.expectError(
+        error.UnterminatedList,
+        Translator.translateAtomic("(так", output[0..], staging[0..]),
+    );
+    try std.testing.expectEqualSlices(Trit, original[0..], output[0..]);
+
+    try std.testing.expectError(
+        error.OutputTooSmall,
+        Translator.translateAtomic("так", output[0..0], staging[0..]),
+    );
+    try std.testing.expectEqualSlices(Trit, original[0..], output[0..]);
+
+    var tiny_staging: [1]Trit = undefined;
+    try std.testing.expectError(
+        error.OutputTooSmall,
+        Translator.translateAtomic("(як-є ())", output[0..], tiny_staging[0..]),
+    );
+    try std.testing.expectEqualSlices(Trit, original[0..], output[0..]);
+}
+
+test "атомарний переклад публікує весь успішний потік без зайвого суфікса" {
+    var output = [_]Trit{.zero} ** 16;
+    var staging: [16]Trit = undefined;
+
+    const length = try Translator.translateAtomic("так ні", output[0..], staging[0..]);
+
+    try std.testing.expectEqual(@as(usize, 3), length);
+    try std.testing.expectEqual(Trit.one, output[0]);
+    try std.testing.expectEqual(Trit.separator, output[1]);
+    try std.testing.expectEqual(Trit.one, output[2]);
+    for (output[3..]) |trit| try std.testing.expectEqual(Trit.zero, trit);
 }
