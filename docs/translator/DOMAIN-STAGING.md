@@ -1,6 +1,6 @@
 # Покрокове завантаження доменів: стан механізму та контракт
 
-**Зріз стану:** 2026-12-06 · **Issue:** #6383 · **База:** `main@465952e9156be47469dc3a8bc9e89eebe255f506`.
+**Зріз стану:** 2026-12-06 · **Issue:** #6383 · **База:** `main@2062f2373242a2f24cf8daeb6f9c9b10baf371d9`.
 
 Це handoff про фактичну межу staging, а не твердження, що повне lazy loading уже реалізоване. Чинне джерело семантики — Contract 12.0 та ратифіковані таблиці D1–D11; цей документ не визначає нових координат, законів чи викличності.
 
@@ -39,11 +39,11 @@ pub fn resolve(
 - `peakDomain()` — найвищий домен, у якому **успішно знайдено** поверхню. Це не кількість переглянутих або фізично розпакованих таблиць: після повного негативного пошуку `peak` не оновлюється;
 - фактично розпаковані байти / робоча RAM — окрема метрика, якої поточний модуль не вимірює.
 
-Поточний eager API приймає довільний `[]const []const u8`. Отже, гарантія «не знайдено» лише після D11 залежить від передумови, що викликач передав повний масив усіх одинадцяти таблиць. Сам тип аргументу на цьому `main` ще не примушує повну довжину. PR #6402 закритий без merge. Його наступник #6407 пропонує `DomainTables = [max_domains][]const u8`, фіксацію loader/context identity до `reset()` і lifecycle-контракт borrowed views. #6407 відкритий, exact-head CI run `47702459711` — SUCCESS; ці зміни не є контрактом main до merge.
+Поточний eager API приймає довільний `[]const []const u8`. Отже, гарантія «не знайдено» лише після D11 залежить від передумови, що викликач передав повний масив усіх одинадцяти таблиць. Сам тип аргументу на `main` ще не примушує повну довжину. PR #6402 закритий без merge. Його наступник #6407 пропонує `DomainTables = [max_domains][]const u8`, фіксацію loader/context identity до `reset()` і lifecycle-контракт borrowed views. #6407 досі відкритий (head `7b29737b489ebdb6759a6172d4c14caacc96a1a0`, base `763e69a…`), його exact-head CI run `47705123443` завершився SUCCESS; зміни ще не є контрактом `main`.
 
 ## 2. Чому це ще не підключене lazy loading
 
-Перевірено `translator.zig` на `main@8765dcd2` (blob SHA `b24a5dfb4c040aea96eb674fbd6206cfe60a7af5`):
+Перевірено `translator.zig` на `main@2062f2373242a2f24cf8daeb6f9c9b10baf371d9` (blob SHA `301d89cb441ba0320e10b39e2bd9f21db14676e7`):
 
 | Місце | Фактичний код |
 | :--- | :--- |
@@ -54,7 +54,9 @@ pub fn resolve(
 | рядок 251 | прямий доступ `d3EmptyWord()` до D3 |
 | рядок 327 | прямий доступ `findD7Glyph()` до D7 |
 
-Кореневий `translator.zig` не імпортує `domain_stage.zig`. Усі D1–D11 оголошені через `@embedFile`, але `buildDomainIndex()` пропускає `domain_index >= 9`; у перевіреному файлі інших runtime-використань `domain_tables` не виявлено. Саме оголошення `@embedFile` не доводить, що D10/D11 переживають оптимізацію й потрапляють у готовий executable.
+Кореневий `translator.zig` не імпортує ані `domain_stage.zig`, ані `domain_pack.zig`. Усі D1–D11 оголошені через `@embedFile`, але `buildDomainIndex()` пропускає `domain_index >= 9`; окремі runtime-звернення до D2/D3/D7 лишаються спеціальними шляхами. `domain_pack.zig` тепер присутній у `main` лише як окремий модуль тестового набору `research/zig-codecs/tests.zig`, а не як частина root translator. Саме оголошення `@embedFile` не доводить, що D10/D11 переживають оптимізацію й потрапляють у готовий executable.
+
+PR #6414 уже злито в `main@763e69a…`: `визначити` тепер зв'язує ім'я для наступних форм; root `zig test translator.zig` має 21/21. Це виправляє один дефект, але не робить translator сумісним із корпусом. Повідомлений результат `benchmarks/contest-uk` після #6414 — **0/43**: окремо відтворені проблеми з односимвольними кириличними параметрами `б`/`н` (`UnresolvedCallHead`) та з вищою функцією `довжина` як головою виклику. Ці помилки треба усунути або чітко звузити корпус до вимірюваного набору до runtime-профілювання.
 
 PR #6415 (`docs/translator/ARTIFACT-MEASUREMENTS.md`) фіксує окремий вимір на `main@465952e`, Zig 0.16.0, `-O ReleaseSmall`, x86_64 Linux. Його звіт показує:
 
@@ -72,7 +74,7 @@ zig build-exe main_t.zig -O ReleaseSmall -femit-bin=/tmp/translator_artifact
 
 Висновок звіту #6415: довжина зрізів не утримує невикористаний payload; щоб D10/D11 залишилися, їхній вміст має бути реально досяжним. Це окремий відкритий PR на іншому файлі; exact-head CI run `47704037507` завершився **SUCCESS**, але сам PR додає звіт, а не автоматизований binary-retention test. Я не повторював фізичний binary scan самостійно. Вимір на `main@465952e` є **reported evidence**; до додавання scanner/harness він не є автоматичним gate main.
 
-PR #6409 тестує resolver на канонічних `.lisp`-таблицях під час тесту; це не тест binary retention.
+PR #6409 тестує resolver на канонічних `.lisp`-таблицях під час тесту; це не тест binary retention. Злитий #6417 додає окремий `domain_pack.inflateInto()` у caller-owned buffer, але він ще не викликаний `domain_stage` чи root translator.
 
 Тому поточний staging — це **окремий механізм межі пошуку**, не фізичне завантаження. Він працює з уже готовими `[]const u8` зрізами; він не читає стиснутий payload, не виконує gzip/inflate і не звільняє decoded-таблиці. Фактична економія RAM та інтегрований шлях root translator залишаються **NOT_VERIFIED**.
 
@@ -115,13 +117,15 @@ OK: … відповідає lib/domains/*.lisp
 | D1–D3 | 2 893 | **1 550 Б** |
 | D1–D6 | 19 123 | **6 657 Б** |
 | D1–D7 | 30 717 | **9 543 Б** |
-| D1–D11 | **662 233** | **97 310 Б** |
+| D1–D11 (11 gzip members) | **662 233** | **97 310 Б** |
 
-Розмір 97 310 Б — сума одинадцяти окремих gzip members, а не розмір уже зібраного виконуваного файла. Звичайний CLI `gzip -9` додає окремий заголовок на кожну таблицю й дає іншу суму; для відтворення чисел TSV використовується саме метод Python, наведений у скрипті.
+Розмір 97 310 Б — сума одинадцяти окремих gzip members, а не розмір уже зібраного виконуваного файла. Дослідження #6416 виміряло один gzip-member над конкатенацією D1–D11: **93 708 Б** проти 97 310 Б, економія **3 602 Б (3,70%)**. Exact-head run `47704649954` завершився SUCCESS; PR #6416 іще відкритий. Це порівняння розміру payload, а не доказ часткового/random-access inflate, bytes-read чи RAM; формат не обрано.
+
+SHA-256 у TSV — хеші сирих canonical-файлів для контролю дрейфу вихідних даних. Runtime-код наразі їх не споживає. Не вважати TSV хеш-маніфестом вбудованого артефакту й не називати його перевіркою цілісності під час розпакування.
 
 **Уточнення до фрази «D10+D11 = 72 %».** Це частка сирих даних: D10+D11 = 246 160 + 233 441 = **479 601 Б**, тобто близько **72,4 %** від 662 233 Б. У стиснутому TSV ці два домени разом займають 48 569 + 11 301 = **59 870 Б**, близько **61,5 %** від 97 310 Б. Це різні знаменники, їх не слід змішувати. Сума D8–D11 за тим самим TSV: **631 516 Б raw / 87 767 Б gzip-9**, або 95,36% сирої драбини.
 
-Ці числа вимірюють payload таблиць. Вони не включають код декомпресора, метадані майбутнього контейнера, індекси або фактичний peak RSS.
+Ці числа вимірюють payload таблиць. Вони не включають код декомпресора, метадані майбутнього контейнера, індекси або фактичний peak RSS. Модуль #6417 (`research/zig-codecs/domain_pack.zig`, blob SHA `155faa95653df4cddca87e43b5f9e9152e90df27`) має exact-head CI `47705351020` SUCCESS і 7 вузьких тестів: gzip у наданий буфер, точні межі розміру, non-gzip та поведінка пошкодженого deflate-вмісту. Останній тест доводить саме небезпечну межу: пошкодження всередині deflate може повернути сміття без помилки. Тому caller мусить перевіряти digest розпакованих байтів **до** lookup; цей gate ще не реалізований.
 
 ## 4. Статичний профіль корпусу та межі доказу
 
@@ -136,44 +140,57 @@ OK: … відповідає lib/domains/*.lisp
 
 Отже твердження «D8–D11 не потрібні жодній програмі» та оцінка 95% є попереднім статичним результатом, а не остаточною межею корпусу чи runtime-економією. До виправлення/включення self-check і повторного узгодженого sweep ці показники не слід подавати як приймальний вимір.
 
+### Пастка наївної перевірки глибини: D7 — клавіатурний домен
+
+Не можна визначати, які домени потрібні програмі, розбивши весь source на слова й шукаючи кожен фрагмент у таблицях. Такий наївний токенізатор помилково рахує окремі літери й символи D7 як використання D7; дослідницька спроба дала D7 у 42/43 і D8 в 1/43, але це не коректна міра доменних залежностей. Викличні голови, текстові дані, quoted datum і символи D7 мають бути розділені за роллю.
+
+Отже гіпотеза «корпус має максимум D6» лишається **NOT_VERIFIED**: ані підтвердженою, ані спростованою. Потрібен точний рольовий токенізатор та реальний translator route; зовнішній сканер за поверхневою підрядковою присутністю не є доказом.
+
 ## 5. Поточний стан робіт навколо #6383
 
 | Частина | Стан на цьому зрізі |
 | :--- | :--- |
-| Resolver / локальний курсор #6386 | Злитий у main; 12 тестів у `domain_stage.zig` |
-| Відтворювані розміри #6400 | Злиті у main; TSV має SHA та накопичувальні суми |
-| Захист TSV від дрейфу #6403 | Злитий у main; `--check` є |
-| Виправлений профайлер #6399 | Злитий у main; статичний профіль має відомі межі вище |
-| Quote/tokenizer крайові випадки #6408 | Відкритий; exact-head CI run `47701649006` SUCCESS; self-check не підключено до центрального CI |
-| Повна драбина та loader lifecycle #6407 | Відкритий; exact-head CI run `47702459711` SUCCESS: resolver suite 21/21, root translator 19/19; типізований контракт не в main |
-| Свідки resolver-а на canonical tables #6409 | Відкритий; exact-head CI run `47703772948` SUCCESS: 4 реальні table witnesses, resolver 19/19, root translator 19/19 |
-| Утримання payload у ReleaseSmall #6415 | Відкритий; exact-head CI run `47704037507` SUCCESS; вимір D10/D11 — звіт, scanner не автоматизований |
-| Корекція документа профілю #6412 | Відкритий; tools job failure |
-| Форматне дослідження #6385 | Злите як дослідження; формат не обрано |
-| SENS-читабельна D3 #6380 | Відкритий; попередній CI failure |
-| Root translator #6364 / #6414 | Обидві гілки торкаються `translator.zig`; write-set зайнятий |
-| Фізичний gzip/front-coded decode, bytes-read та peak RAM | **NOT_VERIFIED**; binary retention описаний у відкритому #6415, ще не автоматизований у main |
-| Byte-exact parity staged resolver проти повного root translator | **NOT_VERIFIED** |
+| Resolver / локальний курсор #6386 | У main; 12 тестів; працює з уже готовими decoded slices |
+| Відтворювані розміри #6400 і drift check #6403 | У main; TSV має сирі розміри, gzip-9, SHA-256 та --check |
+| Caller-owned gzip unpack #6417 | **Злито** commit adc1e16c8c09a51e0234073f046ff132ca317a00; exact PR CI 47705351020 SUCCESS; 7 вузьких тестів у складі 23/23 Zig suite. Не підключено до loader/root translator; caller digest gate відсутній |
+| Парне порівняння build outputs #6418 | **Злито** commit 2062f2373242a2f24cf8daeb6f9c9b10baf371d9; exact PR CI 47705630208 SUCCESS. Скрипт доданий, але parity саме повного-vs-staged збирань ще не виконано |
+| Loader lifecycle та повна типізована драбина #6407 | Відкритий; exact-head CI 47705123443 SUCCESS, resolver/root tests пройшли; base 763e69a…, не merged у поточний main |
+| Canonical-table witnesses #6409 | Відкритий; exact run 47703772948 SUCCESS на старій base; треба синхронізувати з актуальним main перед merge |
+| Quote/tokenizer fix #6408 | Відкритий; exact CI 47701649006 SUCCESS; domain_profile.py --self-check не є central CI gate |
+| Одномемберне gzip layout #6416 | Відкритий; exact CI 47704649954 SUCCESS; 93 708 Б payload проти 97 310 Б (−3,70%); частковий inflate/RAM не доведені |
+| Artifact retention #6415 | Відкритий; звіт повідомляє D10/D11 absent у baseline ReleaseSmall та 948 128 Б при force-read; автоматичного binary scanner у main немає |
+| Виправлення profile evidence #6412 | Відкритий; попередній tools job failure; не вважати виправленим у main |
+| SENS-readable D3 #6380 | Відкритий; окремий доменний write-set, не чіпати |
+| Root translator #6364 | Відкритий і продовжує володіти translator.zig; PR #6414 already merged у 763e69a… і додав визначити binding |
+| Фізичне утримання всієї D1–D11 драбини, checksum-before-lookup, реальний lazy loader, bytes-read та peak RAM | **NOT_VERIFIED** |
+| Byte-exact parity staged resolver проти повного root translator на прийнятному корпусі | **NOT_VERIFIED**; корпус contest-uk після #6414 повідомлений як 0/43 через два окремі блокери |
 
-На `main@465952e9156be47469dc3a8bc9e89eebe255f506` GitHub Actions run [47703434504](https://github.com/juv4uk/sens/actions/runs/47703434504) завершився **SUCCESS**. У логах обов'язкового job:
+На проміжному main@763e69a537981e41109b5bfcd85d20043a623ebe run [47704644753](https://github.com/juv4uk/sens/actions/runs/47704644753) був SUCCESS: research/zig-codecs/tests.zig 15/15, root translator.zig 21/21, experimental Zig translator 2/2, TRANSLATOR_COVERAGE_OK corpus=1740 passing=421 baseline=411 lost=0, SENS REPL 51 witnesses / 25 families. Після merge #6417/#6418 поточний main — 2062f2373242a2f24cf8daeb6f9c9b10baf371d9; push CI runs 47706186343 (merge #6417) та 47706219712 (merge #6418) були IN_PROGRESS під час цього оновлення. У PR exact-head runs #6417 47705351020 та #6418 47705630208 — SUCCESS. Ручні Native/WASI та друга платформа в цих перевірках були skipped, а не PASS.
 
-```text
-zig test -lc research/zig-codecs/tests.zig
-All 15 tests passed.
-
-zig test translator.zig
-All 19 tests passed.
-```
-
-Два ручні кроки Native/WASI та друга платформа були `skipped`, а не PASS. Новий exact-head CI цього PR після синхронізації base `465952e` — run [47704538430](https://github.com/juv4uk/sens/actions/runs/47704538430): tools job SUCCESS, основний Rust/Zig job ще був IN_PROGRESS на час цього зрізу.
+Поточний PR #6404 після оновлення ще потребуватиме нового exact-head CI; попередній run 47704689129 успішно перевіряв старий head c261ff2f…, а не новий документ.
 
 ## 6. Умови наступного інтеграційного кроку
 
-1. Дочекатися стабільного рішення про формат таблиць після суміжної роботи над SENS-читабельним поданням; не вбудовувати gzip або front-coded формат навмання.
-2. Завершити loader-контракт: повна D1–D11 драбина, стабільне життя borrowed slices, помилки loader-а без хибного `null`, явний reset/lifecycle.
-3. Реалізувати фактичне отримання compressed payload і декодування в caller-owned буфер; окремо виміряти bytes read/decompressed та peak RAM.
-4. Після звільнення `translator.zig` підключити staging до root translator, не змінюючи production default.
-5. На одному корпусі порівняти потік тритів для повної драбини та staged loader: однакові прийняті/відхилені програми, однакові exact trits і ті самі fail-closed помилки.
-6. Лише після exact-head CI і byte-exact evidence переглядати cutover; правила `MIGRATION-MATRIX.md` §6–7 залишаються чинними.
+1. Не вибирати остаточний storage format без порівняння SENS-readable representation, окремих gzip members і single-member: payload bytes самі по собі не доводять random access або RAM.
+2. Завершити loader contract #6407: fixed full DomainTables, loader/context lifecycle, стабільні borrowed slices, fail-closed помилки та reset між програмами.
+3. Довести утримання D1–D11 у єдиному optimized executable автоматичним byte scanner/harness, включно з D10/D11; окремо виміряти code size, framing/offsets та payload.
+4. Підключити domain_pack.inflateInto() до loader; до lookup перевіряти embedded, pinned SHA-256 кожної розпакованої canonical table. Додати негативний тест пошкодженого deflate, який має бути відхилений caller-ом, а не прийнятий за таблицю.
+5. Після звільнення translator.zig (зараз його тримає #6364) інтегрувати staging у root translator, не змінюючи production default і не дублюючи semantic identity.
+6. Розблокувати фактичне приймання corpus contest-uk: односимвольні б/н у binder path і core function head довжина мають окремі відтворені дефекти; не рахувати частковий SENS_REPL_CORPUS=PASS як вирішення цих помилок.
+7. Для одного і того ж допустимого корпусу зібрати повний та staged binaries і запустити scripts/compare-translator-builds.sh: однакові accepted/rejected файли, exact trits/output digest та fail-closed error classes.
+8. Виміряти per-program реально розпаковані bytes, кількість доменів, peak working buffer/RSS і загальний artifact size; лише тоді розглядати cutover. MIGRATION-MATRIX.md §6–7 лишається чинним.
+
+## 7. Стратегічна класифікація та handoff
+
+- **SENS capability:** поки створено лише допоміжні механізми для майбутнього вибору та отримання доменних таблиць; нової SENS-native capability ще немає.
+- **Implementation substrate:** Zig 0.16.0 (domain_stage.zig, domain_pack.zig, root translator.zig) та shell comparator; документація/вимірювання — Markdown/TSV/Python tooling.
+- **Strategic status:** domain_stage.zig і domain_pack.zig — RESEARCH; root translator.zig — migration/frontend candidate, не SENS-native і не production cutover. scripts/compare-translator-builds.sh — RESEARCH harness.
+- **Semantic authority:** Contract 12.0, CURRENT.md, ратифіковані lib/domains/d1.lisp…d11.lisp, числова ратифікація та чинні ADR. Жоден Zig тип, hash map або gzip формат не створює SENS identity.
+- **Verification:** main 2062f237…; #6417 exact head 91eaf513… / run 47705351020 SUCCESS (23 Zig suite tests, root translator 21/21, exp translator 2/2); #6418 exact head ee926752… / run 47705630208 SUCCESS; current main push runs 47706186343 і 47706219712 ще pending на момент зрізу.
+- **Host dependency:** Zig 0.16.0 stdlib flate, hosted CI/tooling, shell; runtime gzip decode, digest verification і loader integration поки не увімкнені.
+- **Migration path:** перенести доведені loader/data access capabilities до SENS-native reader/runtime; залишити Zig як independent reference до parity.
+- **Exit criteria:** функціональна та негативна parity, точні Dn+bits identities, перевірка integrity до lookup, реальний SENS-native маршрут, reproducible build/evidence та відсутність старого host dependency. До того зовнішні модулі не переводити в LEGACY і не прибирати.
+
+
 
 **Заборонені скорочення:** зміна `lib/domains/*.lisp`, вигадування координат/семантики, висновок про runtime-економію з розміру gzip payload, або оголошення повного lazy loading лише за наявністю resolver callback.
