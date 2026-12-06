@@ -34,6 +34,14 @@ pub fn main() void {
 INDEXED_MAIN = r'''const std = @import("std");
 const T = @import("translator.zig");
 
+// Kept out of the caller so ReleaseSmall cannot propagate the selected
+// comptime-known table bytes into a constant at the probe callsite.
+fn sumTableBytes(bytes: []const u8) usize {
+    var value: usize = 0;
+    for (bytes) |byte| value += @as(usize, byte);
+    return value;
+}
+
 pub fn main(init: std.process.Init) !void {
     const allocator = init.arena.allocator();
     const argv = try init.minimal.args.toSlice(allocator);
@@ -112,6 +120,62 @@ def parse_probe_value(output: str) -> int:
     if not match:
         raise RuntimeError(f"probe did not emit PROBE_VALUE:\n{output}")
     return int(match.group(1))
+
+
+def runtime_byte_load_witness(disassembly: str) -> dict[str, Any]:
+    """Require a memory-source instruction inside the noinline byte-sum helper."""
+    headers = list(re.finditer(
+        r"(?m)^\s*([0-9a-fA-F]+) <([^>]*sumTableBytes[^>]*)>:\s*$",
+        disassembly,
+    ))
+    if not headers:
+        raise RuntimeError("optimized disassembly has no sumTableBytes helper symbol")
+
+    header = headers[0]
+    end = re.search(r"(?m)^\s*[0-9a-fA-F]+ <[^>]+>:\s*$", disassembly[header.end():])
+    body = disassembly[header.end():header.end() + end.start()] if end else disassembly[header.end():]
+
+    # GNU objdump's default AT&T syntax puts a memory source before the final
+    # destination operand. Keep the witness narrow: a read-like instruction
+    # must read through a pointer-based memory operand, not merely spill a
+    # register to the stack.
+    load_mnemonics = {
+        "mov", "movabs", "movzbl", "movzbq", "movzwl", "movzwq",
+        "movsbl", "movsbq", "movswl", "movswq", "movslq",
+        "add", "adc", "sub", "sbb", "and", "or", "xor", "cmp", "test",
+    }
+    evidence = []
+    for line in body.splitlines():
+        match = re.match(r"^\s*[0-9a-fA-F]+:\s+([A-Za-z][A-Za-z0-9.]*)\s*(.*?)\s*$", line)
+        if not match:
+            continue
+        mnemonic, operands = match.group(1).lower(), match.group(2)
+        if mnemonic not in load_mnemonics:
+            continue
+        pieces = [piece.strip() for piece in operands.split(",")]
+        memory_sources = pieces[:-1] if len(pieces) > 1 else pieces
+        if any("(" in piece and "%rsp" not in piece and "%rbp" not in piece
+               for piece in memory_sources):
+            evidence.append(line.strip())
+
+    if not evidence:
+        raise RuntimeError(
+            "sumTableBytes exists in ReleaseSmall disassembly, but no pointer-based "
+            "memory-source instruction was found in the helper"
+        )
+    return {
+        "symbol": header.group(2),
+        "memory_load_instructions": evidence,
+        "disassembly_scope": "sumTableBytes only; GNU objdump AT&T syntax",
+    }
+
+
+def inspect_runtime_byte_loads(objdump: str, artifact: Path, *, cwd: Path) -> dict[str, Any]:
+    output = run_checked(
+        [objdump, "-d", "--demangle", "--no-show-raw-insn", str(artifact)],
+        cwd=cwd,
+    )
+    return runtime_byte_load_witness(output)
 
 
 def make_driver(
@@ -204,9 +268,13 @@ def run_probe(repo_root: Path, zig: str, output_dir: Path | None = None) -> dict
             **scan_artifact(baseline_artifact, table_paths),
         }
 
+        objdump = shutil.which("objdump")
+        if objdump is None:
+            raise RuntimeError("objdump is required to verify the optimized runtime-load witness")
+
         for mode, expression in (
             ("length", "const value: usize = table.len;"),
-            ("bytes", "var value: usize = 0; for (table) |byte| value += @as(usize, byte);"),
+            ("bytes", "const value: usize = @call(.never_inline, sumTableBytes, .{table});"),
         ):
             source = make_driver(
                 source_root / mode,
@@ -217,11 +285,16 @@ def run_probe(repo_root: Path, zig: str, output_dir: Path | None = None) -> dict
             artifact = artifact_root / f"translator-{mode}"
             command = build_artifact(zig, source, artifact, cwd=repo_root)
             observed = run_indexed_probe(artifact, payloads, mode, cwd=repo_root)
-            results["modes"][mode] = {
+            mode_result = {
                 "command": command,
                 "observed_values_by_domain": observed,
                 **scan_artifact(artifact, table_paths),
             }
+            if mode == "bytes":
+                mode_result["runtime_load_witness"] = inspect_runtime_byte_loads(
+                    objdump, artifact, cwd=repo_root
+                )
+            results["modes"][mode] = mode_result
 
         for mode, result in results["modes"].items():
             present = [row["table"] for row in result["tables"] if row["present"]]
