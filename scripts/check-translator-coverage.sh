@@ -30,6 +30,11 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
+# The domain-usage probe must not silently drop a word whose width is unknown.
+"$zig_bin" test --dep translator \
+  -Mroot=scripts/domain_usage_tool.zig \
+  -Mtranslator=translator.zig
+
 "$zig_bin" build-exe --dep translator \
   -Mroot=scripts/translator_golden_tool.zig \
   -Mtranslator=translator.zig \
