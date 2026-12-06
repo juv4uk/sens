@@ -69,3 +69,12 @@ test "T5M rejects physical bytes outside the base-three alphabet" {
     );
 }
 
+// Покрокове завантаження доменних таблиць (issue #6383) — окремий модуль.
+test {
+    _ = @import("domain_stage.zig");
+}
+
+// Розпакування стиснутих доменних таблиць (issue #6383) — окремий модуль.
+test {
+    _ = @import("domain_pack.zig");
+}
