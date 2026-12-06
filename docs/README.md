@@ -61,6 +61,7 @@ D10 ratification — нормативне рішення над повним к�
 - [`../benchmarks/support-exemptions.json`](../benchmarks/support-exemptions.json) + [`../benchmarks/support-exemptions.schema.json`](../benchmarks/support-exemptions.schema.json) — явно перевірені support-каталоги, які не є benchmark stands; `scripts/benchmark_registry.py --coverage` показує решту backfill debt #4172, а `--strict` лишається фінальним воротом.
 - [`research/nano-sens-seed-v0-20261012.uk.md`](research/nano-sens-seed-v0-20261012.uk.md) — виміряний Nano-SENS baseline з відкритим seed closure.
 - [`research/core1-selfhost-audit-2026-12-06.uk.md`](research/core1-selfhost-audit-2026-12-06.uk.md) — аудит межі хост/SENS із точними координатами й беклогом PR; твердження про виконання позначені `NOT_VERIFIED`, бо в середовищі аудиту не було `cargo`/`zig`.
+- [`research/core1-surface-census-2026-12-06.uk.md`](research/core1-surface-census-2026-12-06.uk.md) — облік 119 ратифікованих поверхонь: 76 мають визначення в SENS, **43 — ні**; це і є точний перелік хост-примітивів.
 - [`../evidence/nano-sens-static-source-edges-2026-10-12.json`](../evidence/nano-sens-static-source-edges-2026-10-12.json) — receipt успішного статичного source-edge аудиту (окремо від повного seed-closure gate).
 - [`benchmarks/2026-10-09-domain-occupancy-bitmask.uk.md`](benchmarks/2026-10-09-domain-occupancy-bitmask.uk.md) — історичний occupancy-механізм; його старі виміри не переіменовуються в D10 runtime-admission доказ.
 
