@@ -54,7 +54,7 @@ Translator використовує тільки чинні owner-ratified domai
 - D2 structure, D7 data та numeric/data composition;
 - явні resource quotas.
 
-Поточний CURRENT.md забороняє цифрові викличні голови й numeric atoms у виконуваній українській .lisp. Raw 12, -1, 3/4 та інші numeric-looking tokens fail closed. D12+ numeric ladder не надає дозволу на такий source syntax.
+Чинний owner block CURRENT.md `OWNER-UKR-DECIMAL-T5M-20261018` скасовує нижчі історичні формулювання про заборону десяткового людського вводу. Активна source projection (`crates/sens/src/source_projection.rs`, blob `625f24daf78b8fc584ec021b8b716fb8810ad692`) допускає знакові десяткові цілі з D12-first exact width та exact decimal/rational forms із українською комою й експонентою. `exact_source_rational` нормалізує кому/експоненту; `project_rational` переводить чисельник і знаменник у спільний exact D12+ width і формує admitted D5 `частка`, без host float. Сирі machine literals `#d/#b/#q2` та tagged wire forms не є людськими числами. Окреме slash-літерал написання `3/4` не слід вважати admitted без reader witness. Отже `12` і `-1` є позитивними integer vectors, `1,25` — позитивний exact decimal/rational vector, а `3/4` не включається як direct slash literal без окремого reader witness.
 
 Невідоме написання, неоднозначна surface або недопущена форма відхиляється. Історичні W8/SID8/Sens8/Function8 маршрути не активуються.
 
@@ -239,5 +239,5 @@ Baseline — повний scripts/migrate.py preview із дочірніми sou
 
 ### Поточний кодовий кандидат
 
-PR #6364 є FRONTEND-PROTOTYPE / NOT DEFAULT / NOT PHYSICALLY VERIFIED. Hosted run 47678904247 підтверджує тільки його вузький CI scope. Його code review falsifiers — рольовий контекст, binder/shadowing, quote/data, unresolved heads, заборона numeric atoms, typed identity preservation, T5M physical round-trip і view — мають бути закриті окремо.
+PR #6364 є FRONTEND-PROTOTYPE / NOT DEFAULT / NOT PHYSICALLY VERIFIED. Hosted run 47678904247 підтверджує тільки його вузький CI scope. Його code review falsifiers — рольовий контекст, binder/shadowing, quote/data, unresolved heads, повна exact comma-decimal/exponent/rational projection із D12+ boundary tests, typed identity preservation, T5M physical round-trip і view — мають бути закриті окремо.
 
