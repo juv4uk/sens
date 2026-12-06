@@ -1,156 +1,203 @@
-# Проєкт наступного контракту SENS: Translator
+# SENS Translator — проєкт наступного контракту
 
-**Статус:** ПРОЄКТ для рев'ю. **Не змінює** чинний контракт 12.0.
-**Дата:** 2026-12-06. **База:** `main@453e8863`.
-**Потребує:** окремого погодження Власника перед набуттям чинності.
+**Запропонована редакція:** successor draft до Contract 12.0; робоче позначення «13.0 Proposal»  
+**Статус:** **НЕ РАТИФІКОВАНО**. Не змінює й не замінює Contract 12.0.  
+**Семантична влада:** contracts/language-contract-12.lisp залишається єдиним чинним мовним контрактом.  
+**База:** juv4uk/sens@f0951a1ea8aa3ae8058e137a47683863d1447770  
+**Відповідальний:** архітектор SENS; фінальне рішення — власник мови
 
-## 1. Мотивація
+## 0. Статус і порядок влади
 
-Зараз у репозиторії співіснують кілька транспортних механізмів (`docs/codec-naming-2026-10-12.uk.md`):
+Це архітектурний проєкт. Він не ратифікує нових доменів, законів, числових правил або нової форми програми. За конфлікту перемагає Contract 12.0. Позначення «13.0 Proposal» робоче; номер і дата чинності можливі лише після рішення власника.
 
-| Назва | Роль |
-| --- | --- |
-| **T5M** | чинний канонічний `.sens`, production default |
-| **T5** | legacy, лише явний compatibility-маршрут |
-| **F3 / F3C** | Frame3 Carrier, `.senc`, програми ≤16 байт T5 |
-| **F3M** | Frame3-Micro, `.f3m`, bounded профіль |
-| **E1/E2/E3** | metadata-heavy envelopes (історично S3/v1–v3) |
+## 1. Визначення Translator
 
-Кожен має власну межу доказу, власні тести й власні правила вибору. Це не помилка — це історія, яка дала робочі рішення.
+**Translator** — механізм, який транслює повну людську проєкцію SENS у канонічну послідовність точних доменних слів і D2 структурних слів SENS.
 
-**Але:** людина, яка пише програму, не повинна знати про цю таблицю нічого. Її задача — написати проєкцію; задача системи — перетворити її на канонічне представлення.
+~~~
+людська проєкція
+    → структурно перевірена програма
+    → точні доменні слова
+    → канонічний тритовий потік
+    → окремо: фізичний T5M .sens
+~~~
 
-Контракт фіксує одну трансформацію замість вибору між п'ятьма.
+Translator:
+- не компілює цільову машину;
+- не виконує програму й не оцінює вирази;
+- не виконує macro expansion;
+- не змінює семантику, порядок форм або алгоритм;
+- не оптимізує дерево;
+- не створює доменних значень і не надає callable authority;
+- не кодує довільні byte arrays;
+- не є набором взаємозамінних codec plugins.
 
-## 2. Визначення
+## 2. Точна ідентичність
 
-**Translator** — детерміноване перетворення людської проєкції SENS у канонічне тритове представлення, яке не виконує програму, не змінює її семантику і не оптимізує її.
+Кожне машинне слово зберігає кортеж:
 
-## 3. Вхід і вихід
+~~~
+ExactWord = (domain, width, bits)
+~~~
 
-| | Визначення |
-| --- | --- |
-| **Вхід** | файл людської проєкції (`.lisp`), UTF-8 |
-| **Вихід** | канонічне тритове представлення (`.sens`, T5M) |
-| **Проміжне** | структурне представлення програми — **внутрішнє**, не є форматом обміну |
+Домен, ширина й бітовий рисунок не відкидаються і не виводяться один з одного. Однаковий payload у різних доменах не є тотожністю. Людське написання проєктує вже визначену координату, а не створює закон.
 
-Проміжне представлення **не публікується** і не може стати другим форматом.
+Translator використовує тільки чинні owner-ratified domain tables та laws. Власного semantic registry він не має. Ширина сама не доводить membership, value, role або callability.
 
-## 4. Аксіоми
+## 3. Вхід
 
-1. Translator не є компілятором.
-2. Translator не виконує програму.
-3. Translator не змінює семантику.
-4. Translator не оптимізує.
-5. Translator не є набором незалежних байтових кодеків.
-6. Translator працює зі структурою програми, а не з окремими байтами.
-7. Перетворення детерміноване.
-8. Однаковий нормативний вхід дає однакове канонічне представлення.
-9. Одна програма — одна логічна операція.
-10. Реалізація мінімальна: найменша кількість проходів, копіювань і залежностей.
+Початковий профіль:
+- UTF-8 source buffer;
+- явно вибраний human projection profile;
+- чинні exact domain tables;
+- source grammar і D2 structure з Contract 12.0;
+- явні resource quotas.
 
-## 5. Детермінованість і канонічність
+Невідоме написання, неоднозначна surface або недопущена форма відхиляється. Історичні W8/SID8/Sens8/Function8 маршрути не активуються.
 
-- Заборонено ітерацію по невпорядкованих контейнерах у гарячому шляху.
-- Заборонено залежність виходу від часу, адрес пам'яті, локалі або порядку файлів у теці.
-- Канонічність перевіряється двійним прогоном із побайтовим порівнянням.
+## 4. Структура програми
 
-## 6. API
+D2:
+- 00 — separator;
+- 01 — close;
+- 10 — open;
+- 11 — dotted-pair marker.
 
-```
-translate(projection: bytes) -> Result<canonical: bytes, Error>
-```
+D3 000 — canonical empty list; це не D1 false і не D2 separator.
 
-Розширення API потребує окремого пункту контракту.
+Reader зберігає кількість і порядок елементів, відмінність proper list/dotted pair, quote/data context, точні admitted literals та source spans. Неправильні close/open, separator, відсутній або зайвий dotted tail, зайва крапка та перевищення глибини відхиляються явно.
 
-## 7. Помилки
+## 5. Доменне зв’язування
 
-| Клас | Поведінка |
-| --- | --- |
-| Синтаксис | відмова з позицією |
-| Поза нормативними межами | відмова з назвою межі |
-| Внутрішня | відмова |
+1. Виклична голова в дозволеній source позиції зіставляється з exact domain identity за поточною людською таблицею.
+2. Quoted/data позиція залишається даними за законом Reader.
+3. D7 зберігає текстову роль; не стає загальним механізмом виклику.
+4. Історичні bare W8 не стають D8.
+5. D8/D9/D10 і ширші координати допускаються лише там, де є чинний source та physical admission path.
+6. Identity не надає runtime-callability; це окрема перевірка evaluator/compiler.
 
-Частковий результат **заборонений**.
+## 6. Числові значення
 
-## 8. Пам'ять і продуктивність
+Математичні значення належать numeric ladder D12+ за чинною ратифікацією. Translator використовує точну source projection, не host float і не неявну конверсію D1–D10 payload у число.
 
-- Межа пам'яті — нормативна.
-- Кількість проходів — нормативна й фіксується в контракті після вимірювання.
-- Критерій швидкості встановлюється **після** базової лінії, не до неї.
+Переповнення не обрізається, не звужується та не переводиться у float. Чинний numeric law застосовується лише там, де він визначає дію; інакше повертається named error.
 
-## 9. Тестовий корпус
+Повний список numeric source literal forms має бути конкретизований за source_projection.rs і golden tests. Неперевірені decimal/scientific/Rational форми не вважаються автоматично admitted.
 
-Нормативний корпус — реальні програми репозиторію, класи: короткі, середні, великі, вкладені, повторювані, граничні, некоректні.
+## 7. Канонічний вихід і T5M
 
-## 10. Методологія бенчмарків
+Логічний вихід — одна впорядкована послідовність exact words разом із D2 structure. Фізичний .sens створює окремий T5M writer за чинним T5M mechanism. Пакування не змінює структуру або семантику.
 
-Фіксований SHA, однакові прапорці, ≥30 стартів, AB/BA, p50/p90, сирі числа, холодний і теплий прогін.
+Не вводити новий header/checksum/envelope у логічний Translator output, якщо це не визначено окремим owner-ratified transport contract. T5M default не змінюється цим draft.
 
-## 11. Перша реалізація
+## 8. Детермінованість
 
-Zig-прототип. Причина — швидка перевірка алгоритму й контроль над пам'яттю, **не** довгострокова семантична залежність.
+Для однакового source byte sequence і profile ID Translator повертає однакову послідовність exact words.
 
-## 12. Перехід на SENS
+Незалежність від ОС, архітектури, endianess, locale, allocator address, hash order і часу — обов’язкова. Whitespace/comments, які Reader визначає несемантичними, не змінюють машинний результат. Unicode spelling не нормалізується довільно.
 
-Після підтвердження алгоритму — реалізація засобами SENS. Zig лишається як еталон для диференційних перевірок, поки SENS-версія не доведе рівність виходу.
+Канонізація не дозволяє reorder, constant folding, optimization, alpha-renaming чи інше семантичне переписування.
 
-## 13. Сумісність і міграція
+## 9. Мінімальний API
 
-| Компонент | Доля |
-| --- | --- |
-| T5M | **лишається** канонічним виходом |
-| T5 (legacy) | лише читання старих артефактів, до окремого рішення |
-| F3/F3C, F3M | лишаються, якщо доведено, що Translator їх не замінює |
-| E1/E2/E3 | лишаються для старих артефактів |
+~~~
+translate_program(source_bytes, projection_profile, limits, allocator)
+    -> CanonicalProgram | TranslationError
 
-**Заборонено** видаляти старі кодеки до завершення перевірки заміни.
+encode_t5m(canonical_program, output_allocator)
+    -> PhysicalSensBytes | TransportError
+~~~
 
-## 14. Критерії приймання етапів
+Translator API не приймає evaluator/runtime. T5M API не приймає human source або symbol tables. Одна програма — одна транзакція: caller отримує повний валідний результат або помилку, без partial publish.
 
-| Етап | Критерій |
-| --- | --- |
-| A — дослідження | інвентар із шляхами й тестами |
-| B — Zig-прототип | рівність виходу з базовою лінією на корпусі |
-| C — бенчмарки | відтворювані сирі числа |
-| D — контракт | цей документ, погоджений Власником |
-| E — SENS | побайтова рівність із Zig-еталоном |
-| F — заміна | основна гілка на Translator, старі кодеки в режимі читання |
+## 10. Помилки й quotas
 
-## 15. План видалення застарілого
+Кожна помилка має stable category, source byte span, short code і діагностичний текст. Категорії: invalid UTF-8, token/escape, unexpected close, unclosed structure, invalid dot/separator, unknown/ambiguous surface, unadmitted domain/role, unsupported numeric form, exact overflow, depth/source/output limit, allocation failure, T5M capacity/tail, IO/publish error.
 
-Не раніше етапу F. Кожен крок видалення — окремий PR із доказом, що заміна покриває той самий клас входів.
+Quotas є implementation bounds, не мовними законами. Усі size calculations checked. Поточний T5M physical cap 4 MiB зберігається, доки окремий transport contract не змінить його. Перевищення — explicit error, no truncation.
 
-## 16. Зміни відносно чинної версії
+## 11. Вимоги до ефективності
 
-| Що | Було | Стає |
-| --- | --- | --- |
-| Точка входу | вибір між T5M/T5/F3/F3M | одна функція `translate` |
-| Проміжне представлення | не специфіковане | внутрішнє, не публікується |
-| Детермінованість | не була явною вимогою | явна аксіома |
-| Критерій швидкості | не було | після базової лінії |
+Цільовий профіль, який потрібно виміряти:
+- один логічний scanner/structural pass;
+- explicit stack пропорційний max nesting;
+- одна canonical output structure;
+- мінімум проміжних AST/byte/trit copies;
+- semantic lookup на token/structural position, не на кожен byte;
+- нуль partial publish.
 
-## 17. Відкриті питання
+До вимірів не дозволяється видавати число проходів, копій або allocation за доведений факт.
 
-1. Чи замінює Translator F3M для одновбайтових програм — чи це окремий клас?
-2. Чи потрібен зворотний Translator нормативно?
-3. Скільки проходів мінімально — не доведено.
-4. Хто володіє перетвореннями тексту й символу: Translator чи виконавець?
+## 12. Перевірка правильності
 
-## 18. Джерела
+Обов’язково:
+1. Source lexer/parser tests.
+2. Surface→exact identity golden tests.
+3. D2 list/dotted pair/nesting/quote/data tests.
+4. Exact numeric boundary tests.
+5. Positive/negative unknown, ambiguous, legacy, unsupported cases.
+6. Golden exact word sequence.
+7. Zig↔SENS differential parity.
+8. T5M byte-exact comparison.
+9. Independent canonical reader round-trip.
+10. Determinism repeats.
+11. Large input, max depth, capacity and no-truncation tests.
+12. Clean build/bootstrap tests.
 
-- `docs/codec-naming-2026-10-12.uk.md`, `docs/codec-two-routes-t5-f3-2026-10-11.uk.md` — чинна номенклатура й правила вибору.
-- `docs/migration-codec-core-boundaries-2026-10-14.uk.md` — межі кодек/ядро.
-- `docs/transport-state-machine-design.md` — модель станів транспорту.
+Round-trip перевіряється лише там, де його передбачає чинна canonical reader/transport model. Зворотний human translator не створюється автоматично.
 
-## 19. Ризики
+## 13. Етапи
 
-| Ризик | Чому важливо |
-| --- | --- |
-| Контракт зафіксує невиміряні вимоги | критерій швидкості без базової лінії — вигадка |
-| Контракт звузить F3M-клас | втрата робочого 1-байтового профілю |
-| Контракт змінить чинну семантику | заборонено; потрібне окреме погодження Власника |
+| Етап | Зміст | Критерій |
+|---|---|---|
+| A | Археологія та inventory | Шляхи, SHA, callers, tests |
+| B | Zig prototype | Typed output, positive/negative tests |
+| C | Paired benchmarks | Parity first, raw samples |
+| D | Successor contract | Owner approval, explicit change list |
+| E | SENS self-host | Two-generation exact bootstrap |
+| F | Cutover | All callers, CI, no hidden fallback |
 
-## 20. Відповідальний агент
+Не починати destructive rewrite або видалення старих компонентів до приймання попередніх етапів.
 
-Архітектор SENS. Погодження — Власник.
+## 14. Сумісність і міграція
+
+- T5M залишається default physical .sens route.
+- Старий T5 — лише explicit compatibility/migration.
+- F3C/F3M/E1/E2/E3 лишаються окремими carrier/envelope families.
+- Python migration scripts лишаються migration-only до closeout cohorts.
+- Rust parser і canonical reader лишаються differential oracle під час Zig cutover.
+- FASL/MYF1 і syntax wire залишаються cache/snapshot mechanisms.
+- Невідомі legacy inputs fail closed; автоматичного доменного переосмислення немає.
+
+## 15. Критерії приймання
+
+**Правильність:** accepted corpus має точний expected output; domain/width/bits збережено; positives і negatives узгоджені з Contract 12.0; немає fallback, truncation або надання callability.
+
+**Продуктивність:** повна програма, окремі startup/transform/T5M/E2E, paired raw samples і confidence intervals, short/medium/large corpus, peak memory та allocations.
+
+**Self-host:** SENS implementation exact-equivalent Zig; друге покоління SENS Translator відтворює власний output; build більше не викликає прихований Zig parser/decoder.
+
+## 16. Відмінності від Contract 12.0
+
+Цей draft не змінює:
+- доменну драбину та ratified resident values;
+- правила D1/D2/D3;
+- numeric domains D12+;
+- callability/evaluation;
+- default T5M і фізичний packing law;
+- заборону active SID8/Sens8/Function8 semantics.
+
+Він додає лише операційне визначення Translator, межі API та acceptance methodology. Будь-яка потреба змінити source grammar/domain admission проходить окрему мовну ратифікацію.
+
+## 17. Відкриті питання перед ратифікацією
+
+1. Canonical framing для кількох top-level forms.
+2. Повний список projection profiles.
+3. Numeric literal grammar, включно з Rational.
+4. Physical D10 і ширші source admission.
+5. Stable public error IDs.
+6. Resource limits для implementation profile.
+7. Streaming word emitter проти bounded AST.
+8. Чи входить T5M writer у self-host scope.
+
+**Відповідальний:** архітектор SENS; ратифікація — виключно власником.

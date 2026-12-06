@@ -1,92 +1,125 @@
-# План переходу Translator від Zig до SENS
+# План переходу SENS Translator від Zig до самої SENS
 
-**Статус:** проєкт для рев'ю. **Дата:** 2026-12-06. **База:** `main@453e8863`.
+**Статус:** архітектурна пропозиція; не затверджений план runtime migration  
+**База:** SENS Contract 12.0, HEAD f0951a1ea8aa3ae8058e137a47683863d1447770  
+**Відповідальний:** інженер SENS self-hosting; перевірка — архітектор і критик
 
-## 1. Чому Zig перший, а не останній
+## 1. Основний принцип
 
-Zig потрібен, щоб **швидко дізнатися, чи алгоритм правильний і чи він швидкий**, не чекаючи,
-поки SENS навчиться сам себе обслуговувати.
+Zig — перший механізм для перевірки алгоритму та пам’яттєвого профілю. Він не визначає семантику, не стає нормативним джерелом і не має бути довгостроковим центром екосистеми.
 
-Він **не** стає семантичним центром. Правило просте: якщо для правильної роботи Translator
-доведеться змінити семантику SENS — винна архітектура Translator, а не мова.
+SENS має реалізувати той самий алгоритм над власними точними структурами й законами доменів. Перехід не вимагає, щоб кожний нижній фізичний I/O механізм негайно переписувався: source parsing, structural translation, T5M transport та runtime execution мають бути незалежними межами.
 
-## 2. Що SENS уже вміє — і чого не вистачає
+## 2. Поточна база
 
-За вимірами цього ж дня:
+### 2.1. Компіляторна логіка вже написана SENS
 
-| Факт | Значення |
-| --- | --- |
-| Синтаксичні форми виконавця | **5** (`як-є`, `за-умовою`, `функція`, `визначити`, `визначити-макрос`) |
-| Операції, які `meta-eval` делегує хосту | **14** |
-| Зовнішні символи `compiler-nucleus` | **10** |
-| Блокер | 4 з 14 операцій живуть у D8-спадку, не в чинному реєстрі |
+lib/compiler-nucleus.lisp — 788 рядків SENS. docs/research/nucleus-vocabulary-2026-12-06.uk.md фіксує статичний словник:
+- 51 власне визначення;
+- 54 параметри лямбд;
+- 5 хост-примітивів: перше, решта, сполучити, атом?, тотожне?;
+- 4 форми: як-є, за-умовою, функція, визначити;
+- нуль неохоплених символів у словнику.
 
-**Висновок для Translator:** мовних можливостей вистачає. Не вистачає не мови, а **закритого
-ядра** — і це та сама задача Core1, а не окрема.
+Це малий словник, але не доказ runtime execution.
 
-## 3. Що мусить дати SENS-реалізація
+### 2.2. Залишаються host dependencies
 
-| Вимога | Чи є зараз |
-| --- | --- |
-| Читання байтів і побудова дерева | так — `перше`/`решта`/`сполучити` |
-| Рядки й символи | так, але через **D8-спадок** (блокер) |
-| Детермінований порядок | так — немає хеш-таблиць у гарячому шляху |
-| Запис байтів | **не встановлено** — потрібна перевірка |
-| Обмеження глибини | треба задати нормативно |
+docs/research/core1-selfhost-audit-2026-12-06.uk.md фіксує:
+- Rust parser/mixed source reader і evaluator;
+- Rust запуск compiler nucleus;
+- Zig T5M decoder у runtime;
+- Zig T5M decoder у build-time bootstrap, що генерує binary_bootstrap_words.rs.
 
-## 4. Послідовність
+Тому недостатньо переписати structural mapping. Для self-host потрібно зняти source reading та build/runtime bootstrap dependencies або залишити лише чітко обмежений physical mechanism.
 
-### Етап E1 — рівність на малому
+### 2.3. Не приписувати Translator загальний backlog Core1
 
-SENS-версія Translator на найпростіших програмах (`lib/codec-d2.lisp`). Мета — не швидкість,
-а **побайтова рівність** із Zig-еталоном.
+docs/research/core1-surface-census-2026-12-06.uk.md нараховує 119 ratified callable surfaces, 76 із SENS definitions і 43 без визначення. Це загальна Core/runtime межа, не точна кількість примітивів, необхідних Translator.
 
-### Етап E2 — рівність на корпусі
+docs/core1-seed-closure-minimal-2026-12-06.uk.md визначає 10 символів як нижню синтаксичну межу compiler nucleus, але повнота залежностей має підтвердитися прогоном у Session::bare().
 
-Той самий корпус, що в бенчмарках. Критерій: 100 % збіг виходу. Без цього далі не йти.
+## 3. Послідовність переходу
 
-### Етап E3 — продуктивність
+### Етап A — контракт і corpus
+1. Затвердити source profile, D2 framing, typed exact words, D12+ numeric forms і T5M transport boundary.
+2. Зафіксувати source/output hashes.
+3. Відокремити canonical goldens від legacy compatibility inputs.
+4. Визначити помилки та quotas без зміни мовних законів.
 
-Порівняння з Zig. Очікування: SENS повільніша. **Це нормально** — питання не «швидше за Zig»,
-а «достатньо швидко для власного конвеєра».
+Gate: Contract 12.0 не змінений; кожний тест має явне джерело очікуваного результату.
 
-### Етап E4 — заміна
+### Етап B — Zig reference Translator
+1. Реалізувати scanner/frame parser із мінімальним allocation model.
+2. Зв’язувати surface names лише за чинними SENS tables.
+3. Випускати typed exact words без evaluation.
+4. Передавати їх чинному T5M physical writer.
+5. Перевірити весь golden corpus і independent canonical reader.
 
-Основна гілка переходить на SENS-реалізацію. Zig лишається еталоном для диференційних
-перевірок, поки не буде підстав його прибрати.
+Gate: позитивні, негативні, boundary і large-input fixtures; deterministic SHA; no hidden fallback. Цей етап ще не розпочатий: повний Zig Translator у поточному HEAD не знайдений.
 
-## 5. Головний ризик
+### Етап C — SENS structural algorithm
+1. Використати lib/codec-d2.lisp як structural reference.
+2. Відокремити generic tree/list transformations від file/byte IO.
+3. Визначити exact values, які structural emitter отримує від reader.
+4. Запустити SENS functions на поточному host engine та порівняти exact words із Zig.
+5. Додати malformed structure та domain/role negatives.
 
-**D8-спадок.** Якщо SENS-реалізація Translator спиратиметься на ті самі 4 операції, що й
-`meta-eval`, то самодостатність транслятора стоятиме на спадку — рівно та проблема, яку
-Core1 має розв'язати.
+Gate: SENS і Zig повертають однакову послідовність exact words на всьому corpus.
 
-Тому **E1 не можна починати**, поки ці 4 операції не перенесені за датованою семантикою.
-Інакше вийде, що Translator самодостатній на папері й залежний у коді.
+### Етап D — SENS source reader
+1. Встановити необхідні token/string/UTF-8/text operations.
+2. Перевірити чинну SENS surface, не дублювати наявні функції.
+3. Якщо потрібні host primitives, визначити кожен як механізм, не нову семантику.
+4. Перенести lexical/quote/structural rules у SENS.
+5. Довести однакові source spans та error categories.
 
-## 6. Що це дає
+Gate: людська програма читається і транслюється SENS-кодом; host може надати bounded bytes/IO, але не приймає семантичних рішень.
 
-Якщо E1–E4 пройдено, то SENS перетворює власну проєкцію на власне канонічне представлення
-**без Zig у ланцюзі**. Zig лишається інструментом, а не залежністю.
+### Етап E — bootstrap witness
+1. Zig reference транслює поточне джерело Translator.
+2. Поточний host запускає SENS Translator і створює наступну версію.
+3. Наступне покоління транслює власний source.
+4. Порівняти exact words і фізичні bytes; зберегти source/binary/toolchain SHA.
+5. Повторити з чистого workspace.
+6. Додати негативний контроль, який має зламати parity при зміні source law/mapping.
 
-## 7. Не встановлено
+Gate: два послідовні self-host generations exact-equivalent; логічний шлях не містить прихованого Rust/Zig source parser.
 
-- швидкість SENS-реалізації — **не вимірювалась**, жодних оцінок не даю;
-- чи є в SENS запис байтів достатньої продуктивності — **не перевірено**;
-- скільки саме операцій із 14 потрібно саме Translator (а не виконавцю) — **не рахував**.
+### Етап F — залежності та cutover
+1. Вирішити, чи T5M writer лишається мінімальним backend, чи теж переноситься в SENS.
+2. Видаляти Zig runtime/build parser/decoder лише після доказової заміни кожного consumer.
+3. Перемикати один caller за раз, старий шлях лишати differential oracle.
+4. Після повного closeout архівувати migration scripts із provenance.
 
-## 8. Відкриті питання
+Gate: central CI, clean build, byte-exact artifact, independent reader parity і self-host witness.
 
-1. Чи може Translator бути написаний так, щоб узагалі не залежати від D8-операцій?
-2. Чи потрібен SENS-реалізації власний буфер, чи можна писати потоково?
-3. Яка нормативна межа глибини вкладеності?
+## 4. Розподіл відповідальності
 
-## 9. Відповідальний агент
+| Робота | Відповідальний | Незалежна перевірка |
+|---|---|---|
+| Zig reference | Zig-інженер | Перф-інженер і критик |
+| SENS structural algorithm | Self-hosting інженер | Архітектор |
+| Source scanner/reader | Self-hosting інженер | Археолог і критик |
+| Bootstrap proof | Self-hosting інженер | Zig-інженер і CI |
+| Host-route removal | Один інтегратор основної гілки | Contract reviewers |
 
-Інженер SENS self-hosting.
+## 5. Критичні ризики
 
-## 10. Джерела
+- Заміна Rust parser без SENS reader створить encoder, не self-hosted Translator.
+- Якщо Zig залишиться в build script, runtime може бути self-hosted, але rebuild потребуватиме Zig.
+- Статичний підрахунок compiler-nucleus не доводить closure; потрібен прогін у Session::bare().
+- T5M — фізичний транспорт, не source transform.
+- Перенесення FPC/Rust коду без перевірки ownership, stack safety і allocation behavior може внести дефекти.
+- Self-host для вузького subset не можна подавати як підтримку всієї source grammar.
 
-- `lib/meta-eval.lisp` — 5 синтаксичних форм, 14 операцій делегування.
-- `lib/compiler-nucleus.lisp` — 10 зовнішніх символів.
-- `docs/SELF_HOSTING_BOUNDARY_AUDIT.md` — наявна межа самодостатності.
+## 6. Умова успішного переходу
+
+Залежність Zig вважається знятою лише коли:
+- SENS реалізує ту саму логіку source→exact words;
+- SENS bootstrap exact-equivalent до Zig reference;
+- build і runtime не викликають прихований Zig parser/decoder;
+- усі active consumers переведені й CI це доводить;
+- T5M writer або залишений із чіткою роллю, або окремо self-hosted.
+
+Відкрите питання: чи можна реалізувати весь lexical processing на поточному SENS vocabulary без додаткових host text primitives. Це потрібно довести, не припускати.

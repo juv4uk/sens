@@ -1,154 +1,124 @@
-# Методологія бенчмарків Translator
+# Методологія й результати бенчмарків SENS Translator
 
-**Статус:** методологія без вимірювань. **Усі числа тут — `NOT_MEASURED`.**
-**Дата:** 2026-12-06.
+**Статус:** baseline та план; повний Translator benchmark ще не запускався  
+**База:** juv4uk/sens@f0951a1ea8aa3ae8058e137a47683863d1447770  
+**Відповідальний:** інженер продуктивності; перевіряє незалежний критик
 
-## 1. Чому тут немає таблиці з цифрами
+## 1. Висновок
 
-Спокуса написати «Translator у 3.4× швидший» велика, і саме тому цього не буде.
+Достовірного порівняння Zig Translator проти старої повної source-трансформації наразі немає. На HEAD f0951a1 окремий повний Zig source Translator не знайдений. Є Zig T5/T5M фізичні пакувальники, transport drivers та інші carrier експерименти. Вони не виконують ту саму роботу.
 
-У середовищі, де готувався цей документ, **немає жодного з потрібних інструментів**: ні `cargo`, ні `rustc`, ні `zig`. Перевірено запитом до пісочниці — усі три відсутні.
+Статус source Translator A/B: **NOT_RUN: BLOCKED_TRANSLATOR_NOT_IMPLEMENTED**. Жоден speedup не заявляється.
 
-Тому тут є методологія, корпус і точні команди. Числа з'являться тоді, коли хтось із тулчейном їх виконає.
+## 2. Що вимірювали раніше
 
-**Будь-яке число в цьому файлі, вписане без прогону, є вигадкою.**
+Наявний baseline від 2026-10-20 — механічний T5M Zig ↔ ASM тест. Перед таймінгом перевірено byte-exact parity. Мета — лише фізичний word→byte/byte→word шлях, не source parse, domain binding або SENS semantics.
 
-## 1.1 Одне число все-таки існує — і воно не вигадане
+| Слова | Операція | Zig p50 ns/op | ASM p50 ns/op |
+|---:|---|---:|---:|
+| 1 | encode | 52.5 | 35.6 |
+| 1 | decode | 203.8 | 35.5 |
+| 16 | encode | 507.6 | 588.1 |
+| 16 | decode | 1559.7 | 570.5 |
+| 128 | encode | 4005.7 | 3060.9 |
+| 128 | decode | 10952.0 | 4174.1 |
+| 1024 | encode | 27806.2 | 24181.6 |
+| 1024 | decode | 72740.4 | 38365.0 |
 
-Перевірка артефактів GitHub Actions знайшла **реальний успішний прогін**, який я спершу заперечив.
+Джерело: research/zig-codecs/t5m/RESULTS-2026-10-20.uk.md (blob 72208039fa4564bb2542cb2d1e98cc50daa1c005); runner research/zig-codecs/t5m/run_paired_bench.py (blob 92d37ed345a45f7fdd6185754729daae5edabd1a). Було 3 зовнішні пари, 15 сирих проб на клітинку. Rust-стовпець у цьому зрізі відсутній. RSS, allocations, cachegrind, startup і bootstrap CI — NOT_MEASURED.
 
-**Прогін:** `38556459802`, workflow `Zig ladder tools (manual)`, `main`, `workflow_dispatch`, **success**, 50 с, 2026-10-14T11:25:27Z.
-**Артефакт:** `zig-ladder-tools-50771c8e…`, 305 Б, `ladder.log`, не прострочений.
+Ці числа — лише transport baseline, не source Translator benchmark.
 
-Сирий вміст:
+## 3. Реальний початковий корпус
 
-```
-T5 words=29 bytes=20 sha256=51b2df418e2dfdc4 hex=6612c47ec47ec32da42dc32da42ea937a813b1a1
-T5 roundtrip=EXACT words=29
-F3C bytes=none (T5 retained)
-sample impl=zig op=encode ns_per_op=9466 reps=20000
-sample impl=zig op=decode ns_per_op=16381 reps=20000
-```
+Git tree SENS на HEAD f0951a1 містить 2339 .lisp файлів і 1621 .sens файлів; виявлено 1497 same-stem pairs та 842 .lisp без однойменного .sens. Це інвентар шляхів, не доказ валідності чи semantic parity.
 
-| Операція | ns/op | Повторів |
-| :--- | ---: | ---: |
-| encode | **9 466** | 20 000 |
-| decode | **16 381** | 20 000 |
+Кандидати для першого corpus manifest:
 
-**decode у 1,73 раза повільніший за encode** — рівно те, що випливає з різниці в проходах (3 проти 1) у `LEGACY-CODEC-AUDIT.md` §2.
+| Клас | Source | SHA / bytes | .sens SHA / bytes | Призначення |
+|---|---|---|---|---|
+| Коротка | benchmarks/closures.lisp | fd10e23a0542f3f425abaf3f355688cdf712532d / 443 | ad88ddbf0865f9e2b425782f185d3afc460f3de6 / 158 | короткий source із замиканнями |
+| Середня | benchmarks/arithmetic.lisp | 9e1c9f81df8c52c86118c7219813a2b588cb94ac / 2234 | 18aa6203f2c0f81ab770ccd5cae110908dc94d20 / 145 | реальні числові форми |
+| Велика | lib/compiler-nucleus.lisp | 1beb73e7bce4543cffeb047e79552a169be77a10 / 54795 | b8692707b6a0950db0ff6301844120e24008ce5f / 37186 | вкладений compiler source |
+| Дуже велика | lib/meta-eval.lisp | f25ab1cde63e43c694ed9e38e3de3170d04545d6 / 94970 | b6c9cf4956e958eb7b7df78f20192cddb9a42dc8 / 44670 | великий evaluator source |
 
-### Чому це не стає критерієм приймання
+Це кандидати, не certified goldens. Кожна пара має пройти чинний source→T5M маршрут, byte-exact comparison, незалежний canonical reader та semantic witness там, де він існує.
 
-| Обмеження | Наслідок |
-| :--- | :--- |
-| **T5, не T5M** | legacy-формат, не чинний default |
-| **29 слів / 20 байтів** | мікровхід, не повна програма |
-| **Один прогін** | немає розкиду, немає p50/p95 |
-| **Інший харнес** | `ladder_tool`, не `codec_compare_bench.zig` |
+Додаткові cohorts: deep nesting, quoted data, dotted pairs, repeated heads, D7 text, exact numeric boundaries, maximum accepted source, malformed UTF-8/token/close/dot, unknown/ambiguous names. Negative cases вимірювати окремо.
 
-Це **порядок величини й підтвердження напрямку**, а не базова лінія для повної трансляції. Завдання прямо забороняє використовувати мікротести як доказ продуктивності — тому §7 лишається чинним: критерій з'явиться після справжньої базової лінії на корпусі.
+## 4. Що порівнювати
 
-## 2. Що саме міряємо
+| Варіант | Повна робота |
+|---|---|
+| Поточний Rust/SENS route | source bytes → parser/mixed exact-domain lowering → exact words → Zig T5M .sens |
+| Новий Zig Translator | ті самі source bytes → exact words → той самий T5M writer → .sens |
+| Legacy migration route | окремий migration-only baseline, лише якщо caller досі виконує ту саму роботу |
+| Physical transport only | допоміжний baseline, ніколи не зараховувати як source Translator |
 
-Три різні величини, які не можна змішувати в одне «швидше»:
+У ci-heavy.yml є адресна команда для D2 source pair:
+~~~
+cargo run --locked -p sens-cli --bin sens -- --t5m-pair lib/codec-d2.lisp lib/codec-d2.sens
+~~~
+Це один конкретний шлях, не загальна benchmark-команда.
 
-| Величина | Що це | Чому окремо |
-| --- | --- | --- |
-| **Час запуску** | старт процесу до готовності | домінує на малих програмах |
-| **Час трансляції** | від першого байта входу до останнього байта виходу | те, що оптимізуємо |
-| **End-to-end** | запуск + трансляція + запис | те, що відчуває користувач |
+T5M-only benchmark:
+~~~
+python3 research/zig-codecs/t5m/run_paired_bench.py --out-dir /tmp/sens-zig-asm-rust-t5m --pairs 3
+~~~
+Вимагає Linux x86_64, Zig 0.16.0, Rust/Cargo, assembler і libc. Це не source-translator speed test.
 
-На малій програмі end-to-end майже весь — це запуск. Тому «прискорення» на малих входах може бути нульовим навіть за ідеального алгоритму.
+## 5. Протокол A/B
 
-## 3. Корпус
+1. Зафіксувати manifest: source path/hash/bytes, очікуваний .sens hash/bytes, category, forms, max depth і expected reject category.
+2. Обидва варіанти отримують однакові source bytes на одному runner/hardware profile.
+3. До таймінгу довести exact word equality, physical byte equality та independent decode parity; RED означає BLOCKED_NO_TIMING.
+4. Окремо вимірювати cold process startup, in-process transform, T5M pack, disk read/write і full end-to-end.
+5. Виконати щонайменше 11 незалежних paired launches у збалансованому наперед визначеному AB/BA порядку.
+6. Публікувати raw samples, environment, compiler flags/version, CPU/OS, source/result SHA, p50/p90 та bootstrap confidence interval.
+7. Окремо виміряти allocations, bytes allocated, growth/reallocations і peak RSS.
+8. Окремо виміряти invalid-input latency та error category.
+9. Не порівнювати абсолютні секунди між різними CPU.
+10. Не оцінювати енергію за TDP або використовувати CPU-package energy як процесну енергію.
 
-Тільки реальні програми з репозиторію. Жодних синтетичних мікроприкладів як доказу.
+Це відповідає AGENTS.md SENS: randomized balanced AB/BA, raw data, p50/p90, confidence intervals, block count і negative outcomes. benchmarks/measurement-triad/verdict.py використовує hierarchical paired bootstrap; це не точний Kalibera–Jones estimator.
 
-| Клас | Звідки брати | Навіщо |
-| --- | --- | --- |
-| Короткі | `lib/codec-d2.lisp`, дрібні `tests/` | перевірка накладу запуску |
-| Середні | `lib/meta-eval.lisp` (1274 рядки) | типовий випадок |
-| Великі | `lib/core4.lisp`, `lib/core4-parts/core4-d8-d9.lisp` (5352 рядки) | поведінка на обсязі |
-| Вкладені | програми з глибокими `функція`-формами | рекурсія й стек |
-| Повторювані | `lib/core4-parts/*` (однорідні блоки) | кеш-поведінка |
-| Граничні | максимальна нормативна глибина | межа, а не «скільки витримає» |
-| Некоректні | зіпсований вхід | час обробки помилки |
+## 6. Метрики
 
-**Один і той самий корпус** для всіх реалізацій. Інакше порівняння нічого не варте.
+- Full end-to-end time програми.
+- Власне source parsing/structural translation CPU time.
+- T5M pack time.
+- Startup/process init та build/JIT окремо.
+- Throughput source bytes/s і exact words/s.
+- Peak RSS та allocator high-water.
+- Кількість allocations, bytes allocated, reallocations.
+- Число проходів, source bytes scanned і bytes copied.
+- Розмір exact word sequence та фізичного .sens.
+- Повторюваність output SHA.
+- Invalid-input time/error category.
+- Scaling на великих програмах і граничній вкладеності.
 
-## 4. Метрики
+## 7. Критерій приймання продуктивності
 
-Обов'язкові: повний час, пропускна здатність (байт/с), пікове RSS, кількість алокацій, розмір виходу, стабільність (однаковий вихід на повторних прогонах).
+Не вводити довільний поріг на кшталт «30% швидше». Спочатку потрібна достовірна базова лінія.
 
-Додатково: кількість проходів і кількість копіювань — **з коду**, а не з профілювальника.
+Translator можна назвати суттєво швидшим лише коли:
+- exact semantic/structural parity пройшов;
+- paired confidence interval aggregate end-to-end speed ratio показує практично значуще покращення;
+- ефект є на короткому, середньому й великому корпусі, не лише на мікрофрагменті;
+- peak memory, failure behavior і cold startup не погіршилися неприйнятно;
+- raw results відтворюються на тому самому hardware profile.
 
-## 5. Протокол
+Після базового прогону критик пропонує поріг practical significance з даних і фіксує його до фінального A/B.
 
-1. Фіксований SHA репозиторію — записати в кожен рядок результату.
-2. Однакові прапорці оптимізації для всіх сторін, що порівнюються.
-3. Не менше 30 незалежних стартів на конфігурацію.
-4. Чергування порядку (AB/BA), щоб дрейф машини не осідав на одній стороні.
-5. Звітувати p50 і p90, а не середнє.
-6. Публікувати сирі числа, а не лише зведення.
-7. Окремо — холодний і теплий прогін.
+## 8. Поточний статус
 
-## 6. Команди (виконати тому, хто має тулчейн)
+| Пункт | Статус |
+|---|---|
+| Zig T5M physical benchmark | Є, датований результат 2026-10-20 |
+| Zig whole-program Translator | Не знайдений у цьому HEAD |
+| Source Translator A/B | NOT_RUN |
+| Translator peak memory/allocations | NOT_MEASURED |
+| Корпус | Кандидати знайдені; затвердженого manifest ще немає |
+| Hardware-confirmed ranking | Не встановлений |
 
-```bash
-# 1. Базова лінія: чинний транспорт
-cargo build --release -p sens-cli
-./target/release/sens-cli <корпус> --out /tmp/baseline.sens
-
-# 2. Zig-прототип
-zig build -Doptimize=ReleaseFast
-./zig-out/bin/translator <корпус> --out /tmp/translator.sens
-
-# 3. Рівність виходу — до будь-яких вимірювань
-cmp /tmp/baseline.sens /tmp/translator.sens
-```
-
-**Правило:** спершу рівність виходу, потім швидкість. Швидший неправильний транслятор — це не покращення.
-
-## 7. Критерій приймання — після базової лінії
-
-Відсоток прискорення **не встановлюється заздалегідь**. Спершу отримати базову лінію, потім запропонувати критерій із двох частин:
-
-1. **Коректність:** 100 % збіг виходу на всьому корпусі. Без цього решта не має значення.
-2. **Швидкість:** не гірше за базову лінію на великих програмах, і суттєво краще на повній трансляції — з числом, названим після вимірювання.
-
-## 8. Чого цей документ не доводить
-
-- що Translator швидший — **не вимірювано**;
-- що один прохід достатній — **не доведено**;
-- що корпус репрезентативний — обраний за розміром файлів, не за частотою використання.
-
-## 9. Статус
-
-| Пункт | Стан |
-| --- | --- |
-| Тулчейн у середовищі підготовки | **відсутній** |
-| Будь-яке вимірювання | `NOT_MEASURED` |
-| Методологія | готова до виконання |
-
-## 10. Джерела
-
-- `wsm-lazarus/benchmarks/cross-language/README.uk.md` — правила вимірювань (походження чисел, заборона CI-раннера, незалежний оракул).
-- `docs/codec-two-routes-t5-f3-2026-10-11.uk.md` — базова лінія маршрутів.
-
-## 11. Відкриті питання
-
-1. Чи достатньо 30 стартів для стабільних p90 на цьому корпусі?
-2. Чи можна міряти холодний прогін у CI взагалі, чи тільки на фізичній машині?
-3. Який оракул для некоректного входу — чинний T5M теж має відмовляти, але з іншим текстом помилки?
-
-## 12. Ризики
-
-| Ризик | Наслідок |
-| --- | --- |
-| Вимірювання на CI-раннері | шумні числа, які неможливо відтворити |
-| Різні прапорці оптимізації у сторін | порівняння нічого не варте |
-| Корпус із самих великих файлів | не побачимо наклад запуску |
-
-## 13. Відповідальний агент
-
-Інженер продуктивності.
+**Наступний відповідальний:** Zig-інженер створює executable Translator; інженер продуктивності фіксує manifest і raw runner. Жоден speedup не заявляється до цього.
