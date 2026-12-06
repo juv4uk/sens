@@ -1,40 +1,64 @@
-# Пакет SENS Translator
+# Пакет SENS ProgramTranslator
 
-**Дата:** 2026-12-06. **Статус:** `DRAFT · NOT RATIFIED` — жоден документ тут не змінює Contract 12.0.
+**Дата зрізу:** 2026-12-06  
+**Статус:** DRAFT · NOT RATIFIED — пакет визначає механізмний напрям і не змінює чинний Contract 12.0.
 
-Перехід від системи кодеків до одного детермінованого Translator: людська проєкція → структура → канонічне тритове подання T5M.
+Мета #6359 — один типовий whole-program шлях: повна українська .lisp-програма → контекстно розв'язана typed program → повна валідація/lowering → фізичний .sens через чинний T5M → перевірений extensionless exact-bit view. Це не перейменування T5M encoder і не серія per-token/per-byte викликів.
 
-**Метод:** статичне читання джерел. `cargo`, `rustc`, `zig` у середовищі підготовки відсутні — нічого не збиралося й не вимірювалося. Єдині числа швидкості в пакеті — знайдений артефакт CI від 14.10.2026 (`TRANSLATOR-BENCHMARKS.md` §1.1), і вони стосуються legacy T5 на мікровході.
+## Семантична влада та межі
 
-## Документи
+Єдина чинна мовна влада — contracts/language-contract-12.lisp (Contract 12.0) разом із чинними ратифікованими доменними джерелами та актуальним CURRENT.md. language-contract.lisp є compatibility entrypoint; похідні копії в інших репозиторіях не створюють паралельної нормативної влади.
 
-| Файл | Що всередині | Відповідальний |
-| :--- | :--- | :--- |
-| [`AUTHOR-REPOSITORY-REUSE.md`](AUTHOR-REPOSITORY-REUSE.md) | карта напрацювань у чотирьох авторських репозиторіях | Археолог |
-| [`LEGACY-CODEC-AUDIT.md`](LEGACY-CODEC-AUDIT.md) | аудит T5M, T5, F3/F3M/F3C, E1–E3, T33, D12: проходи, буфери, вироки | Zig-інженер |
-| [`TRANSLATOR-ARCHITECTURE.md`](TRANSLATOR-ARCHITECTURE.md) | п'ять меж, мінімальний API, модель помилок, детермінованість | Архітектор SENS |
-| [`TRANSLATOR-BENCHMARKS.md`](TRANSLATOR-BENCHMARKS.md) | корпус, метрики, методологія, **знайдена базова лінія** | Інженер продуктивності |
-| [`SENS-SELF-HOSTING-MIGRATION.md`](SENS-SELF-HOSTING-MIGRATION.md) | етапи A–F, 43 поверхні, ризики переходу | Інженер SENS self-hosting |
-| [`NEXT-CONTRACT-DRAFT.md`](NEXT-CONTRACT-DRAFT.md) | проєкт контракту, зміни відносно 12.0, критерії приймання | Архітектор SENS |
-| [`MIGRATION-MATRIX.md`](MIGRATION-MATRIX.md) | старі компоненти → кроки Translator, порядок виведення | Архітектор SENS |
-| [`TRANSLATOR-CRITIQUE.md`](TRANSLATOR-CRITIQUE.md) | самоперевірка: знайдені помилки, спростоване власне твердження, тест «чи не кодек під новою назвою» | Незалежний критик |
+Translator мусить зберігати exact (domain, width, bits, admitted law) до lowering. Контекст класифікується до domain lookup: executable call-head, global/imported binding, lexical binder/reference, quoted datum, Text7 datum, numeric/data composition та D2 structure — різні ролі. Наявність координати не доводить callability. T5M не надає семантики й лишається окремою фізичною фазою.
 
-## Три висновки, які варто прочитати першими
+## Реальний стан реалізації
 
-1. **Кодек — це 170 рядків** (`research/zig-codecs/t5m.zig`), а не 4109: `bootstrap_t5m.zig` — драйвер збірки з `@embedFile`.
-2. **`encode` робить один прохід, `decode` — три** з проміжним буфером 5× входу. Вимір від 14.10.2026 це підтверджує: 9 466 проти 16 381 ns/op.
-3. **Translator стоїть на примітивах проєкції** (D3, D4, D5-арифметика), які сьогодні **виконує Rust-оцінювач**. Це не «43 нереалізовані поверхні» — самі імена живі й уживані тисячі разів (`як-є` — 22 874), бракує **виконавця**, а не визначень. Деталі й виправлення попередньої метрики — `research/core1-surface-census-2026-12-06.uk.md` §3.
+| Шлях | Що робить | Статус |
+|---|---|---|
+| Поточний human-source baseline: sens --t5m-mint-pair SOURCE.lisp OUTPUT.sens [--binding-source ...] | Повний поточний source/REPL resolution-lowering маршрут; Zig T5M encode/decode; .sens і extensionless view створюються без overwrite | ACTIVE BASELINE, не майбутній Zig-only default |
+| Root translator.zig у PR #6364 | Frontend candidate: український .lisp → caller-owned logical []Trit | FRONTEND PROTOTYPE / NOT DEFAULT. Exact-head hosted run 47678904247 зелений лише для вузького scope; whole-program roles, resolver parity та physical output лишаються відкритими |
+| research/zig-codecs/translator.zig на main | encodeBitViewToT5m: уже сформований extensionless 0/1 bit-view → T5M bytes | MECHANICAL BITVIEW→T5M EXPERIMENT; не читає людський .lisp, не вирішує ролі/callability |
+| research/zig-codecs/translator_bench.zig | Порівняння BitView→T5M direct encoder проти parseWords + t5m.encode | Вимірювач виправлено; новий коректний результат ще потребує ручного прогону |
 
-## Відкриті питання до власника
+PR #6364 не злито в main і не є production default. research/zig-codecs/translator.zig — інший, нижній механізм. Ці два файли не можна називати однією реалізацією.
 
-1. Чи прийнятний `MAX_DEPTH = 4096`?
-2. Чи читає Translator таблицю 119 поверхонь як вхід, чи вона вбудована?
-3. Чи закривається T33/T33R як експеримент?
-4. Чи потрібен публічний зворотний шлях `.sens → .lisp`?
-5. Яка з двох копій Contract 12.0 чинна — `sens/language-contract.lisp` чи `wsm-os-lisp/contracts/my-lisp/language-contract.lisp`? Вони різняться на 6 редакційних рядків.
+Первинний висновок 1.56× slower / 56% slower з PR #6374 відкликано: new timer помилково включав попередній old-path run; trits колонка рахувала allocator bytes; alloc accounting не охоплював resize/remap. Див. [MEASURED-PROTOTYPE.md](MEASURED-PROTOTYPE.md) і [raw-measurements.tsv](raw-measurements.tsv). Не робити з тих чисел висновку ні про регресію, ні про прискорення.
 
-## Пов'язане
+**Повний whole-program .lisp → typed program → .sens → view A/B benchmark поки NOT_RUN.** Поточний baseline для цього виміру — sens --t5m-mint-pair, а не sens-trit encode і не BitView→T5M.
 
-- [`../research/core1-selfhost-audit-2026-12-06.uk.md`](../research/core1-selfhost-audit-2026-12-06.uk.md) — аудит межі хост/SENS, блокери B1–B7.
-- [`../research/core1-surface-census-2026-12-06.uk.md`](../research/core1-surface-census-2026-12-06.uk.md) — облік 119 ратифікованих поверхонь.
-- [`../codec-naming-2026-10-12.uk.md`](../codec-naming-2026-10-12.uk.md) — нормативні назви кодеків.
+## Source projection: важлива numeric межа
+
+Чинна українська source projection підтримує signed decimal integer values (12, -1) та точні decimal/comma/exponent values (1,25) через D12-first projection і exact rational composition, з D5 частка там, де це вимагає числова композиція. Host float не є семантичним проміжним значенням. Прямий slash spelling 3/4 не оголошувати admitted без окремого reader witness. Сирі machine/tagged записи #d, #b, #q2 і недопущені machine heads не є звичайною людською проєкцією.
+
+## Самодостатність: не плутати різні лічильники
+
+Облік 119 ратифікованих callable surfaces / 76 SENS definitions / 43 без SENS definitions — загальний census host/runtime/compiler межі. Число 14 у meta-eval — окремий набір delegated operations. Жодне з цих чисел не є підрахунком Translator dependencies. Реальний Translator dependency closure потрібно отримати з потрібного source/resolver/IR call graph, а не виводити з surface census.
+
+lib/codec-d2.lisp — SENS-native структурна композиція D2, а не фізичний byte codec. Старий Rust test target crates/sens/tests/codec_in_sens.rs видалено комітом 1c404da5; ручний workflow, який досі викликає цей target, є stale. Отже, наявність Lisp source не слід називати актуальним виконуваним witness без нового належного SENS-owned доказу.
+
+## Документи пакета
+
+| Документ | Призначення |
+|---|---|
+| [AUTHOR-REPOSITORY-REUSE.md](AUTHOR-REPOSITORY-REUSE.md) | Напрацювання SENS, wsm-lazarus, wsm-os-lisp і wsm-os |
+| [LEGACY-CODEC-AUDIT.md](LEGACY-CODEC-AUDIT.md) | Ролі source transformers, D2, T5/T5M та історичних carriers |
+| [TRANSLATOR-ARCHITECTURE.md](TRANSLATOR-ARCHITECTURE.md) | Whole-program pipeline, typed IR, помилки, deterministic output |
+| [TRANSLATOR-BENCHMARKS.md](TRANSLATOR-BENCHMARKS.md) | Human-source baseline, transport-only vs end-to-end methodology |
+| [MEASURED-PROTOTYPE.md](MEASURED-PROTOTYPE.md) | Чому перші BitView таймінги недійсні та що потрібно повторити |
+| [SENS-SELF-HOSTING-MIGRATION.md](SENS-SELF-HOSTING-MIGRATION.md) | Перехід від Zig prototype до SENS source і clean bootstrap |
+| [NEXT-CONTRACT-DRAFT.md](NEXT-CONTRACT-DRAFT.md) | Проєкт default-program-translator-v1, не мовний Contract 13.0 |
+| [MIGRATION-MATRIX.md](MIGRATION-MATRIX.md) | Порядок cutover і збереження migration/reference tools |
+| [TRANSLATOR-CRITIQUE.md](TRANSLATOR-CRITIQUE.md) | Незалежні falsifiers та слабкі місця попередніх тверджень |
+| [SENS-CODEC-INVENTORY.md](SENS-CODEC-INVENTORY.md) | Детальний технічний inventory фізичних механізмів |
+
+## Критерій cutover
+
+Production default не перемикається після вузького zig test translator.zig. Потрібні:
+1. Whole-program context/role resolver і typed IR із domain identity.
+2. Повний corpus позитивних/негативних випадків: binder collision, lexical shadowing, quote/data, D2 dotted pairs, Text7/escape, exact numeric bounds, unknown executable heads.
+3. Exact-word parity із чинним human-source baseline.
+4. T5M encode/decode byte parity та view, побудований із перевіреного фізичного .sens.
+5. Атомарна публікація трійки без partial output та без overwrite.
+6. 21 незалежний paired run у balanced ABBA-порядку; щонайменше 2× median throughput для default cutover, ціль 4×, із raw samples та окремим cold/warm/end-to-end профілем.
+
+Contract 12.0, domain tables і production entry point залишаються незмінними до окремої owner ratification та проходження #6359 acceptance.
