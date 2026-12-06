@@ -1,5 +1,5 @@
 const std = @import("std");
-const translator = @import("../../translator.zig");
+const translator = @import("translator");
 
 extern "c" fn read(fd: c_int, buffer: [*]u8, count: usize) isize;
 extern "c" fn write(fd: c_int, buffer: [*]const u8, count: usize) isize;
