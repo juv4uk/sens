@@ -147,6 +147,14 @@ jobs:
           done
       - name: Перевірити Zig транспортні механізми
         run: zig test -lc research/zig-codecs/tests.zig
+      - name: Перевірити експериментальний BitView → T5M encoder
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Це mechanical bit-view path, не доказ повної людської .lisp трансляції.
+          zig test research/zig-codecs/translator.zig
+          zig build-exe research/zig-codecs/translator_bench.zig -O ReleaseFast \
+            -femit-bin="$RUNNER_TEMP/translator_bench"
       - name: Перевірити мовні закони тільки виконанням SENS REPL
         run: bash scripts/prove-repl-semantic-corpus.sh "$PWD/target/debug/sens"
       - name: Перевірити D8/D10 огляд середовища через SENS REPL
