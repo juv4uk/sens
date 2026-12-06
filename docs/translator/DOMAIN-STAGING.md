@@ -56,7 +56,7 @@ pub fn resolve(
 
 Кореневий `translator.zig` не імпортує `domain_stage.zig`. Усі D1–D11 оголошені через `@embedFile`, але `buildDomainIndex()` пропускає `domain_index >= 9`; у перевіреному файлі інших runtime-використань `domain_tables` не виявлено. Саме оголошення `@embedFile` не доводить, що D10/D11 переживають оптимізацію й потрапляють у готовий executable.
 
-PR #6415 (`docs/artifact-measurements.md`) фіксує окремий вимір на `main@465952e`, Zig 0.16.0, `-O ReleaseSmall`, x86_64 Linux. Його звіт показує:
+PR #6415 (`docs/translator/ARTIFACT-MEASUREMENTS.md`) фіксує окремий вимір на `main@465952e`, Zig 0.16.0, `-O ReleaseSmall`, x86_64 Linux. Його звіт показує:
 
 | Варіант | Розмір executable | D10/D11 | 
 | :--- | ---: | :--- |
