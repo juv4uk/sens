@@ -142,7 +142,7 @@ SHA-256 у TSV — хеші сирих canonical-файлів для контр�
 
 ### Пастка наївної перевірки глибини: D7 — клавіатурний домен
 
-Не можна визначати, які домени потрібні програмі, розбивши весь source на слова й шукаючи кожен фрагмент у таблицях. Такий наївний токенізатор помилково рахує окремі літери й символи D7 як використання D7; дослідницька спроба дала D7 у 42/43 і D8 в 1/43, але це не коректна міра доменних залежностей. Викличні голови, текстові дані, quoted datum і символи D7 мають бути розділені за роллю.
+Не можна визначати, які домени потрібні програмі, розбивши весь source на слова й шукаючи кожен фрагмент у таблицях. Такий наївний токенізатор помилково рахує окремі літери й символи D7 як використання D7; дослідницька спроба PR #6419 дала D7 у 42/43 і D8 в 1/43, але це не коректна міра доменних залежностей. Викличні голови, текстові дані, quoted datum і символи D7 мають бути розділені за роллю. PR #6419 закрито без merge після перенесення цього застереження сюди.
 
 Отже гіпотеза «корпус має максимум D6» лишається **NOT_VERIFIED**: ані підтвердженою, ані спростованою. Потрібен точний рольовий токенізатор та реальний translator route; зовнішній сканер за поверхневою підрядковою присутністю не є доказом.
 
@@ -158,14 +158,15 @@ SHA-256 у TSV — хеші сирих canonical-файлів для контр�
 | Canonical-table witnesses #6409 | Відкритий; exact run 47703772948 SUCCESS на старій base; треба синхронізувати з актуальним main перед merge |
 | Quote/tokenizer fix #6408 | Відкритий; exact CI 47701649006 SUCCESS; domain_profile.py --self-check не є central CI gate |
 | Одномемберне gzip layout #6416 | Відкритий; exact CI 47704649954 SUCCESS; 93 708 Б payload проти 97 310 Б (−3,70%); частковий inflate/RAM не доведені |
+| Наївний D7 depth scan #6419 | Закритий без merge як дубль; висновок перенесено в цей документ, максимум D6 лишається NOT_VERIFIED |
 | Artifact retention #6415 | Відкритий; звіт повідомляє D10/D11 absent у baseline ReleaseSmall та 948 128 Б при force-read; автоматичного binary scanner у main немає |
 | Виправлення profile evidence #6412 | Відкритий; попередній tools job failure; не вважати виправленим у main |
 | SENS-readable D3 #6380 | Відкритий; окремий доменний write-set, не чіпати |
-| Root translator #6364 | Відкритий і продовжує володіти translator.zig; PR #6414 already merged у 763e69a… і додав визначити binding |
+| Root translator #6364 | Відкритий і продовжує володіти translator.zig; PR #6414 уже merged у 763e69a… і додав binding форми визначити |
 | Фізичне утримання всієї D1–D11 драбини, checksum-before-lookup, реальний lazy loader, bytes-read та peak RAM | **NOT_VERIFIED** |
 | Byte-exact parity staged resolver проти повного root translator на прийнятному корпусі | **NOT_VERIFIED**; корпус contest-uk після #6414 повідомлений як 0/43 через два окремі блокери |
 
-На проміжному main@763e69a537981e41109b5bfcd85d20043a623ebe run [47704644753](https://github.com/juv4uk/sens/actions/runs/47704644753) був SUCCESS: research/zig-codecs/tests.zig 15/15, root translator.zig 21/21, experimental Zig translator 2/2, TRANSLATOR_COVERAGE_OK corpus=1740 passing=421 baseline=411 lost=0, SENS REPL 51 witnesses / 25 families. Після merge #6417/#6418 поточний main — 2062f2373242a2f24cf8daeb6f9c9b10baf371d9; push CI runs 47706186343 (merge #6417) та 47706219712 (merge #6418) були IN_PROGRESS під час цього оновлення. У PR exact-head runs #6417 47705351020 та #6418 47705630208 — SUCCESS. Ручні Native/WASI та друга платформа в цих перевірках були skipped, а не PASS.
+На проміжному main@763e69a537981e41109b5bfcd85d20043a623ebe run [47704644753](https://github.com/juv4uk/sens/actions/runs/47704644753) був SUCCESS: research/zig-codecs/tests.zig 15/15, root translator.zig 21/21, experimental Zig translator 2/2, TRANSLATOR_COVERAGE_OK corpus=1740 passing=421 baseline=411 lost=0, SENS REPL 51 witnesses / 25 families. Після merge #6417/#6418 поточний main — 2062f2373242a2f24cf8daeb6f9c9b10baf371d9; обидва push CI runs 47706186343 та 47706219712 завершилися SUCCESS. У логах кожного: research/zig-codecs/tests.zig 23/23, root translator.zig 21/21, experimental Zig translator 2/2, TRANSLATOR_COVERAGE_OK corpus=1740 passing=421 baseline=411 lost=0, SENS REPL 51 witnesses / 25 families. Ручні Native/WASI та друга платформа були skipped, а не PASS. У PR exact-head runs #6417 47705351020 і #6418 47705630208 також SUCCESS.
 
 Поточний PR #6404 після оновлення ще потребуватиме нового exact-head CI; попередній run 47704689129 успішно перевіряв старий head c261ff2f…, а не новий документ.
 
@@ -186,7 +187,7 @@ SHA-256 у TSV — хеші сирих canonical-файлів для контр�
 - **Implementation substrate:** Zig 0.16.0 (domain_stage.zig, domain_pack.zig, root translator.zig) та shell comparator; документація/вимірювання — Markdown/TSV/Python tooling.
 - **Strategic status:** domain_stage.zig і domain_pack.zig — RESEARCH; root translator.zig — migration/frontend candidate, не SENS-native і не production cutover. scripts/compare-translator-builds.sh — RESEARCH harness.
 - **Semantic authority:** Contract 12.0, CURRENT.md, ратифіковані lib/domains/d1.lisp…d11.lisp, числова ратифікація та чинні ADR. Жоден Zig тип, hash map або gzip формат не створює SENS identity.
-- **Verification:** main 2062f237…; #6417 exact head 91eaf513… / run 47705351020 SUCCESS (23 Zig suite tests, root translator 21/21, exp translator 2/2); #6418 exact head ee926752… / run 47705630208 SUCCESS; current main push runs 47706186343 і 47706219712 ще pending на момент зрізу.
+- **Verification:** main 2062f237…; push CI #6417 47706186343 і #6418 47706219712 SUCCESS (23 Zig suite tests, root translator 21/21, exp translator 2/2, REPL witnesses 51/25); exact PR runs #6417 47705351020 і #6418 47705630208 SUCCESS. New doc PR exact-head run ще перевіряється окремо.
 - **Host dependency:** Zig 0.16.0 stdlib flate, hosted CI/tooling, shell; runtime gzip decode, digest verification і loader integration поки не увімкнені.
 - **Migration path:** перенести доведені loader/data access capabilities до SENS-native reader/runtime; залишити Zig як independent reference до parity.
 - **Exit criteria:** функціональна та негативна parity, точні Dn+bits identities, перевірка integrity до lookup, реальний SENS-native маршрут, reproducible build/evidence та відсутність старого host dependency. До того зовнішні модулі не переводити в LEGACY і не прибирати.
