@@ -151,7 +151,7 @@ const DomainIndexEntry = struct {
 fn surfaceHash(surface: []const u8) u64 {
     var hash: u64 = 14695981039346656037;
     for (surface) |byte| {
-        hash ^= byte;
+        hash ^= @as(u64, byte);
         hash = hash *% 1099511628211;
     }
     return hash;
@@ -183,7 +183,7 @@ fn buildDomainIndex() [domain_lookup_capacity]DomainIndexEntry {
                 .bits = bits,
             };
 
-            var slot: usize = @intCast(hash % domain_lookup_capacity);
+            var slot: usize = @intCast(hash % @as(u64, @intCast(domain_lookup_capacity)));
             var probes: usize = 0;
             while (probes < domain_lookup_capacity) : (probes += 1) {
                 const entry = &entries[slot];
@@ -216,39 +216,20 @@ fn buildDomainIndex() [domain_lookup_capacity]DomainIndexEntry {
 const domain_index = comptime buildDomainIndex();
 
 fn domainSurface(token: []const u8) Error!?ResolvedWord {
-    var found: ?ResolvedWord = null;
+    const hash = surfaceHash(token);
+    var slot: usize = @intCast(hash % @as(u64, @intCast(domain_lookup_capacity)));
+    var probes: usize = 0;
 
-    // D2 labels describe syntax, not source-level identifiers. D7 is handled
-    // separately as text cells. All other exact Ukrainian surfaces come
-    // directly from the checked-in domain tables D1–D6 and D8–D11.
-    for (domain_tables, 0..) |table, domain_index| {
-        if (domain_index == 1 or domain_index == 6) continue;
-
-        var line_start: usize = 0;
-        while (line_start < table.len) {
-            var line_end = line_start;
-            while (line_end < table.len and table[line_end] != '\n') : (line_end += 1) {}
-            const line = table[line_start..line_end];
-            line_start = if (line_end < table.len) line_end + 1 else table.len;
-
-            const bits = lineBits(line) orelse continue;
-            const surface = bareCell(line, "(укр ") orelse continue;
-            if (!std.mem.eql(u8, surface, token)) continue;
-
-            const candidate = ResolvedWord{
-                .domain = @intCast(domain_index + 1),
-                .width = bits.len,
-                .bits = bits,
-            };
-            if (found) |previous| {
-                if (previous.domain != candidate.domain or previous.width != candidate.width or
-                    !std.mem.eql(u8, previous.bits, candidate.bits)) return error.AmbiguousDomainSurface;
-            } else {
-                found = candidate;
-            }
+    while (probes < domain_lookup_capacity) : (probes += 1) {
+        const entry = domain_index[slot];
+        if (!entry.occupied) return null;
+        if (entry.hash == hash and std.mem.eql(u8, entry.surface, token)) {
+            if (entry.ambiguous) return error.AmbiguousDomainSurface;
+            return entry.value;
         }
+        slot = (slot + 1) & (domain_lookup_capacity - 1);
     }
-    return found;
+    return null;
 }
 
 fn d2Word(ukrainian_name: []const u8) Error![]const u8 {
