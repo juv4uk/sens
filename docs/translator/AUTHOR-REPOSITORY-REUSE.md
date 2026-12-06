@@ -107,3 +107,19 @@ docs/research/core1-selfhost-audit-2026-12-06.uk.md (blob 61abbbccf85945c80b61d9
 - T5M benchmark: https://github.com/juv4uk/sens/blob/main/research/zig-codecs/t5m/RESULTS-2026-10-20.uk.md
 
 **Загальний статус:** карта придатна для архітектурного рев’ю; не доводить завершеного Translator або self-hosted реалізації.
+
+
+## 8. Уточнення whole-program донорів за #6359
+
+Два джерела є важливішими за попередньо перелічені часткові механізми:
+
+| Джерело | Що воно дає | Межа |
+|---|---|---|
+| scripts/migrate-three-pass.py | Найповніший історичний behavioral donor: tokenizer/parser AST, Atom/String/Quote/ListNode, global binding collection, Resolver, quote/data context, exact-domain lowering та fail-closed fixtures | Python не лишається production dependency й не стає семантичною владою; кожну поведінку звіряти з Contract 12.0 |
+| crates/sens-cli/src/repl.rs, blob 8c99dde8dd830045f00421bb640d6db7588f65ec | Read-only whole-source reference: full-source parse, global DEFINE prepass, imported bindings, lexical shadowing, lambda binder/reference, quote, D2, Text7, numeric/data composition, T5M roundtrip та visible view | Не редагувати через file-level CLAIM #5029; не переносити Rust parser/evaluator у production Zig route |
+
+У repl.rs виявлено Unicode-scalar/D8 CODE-CHAR шлях у string_value_expression; його не можна прийняти як доведений D7 string route. Це окремий falsifier до повної рядкової parity.
+
+### Canonical source-profile correction
+
+CURRENT.md blob 626771d71643880f153881f1c47757aa83aa5e8a забороняє цифрові викличні голови та numeric atoms у виконуваній українській .lisp. D12+ numeric identity/value ladder залишається чинною, але не дозволяє raw source 12, -1, 3/4. Такі atoms відхиляються; допустимі значення утворюються українськими структурами й SENS arithmetic laws.

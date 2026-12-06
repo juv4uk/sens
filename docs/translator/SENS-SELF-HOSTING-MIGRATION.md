@@ -187,3 +187,9 @@ car/cdr/cons/eq/cond · apply/eval/define · арифметика й контр�
 
 **І це питання до Власника, а не до архітектора:** чи вважається «вивід у незмінний знімок»
 достатнім результатом для Translator, чи потрібен саме фізичний файл.
+
+
+## 7. Source-profile correction
+
+Self-hosted ProgramTranslator мусить відтворювати чинний людський source profile, а не загальну D12+ source-number parser теорію. CURRENT.md blob 626771d71643880f153881f1c47757aa83aa5e8a забороняє цифрові викличні голови й numeric atoms у виконуваній українській .lisp. D12+ лишається numeric authority, але raw numeric-looking atoms fail closed; допустимі значення утворюються дозволеними українськими структурами та SENS arithmetic laws.
+

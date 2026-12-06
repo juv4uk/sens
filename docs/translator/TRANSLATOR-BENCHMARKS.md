@@ -122,3 +122,39 @@ Translator можна назвати суттєво швидшим лише ко
 | Hardware-confirmed ranking | Не встановлений |
 
 **Наступний відповідальний:** Zig-інженер створює executable Translator; інженер продуктивності фіксує manifest і raw runner. Жоден speedup не заявляється до цього.
+
+
+## 9. Додатковий вимірювальний аудит на 2026-12-06
+
+Джерело: docs/research/translator-speed-2026-12-06.uk.md, blob 624265b7b3a607a98ff999bfac9474ba5e70bc23. Нових прогонів у цьому аудиті не запускали.
+
+- Process-per-call source-команда на фікстурах 17–166 bytes показує приблизно 2.5 ms median; час майже не залежить від розміру. Це переважно fork + exec + I/O + stdout, а не ціна самої трансляції.
+- sens-trit encode median 2.55 ms, sens-trit open 2.43 ms та sens-exec 2.93 ms — process-level measurements, не throughput source Translator.
+- Warm execution ~10.7 μs/op та cold decode+parse+execute ~205 μs/op у physical-sens — runtime/physical path, не source→.sens translator.
+- 2.2× cold / 1.9× warm проти Python µCPU вимірює bytes→words→parse→execute на мікрофікстурах, не translator speedup.
+- Найбільша фікстура старої translator source-команди — лише 166 bytes; це приблизно у 3000 разів менше за lib/core4.lisp (527893 bytes). Продуктивність на реальних великих програмах лишається невідомою.
+- Старе 1.56× співвідношення з translator_bench.zig відкликано: вимір нового шляху помилково включав попередній old-path run. До виправлення окремих timer start/end, logical trit counter, resize/remap allocator counters та raw paired results не публікувати навіть негативний speed ratio.
+
+### Реальні кандидати для pinned corpus на поточному main
+
+| Source | SHA | Bytes | Наявний same-stem physical file | SHA / bytes |
+|---|---|---:|---|---|
+| lib/compiler-nucleus.lisp | 1beb73e7bce4543cffeb047e79552a169be77a10 | 54795 | lib/compiler-nucleus.sens | b8692707b6a0950db0ff6301844120e24008ce5f / 37186 |
+| lib/core4.lisp | 1c1c2e396b384676e643e14997bf52c7e9bec619 | 527893 | lib/core4.sens | 4f0a39c61e5738cb37485e8e44a74c4d4e78e353 / 285258 |
+| lib/meta-eval.lisp | f25ab1cde63e43c694ed9e38e3de3170d04545d6 | 94970 | lib/meta-eval.sens | b6c9cf4956e958eb7b7df78f20192cddb9a42dc8 / 44670 |
+| tests/fixtures/semantic/core-universal-v1.lisp | c8ad32521515e8e2098e6023c796fde4da4a21bc | 3426 | same-stem .sens | absent |
+
+Це corpus candidates, не accepted goldens: класифікувати кожну source program як виконувану чи data/metadata, потім перевірити exact output та independent reader. Не зараховувати наявність same-stem .sens як parity evidence.
+
+### Default cutover criterion з #6359
+
+- 21 незалежний paired run у balanced ABBA order;
+- exact semantic + physical parity перед будь-яким таймінгом;
+- мінімум 2× median throughput gain для default cutover; ціль 4×;
+- окремо cold/warm, startup/transform/T5M/full end-to-end;
+- p50/p95, programs/s, source-bytes/s, CPU time, peak RSS, physical bytes, raw samples та source/typed/physical SHA;
+- не переносити speed ratio між різними CPU.
+
+### Поточний prototype receipt
+
+PR #6364 exact head f7ba70e640d8718dbc01524ac876a4b49d74e3b8; hosted run 47678904247 SUCCESS для вузького frontend prototype (issue receipt: T5M tests 2/2 та Translator tests 12/12). Це не повний typed whole-program / physical .sens acceptance і не benchmark result.

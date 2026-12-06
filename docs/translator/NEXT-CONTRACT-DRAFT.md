@@ -1,6 +1,6 @@
 # SENS Translator — проєкт наступного контракту
 
-**Запропонована редакція:** successor draft до Contract 12.0; робоче позначення «13.0 Proposal»  
+**Запропонована редакція:** default-program-translator-v1.proposal.lisp — окремий механічний контракт, не мовний Contract 13.0  
 **Статус:** **НЕ РАТИФІКОВАНО**. Не змінює й не замінює Contract 12.0.  
 **Семантична влада:** contracts/language-contract-12.lisp залишається єдиним чинним мовним контрактом.  
 **База:** juv4uk/sens@f0951a1ea8aa3ae8058e137a47683863d1447770  
@@ -8,7 +8,7 @@
 
 ## 0. Статус і порядок влади
 
-Це архітектурний проєкт. Він не ратифікує нових доменів, законів, числових правил або нової форми програми. За конфлікту перемагає Contract 12.0. Позначення «13.0 Proposal» робоче; номер і дата чинності можливі лише після рішення власника.
+Це архітектурний проєкт окремого default-program-translator-1. Він не є Contract 13.0, не замінює Contract 12.0 та не ратифікує доменів, законів або source grammar. Файл-кандидат: contracts/default-program-translator-v1.proposal.lisp. За будь-якого конфлікту перемагає Contract 12.0 і актуальний CURRENT.md. Статус — PROPOSAL / OWNER RATIFICATION REQUIRED.
 
 ## 1. Визначення Translator
 
@@ -47,11 +47,14 @@ Translator використовує тільки чинні owner-ratified domai
 ## 3. Вхід
 
 Початковий профіль:
-- UTF-8 source buffer;
+- UTF-8 source buffer повної програми;
 - явно вибраний human projection profile;
-- чинні exact domain tables;
-- source grammar і D2 structure з Contract 12.0;
+- чинні exact domain tables і source grammar з Contract 12.0 та CURRENT.md;
+- глобальний DEFINE/import prepass і явний translation context для lexical/bound references;
+- D2 structure, D7 data та numeric/data composition;
 - явні resource quotas.
+
+Поточний CURRENT.md забороняє цифрові викличні голови й numeric atoms у виконуваній українській .lisp. Raw 12, -1, 3/4 та інші numeric-looking tokens fail closed. D12+ numeric ladder не надає дозволу на такий source syntax.
 
 Невідоме написання, неоднозначна surface або недопущена форма відхиляється. Історичні W8/SID8/Sens8/Function8 маршрути не активуються.
 
@@ -214,3 +217,27 @@ Translator **не вводить нових доменів і нових при�
 
 **Відома прогалина:** запис виходу потребує D9-поверхні (`фс-записати`), якої виконавець поки
 не делегує. Контракт фіксує це як умову етапу E, а не як новий примітив.
+
+
+## 18. Обов’язкові уточнення з issue #6359
+
+### Цілісний результат і публікація
+
+Одиниця роботи — одна повна програма. Один зовнішній виклик повертає весь typed program, фізичний .sens та visible extensionless exact-bit view. Source .lisp лишається незмінним. Існуючі output файли не перезаписуються без окремої контрольованої операції. Невдача будь-якої фази не змінює жодного destination artifact.
+
+### Typed IR до T5M
+
+Typed whole-program IR зберігає різні ролі: ExactDomainCallable, BoundNameReference, UnresolvedCallHead, LexicalBinding, LexicalReference, QuotedDatum, Text7Datum, Numeric/Data composition, Structure. Після повної перевірки кожен допущений exact word адаптується до mechanical T5M Word(width,bits). Domain identity не губиться до цього кроку; T5M не надає callability.
+
+### Source reader/resolver behavior
+
+Поведінкова матриця має охоплювати global DEFINE prepass, imported bindings, lexical shadowing, lambda binder/reference, quote/data, D2 list/dotted pair, D7 Text7 та всі numeric/data compositions. Unknown executable call head відхиляється, не перетворюється на Text7. D10/D11 residency не означає автоматичного callability.
+
+### Продуктивність
+
+Baseline — повний scripts/migrate.py preview із дочірніми source-resolution/lowering/T5M phases. Benchmark: 21 independent paired runs, balanced ABBA; exact parity перш ніж міряти; мінімум 2× median throughput для default cutover, ціль 4×. Раніші process-startup цифри та transport-only microbench не є цим результатом.
+
+### Поточний кодовий кандидат
+
+PR #6364 є FRONTEND-PROTOTYPE / NOT DEFAULT / NOT PHYSICALLY VERIFIED. Hosted run 47678904247 підтверджує тільки його вузький CI scope. Його code review falsifiers — рольовий контекст, binder/shadowing, quote/data, unresolved heads, заборона numeric atoms, typed identity preservation, T5M physical round-trip і view — мають бути закриті окремо.
+
