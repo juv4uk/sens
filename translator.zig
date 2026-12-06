@@ -641,15 +641,11 @@ fn u256ToDecimal(value: u256, buffer: *[numeric_buffer_digits]u8) Error![]const 
         remaining /= 10;
     }
 
-    var left = position;
-    var right = buffer.len - 1;
-    while (left < right) {
-        const temporary = buffer[left];
-        buffer[left] = buffer[right];
-        buffer[right] = temporary;
-        left += 1;
-        right -= 1;
-    }
+    // Цифри вже записані у правильному порядку: цикл вище пише від кінця
+    // буфера, тому найстарший розряд опиняється першим у buffer[position..].
+    // Попередній розворот тут перевертав їх, і 1000 ставало «0001», тобто
+    // знаменник 1 замість 1000. Однозначні числа цього не показували, бо
+    // вони — паліндроми.
     return buffer[position..];
 }
 
@@ -1192,6 +1188,17 @@ test "Ukrainian decimal comma and exponent lower to exact D5 quotient words" {
     try expectTranslation("1,25", "1021011120020000000001012002000000000100201");
     try expectTranslation("1е-3", "1021011120020000000000012002001111101000201");
     try expectTranslation("1e-3", "1021011120020000000000012002001111101000201");
+}
+
+test "багатозначні знаменники не перевертаються" {
+    // Регресія: u256ToDecimal писав цифри від кінця буфера, а потім ще й
+    // розвертав їх, тому 1000 ставало «0001» і знаменник виходив 1.
+    // Однозначні числа цього не показували — вони паліндроми, — тому
+    // попередній тест із 1,25 (5/4) проходив, а 1e-3 (1/1000) падав.
+    try expectTranslation("1e-1", "1021011120020000000000012002000000001010201");
+    try expectTranslation("1e-2", "1021011120020000000000012002000001100100201");
+    try expectTranslation("1e-3", "1021011120020000000000012002001111101000201");
+    try expectTranslation("1,5", "1021011120020000000000112002000000000010201");
 }
 
 test "malformed rational syntax and slash spellings fail closed" {
