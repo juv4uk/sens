@@ -492,6 +492,14 @@ test "lazy loader identity is pinned until reset and reset clears borrowed views
         resolveLazy(&state, "так", @ptrCast(&first), FixtureLoader.load, alternateLookup),
     );
 
+    // Rejected identity changes are atomic: no table is loaded twice or advanced.
+    try std.testing.expectEqual(@as(usize, 7), state.loaded);
+    for (0..max_domains) |domain| {
+        const expected_calls: usize = if (domain < 7) 1 else 0;
+        try std.testing.expectEqual(expected_calls, first.calls[domain]);
+        try std.testing.expectEqual(@as(usize, 0), second.calls[domain]);
+    }
+
     state.reset();
     try std.testing.expectEqual(@as(usize, 0), state.loaded);
     try std.testing.expect(state.loader_identity == null);
