@@ -1,18 +1,43 @@
-//! Вимірює, які домени транслятор **справді** використав для файлу.
+//! Вимірює доменні ширини, фактично присутні у виході прийнятих файлів.
 //!
-//! Не профіль за поверхнями, а факт: довжина кожного слова в тріт-потоці
-//! однозначно визначає домен (1→D1 … 11→D11, 12/24/48/96/192→D12+).
+//! Це output observation, не доказ потреби всіх джерел: відхилені файли
+//! лишаються unknown, а D10/D11 не можуть з'явитися через поточний lookup index.
+//! Невідома ширина відхиляє весь вимір замість мовчазного undercount.
 //!
 //! Виводить TSV: `<домени через кому>` табуляція `<шлях>`.
 const std = @import("std");
 const translator = @import("translator");
 
-fn domainOfWidth(width: usize) ?u8 {
+fn domainOfWidth(width: usize) error{UnsupportedWordWidth}!u8 {
     return switch (width) {
         1...11 => @intCast(width),
         12, 24, 48, 96, 192 => 12,
-        else => null,
+        else => error.UnsupportedWordWidth,
     };
+}
+
+fn markDomain(seen: *[13]bool, width: usize, path: []const u8) error{UnsupportedWordWidth}!void {
+    const domain = domainOfWidth(width) catch {
+        std.debug.print("DOMAIN_USAGE_UNKNOWN_WORD_WIDTH path={s} width={d}\n", .{ path, width });
+        return error.UnsupportedWordWidth;
+    };
+    seen[domain] = true;
+}
+
+test "точні ширини відображаються на D1-D11 та D12+" {
+    for (1..12) |width| {
+        try std.testing.expectEqual(@as(u8, @intCast(width)), try domainOfWidth(width));
+    }
+
+    for ([_]usize{ 12, 24, 48, 96, 192 }) |width| {
+        try std.testing.expectEqual(@as(u8, 12), try domainOfWidth(width));
+    }
+}
+
+test "невідома ширина не зникає з виміру" {
+    for ([_]usize{ 0, 13, 23, 25, 191, 193 }) |width| {
+        try std.testing.expectError(error.UnsupportedWordWidth, domainOfWidth(width));
+    }
 }
 
 pub fn main(init: std.process.Init) !void {
@@ -39,7 +64,7 @@ pub fn main(init: std.process.Init) !void {
         var width: usize = 0;
         for (output[0..length]) |trit| {
             if (trit == .separator) {
-                if (domainOfWidth(width)) |domain| seen[domain] = true;
+                try markDomain(&seen, width, path);
                 width = 0;
             } else {
                 width += 1;
