@@ -113,7 +113,7 @@ pub fn main(init: std.process.Init) !void {
         defer base.free(source);
 
         // ── коректність спершу ────────────────────────────────────────
-        var correct_counter = CountingAllocator{ .child = base };
+        var correct_counter = CountingAllocator{ .child = std.heap.page_allocator };
         const correct_alloc = correct_counter.allocator();
         const words_for_check = try parseWords(correct_alloc, source);
         defer correct_alloc.free(words_for_check);
@@ -149,7 +149,7 @@ pub fn main(init: std.process.Init) !void {
         for (0..REPS) |rep| {
             if (rep % 2 == 0) {
                 const old_t0 = std.Io.Timestamp.now(init.io, .awake);
-                var old_counter = CountingAllocator{ .child = base };
+                var old_counter = CountingAllocator{ .child = std.heap.page_allocator };
                 const old_alloc = old_counter.allocator();
                 const words = try parseWords(old_alloc, source);
                 const encoded = try t5m.encode(old_alloc, words);
@@ -166,7 +166,7 @@ pub fn main(init: std.process.Init) !void {
                 old_remap_bytes = old_counter.remap_bytes;
 
                 const new_t0 = std.Io.Timestamp.now(init.io, .awake);
-                var new_counter = CountingAllocator{ .child = base };
+                var new_counter = CountingAllocator{ .child = std.heap.page_allocator };
                 const new_alloc = new_counter.allocator();
                 const translated = try translator.translate(new_alloc, source);
                 new_alloc.free(translated);
@@ -181,7 +181,7 @@ pub fn main(init: std.process.Init) !void {
                 new_remap_bytes = new_counter.remap_bytes;
             } else {
                 const new_t0 = std.Io.Timestamp.now(init.io, .awake);
-                var new_counter = CountingAllocator{ .child = base };
+                var new_counter = CountingAllocator{ .child = std.heap.page_allocator };
                 const new_alloc = new_counter.allocator();
                 const translated = try translator.translate(new_alloc, source);
                 new_alloc.free(translated);
@@ -196,7 +196,7 @@ pub fn main(init: std.process.Init) !void {
                 new_remap_bytes = new_counter.remap_bytes;
 
                 const old_t0 = std.Io.Timestamp.now(init.io, .awake);
-                var old_counter = CountingAllocator{ .child = base };
+                var old_counter = CountingAllocator{ .child = std.heap.page_allocator };
                 const old_alloc = old_counter.allocator();
                 const words = try parseWords(old_alloc, source);
                 const encoded = try t5m.encode(old_alloc, words);
