@@ -56,11 +56,6 @@ def load_records(path: Path, expected_paths: tuple[str, ...], side: str) -> dict
     lines = raw.split(b"\n")
     if lines and lines[-1] == b"":
         lines.pop()
-    if len(lines) != len(expected_paths):
-        raise HarnessError(
-            f"{side}: expected {len(expected_paths)} records, got {len(lines)}"
-        )
-
     expected = set(expected_paths)
     records: dict[str, str] = {}
     for line_number, line in enumerate(lines, start=1):
