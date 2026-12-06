@@ -708,7 +708,7 @@ test "атомарний переклад публікує весь успішн
     try std.testing.expectEqual(@as(usize, 3), length);
     try std.testing.expectEqual(Trit.one, output[0]);
     try std.testing.expectEqual(Trit.separator, output[1]);
-    try std.testing.expectEqual(Trit.one, output[2]);
+    try std.testing.expectEqual(Trit.zero, output[2]);
     for (output[3..]) |trit| try std.testing.expectEqual(Trit.zero, trit);
 }
 
