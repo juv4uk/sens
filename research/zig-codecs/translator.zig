@@ -1,13 +1,11 @@
-//! Translator: людська проєкція → канонічний носій T5M за один прохід.
+//! Експериментальний прямий encoder: готовий visible bit-view → фізичні T5M bytes.
 //!
-//! Архітектурна відмінність від наявного шляху:
-//!   старий:  джерело → [масив слів в купі] → t5m.encode → байти
-//!   новий:   джерело → (лічба) → (видача в байти)              — без масиву слів
+//! Вхід уже є послідовністю exact-width 0/1 слів з пробілами й коментарями.
+//! Цей модуль НЕ читає український .lisp source, не розбирає D2/Lisp syntax,
+//! не резолвить surface names і не виконує domain/role admission.
 //!
-//! Translator не виконує програму, не оптимізує її й не змінює жодного
-//! доменного закону. Він лише перекладає структуру в носій.
-//!
-//! Це прототип для вимірювання, не нормативна реалізація.
+//! Це нижній BitView → T5M механізм для вимірювання, не повний SENS Translator
+//! і не нормативна реалізація. T5M лише переносить вже сформовані слова.
 
 const std = @import("std");
 const t5m = @import("t5m.zig");
@@ -30,7 +28,7 @@ const MAX_WIDTH: usize = 192; // D192 — верхня межа числової
 /// Межа розміру: кожен непробільний байт дає щонайбільше один трит
 /// (біт → 1 трит; розділювач → 1 трит, але на слово, що має ≥1 байт),
 /// тому тритів ніколи не більше, ніж байтів джерела.
-pub fn translate(allocator: std.mem.Allocator, source: []const u8) Error![]u8 {
+pub fn encodeBitViewToT5m(allocator: std.mem.Allocator, source: []const u8) Error![]u8 {
     if (source.len == 0) return Error.EmptyProgram;
 
     const capacity = (source.len + TRITS_PER_BYTE - 1) / TRITS_PER_BYTE;
@@ -135,7 +133,7 @@ test "translator дає побайтово той самий носій, що t5
         const expected = try t5m.encode(allocator, words);
         defer allocator.free(expected);
 
-        const actual = try translate(allocator, source);
+        const actual = try encodeBitViewToT5m(allocator, source);
         defer allocator.free(actual);
 
         try std.testing.expectEqualSlices(u8, expected, actual);
@@ -144,9 +142,9 @@ test "translator дає побайтово той самий носій, що t5
 
 test "некоректний вхід відхиляється fail-closed" {
     const allocator = std.testing.allocator;
-    try std.testing.expectError(Error.EmptyProgram, translate(allocator, "   \n; лише коментар\n"));
-    try std.testing.expectError(Error.InvalidBinaryDigit, translate(allocator, "10 2 01"));
+    try std.testing.expectError(Error.EmptyProgram, encodeBitViewToT5m(allocator, "   \n; лише коментар\n"));
+    try std.testing.expectError(Error.InvalidBinaryDigit, encodeBitViewToT5m(allocator, "10 2 01"));
     // 193 біти перевищують верхню межу D192 із Контракту 12.0.
     const too_wide = "0" ** 193;
-    try std.testing.expectError(Error.UnsupportedDomainWidth, translate(allocator, too_wide));
+    try std.testing.expectError(Error.UnsupportedDomainWidth, encodeBitViewToT5m(allocator, too_wide));
 }
