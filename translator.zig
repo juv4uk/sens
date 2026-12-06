@@ -1106,7 +1106,13 @@ fn expectTranslation(source: []const u8, expected: []const u8) !void {
             '2' => .separator,
             else => return error.InvalidExpectedTrit,
         };
-        try std.testing.expectEqual(expected_trit, output[index]);
+        if (expected_trit != output[index]) {
+            std.debug.print(
+                "Translator mismatch: source={s}, trit_index={d}, expected={s}, actual={s}\n",
+                .{ source, index, @tagName(expected_trit), @tagName(output[index]) },
+            );
+            return error.TestExpectedEqual;
+        }
     }
 }
 
