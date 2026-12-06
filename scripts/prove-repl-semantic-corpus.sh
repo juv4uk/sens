@@ -143,11 +143,30 @@ run_case time-mixed-width-negative НІ tests/semantic/time-mixed-width-mutant.l
 run_case time-mono-ms-positive ТАК tests/semantic/time-mono-ms-law.lisp lib/core4.lisp
 run_case time-mono-ms-negative НІ tests/semantic/time-mono-ms-mutant.lisp lib/core4.lisp
 
-[[ "$verified" -eq 39 ]] || { echo "SENS_REPL_CORPUS_FAIL incomplete=$verified" >&2; exit 1; }
+# Ключові механізми самої машини: eval / apply, лексичне оточення,
+# замикання, reader і хвостова рекурсія. Кожен механізм має позитивний
+# закон (D1:так) і негативний мутант (D1:ні); вердикт обчислює SENS,
+# оболонка лише перевіряє фінальну відповідь REPL.
+run_case eval-apply-positive ТАК tests/semantic/d4-eval-value-call-laws.lisp
+run_case eval-apply-negative НІ tests/semantic/d4-eval-value-call-mutant.lisp
+run_case lexical-environment-positive ТАК tests/semantic/d4-lexical-scope-law.lisp
+run_case lexical-environment-negative НІ tests/semantic/d4-lexical-scope-mutant.lisp
+run_case closure-capture-positive ТАК tests/semantic/d4-closure-pair-law.lisp
+run_case closure-capture-negative НІ tests/semantic/d4-closure-pair-mutant.lisp
+run_case reader-fraction-positive ТАК tests/semantic/d24-reader-fraction-language-law.lisp benchmarks/parser.lisp
+run_case reader-fraction-negative НІ tests/semantic/d24-reader-fraction-language-mutant.lisp benchmarks/parser.lisp
+run_case tail-recursion-positive ТАК tests/semantic/d4-proper-list-recursion-law.lisp
+run_case tail-recursion-negative НІ tests/semantic/d4-proper-list-recursion-mutant.lisp
+# Явно синтаксично хвостовий помічник зі станом: перевіряє саме хвостові
+# виклики, а не лише структурний обхід списку.
+run_case tail-state-recursion-positive ТАК tests/semantic/d6-scan-tail-state-law.lisp lib/core4.lisp
+run_case tail-state-recursion-negative НІ tests/semantic/d6-scan-tail-state-mutant.lisp lib/core4.lisp
+
+[[ "$verified" -eq 51 ]] || { echo "SENS_REPL_CORPUS_FAIL incomplete=$verified" >&2; exit 1; }
 run_type_error_case time-mono-ms-negative-input 'перше очікує непорожній список' \
   tests/semantic/time-mono-ms-negative-input.lisp lib/core4.lisp
-echo "SENS_REPL_CORPUS=PASS witnesses=$verified families=20 scope=explicit-current-only extended-semantic-coverage=NOT_VERIFIED"
+echo "SENS_REPL_CORPUS=PASS witnesses=$verified families=25 scope=explicit-current-only extended-semantic-coverage=NOT_VERIFIED"
 
 # The corpus is the declared release-scope smoke proof, not the entire language.
 tracked_laws="$(find tests/semantic -maxdepth 1 -type f -name '*-law.lisp' -print | wc -l | tr -d ' ')"
-echo "REPL_SEMANTIC_COVERAGE=PARTIAL tracked_law_sources=$tracked_laws repl_families=20 complete_language_proof=NOT_VERIFIED"
+echo "REPL_SEMANTIC_COVERAGE=PARTIAL tracked_law_sources=$tracked_laws repl_families=25 complete_language_proof=NOT_VERIFIED"
