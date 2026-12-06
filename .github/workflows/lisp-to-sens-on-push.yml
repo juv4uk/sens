@@ -74,10 +74,10 @@ jobs:
             exit 0
           fi
 
-          # generated/surface не є джерелами мови; docs/research — історія;
-          # translator-rust corpus — входи REFERENCE-порівняння, не mint-джерела.
+          # generated/surface і knowledge/ — службові/координаційні дані, не джерела мови;
+          # docs/research — історія; translator-rust — REFERENCE, не mint-джерела.
           changed="$(git -c core.quotePath=false diff --name-only "$before" "$GITHUB_SHA" -- '*.lisp' \
-            | grep -vE '^(lib/generated/|lib/surface/|docs/|research/|superseded/|target/|benchmarks/translator-rust/)' || true)"
+            | grep -vE '^(lib/generated/|lib/surface/|knowledge/|docs/|research/|superseded/|target/|benchmarks/translator-rust/)' || true)"
 
           if [[ -z "$changed" ]]; then
             echo "LISP_TO_SENS_NO_CHANGES"
