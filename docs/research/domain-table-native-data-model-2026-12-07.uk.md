@@ -132,38 +132,85 @@ D11 має 512 математично визначених похідних се
 
 ## 6. Складена архітектура
 
-**Зберігання, індекс і момент розпакування — окремі рішення.** Після merge
-[#6433](https://github.com/juv4uk/sens/pull/6433) у
-[`docs/translator/DOMAIN-STAGING.md`](../translator/DOMAIN-STAGING.md) §2.6
-зафіксовано поточну межу: `const domain_lookup = buildDomainIndex()` створює
-агрегований індекс під час компіляції. Стиснення з декомпресією під час
-компіляції може зменшити артефакт і зберегти цей індекс; runtime-нарощування
-потребує іншого способу побудови/розбиття індексу. Це не доводить неможливість
-усіх гібридних конструкцій — вони потребують окремого дизайну та вимірів.
+**Зберігання, індекс і момент розпакування — окремі рішення.** Поточний
+`translator.zig` будує `const domain_lookup = buildDomainIndex()` під час
+компіляції. Індекс пропускає D2, D7, D10 і D11; він використовує raw D1,
+D3–D6, D8 і D9.
+
+Уже злиті дослідження уточнили межі фізичного розміщення:
+
+- **#6443:** comptime inflate повертає точні байти, але виявився практично
+  непридатним: збірка всієї драбини та навіть окремої D10 таблиці
+  перевищила 280 секунд тайм-ауту. Отже compile-time decompression не є
+  робочим шляхом для великої таблиці.
+- **#6445:** D2/D7/D10/D11 утворюють кандидатний набір поза compile-time
+  surface index. Різниця gzip payload становить 428 880 Б (~75,9 % від
+  потенційної економії всієї драбини), але це арифметична оцінка payload,
+  не вимір executable size, runtime speed або RSS.
+- `d2Word()` і `findD7Glyph()` наразі читають D2/D7 як raw `[]const u8`.
+  Runtime inflate у caller-owned buffers ще не реалізований.
+- `domain_pack.zig` має окремий inflate API, а `domain_stage.zig` —
+  незалежний lifecycle/state machine. Stage приймає вже готові таблиці
+  `[]const u8` і сам не розпаковує gzip. Жоден із цих механізмів поки не
+  підключений до root Translator.
+- D10/D11 не мають прямих посилань у поточному frontend snapshot. Це
+  властивість конкретної реалізації, не доказ семантичної непотрібності;
+  canonical D10/D11 і їхні закони лишаються недоторканними.
+
+Отже можливе часткове стиснуте зберігання поза compile-time index потребує
+реального runtime access path для D2/D7; D10/D11 можуть бути лише
+стиснутими payloads у цьому конкретному артефакті, але це не означає
+вилучення доменів із SENS. Повний runtime demand-loading, інтеграція loader
+із root Translator, фізичний retention, bytes/RSS і full-vs-compressed
+byte-exact parity залишаються **NOT_VERIFIED**.
 
 Ця модель визначає **значення таблиці**, але не обирає формат пакування,
 компіляційне чи runtime-розпакування, алгоритм індексації або production
-default. Розмір артефакту, resident memory і швидкість пошуку треба вимірювати
-окремо; один показник не підміняє інший.
+default. Один показник не підміняє інший: розмір артефакту, resident memory,
+кількість розпакованих байтів і швидкість пошуку вимірюються окремо.
 
 ### Наявна SENS-основа та конкретна втрата інформації
 
 Повторно використати слід уже наявний шлях, а не створювати другий каталог:
 
-- `scripts/check-domain-table-readable.lisp` читає через SENS `читати-файл` / `читати-всі` таблиці D1–D10. Він перевіряє оболонку, кількість рядків і ширину першого ключа; його PASS не є повним cell-by-cell round-trip, не покриває D11 і не доводить стан усіх шести проєкцій.
-- `lib/repl-core.lisp` уже має SENS-пошук за точним ключем у `domain-table-1` та вибір проєкції. Це придатна основа для table operations, а не причина вводити паралельний registry.
-- Проте поточна `репл-поле-поверхні` повертає `()` як для відсутньої комірки, так і для знайденої комірки зі значенням `()`: гілка відсутнього поля і гілка повернення першого payload згортаються в один результат. Отже API зараз **втрачає cell-state** і не може самостійно довести `Absent ≠ Present(())`.
+- `scripts/check-domain-table-readable.lisp` читає через SENS
+  `читати-файл` / `читати-всі` таблиці D1–D10. Він перевіряє оболонку,
+  кількість рядків і ширину першого ключа; його PASS не є повним
+  cell-by-cell round-trip, не покриває D11 і не доводить стан усіх шести
+  проєкцій.
+- `lib/repl-core.lisp` уже має SENS-пошук за точним ключем у
+  `domain-table-1` та вибір проєкції. Це придатна основа для table
+  operations, а не причина вводити паралельний registry.
+- Проте поточна `репл-поле-поверхні` повертає `()` як для відсутньої
+  комірки, так і для знайденої комірки зі значенням `()`. Отже API зараз
+  **втрачає cell-state** і не може самостійно довести
+  `Absent ≠ Present(())`.
 
-Тому найменша реальна прогалина перед узагальненням — додати/довести SENS-операцію, що повертає явний стан наявності окремо від payload, із позитивним D3:`000` witness і контрастним absent witness (наприклад, D1:`sym` або D2:`LISP`). Не змінювати існуючу сумісну функцію або її споживачів без окремого write-set і регресійних доказів. Джерела цього зрізу: `scripts/check-domain-table-readable.lisp` blob `9469d61d59a454633074d9d2e26d9c3acd32f1f4`; `lib/repl-core.lisp` blob `db58f898cb4f9ddd7d4faf4eb0143c2094259717` на `main@c6d75814`.
+Тому найменша мовна прогалина — окремий presence-aware SENS accessor, який
+повертає explicit state разом із payload, із позитивним D3:`000` witness і
+контрастним absent witness. Загальне кодування `Absent=()` /
+`Present(v)=(v)` / `Present(())=(())` уже має структурний SENS REPL witness
+у #6438 (`53/53`, 26 families на синхронізованому head); це доводить лише
+представлення Option-подібного значення, **не** чинний accessor.
+Accessor-специфічні fixtures ще не опубліковані. Існуючу сумісну
+`репл-поле-поверхні` та її споживачів не змінювати без окремого write-set
+і регресійних доказів.
 
 Пропонована межа складається з чотирьох незалежних компонентів:
 
-1. **Canonical source** — чинні 'lib/domains/dN.lisp' та ratified authorities; залишаються оракулом протягом міграції.
-2. **SENS-native table value** — значення, побудоване SENS з точними рядками, identities і typed projection slots.
-3. **SENS table operations** — функції вибору домену, читання рядка за identity, отримання проєкції, перевірки повноти та порівняння з іншим значенням. Вони не видають callability.
-4. **Physical adapter** — окремий механізм, який за потреби передає вже сформовані слова до чинного T5M. Він не парсить і не ратифікує семантику.
+1. **Canonical source** — чинні `lib/domains/dN.lisp` та ratified
+   authorities; залишаються оракулом протягом міграції.
+2. **SENS-native table value** — значення, побудоване SENS з точними
+   рядками, identities і typed projection slots.
+3. **SENS table operations** — функції вибору домену, читання рядка за
+   identity, отримання проєкції, перевірки повноти та порівняння з іншим
+   значенням. Вони не видають callability.
+4. **Physical adapter** — окремий механізм, який за потреби передає вже
+   сформовані слова до чинного T5M. Він не парсить і не ратифікує семантику.
 
-Перший вертикальний зріз не мусить одразу замінити фізичний формат. Його мета — довести, що саме SENS може зберігати й обробляти повне значення таблиці, не втрачаючи ідентичність або стан комірок.
+Перший вертикальний зріз не мусить одразу замінити фізичний формат. Його
+мета — довести, що саме SENS може зберігати й обробляти повне значення
+таблиці, не втрачаючи ідентичність або стан комірок.
 
 ## 7. Послідовність реалізації та acceptance gates
 
@@ -215,16 +262,43 @@ default. Розмір артефакту, resident memory і швидкість 
 
 ## 9. Координація write-set-ів
 
-Щоб не створити конфліктів у поточній роботі:
+Щоб не створювати конфліктів у поточній роботі:
 
-- **#6380** — D3 SENS-native prototype; власний scope у 'lib/domains/d3-self.lisp' і двох semantic fixtures. Ця пропозиція не редагує його гілку.
-- **#6407** — єдиний writer 'research/zig-codecs/domain_stage.zig' (lazy lifecycle/backing storage).
-- **#6421** — єдиний writer 'research/zig-codecs/domain_pack.zig' (gzip integrity).
-- **#6425** — окремий comparator write-set; comparator доводить лише повноту порівняння двох результатів.
-- **#6426** — дослідницьке доведення retention bytes у виконуваному артефакті; не замінює SENS-native semantics.
-- **#6364** — Zig frontend prototype; його production gaps і поточні role-classification fixes не перекривати паралельними змінами 'translator.zig'.
+- **#6380** — D3 SENS-native prototype; окремий write-set у
+  `lib/domains/d3-self.lisp` та двох semantic fixtures. Він лишається
+  прототипом: canonical parity досі 20/48; fixtures не запускаються
+  central fixed corpus; потрібні всі 48 клітинок, повний ordinal→key
+  mapping і row-reorder mutant.
+- **#6438** — структурний ProjectionSlot encoding witness у SENS REPL.
+  Він довів `Absent=()` і `Present(())=(())`, але не виправляє live
+  accessor і не доводить D3 parity.
+- **Accessor follow-up** — окрема заявлена робота над
+  `lib/repl-core.lisp` та двома fixtures. Її fixtures ще не опубліковані;
+  runner handoff у #6438 обмежений двома accessor cases та prerequisite
+  loads. Не змінювати `repl-core` паралельно без узгодженого CLAIM/ACK.
+- **#6407** — loader lifecycle/backing-storage boundary;
+  `#6421` — strict gzip transport integrity; `#6425` — comparator
+  completeness/fail-closed behavior. Їхні локальні CI тести не доводять
+  root Translator integration або full-vs-lazy parity.
+- **#6426** — RESEARCH probe фізичного retention raw D1–D11 payloads.
+  Його helper tests тепер покривають objdump discovery; три ReleaseSmall
+  builds і реальний executable scan ще не запускалися.
+- **#6436** — єдиний активний writer `.github/workflows/ci.yml` для
+  exact-head checkout та manual-only artifact retention suite. Manual
+  job пропускається на звичайному PR run за задумом.
+- **#6432** — єдиний активний proposed writer `translator.zig` у цьому
+  вузькому lane. Новий варіант обмежує data-role лише аргументами `як-є`;
+  окремий negative test перевіряє, що вкладений невідомий голів усе ще
+  падає `UnresolvedCallHead`. Exact-head CI на новому head іще триває.
+- **#6364** — superseded і закритий без merge; його застарілий Translator
+  та workflow код не переносилися.
+- **#6440**, **#6445** уже злиті в main: перший виправив межі
+  DOMAIN-USAGE evidence (952 UNKNOWN, D10/D11 zero не є proof); другий
+  уточнив потенційне 75,9% payload стиснення як design estimate, а не
+  чинну runtime-функцію.
 
-Поточний handoff #6383 лишається основним місцем для наскрізного статусу. Цей документ не заявляє завершення #6383.
+Поточний handoff #6383 лишається основним місцем для наскрізного статусу.
+Цей документ не заявляє завершення #6383.
 
 ## 10. Висновок і критерій готовності
 
