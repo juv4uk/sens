@@ -64,6 +64,8 @@ pub fn inflateD11(output: []u8) pack.Error!usize {
 
 const raw_d2 = @embedFile("lib/domains/d2.lisp");
 const raw_d7 = @embedFile("lib/domains/d7.lisp");
+const raw_d10 = @embedFile("lib/domains/d10.lisp");
+const raw_d11 = @embedFile("lib/domains/d11.lisp");
 
 test "D2: розпаковане збігається з сирим байт-у-байт" {
     var buffer: [capacity_d2]u8 = undefined;
@@ -82,6 +84,30 @@ test "D7: розпаковане збігається з сирим байт-у-
 test "замалий буфер на D7 — помилка, не обрізання" {
     var buffer: [capacity_d7 - 1]u8 = undefined;
     try std.testing.expectError(error.OutputTooSmall, inflateD7(buffer[0..]));
+}
+
+test "D10: розпаковане збігається з канонічним сирим файлом байт-у-байт" {
+    var buffer: [capacity_d10]u8 = undefined;
+    const length = try inflateD10(buffer[0..]);
+    try std.testing.expectEqual(raw_d10.len, length);
+    try std.testing.expectEqualStrings(raw_d10, buffer[0..length]);
+}
+
+test "D11: розпаковане збігається з канонічним сирим файлом байт-у-байт" {
+    var buffer: [capacity_d11]u8 = undefined;
+    const length = try inflateD11(buffer[0..]);
+    try std.testing.expectEqual(raw_d11.len, length);
+    try std.testing.expectEqualStrings(raw_d11, buffer[0..length]);
+}
+
+test "D10 та D11: замалі буфери відхиляються й повністю очищаються" {
+    var d10_buffer = [_]u8{0xaa} ** (capacity_d10 - 1);
+    try std.testing.expectError(error.OutputTooSmall, inflateD10(d10_buffer[0..]));
+    for (d10_buffer) |byte| try std.testing.expectEqual(@as(u8, 0), byte);
+
+    var d11_buffer = [_]u8{0xaa} ** (capacity_d11 - 1);
+    try std.testing.expectError(error.OutputTooSmall, inflateD11(d11_buffer[0..]));
+    for (d11_buffer) |byte| try std.testing.expectEqual(@as(u8, 0), byte);
 }
 
 test "стиснуті розміри відповідають заявленим" {
