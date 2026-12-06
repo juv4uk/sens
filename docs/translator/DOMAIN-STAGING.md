@@ -9,6 +9,7 @@
 ```zig
 pub const start_domains: usize = 3;   // D1 + D2 + D3
 pub const max_domains: usize = 11;    // D1 … D11
+pub const DomainTables = [max_domains][]const u8; // лише повна драбина
 
 pub const State = struct {
     loaded: usize = start_domains,
@@ -23,7 +24,7 @@ pub const Lookup = *const fn (table: []const u8, needle: []const u8) ?[]const u8
 pub fn resolve(
     state: *State,
     needle: []const u8,
-    tables: []const []const u8,
+    tables: *const DomainTables,
     lookup: Lookup,
 ) ?Resolution;   // Resolution { domain: usize, bits: []const u8 }
 ```
@@ -53,7 +54,7 @@ const domain_tables = [_][]const u8{
 3. `lookup` — це вже наявна функція пошуку в одній таблиці, загорнута в покажчик;
 4. `state` — одне поле в `Parser`, з `reset()` між програмами.
 
-**Інваріант, який зберігається:** розв'язання поверхні — точний збіг. `resolve` повертає `null` лише після того, як `loaded` дійшов до `tables.len`, тобто після перегляду всієї драбини. Поведінка для коректних програм **не змінюється** — змінюється лише те, скільки таблиць довелося розпакувати.
+**Інваріант, який зберігається:** розв'язання поверхні — точний збіг. `resolve` повертає `null` лише після того, як `loaded` дійшов до `max_domains`. Тип `DomainTables` не дозволяє передати обрізану драбину. Поведінка для коректних програм **не змінюється** — змінюється лише те, скільки таблиць довелося розпакувати.
 
 ## 3. Чого підключення НЕ робить
 
