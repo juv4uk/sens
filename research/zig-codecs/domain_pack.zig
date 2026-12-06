@@ -181,11 +181,12 @@ test "буфер на один байт менший — помилка" {
     try std.testing.expectError(error.OutputTooSmall, inflateInto(&fixture_compressed, output[0..]));
 }
 
-test "не-gzip потік відхиляється" {
+test "не-gzip потік відхиляється й очищає буфер" {
     var broken: [fixture_compressed.len]u8 = fixture_compressed;
     broken[0] = 0x00; // ламаємо магію
-    var output: [256]u8 = undefined;
+    var output: [256]u8 = [_]u8{0xaa} ** 256;
     try std.testing.expectError(error.CorruptStream, inflateInto(&broken, output[0..]));
+    for (output) |byte| try std.testing.expectEqual(@as(u8, 0), byte);
 }
 
 test "strict inflate rejects altered deflate bytes and wipes output" {
@@ -243,9 +244,10 @@ test "a second concatenated gzip member is rejected" {
     for (output) |byte| try std.testing.expectEqual(@as(u8, 0), byte);
 }
 
-test "порожній вхід відхиляється" {
-    var output: [256]u8 = undefined;
+test "порожній вхід відхиляється й очищає буфер" {
+    var output: [256]u8 = [_]u8{0xaa} ** 256;
     try std.testing.expectError(error.CorruptStream, inflateInto(&[_]u8{}, output[0..]));
+    for (output) |byte| try std.testing.expectEqual(@as(u8, 0), byte);
 }
 
 // ── Реальні таблиці, а не іграшкова фікстура ────────────────────────────────
