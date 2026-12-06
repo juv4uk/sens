@@ -48,12 +48,6 @@ const max_nesting: usize = 256;
 const numeric_buffer_digits: usize = 64;
 const numeric_max_width: usize = 192;
 
-const DecimalWord = struct {
-    bits: [numeric_max_width]u8,
-    width: usize,
-};
-
-
 pub const Trit = enum(u2) {
     zero = 0,
     one = 1,
