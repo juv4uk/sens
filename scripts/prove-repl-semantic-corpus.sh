@@ -97,6 +97,10 @@ run_type_error_case() {
     "$label" "$witness" "$expected"
 }
 
+# Canonical D1-D10 files are read and interpreted by SENS itself.
+# D2/D7/D10 remain data-only; this witness checks exact (domain, word) identity.
+run_case domain-tables-sens-reader ТАК tests/semantic/domain-tables-sens-reader-law.lisp lib/surface/semantic-registry-api.lisp
+
 # Explicit scope. These are execution witnesses, NOT a false claim that all
 # 1024 D10 names or every historical semantic fixture are callable.
 run_case d1-positive ТАК tests/semantic/lisp-language-laws.lisp
@@ -162,11 +166,11 @@ run_case tail-recursion-negative НІ tests/semantic/d4-proper-list-recursion-mu
 run_case tail-state-recursion-positive ТАК tests/semantic/d6-scan-tail-state-law.lisp lib/core4.lisp
 run_case tail-state-recursion-negative НІ tests/semantic/d6-scan-tail-state-mutant.lisp lib/core4.lisp
 
-[[ "$verified" -eq 51 ]] || { echo "SENS_REPL_CORPUS_FAIL incomplete=$verified" >&2; exit 1; }
+[[ "$verified" -eq 52 ]] || { echo "SENS_REPL_CORPUS_FAIL incomplete=$verified" >&2; exit 1; }
 run_type_error_case time-mono-ms-negative-input 'перше очікує непорожній список' \
   tests/semantic/time-mono-ms-negative-input.lisp lib/core4.lisp
-echo "SENS_REPL_CORPUS=PASS witnesses=$verified families=25 scope=explicit-current-only extended-semantic-coverage=NOT_VERIFIED"
+echo "SENS_REPL_CORPUS=PASS witnesses=$verified families=26 scope=explicit-current-only extended-semantic-coverage=NOT_VERIFIED"
 
 # The corpus is the declared release-scope smoke proof, not the entire language.
 tracked_laws="$(find tests/semantic -maxdepth 1 -type f -name '*-law.lisp' -print | wc -l | tr -d ' ')"
-echo "REPL_SEMANTIC_COVERAGE=PARTIAL tracked_law_sources=$tracked_laws repl_families=25 complete_language_proof=NOT_VERIFIED"
+echo "REPL_SEMANTIC_COVERAGE=PARTIAL tracked_law_sources=$tracked_laws repl_families=26 complete_language_proof=NOT_VERIFIED"
