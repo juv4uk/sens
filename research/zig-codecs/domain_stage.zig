@@ -496,9 +496,11 @@ test "lazy loader identity is pinned until reset and reset clears borrowed views
     try std.testing.expectEqual(@as(usize, 0), state.loaded);
     try std.testing.expect(state.loader_identity == null);
     try std.testing.expect(state.context_identity == null);
+    try std.testing.expect(state.lookup_identity == null);
     for (state.tables) |table| try std.testing.expectEqualStrings("", table);
 
-    const early = (try resolveLazy(&state, "так", @ptrCast(&second), FixtureLoader.load, lookupFixture)).?;
+    // reset() permits a new parser over a new loader/context pair.
+    const early = (try resolveLazy(&state, "так", @ptrCast(&second), FixtureLoader.load, alternateLookup)).?;
     try std.testing.expectEqual(@as(usize, 1), early.domain);
     try std.testing.expectEqual(start_domains, state.loaded);
     try std.testing.expectEqual(@as(usize, 1), second.calls[0]);
