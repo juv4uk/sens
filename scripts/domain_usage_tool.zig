@@ -20,6 +20,34 @@ fn markDomain(seen: *[13]bool, width: usize) error{UnsupportedWordWidth}!void {
     seen[domain] = true;
 }
 
+/// Результат транзакційного розбору потоку доменів.
+/// Частковий набір ніколи не повертається.
+const DomainCollection = union(enum) {
+    complete: [13]bool,
+    unknown_width: usize,
+};
+
+fn collectDomains(words: []const translator.Trit) DomainCollection {
+    var seen = [_]bool{false} ** 13;
+    var width: usize = 0;
+
+    for (words) |trit| {
+        if (trit == .separator) {
+            markDomain(&seen, width) catch {
+                return .{ .unknown_width = width };
+            };
+            width = 0;
+        } else {
+            width += 1;
+        }
+    }
+
+    markDomain(&seen, width) catch {
+        return .{ .unknown_width = width };
+    };
+    return .{ .complete = seen };
+}
+
 pub fn main(init: std.process.Init) !void {
     const base = init.arena.allocator();
     var buffer: [16384]u8 = undefined;
@@ -40,24 +68,15 @@ pub fn main(init: std.process.Init) !void {
             continue;
         };
 
-        var seen = [_]bool{false} ** 13;
-        var width: usize = 0;
-        for (output[0..length]) |trit| {
-            if (trit == .separator) {
-                markDomain(&seen, width) catch |err| {
-                    try out.print("ERROR:{s} width={d}\t{s}\n", .{ @errorName(err), width, path });
-                    try out.flush();
-                    return err;
-                };
-                width = 0;
-            } else {
-                width += 1;
-            }
-        }
-        markDomain(&seen, width) catch |err| {
-            try out.print("ERROR:{s} width={d}\t{s}\n", .{ @errorName(err), width, path });
-            try out.flush();
-            return err;
+        // Вимірювання атомарне на рівні файла: рядок TSV публікується
+        // тільки якщо кожне слово має відому доменну ширину.
+        const seen = switch (collectDomains(output[0..length])) {
+            .complete => |domains| domains,
+            .unknown_width => |invalid_width| {
+                try out.print("ERROR:UnsupportedWordWidth({d})\t{s}\n", .{ invalid_width, path });
+                try out.flush();
+                return error.UnsupportedWordWidth;
+            },
         };
 
         var first = true;
@@ -101,3 +120,25 @@ test "markDomain leaves the existing set unchanged for an unknown width" {
     try std.testing.expectEqualSlices(bool, before[0..], seen[0..]);
 }
 
+test "collectDomains never exposes a partial set after an unknown word" {
+    // A valid D1 word followed by an unadmitted 13-bit word.
+    var words = [_]translator.Trit{.one} ** 15;
+    words[1] = .separator;
+
+    switch (collectDomains(words[0..])) {
+        .complete => return error.ExpectedUnsupportedWordWidth,
+        .unknown_width => |width| try std.testing.expectEqual(@as(usize, 13), width),
+    }
+}
+
+test "collectDomains returns the complete set for valid words" {
+    const words = [_]translator.Trit{ .one, .separator, .zero, .one };
+    switch (collectDomains(words[0..])) {
+        .complete => |seen| {
+            try std.testing.expect(seen[1]);
+            try std.testing.expect(seen[2]);
+            try std.testing.expect(!seen[3]);
+        },
+        .unknown_width => return error.UnexpectedUnsupportedWordWidth,
+    }
+}
