@@ -60,8 +60,8 @@ pub const State = struct {
         self.peak = 0;
     }
 
-    /// Забути всі зрізи. Викликайте лише після того, як caller звільнив або
-    /// інакше припинив використовувати їхню backing-пам'ять.
+    /// Забути всі зрізи. Викликайте перед тим, як caller звільнить або
+    /// інакше припинить використовувати їхню backing-пам'ять.
     pub fn clearCache(self: *State) void {
         self.cached_tables = [_]?[]const u8{null} ** max_domains;
         self.loaded = start_domains;
@@ -200,7 +200,7 @@ const FixtureLoader = struct {
         }
         return fixture[domain_index];
     }
-};
+}
 
 test "loader materializes D1-D3 first, then only the needed domains and reuses cache" {
     var state = State.init();
@@ -229,7 +229,7 @@ test "loader materializes D1-D3 first, then only the needed domains and reuses c
     state.clearCache();
     try std.testing.expectEqual(@as(usize, start_domains), state.loaded);
     try std.testing.expect(state.cached_tables[0] == null);
-};
+}
 
 test "loader returns null only after all eleven tables were materialized and searched" {
     var state = State.init();
@@ -240,7 +240,7 @@ test "loader returns null only after all eleven tables were materialized and sea
     try std.testing.expect(miss == null);
     try std.testing.expectEqual(max_domains, state.loaded);
     try std.testing.expectEqual(max_domains, loader.materialized_count);
-};
+}
 
 test "loader errors propagate and do not advance the loaded frontier" {
     var state = State.init();
