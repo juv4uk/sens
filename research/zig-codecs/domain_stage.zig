@@ -27,27 +27,43 @@ pub const start_domains: usize = 3;
 /// Стеля драбини — D1…D11.
 pub const max_domains: usize = 11;
 
-/// Шукає поверхню в одній таблиці. Повертає біти або `null`.
+/// Шукає поверхню в одній готовій таблиці. Повертає біти або `null`.
 pub const Lookup = *const fn (table: []const u8, needle: []const u8) ?[]const u8;
+
+/// Матеріалізує таблицю домену за нульовим індексом.
+///
+/// Callback може розпакувати, декодувати або повернути вже готовий зріз.
+/// Помилки loader-а поширюються назовні й ніколи не трактуються як промах пошуку.
+pub const LoadTable = *const fn (context: *anyopaque, domain_index: usize) anyerror![]const u8;
 
 pub const State = struct {
     /// Скільки доменів уже доступно для пошуку.
     loaded: usize = start_domains,
-    /// Найвищий домен, якого програма реально потребувала. Це та величина,
-    /// від якої залежить, скільки стиснутих таблиць доведеться розпакувати.
+    /// Найвищий домен успішного розв'язання в поточній програмі.
     peak: usize = 0,
+    /// Кеш готових зрізів. Пам'ять належить loader-у, не цьому модулю.
+    /// Кеш спільний для послідовних програм, доки явно не викликати clearCache().
+    cached_tables: [max_domains]?[]const u8 = [_]?[]const u8{null} ** max_domains,
 
     pub fn init() State {
         return .{};
     }
 
-    /// Скільки доменів знадобилося насправді (0 — жодного розв'язання не було).
+    /// Найвищий домен успішного розв'язання (0 — ще немає успішних збігів).
     pub fn peakDomain(self: State) usize {
         return self.peak;
     }
 
-    /// Скидання на початковий набір. Потрібне між програмами.
+    /// Почати профіль наступної програми, зберігши вже матеріалізовані таблиці.
     pub fn reset(self: *State) void {
+        self.loaded = start_domains;
+        self.peak = 0;
+    }
+
+    /// Забути всі зрізи. Викликайте лише після того, як caller звільнив або
+    /// інакше припинив використовувати їхню backing-пам'ять.
+    pub fn clearCache(self: *State) void {
+        self.cached_tables = [_]?[]const u8{null} ** max_domains;
         self.loaded = start_domains;
         self.peak = 0;
     }
@@ -59,36 +75,83 @@ pub const Resolution = struct {
     bits: []const u8,
 };
 
-/// Розв'язати поверхню, довантажуючи домени за потреби.
+/// Розв'язати поверхню через loader, матеріалізуючи таблиці за потреби.
 ///
-/// `tables[i]` — таблиця домену `i+1`. Повертає `null` лише тоді, коли
-/// переглянуто всю драбину.
+/// На першому виклику D1–D3 матеріалізуються повністю. На кожному наступному
+/// промаху додається рівно один домен, після чого той самий needle шукається
+/// далі. Кеш зберігає зрізи між викликами; один State має використовувати
+/// незмінне джерело таблиць і той самий loader context до clearCache().
+///
+/// Помилка loader-а повертається викликачеві. `null` означає лише те, що
+/// всі `table_count` таблиць успішно матеріалізовані й перевірені.
+///
+/// Caller володіє backing-пам'яттю для повернутих зрізів і має тримати її
+/// живою, доки зрізи залишаються в кеші.
+pub fn resolveWithLoader(
+    state: *State,
+    needle: []const u8,
+    table_count: usize,
+    context: *anyopaque,
+    load_table: LoadTable,
+    lookup: Lookup,
+) anyerror!?Resolution {
+    std.debug.assert(table_count >= start_domains and table_count <= max_domains);
+    std.debug.assert(state.loaded >= start_domains and state.loaded <= table_count);
+
+    // Стартовий bootstrap — саме D1+D2+D3, а не лише перша таблиця, де був hit.
+    for (0..start_domains) |domain| {
+        if (state.cached_tables[domain] == null) {
+            state.cached_tables[domain] = try load_table(context, domain);
+        }
+    }
+
+    // Курсор локальний для одного needle: новий токен завжди починає з D1.
+    var scanned: usize = 0;
+    while (true) {
+        while (scanned < state.loaded) : (scanned += 1) {
+            const table = state.cached_tables[scanned] orelse
+                return error.MissingCachedDomainTable;
+            if (lookup(table, needle)) |bits| {
+                if (scanned + 1 > state.peak) state.peak = scanned + 1;
+                return .{ .domain = scanned + 1, .bits = bits };
+            }
+        }
+
+        if (state.loaded >= table_count) return null;
+
+        // Спочатку матеріалізуємо, лише потім рухаємо frontier. Якщо loader
+        // впаде, стан не оголосить домен завантаженим і не поверне false miss.
+        const next_domain = state.loaded;
+        if (state.cached_tables[next_domain] == null) {
+            state.cached_tables[next_domain] = try load_table(context, next_domain);
+        }
+        state.loaded += 1;
+    }
+}
+
+const SliceSource = struct {
+    tables: []const []const u8,
+
+    fn load(context: *anyopaque, domain_index: usize) anyerror![]const u8 {
+        const self: *SliceSource = @ptrCast(@alignCast(context));
+        return self.tables[domain_index];
+    }
+};
+
+/// Сумісний resolver для вже матеріалізованих таблиць.
+///
+/// `tables[i]` — готова таблиця домену `i+1`. Production loader може
+/// користуватися resolveWithLoader(), не змінюючи Lookup або семантику.
 pub fn resolve(
     state: *State,
     needle: []const u8,
     tables: []const []const u8,
     lookup: Lookup,
 ) ?Resolution {
-    std.debug.assert(tables.len <= max_domains);
-    std.debug.assert(state.loaded >= 1);
-
-    // Цей курсор належить тільки поточному needle. Завантажені домени
-    // зберігаються між токенами, але кожен новий токен починає пошук із D1.
-    var scanned: usize = 0;
-    while (true) {
-        var domain = scanned;
-        while (domain < state.loaded) : (domain += 1) {
-            if (lookup(tables[domain], needle)) |bits| {
-                if (domain + 1 > state.peak) state.peak = domain + 1;
-                return .{ .domain = domain + 1, .bits = bits };
-            }
-        }
-        // Поточний токен не знайдено в усіх завантажених доменах. Курсор
-        // рухається лише всередині цього resolve(); наступний токен почне з D1.
-        scanned = state.loaded;
-        if (state.loaded >= tables.len) return null;
-        state.loaded += 1;
-    }
+    std.debug.assert(tables.len >= start_domains and tables.len <= max_domains);
+    var source = SliceSource{ .tables = tables };
+    const context: *anyopaque = @ptrCast(&source);
+    return resolveWithLoader(state, needle, tables.len, context, SliceSource.load, lookup) catch unreachable;
 }
 
 // ── Тести ────────────────────────────────────────────────────────────────────
@@ -121,6 +184,76 @@ const fixture = [_][]const u8{
     "пояснити-відповідь=000000001", // D9 · lib/domains/d9.lisp
     "кількість-результатів-спостереження=0000000001", // D10 · lib/domains/d10.lisp
     d11_surface ++ "=01100000000", // D11 · lib/domains/d11.lisp
+};
+
+const FixtureLoader = struct {
+    materialized: [max_domains]bool = [_]bool{false} ** max_domains,
+    materialized_count: usize = 0,
+    fail_at: ?usize = null,
+
+    fn load(context: *anyopaque, domain_index: usize) anyerror![]const u8 {
+        const self: *FixtureLoader = @ptrCast(@alignCast(context));
+        if (self.fail_at != null and self.fail_at.? == domain_index) return error.CorruptTable;
+        if (!self.materialized[domain_index]) {
+            self.materialized[domain_index] = true;
+            self.materialized_count += 1;
+        }
+        return fixture[domain_index];
+    }
+};
+
+test "loader materializes D1-D3 first, then only the needed domains and reuses cache" {
+    var state = State.init();
+    var loader = FixtureLoader{};
+    const context: *anyopaque = @ptrCast(&loader);
+
+    const late = (try resolveWithLoader(&state, "б", fixture.len, context, FixtureLoader.load, lookupFixture)).?;
+    try std.testing.expectEqual(@as(usize, 7), late.domain);
+    try std.testing.expectEqual(@as(usize, 7), loader.materialized_count);
+    try std.testing.expect(loader.materialized[0]);
+    try std.testing.expect(loader.materialized[1]);
+    try std.testing.expect(loader.materialized[2]);
+    try std.testing.expect(loader.materialized[6]);
+    try std.testing.expect(!loader.materialized[7]);
+    try std.testing.expect(!loader.materialized[10]);
+
+    // Новий токен починає з D1, а після reset кеш має ті самі живі зрізи.
+    const early = (try resolveWithLoader(&state, "так", fixture.len, context, FixtureLoader.load, lookupFixture)).?;
+    try std.testing.expectEqual(@as(usize, 1), early.domain);
+    try std.testing.expectEqual(@as(usize, 7), loader.materialized_count);
+    state.reset();
+    const d5 = (try resolveWithLoader(&state, "додати", fixture.len, context, FixtureLoader.load, lookupFixture)).?;
+    try std.testing.expectEqual(@as(usize, 5), d5.domain);
+    try std.testing.expectEqual(@as(usize, 7), loader.materialized_count);
+    try std.testing.expectEqual(@as(usize, 5), state.peakDomain());
+    state.clearCache();
+    try std.testing.expectEqual(@as(usize, start_domains), state.loaded);
+    try std.testing.expect(state.cached_tables[0] == null);
+};
+
+test "loader returns null only after all eleven tables were materialized and searched" {
+    var state = State.init();
+    var loader = FixtureLoader{};
+    const context: *anyopaque = @ptrCast(&loader);
+
+    const miss = try resolveWithLoader(&state, "точно-неіснуюча-поверхня", fixture.len, context, FixtureLoader.load, lookupFixture);
+    try std.testing.expect(miss == null);
+    try std.testing.expectEqual(max_domains, state.loaded);
+    try std.testing.expectEqual(max_domains, loader.materialized_count);
+};
+
+test "loader errors propagate and do not advance the loaded frontier" {
+    var state = State.init();
+    var loader = FixtureLoader{ .fail_at = 3 };
+    const context: *anyopaque = @ptrCast(&loader);
+
+    try std.testing.expectError(
+        error.CorruptTable,
+        resolveWithLoader(&state, "б", fixture.len, context, FixtureLoader.load, lookupFixture),
+    );
+    try std.testing.expectEqual(start_domains, state.loaded);
+    try std.testing.expectEqual(start_domains, loader.materialized_count);
+    try std.testing.expect(state.cached_tables[3] == null);
 };
 
 test "старт із трьох доменів: поверхня D3 розв'язується без довантаження" {
