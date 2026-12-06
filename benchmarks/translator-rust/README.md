@@ -25,7 +25,7 @@
 
 ## Поточний результат
 
-У робочій копії на базі `main@ea334b47850e162bfa5e3ad08e93db8a997ed35b` comparator перевірив 39 входів: точний parity **37/39**, два випадки лишаються червоними. Rust-only accepted: **0**; Zig-only accepted: **0**; обидві реалізації прийняли, але видали різний trit stream: **2**. Позиції тритів у таблиці нуль-індексовані. Запуск через pinned середовище: `./guix/run dev -- bash benchmarks/translator-rust/compare.sh`; код завершення `1` відповідає двом видимим розбіжностям.
+На точному `HEAD=b482e87451d0b1f2979008f9ca705e8f5443328f` comparator перевірив 39 входів: точний parity **37/39**, два випадки лишаються червоними. Rust-only accepted: **0**; Zig-only accepted: **0**; обидві реалізації прийняли, але видали різний trit stream: **2**. Позиції тритів у таблиці нуль-індексовані. Запуск через pinned середовище: `./guix/run dev -- bash benchmarks/translator-rust/compare.sh`; код завершення `1` відповідає двом видимим розбіжностям.
 
 | Вхід | Zig | Rust | Перша відмінність |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@
 
 Обидві відмінності локалізовані в числовому lowering D5-дерева. `crates/sens/src/source_projection.rs` задає спільну найширшу D12+ ширину для числових компонентів одного зв’язаного D5-дерева; Rust поширює її попереднім обходом, а Zig розширює операнди окремого раціонального токена. У `wide` Rust видає на 12 тритів більше, у `nested` — на 24; перший mismatch — trit 23. Rust trace точно відображає D24 `NumericValue` (24 біти), source bytes `[14,15)`, trit range `[12,36)`. Це локалізація відмінності, а не вибір семантичного оракула; перед зміною перекладача потрібне підтвердження чинним SENS-свідком.
 
-У цьому запуску Rust-тести пройшли **15/15**, `zig test translator.zig` — **23/23**, comparator — **37/39**; повний parity не підтверджений. Rust `rustfmt --check`, `bash -n` comparator-а та `git diff --check` пройшли. Benchmarks часу/RSS/енергії та розміру executable не запускалися, поки лишаються correctness-розбіжності; енергію не виміряно.
+На цьому SHA Rust-тести пройшли **15/15**, `zig test translator.zig` — **23/23**, а `zig test domain_packed.zig` — **31/31**. `scripts/check-translator-coverage.sh` пройшов: 5/5 зондових тестів, корпус 1740, baseline 788, `lost=0`; comparator — **37/39**. `rustfmt --check`, `bash -n`, `scripts/check-bilingual-docs` та `git diff --check` пройшли. Повний parity не підтверджений; benchmarks часу/RSS/енергії та розміру executable не запускалися, енергію не виміряно.
 
 Фізичний маршрут SENS REPL/Zig/T5M перевірено окремими наявними свідками: `d5-quotient-mod-gcd-laws.lisp` повернув вісім `ТАК`; `d5-d12-numberp-law.lisp` і `d6-d12-integer-rational-law.lisp` також повернули `ТАК`. У D5 quotient witness є позитивні й негативні властивості, але окремої пари mutant для нього не знайдено; Rust reference не є його оракулом. Команди відтворення після pinned build `sens`:
 
