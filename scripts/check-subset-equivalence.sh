@@ -1,140 +1,140 @@
 #!/usr/bin/env bash
 # Гейт критерію 3 з #6383: скорочений набір доменів дає той самий потік тритів.
 #
-# Критерій: «для програми, що вкладається в профіль, потік тритів побайтово той
-# самий, що з повним набором». Без нього нарощування доменів — не оптимізація,
-# а зміна поведінки.
+# Умова: для кожного джерела, яке приймають ОБИДВА збирання, SHA потоку тритів
+# мусить збігатися. Додатково скорочене збирання має відхилити хоча б один
+# файл, який приймає повне (negative control), і не може приймати файл,
+# відхилений повним збиранням.
 #
-# Метод: згенерувати копію translator.zig із вилученими таблицями
-# (scripts/translator_subset_check.py), зібрати обидва збирання, прогнати на
-# корпусі й порівняти хеші на файлах, які перекладають ОБИДВА.
-#
-# Класифікація навмисно не спирається на DOMAIN-USAGE.tsv: файл належить до
-# профілю тоді й лише тоді, коли його фактично переклали обидва збирання.
-# Так перевірка не залежить від того, чи правильно порахований доменний набір.
-#
-# ДРУГА, ГОЛОВНІША УМОВА — негативний контроль: скорочене збирання мусить
-# відхилити хоча б один файл, який повне приймає. Інакше таблиці насправді не
-# вилучено, обидва збирання однакові за побудовою, і «хеші збігаються» нічого
-# не доводить. Це саме та помилка, якої не видно без явної перевірки.
+# Вихід golden runner — один рядок на кожен аргумент:
+#   <64 hex SHA-256 або ERROR:<name>><TAB><path>
+# Parser перевіряє повноту та унікальність кожного запису відносно NUL-корпусу.
 #
 # Використання:
 #   bash scripts/check-subset-equivalence.sh [домени]
 #   за замовчуванням домени = 2,3
 #
-# ЧАС. Збирання домінує: набір 2,3 — близько 3,5 хвилини на слабкому
-# x86_64 (виміряно). Чим більше доменів у наборі, тим довше: comptime-робота
-# росте з розміром таблиць (див. #6443 — comptime-розпакування коштує понад
-# 4,5 хв на таблицю). Тому практичний випадок для гейта — саме 2,3;
-# набір 1,2,3,4,5,6 у 250-секундний бюджет не вкладається (перевірено: код 124).
-#
-# Вироджений набір (усі 11 доменів) за побудовою не має негативного контролю —
-# скорочене збирання тотожне повному, only_full = 0, і гейт виходить з кодом 2.
-# Цей випадок НЕ проганявся: збирання з усіма таблицями перевищує бюджет часу.
-#
 # Код виходу:
-#   0 — еквівалентність підтверджена, негативний контроль спрацював
-#   1 — є розбіжність у хешах
-#   2 — помилка середовища або негативний контроль не спрацював
+#   0 — accepted subset еквівалентний; negative control присутній
+#   1 — hash mismatch або subset прийняв файл, відхилений full
+#   2 — помилка середовища/процесу/формату або negative control відсутній
 set -euo pipefail
+export LC_ALL=C
 
 root_dir="$(git rev-parse --show-toplevel)"
 cd "$root_dir"
 
 domains="${1:-2,3}"
-
 zig_bin="${ZIG:-zig}"
 if ! command -v "$zig_bin" >/dev/null 2>&1; then
   echo "SUBSET_EQUIVALENCE_NO_ZIG: не знайдено '$zig_bin' у PATH" >&2
   exit 2
 fi
 
+# Temporary generated modules live in the repo root because @embedFile paths
+# resolve relative to the Zig module file. Refuse to overwrite an existing file.
+generated_subset="$root_dir/translator_subset.zig"
+generated_build="$root_dir/translator_subset_build.zig"
+if [[ -e "$generated_subset" || -e "$generated_build" ]]; then
+  echo "SUBSET_EQUIVALENCE_TEMP_PATH_EXISTS" >&2
+  exit 2
+fi
+
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+cleanup() {
+  rm -f -- "$generated_subset" "$generated_build"
+  rm -rf -- "$work"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-# Генератор пише translator_subset.zig у поточний каталог.
-cp translator.zig "$work/translator.zig.orig"
-python3 scripts/translator_subset_check.py "$domains" >/dev/null
-mv translator_subset.zig "$work/translator_subset.zig"
-# Повертаємо робоче дерево до початкового стану негайно: далі працюємо лише
-# з копіями в $work, щоб не залишити по собі згенерований файл.
-cp "$work/translator.zig.orig" translator.zig
+# The generator writes translator_subset.zig; it does not modify translator.zig.
+if ! python3 scripts/translator_subset_check.py "$domains" > "$work/generator.stdout" 2> "$work/generator.stderr"; then
+  echo "SUBSET_EQUIVALENCE_GENERATOR_FAILED" >&2
+  sed -n '1,30p' "$work/generator.stderr" >&2
+  exit 2
+fi
+if [[ ! -s "$generated_subset" ]]; then
+  echo "SUBSET_EQUIVALENCE_GENERATOR_NO_OUTPUT" >&2
+  exit 2
+fi
+mv -- "$generated_subset" "$work/translator_subset.zig"
+cp -- "$work/translator_subset.zig" "$generated_build"
 
-# Обидва збирання мусять відбуватися з кореня репозиторію: translator.zig
-# вбудовує lib/domains/*.lisp через @embedFile, а той шлях рахується від
-# каталогу файлу. Копія в $work не збереться — перевірено.
-cp "$work/translator_subset.zig" translator_subset_build.zig
-trap 'rm -rf "$work"; rm -f "$root_dir/translator_subset_build.zig"' EXIT
-
-"$zig_bin" build-exe --dep translator \
-  -Mroot=scripts/translator_golden_tool.zig \
-  -Mtranslator=translator.zig \
-  -femit-bin="$work/full" >/dev/null
-
-"$zig_bin" build-exe --dep translator \
-  -Mroot=scripts/translator_golden_tool.zig \
-  -Mtranslator=translator_subset_build.zig \
-  -femit-bin="$work/subset" >/dev/null
-
-find tests lib -name '*.lisp' | sort > "$work/corpus.txt"
-if [[ ! -s "$work/corpus.txt" ]]; then
+# Keep @embedFile paths rooted at the repository and pass paths as argv items.
+find tests lib -type f -name '*.lisp' -print0 | sort -z > "$work/corpus.nul"
+if [[ ! -s "$work/corpus.nul" ]]; then
   echo "SUBSET_EQUIVALENCE_EMPTY_CORPUS" >&2
   exit 2
 fi
-
-# shellcheck disable=SC2046
-"$work/full" $(cat "$work/corpus.txt") > "$work/full.tsv" 2>&1 || true
-# shellcheck disable=SC2046
-"$work/subset" $(cat "$work/corpus.txt") > "$work/subset.tsv" 2>&1 || true
-
-report="$work/report.txt"
-python3 - "$work/full.tsv" "$work/subset.tsv" > "$report" <<'PY'
-import sys
-
-def load(path):
-    rows = {}
-    for line in open(path, encoding="utf-8"):
-        parts = line.rstrip("\n").split("\t")
-        if len(parts) == 2:
-            rows[parts[1]] = parts[0]
-    return rows
-
-full = load(sys.argv[1])
-subset = load(sys.argv[2])
-
-both = [f for f in subset
-        if not subset[f].startswith("ERROR") and not full.get(f, "ERROR").startswith("ERROR")]
-mismatch = [f for f in both if subset[f] != full[f]]
-only_full = [f for f in full
-             if not full[f].startswith("ERROR")
-             and (f not in subset or subset[f].startswith("ERROR"))]
-
-print(f"both={len(both)} mismatch={len(mismatch)} only_full={len(only_full)}")
-for path in mismatch[:20]:
-    print(f"MISMATCH {path}")
-sys.exit(0)
-PY
-
-read -r summary < "$report"
-both="$(printf '%s' "$summary" | sed -n 's/.*both=\([0-9]*\).*/\1/p')"
-mismatch="$(printf '%s' "$summary" | sed -n 's/.*mismatch=\([0-9]*\).*/\1/p')"
-only_full="$(printf '%s' "$summary" | sed -n 's/.*only_full=\([0-9]*\).*/\1/p')"
-
-if [[ "${mismatch:-1}" -ne 0 ]]; then
-  echo "SUBSET_EQUIVALENCE_MISMATCH domains=$domains both=$both mismatch=$mismatch" >&2
-  grep '^MISMATCH ' "$report" | sed 's/^/  /' >&2
-  exit 1
+mapfile -d '' -t corpus < "$work/corpus.nul"
+if [[ "${#corpus[@]}" -eq 0 ]]; then
+  echo "SUBSET_EQUIVALENCE_EMPTY_CORPUS" >&2
+  exit 2
 fi
+for path in "${corpus[@]}"; do
+  if [[ -z "$path" || "$path" == *$'\t'* || "$path" == *$'\r'* || "$path" == *$'\n'* ]]; then
+    echo "SUBSET_EQUIVALENCE_UNSUPPORTED_PATH" >&2
+    exit 2
+  fi
+done
 
-if [[ "${both:-0}" -eq 0 ]]; then
-  echo "SUBSET_EQUIVALENCE_NO_PROFILE_FILES domains=$domains — жоден файл не переклали обидва збирання" >&2
+if ! "$zig_bin" build-exe --dep translator \
+  -Mroot=scripts/translator_golden_tool.zig \
+  -Mtranslator=translator.zig \
+  -femit-bin="$work/full" > "$work/build-full.stdout" 2> "$work/build-full.stderr"; then
+  echo "SUBSET_EQUIVALENCE_FULL_BUILD_FAILED" >&2
+  sed -n '1,30p' "$work/build-full.stderr" >&2
   exit 2
 fi
 
-# Негативний контроль: вилучення таблиць мусить бути видимим.
-if [[ "${only_full:-0}" -eq 0 ]]; then
-  echo "SUBSET_EQUIVALENCE_NO_NEGATIVE_CONTROL domains=$domains — скорочене збирання не відхилило жодного файлу; таблиці, ймовірно, не вилучено" >&2
+if ! "$zig_bin" build-exe --dep translator \
+  -Mroot=scripts/translator_golden_tool.zig \
+  -Mtranslator=translator_subset_build.zig \
+  -femit-bin="$work/subset" > "$work/build-subset.stdout" 2> "$work/build-subset.stderr"; then
+  echo "SUBSET_EQUIVALENCE_SUBSET_BUILD_FAILED" >&2
+  sed -n '1,30p' "$work/build-subset.stderr" >&2
   exit 2
 fi
 
-echo "SUBSET_EQUIVALENCE_OK domains=$domains both=$both mismatch=0 negative_control=$only_full"
+if [[ ! -x "$work/full" || ! -x "$work/subset" ]]; then
+  echo "SUBSET_EQUIVALENCE_BINARY_MISSING" >&2
+  exit 2
+fi
+
+# A process error is not a per-file semantic rejection. Preserve both statuses
+# and refuse to classify any partial stdout as an equivalence result.
+full_status=0
+if "$work/full" "${corpus[@]}" > "$work/full.tsv" 2> "$work/full.stderr"; then
+  full_status=0
+else
+  full_status=$?
+fi
+
+subset_status=0
+if "$work/subset" "${corpus[@]}" > "$work/subset.tsv" 2> "$work/subset.stderr"; then
+  subset_status=0
+else
+  subset_status=$?
+fi
+
+if [[ "$full_status" -ne 0 || "$subset_status" -ne 0 ]]; then
+  echo "SUBSET_EQUIVALENCE_EXEC_FAILED full_exit=$full_status subset_exit=$subset_status" >&2
+  for side in full subset; do
+    if [[ -s "$work/$side.stderr" ]]; then
+      echo "  $side stderr (first 20 lines):" >&2
+      sed -n '1,20p' "$work/$side.stderr" >&2
+    fi
+    if [[ -s "$work/$side.tsv" ]]; then
+      echo "  $side partial stdout (first 10 lines; not a result):" >&2
+      sed -n '1,10p' "$work/$side.tsv" >&2
+    fi
+  done
+  exit 2
+fi
+
+python3 scripts/check_subset_equivalence.py \
+  --corpus-nul "$work/corpus.nul" \
+  --full-tsv "$work/full.tsv" \
+  --subset-tsv "$work/subset.tsv"
