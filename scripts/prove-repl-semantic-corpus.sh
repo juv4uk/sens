@@ -103,8 +103,8 @@ run_case d1-positive ТАК tests/semantic/lisp-language-laws.lisp
 run_case d1-negative НІ tests/semantic/lisp-language-negative.lisp
 run_case d1-not-positive ТАК tests/semantic/d1-not-law.lisp
 run_case d1-not-negative НІ tests/semantic/d1-not-mutant.lisp
-run_case d3-self-table-positive ТАК tests/semantic/d3-self-table-witness.lisp
-run_case d3-self-table-negative НІ tests/semantic/d3-self-table-mutant.lisp
+run_case d3-self-table-positive ТАК tests/semantic/d3-self-table-witness.lisp lib/domains/d3-self.lisp
+run_case d3-self-table-negative НІ tests/semantic/d3-self-table-mutant.lisp lib/domains/d3-self.lisp
 run_case d2-laziness-positive ТАК tests/semantic/d2-cond-laziness-law.lisp
 run_case d2-laziness-negative НІ tests/semantic/d2-cond-laziness-mutant.lisp
 run_case d4-lambda-positive ТАК tests/semantic/d4-lambda-application-law.lisp
