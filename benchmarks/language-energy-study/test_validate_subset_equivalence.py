@@ -2,7 +2,7 @@
 """Fail-closed subset equivalence regression tests."""
 import subprocess,sys,tempfile,unittest
 from pathlib import Path
-SCRIPT=Path(__file__).with_name("validate-subset-equivalence.py")
+SCRIPT=Path(__file__).resolve().parents[2] / "scripts" / "validate-subset-equivalence.py"
 A,B="a"*64,"b"*64
 class Tests(unittest.TestCase):
  def setUp(self):
