@@ -163,6 +163,9 @@ jobs:
         run: |
           zig test -lc research/zig-codecs/tests.zig
           zig test translator.zig
+          # Стиснуті таблиці D2/D7/D10/D11 — тих доменів, що їх не бачить
+          # comptime-індекс транслятора (issue #6383).
+          zig test domain_packed.zig
       - name: Перевірити експериментальний BitView → T5M encoder
         shell: bash
         run: |
@@ -199,6 +202,8 @@ jobs:
       - name: Перевірити Python-інструменти досліду
         run: |
           python3 --version
+          # Закомічені стиснуті таблиці не мають тихо розійтися з lib/domains/.
+          python3 scripts/pack_domains.py --check
           python3 -m unittest discover -s benchmarks/language-energy-study -p 'test_*.py' -v
           python3 -m unittest discover -s docs/research/energy-study -p 'test_*.py' -v
           python3 -m py_compile benchmarks/measurement-triad/verdict.py
