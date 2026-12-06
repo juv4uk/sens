@@ -641,15 +641,8 @@ fn u256ToDecimal(value: u256, buffer: *[numeric_buffer_digits]u8) Error![]const 
         remaining /= 10;
     }
 
-    var left = position;
-    var right = buffer.len - 1;
-    while (left < right) {
-        const temporary = buffer[left];
-        buffer[left] = buffer[right];
-        buffer[right] = temporary;
-        left += 1;
-        right -= 1;
-    }
+    // Backwards fill already leaves the digits in reading order inside
+    // buffer[position..]; an extra in-place reversal turned 1000 into 0001.
     return buffer[position..];
 }
 
