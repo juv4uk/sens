@@ -165,6 +165,40 @@ run_case tail-state-recursion-negative НІ tests/semantic/d6-scan-tail-state-mu
 [[ "$verified" -eq 51 ]] || { echo "SENS_REPL_CORPUS_FAIL incomplete=$verified" >&2; exit 1; }
 run_type_error_case time-mono-ms-negative-input 'перше очікує непорожній список' \
   tests/semantic/time-mono-ms-negative-input.lisp lib/core4.lisp
+
+# D1 dotted-pair lowering regression: test exact words, then exercise the real
+# CLI -> Zig T5M mint path. This proves transport lowering only, not new semantics.
+cargo test --locked -p sens-cli --bin sens dotted_pair_d1_tail_tests -- --nocapture
+for predicate in так ні; do
+  source_file="$tmp/d1-dotted-tail-$predicate.lisp"
+  physical_file="$tmp/d1-dotted-tail-$predicate.sens"
+  printf '(голова . %s)\n' "$predicate" > "$source_file"
+  if ! "$cli" --t5m-mint "$source_file" "$physical_file" \
+      >"$tmp/d1-dotted-tail-$predicate.out" 2>"$tmp/d1-dotted-tail-$predicate.err"; then
+    printf 'T5M_D1_DOTTED_TAIL_FAIL predicate=%s\n' "$predicate" >&2
+    cat "$tmp/d1-dotted-tail-$predicate.err" >&2
+    exit 1
+  fi
+  [[ -s "$physical_file" ]] || {
+    printf 'T5M_D1_DOTTED_TAIL_FAIL predicate=%s reason=empty-carrier\n' "$predicate" >&2
+    exit 1
+  }
+  printf 'T5M_D1_DOTTED_TAIL_MINT_PASS predicate=%s physical=nonempty\n' "$predicate"
+done
+
+source_file="$tmp/d1-dotted-tail-unknown.lisp"
+printf '(голова . невідомий-атом)\n' > "$source_file"
+if "$cli" --t5m-mint "$source_file" "$tmp/d1-dotted-tail-unknown.sens" \
+    >"$tmp/d1-dotted-tail-unknown.out" 2>"$tmp/d1-dotted-tail-unknown.err"; then
+  echo "T5M_D1_DOTTED_TAIL_FAIL unknown-multiglyph-was-accepted" >&2
+  exit 1
+fi
+grep -Fq 'T5M_DOTTED_TEXT_TAIL_NOT_ATOMIC' "$tmp/d1-dotted-tail-unknown.err" || {
+  echo "T5M_D1_DOTTED_TAIL_FAIL unknown-multiglyph-wrong-diagnostic" >&2
+  cat "$tmp/d1-dotted-tail-unknown.err" >&2
+  exit 1
+}
+echo "T5M_D1_DOTTED_TAIL_NEGATIVE_PASS unknown-multiglyph=rejected"
 echo "SENS_REPL_CORPUS=PASS witnesses=$verified families=25 scope=explicit-current-only extended-semantic-coverage=NOT_VERIFIED"
 
 # The corpus is the declared release-scope smoke proof, not the entire language.
