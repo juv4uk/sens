@@ -76,11 +76,14 @@ $ZIG build-exe --dep translator \
 /tmp/du $(find tests lib -name '*.lisp') > /tmp/usage.tsv
 ```
 
-Для перевірки mapping без повного корпусу:
+Для перевірки mapping, транзакційного збору доменів та негативних ширин без повного корпусу:
 
 ```sh
-$ZIG test scripts/domain_usage_tool.zig
+$ZIG test --dep translator \
+    -Mroot=scripts/domain_usage_tool.zig -Mtranslator=translator.zig
 ```
+
+Команда використовує явний модуль `translator`, потрібний для `@import("translator")`. `collectDomains` повертає або повний набір доменів, або лише `unknown_width`; частковий набір при помилці не публікується.
 
 Формат TSV: `<домени через кому>` табуляція `<шлях>`. Для неочікуваної ширини вимірювач завершується помилкою, а не мовчки пропускає слово.
 
