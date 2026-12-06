@@ -88,6 +88,14 @@ class TranslatorBuildComparatorTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("COMPARE_TRANSLATOR_DIFF corpus=2", result.stderr)
 
+    def test_matching_partial_output_with_both_runners_nonzero_is_rejected(self):
+        left = self.make_binary("left", HASH_A, mode="partial", exit_status=7)
+        right = self.make_binary("right", HASH_A, mode="partial", exit_status=7)
+        result = self.run_comparator(left, right)
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("COMPARE_TRANSLATOR_EXEC_FAILED side=a exit=7", result.stderr)
+        self.assertNotIn("COMPARE_TRANSLATOR_OK", result.stdout)
     def test_nonzero_exit_from_left_runner_is_rejected(self):
         left = self.make_binary("left", HASH_A, mode="partial", exit_status=7)
         right = self.make_binary("right", HASH_A)
