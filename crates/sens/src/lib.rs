@@ -151,6 +151,14 @@ pub mod semantic_registry_export {
         super::semantic_registry::admitted_semantic_id_for_surface(name)
     }
 
+    /// Exact Ukrainian D1 predicate value for a datum position.
+    ///
+    /// This is deliberately separate from callable-surface resolution:
+    /// `ні`/`так` retain their D1 value identity without gaining a call route.
+    pub fn d1_value_for_uk_surface(name: &str) -> Option<super::DomainIdentity> {
+        super::semantic_registry::d1_value_for_uk_surface(name)
+    }
+
     /// Current ratified Ukrainian CALL-head projection (exact domain width),
     /// not a historical eight-bit identity. Source editors must preserve
     /// these forms in authored .lisp; the mixed parser already lowers them to
