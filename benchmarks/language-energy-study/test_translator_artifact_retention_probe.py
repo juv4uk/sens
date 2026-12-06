@@ -91,6 +91,38 @@ class ArtifactRetentionProbeTests(unittest.TestCase):
         self.assertIn("Translator.translate", PROBE.BASELINE_MAIN)
         self.assertIn("T.domain_tables", PROBE.INDEXED_MAIN)
 
+    def test_bytes_template_uses_a_noinline_helper_for_runtime_slice(self):
+        generated = PROBE.INDEXED_MAIN.replace(
+            "VALUE_EXPRESSION",
+            "const value: usize = @call(.never_inline, sumTableBytes, .{table});",
+        )
+        self.assertIn("fn sumTableBytes(bytes: []const u8) usize", generated)
+        self.assertIn("@call(.never_inline, sumTableBytes, .{table})", generated)
+
+    def test_disassembly_requires_a_pointer_based_load_in_helper(self):
+        disassembly = """
+0000000000001000 <main.sumTableBytes>:
+    1000: movzbl (%rdi,%rax,1),%ecx
+    1004: add %rcx,%rdx
+    1008: ret
+"""
+        witness = PROBE.runtime_byte_load_witness(disassembly)
+        self.assertEqual("main.sumTableBytes", witness["symbol"])
+        self.assertEqual(1, len(witness["memory_load_instructions"]))
+
+    def test_disassembly_does_not_accept_stack_spills_as_table_loads(self):
+        disassembly = """
+0000000000001000 <sumTableBytes>:
+    1000: mov %rax,-0x8(%rsp)
+    1004: add $0x1,%rax
+    1008: ret
+"""
+        with self.assertRaisesRegex(RuntimeError, "no pointer-based memory-source"):
+            PROBE.runtime_byte_load_witness(disassembly)
+
+    def test_disassembly_requires_the_noinline_helper_symbol(self):
+        with self.assertRaisesRegex(RuntimeError, "no sumTableBytes helper symbol"):
+            PROBE.runtime_byte_load_witness("00001000 <main>:\\n  1000: ret\\n")
     def test_probe_value_parser_requires_an_explicit_record(self):
         self.assertEqual(512, PROBE.parse_probe_value("noise\nPROBE_VALUE=512\n"))
         with self.assertRaises(RuntimeError):
