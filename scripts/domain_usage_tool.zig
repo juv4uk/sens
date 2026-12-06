@@ -13,6 +13,13 @@ fn domainOfWidth(width: usize) error{UnsupportedWordWidth}!u8 {
     };
 }
 
+/// Додає домен лише після успішної перевірки ширини.
+/// Невідоме слово не мутує вже зібраний набір.
+fn markDomain(seen: *[13]bool, width: usize) error{UnsupportedWordWidth}!void {
+    const domain = try domainOfWidth(width);
+    seen[domain] = true;
+}
+
 pub fn main(init: std.process.Init) !void {
     const base = init.arena.allocator();
     var buffer: [16384]u8 = undefined;
@@ -37,21 +44,19 @@ pub fn main(init: std.process.Init) !void {
         var width: usize = 0;
         for (output[0..length]) |trit| {
             if (trit == .separator) {
-                const domain = domainOfWidth(width) catch |err| {
+                markDomain(&seen, width) catch |err| {
                     try out.print("ERROR:{s} width={d}\t{s}\n", .{ @errorName(err), width, path });
                     return err;
                 };
-                seen[domain] = true;
                 width = 0;
             } else {
                 width += 1;
             }
         }
-        const final_domain = domainOfWidth(width) catch |err| {
+        markDomain(&seen, width) catch |err| {
             try out.print("ERROR:{s} width={d}\t{s}\n", .{ @errorName(err), width, path });
             return err;
         };
-        seen[final_domain] = true;
 
         var first = true;
         for (seen, 0..) |present, domain| {
@@ -83,3 +88,14 @@ test "domainOfWidth rejects unknown or unadmitted widths" {
         try std.testing.expectError(error.UnsupportedWordWidth, domainOfWidth(invalid_width));
     }
 }
+
+test "markDomain leaves the existing set unchanged for an unknown width" {
+    var seen = [_]bool{false} ** 13;
+    try markDomain(&seen, 1);
+    try markDomain(&seen, 7);
+    const before = seen;
+
+    try std.testing.expectError(error.UnsupportedWordWidth, markDomain(&seen, 13));
+    try std.testing.expectEqualSlices(bool, before[0..], seen[0..]);
+}
+
