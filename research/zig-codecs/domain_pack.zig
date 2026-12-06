@@ -23,6 +23,8 @@ pub const Error = error{
     OutputTooSmall,
     /// Потік не є коректним gzip.
     CorruptStream,
+    /// Розпаковані байти не відповідають очікуваному SHA-256.
+    ChecksumMismatch,
 };
 
 /// Розпаковує gzip-потік у `output`. Повертає довжину розпакованих даних.
@@ -39,6 +41,25 @@ pub fn inflateInto(compressed: []const u8, output: []u8) Error!usize {
     };
 }
 
+/// Розпаковує та перевіряє точні байти таблиці за очікуваним SHA-256.
+///
+/// Контрольна сума стосується розпакованого payload, а не gzip-контейнера.
+/// Це перевірка цілісності транспортних даних, не семантична ідентичність SENS.
+/// Після помилки вміст output не можна використовувати.
+pub fn inflateVerifiedInto(
+    compressed: []const u8,
+    expected_sha256: [32]u8,
+    output: []u8,
+) Error!usize {
+    const length = try inflateInto(compressed, output);
+    var actual_sha256: [32]u8 = undefined;
+    std.crypto.hash.sha2.Sha256.hash(output[0..length], &actual_sha256, .{});
+    if (!std.mem.eql(u8, &actual_sha256, &expected_sha256)) {
+        return error.ChecksumMismatch;
+    }
+    return length;
+}
+
 // ── Тести ────────────────────────────────────────────────────────────────────
 
 /// gzip -9 для рядка `(domain-table-1 (000 (ukr ())))` — 38 байтів.
@@ -49,12 +70,47 @@ const fixture_compressed = [_]u8{
 };
 
 const fixture_plain = "(domain-table-1 (000 (ukr ())))";
+const fixture_sha256 = [_]u8{
+    0x71, 0xf2, 0x96, 0x64, 0x55, 0x6c, 0x16, 0x94,
+    0x41, 0x7a, 0xd0, 0x0c, 0x74, 0x2c, 0xc8, 0xd6,
+    0x41, 0x4f, 0xd0, 0xbf, 0x05, 0x6e, 0xe5, 0xad,
+    0xda, 0xfb, 0x3e, 0x6a, 0xbe, 0x26, 0x5e, 0x47,
+};
 
 test "розпаковує gzip у буфер викликача" {
     var output: [256]u8 = undefined;
     const length = try inflateInto(&fixture_compressed, output[0..]);
     try std.testing.expectEqual(fixture_plain.len, length);
     try std.testing.expectEqualStrings(fixture_plain, output[0..length]);
+}
+
+test "перевіряє SHA-256 точних розпакованих байтів" {
+    var output: [256]u8 = undefined;
+    const length = try inflateVerifiedInto(&fixture_compressed, fixture_sha256, output[0..]);
+    try std.testing.expectEqual(fixture_plain.len, length);
+    try std.testing.expectEqualStrings(fixture_plain, output[0..length]);
+}
+
+test "відхиляє таблицю з невідповідною очікуваною контрольною сумою" {
+    var wrong_sha256 = fixture_sha256;
+    wrong_sha256[0] ^= 0x01;
+    var output: [256]u8 = undefined;
+    try std.testing.expectError(
+        error.ChecksumMismatch,
+        inflateVerifiedInto(&fixture_compressed, wrong_sha256, output[0..]),
+    );
+}
+
+test "пошкоджений gzip-payload не проходить перевірку цілісності" {
+    var broken: [fixture_compressed.len]u8 = fixture_compressed;
+    broken[20] ^= 0xFF;
+    var output: [256]u8 = undefined;
+    const result = inflateVerifiedInto(&broken, fixture_sha256, output[0..]);
+    if (result) |_| {
+        return error.CorruptedPayloadAccepted;
+    } else |err| {
+        try std.testing.expect(err == error.CorruptStream or err == error.ChecksumMismatch);
+    }
 }
 
 test "замалий буфер — помилка, а не мовчазне обрізання" {
@@ -101,3 +157,64 @@ test "порожній вхід відхиляється" {
     var output: [256]u8 = undefined;
     try std.testing.expectError(error.CorruptStream, inflateInto(&[_]u8{}, output[0..]));
 }
+
+// ── Реальні таблиці, а не іграшкова фікстура ────────────────────────────────
+//
+// Тести вище перевіряють 38-байтовий рядок. Це доводить, що інфляція працює,
+// але не доводить, що вона працює на справжніх таблицях драбини — а саме їх
+// збирається розпаковувати нарощування доменів.
+//
+// Тут — найменша (D1, 685 Б) і найбільша (D11, 233 441 Б) таблиці. D11 обрана
+// навмисно: вона найбільша сира й найкраще стискається (5 %), тобто дає
+// найдовший вихід. Якщо інфляція десь обрізає або плутає порядок блоків, це
+// видно саме на ній.
+//
+// Порівняння йде за SHA-256, а не за вмістом: `@embedFile` не пускає за межі
+// пакета, тож сирий текст таблиці в тест не вбудувати. Хеш дає те саме
+// покриття — будь-яка розбіжність у виході його змінює.
+//
+// Фікстури — `gzip -9` з `mtime=0`, тому детерміновані: повторна генерація
+// дає ті самі байти.
+const real_d1_compressed = @embedFile("fixtures/domains/d1.lisp.gz");
+const real_d1_sha256 = "4a4ccf10918b37e7a6cab18d2e7ec334eb0f6843797da66e527d72be76dc92d7";
+const real_d1_length = 685;
+const real_d11_compressed = @embedFile("fixtures/domains/d11.lisp.gz");
+const real_d11_sha256 = "d192604ff7798a7ebd20bbdcb2c9f36c0e7063ed9d213c5904a0b3b523bf08b8";
+const real_d11_length = 233441;
+
+fn sha256Hex(bytes: []const u8) [64]u8 {
+    var digest: [32]u8 = undefined;
+    std.crypto.hash.sha2.Sha256.hash(bytes, &digest, .{});
+    var hex: [64]u8 = undefined;
+    _ = std.fmt.bufPrint(&hex, "{x}", .{digest}) catch unreachable;
+    return hex;
+}
+
+test "розпаковує справжню таблицю D1 байт-у-байт" {
+    var output: [real_d1_length]u8 = undefined;
+    const length = try inflateInto(real_d1_compressed, output[0..]);
+    try std.testing.expectEqual(real_d1_length, length);
+    try std.testing.expectEqualStrings(real_d1_sha256, &sha256Hex(output[0..length]));
+}
+
+test "розпаковує справжню таблицю D11 байт-у-байт" {
+    var output: [real_d11_length]u8 = undefined;
+    const length = try inflateInto(real_d11_compressed, output[0..]);
+    try std.testing.expectEqual(real_d11_length, length);
+    try std.testing.expectEqualStrings(real_d11_sha256, &sha256Hex(output[0..length]));
+}
+
+test "на справжній таблиці замалий буфер — помилка, не обрізання" {
+    var output: [real_d11_length - 1]u8 = undefined;
+    try std.testing.expectError(error.OutputTooSmall, inflateInto(real_d11_compressed, output[0..]));
+}
+
+// Якщо lib/domains/d1.lisp або d11.lisp зміниться, а фікстуру не
+// перегенерують, тести вище впадуть — і це правильно: вони покажуть, що
+// розпаковане вже не дорівнює чинній таблиці.
+//
+// Перегенерація:
+//   python3 -c "import gzip,pathlib,hashlib; n='d11'; \
+//     s=pathlib.Path(f'lib/domains/{n}.lisp').read_bytes(); \
+//     pathlib.Path(f'research/zig-codecs/fixtures/domains/{n}.lisp.gz').write_bytes( \
+//       gzip.compress(s, compresslevel=9, mtime=0)); print(len(s), hashlib.sha256(s).hexdigest())"
