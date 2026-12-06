@@ -5,6 +5,7 @@ These tests cover only the RESEARCH comparator's process/output contract.
 They do not define or prove SENS language semantics.
 Run: python3 -m unittest -v benchmarks/language-energy-study/test_compare_translator_builds.py
 """
+import os
 import shlex
 import subprocess
 import tempfile
@@ -61,7 +62,7 @@ class TranslatorBuildComparatorTests(unittest.TestCase):
         path.chmod(0o755)
         return path
 
-    def run_comparator(self, left, right, corpus=None):
+    def run_comparator(self, left, right, corpus=None, env=None):
         arguments = ["bash", str(SCRIPT), str(left), str(right)]
         arguments.extend(self.corpus if corpus is None else corpus)
         return subprocess.run(
@@ -70,6 +71,7 @@ class TranslatorBuildComparatorTests(unittest.TestCase):
             capture_output=True,
             text=True,
             check=False,
+            env=env,
         )
 
     def test_identical_complete_outputs_pass_with_spaces_in_paths(self):
@@ -164,6 +166,21 @@ class TranslatorBuildComparatorTests(unittest.TestCase):
         self.assertIn("COMPARE_TRANSLATOR_DUPLICATE_INPUT_PATH", result.stderr)
         self.assertNotIn("COMPARE_TRANSLATOR_OK", result.stdout)
 
+
+    def test_diff_internal_error_is_not_reported_as_a_difference(self):
+        left = self.make_binary("left", HASH_A)
+        right = self.make_binary("right", HASH_B)
+        diff_stub = self.tempdir / "diff"
+        diff_stub.write_text("#!/usr/bin/env bash\nexit 2\n", encoding="utf-8")
+        diff_stub.chmod(0o755)
+
+        environment = os.environ.copy()
+        environment["PATH"] = str(self.tempdir) + os.pathsep + environment["PATH"]
+        result = self.run_comparator(left, right, env=environment)
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("COMPARE_TRANSLATOR_DIFF_FAILED status=2", result.stderr)
+        self.assertNotIn("COMPARE_TRANSLATOR_DIFF corpus=", result.stderr)
 
 if __name__ == "__main__":
     unittest.main()
