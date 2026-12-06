@@ -62,6 +62,7 @@ D10 ratification — нормативне рішення над повним к�
 - [`research/nano-sens-seed-v0-20261012.uk.md`](research/nano-sens-seed-v0-20261012.uk.md) — виміряний Nano-SENS baseline з відкритим seed closure.
 - [`core1-seed-closure-minimal-2026-12-06.uk.md`](core1-seed-closure-minimal-2026-12-06.uk.md) — **вимір 06.12**: ядро компілятора потребує 10 символів (D1+D3+дві D4-форми), а не D1–D10.
 - [`research/core1-selfhost-audit-2026-12-06.uk.md`](research/core1-selfhost-audit-2026-12-06.uk.md) — аудит межі хост/SENS із точними координатами й беклогом PR; твердження про виконання позначені `NOT_VERIFIED`, бо в середовищі аудиту не було `cargo`/`zig`.
+- [`research/core1-surface-census-2026-12-06.uk.md`](research/core1-surface-census-2026-12-06.uk.md) — облік 119 ратифікованих поверхонь: 76 мають визначення в SENS, **43 — ні**; це і є точний перелік хост-примітивів.
 - [`research/meta-eval-host-surface-2026-12-06.uk.md`](research/meta-eval-host-surface-2026-12-06.uk.md) — вичерпний перелік 14 операцій, які метакруговий оцінювач делегує хосту; чотири з них ідуть через історичний D8.
 - [`research/compiler-host-surface-2026-12-06.uk.md`](research/compiler-host-surface-2026-12-06.uk.md) — вісім зв'язувань, які хост дає компіляторному ядру; справжніх механізмів серед них два.
 - [`research/nucleus-vocabulary-2026-12-06.uk.md`](research/nucleus-vocabulary-2026-12-06.uk.md) — словник компіляторного ядра: 5 примітивів (усі D3), 4 форми, жодного D8-спадку.
