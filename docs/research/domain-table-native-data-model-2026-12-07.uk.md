@@ -182,9 +182,22 @@ default. Один показник не підміняє інший: розмі�
   `domain-table-1` та вибір проєкції. Це придатна основа для table
   operations, а не причина вводити паралельний registry.
 - Проте поточна `репл-поле-поверхні` повертає `()` як для відсутньої
-  комірки, так і для знайденої комірки зі значенням `()`. Отже API зараз
-  **втрачає cell-state** і не може самостійно довести
-  `Absent ≠ Present(())`.
+  комірки, так і для знайденої комірки зі значенням `()`. Воно також
+  повертає перший збіг, приймає зайвий tail за перший payload і згортає
+  malformed matching field до `()`. Отже API зараз **втрачає cell-state**
+  і не може самостійно довести `Absent ≠ Present(())`.
+- У перевірених canonical D1–D5 rows усі шість projection field entries
+  фізично присутні у фіксованому порядку. Відсутність поверхні зазвичай
+  подається payload-ом `()`, а не відсутністю самого поля: наприклад, D1
+  має `(sym ())`, а D2 — `(LISP ()) (sym ())`. Тому правило
+  `field found → Present` / `field missing → Absent` неправильне.
+- Для нормалізації потрібен exact domain + exact key: непорожній payload
+  → `Present(payload)`; payload `()` на D3:`000` → `Present(())`; payload
+  `()` в інших координатах → `Absent`. Перед цим треба незалежно
+  перевірити форму рядка: шість унікальних projection labels у
+  канонічному порядку, один payload на поле. Duplicate, missing field,
+  зайвий tail або malformed pair — окремий `Malformed`/fail-closed
+  результат, ніколи не `Absent`.
 
 Тому найменша мовна прогалина — окремий presence-aware SENS accessor, який
 повертає explicit state разом із payload, із позитивним D3:`000` witness і
