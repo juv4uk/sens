@@ -416,3 +416,16 @@ test "lazy reset clears retained views and restarts from D1-D3" {
     try std.testing.expectEqual(start_domains, state.loaded);
     try std.testing.expectEqual(@as(usize, 10), loader.totalCalls());
 }
+
+
+test "lazy loader reaches D11 and returns its exact domain word" {
+    var loader = LoaderFixture{};
+    var state = LazyState.init();
+
+    const hit = (try resolveLazy(&state, d11_surface, &loader, LoaderFixture.load, lookupFixture)).?;
+    try std.testing.expectEqual(@as(usize, 11), hit.domain);
+    try std.testing.expectEqualStrings("01100000000", hit.bits);
+    try std.testing.expectEqual(max_domains, state.loaded);
+    try std.testing.expectEqual(max_domains, loader.totalCalls());
+    try std.testing.expectEqual(max_domains, state.peakDomain());
+}
