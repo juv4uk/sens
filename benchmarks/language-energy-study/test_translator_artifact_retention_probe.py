@@ -2,6 +2,7 @@
 import importlib.util
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -123,6 +124,14 @@ class ArtifactRetentionProbeTests(unittest.TestCase):
     def test_disassembly_requires_the_noinline_helper_symbol(self):
         with self.assertRaisesRegex(RuntimeError, "no sumTableBytes helper symbol"):
             PROBE.runtime_byte_load_witness("00001000 <main>:\\n  1000: ret\\n")
+    def test_find_objdump_returns_the_resolved_executable(self):
+        with mock.patch.object(PROBE.shutil, "which", return_value="/usr/bin/objdump"):
+            self.assertEqual("/usr/bin/objdump", PROBE.find_objdump())
+
+    def test_find_objdump_fails_closed_when_tool_is_missing(self):
+        with mock.patch.object(PROBE.shutil, "which", return_value=None):
+            with self.assertRaisesRegex(RuntimeError, "objdump is required"):
+                PROBE.find_objdump()
     def test_probe_value_parser_requires_an_explicit_record(self):
         self.assertEqual(512, PROBE.parse_probe_value("noise\nPROBE_VALUE=512\n"))
         with self.assertRaises(RuntimeError):
