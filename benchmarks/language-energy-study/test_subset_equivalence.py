@@ -110,6 +110,36 @@ class CompareResultsTests(unittest.TestCase):
         )
         self.assertEqual((both, only_full, mismatches), (1, 1, []))
 
+    def test_all_justified_missing_domain_errors_count_as_negative_control(self):
+        for error_value in sorted(checker.MISSING_DOMAIN_ERROR_VALUES):
+            with self.subTest(error_value=error_value):
+                full = {
+                    "alpha.lisp": HASH_A,
+                    "beta.lisp": HASH_B,
+                    "gamma.lisp": HASH_A,
+                }
+                subset = dict(full)
+                subset["alpha.lisp"] = error_value
+                _, only_full, mismatches = checker.compare_results(
+                    full, subset, self.corpus
+                )
+                self.assertEqual((only_full, mismatches), (1, []))
+
+    def test_unrelated_subset_error_is_not_negative_control(self):
+        full = {
+            "alpha.lisp": HASH_A,
+            "beta.lisp": HASH_B,
+            "gamma.lisp": HASH_A,
+        }
+        subset = dict(full)
+        subset["alpha.lisp"] = "ERROR:InvalidBinder"
+        _, only_full, mismatches = checker.compare_results(
+            full, subset, self.corpus
+        )
+        self.assertEqual(only_full, 0)
+        self.assertEqual(len(mismatches), 1)
+        self.assertIn("InvalidBinder", mismatches[0])
+
     def test_subset_cannot_accept_when_full_build_rejects(self):
         full = {
             "alpha.lisp": "ERROR:UnresolvedCallHead",
