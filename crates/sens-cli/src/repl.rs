@@ -252,13 +252,20 @@ fn append_t5m_expression_context(
             words.push(control(0b01)?);
         }
         ExprKind::Pair(head, tail) => {
-            // Multi-glyph Text7 still lowers as a D2/W7 sequence and cannot
-            // stand in for an atomic improper tail. In quoted data, one glyph
-            // is the exact scalar D7 datum encoded above, so that case is safe.
+            // A dotted tail is an atomic datum, not a call head. Resolve the
+            // ratified D1 predicate value independently from call admission;
+            // never infer D2 admission from width or from a surface spelling.
+            let d1_tail_value = match &tail.kind {
+                ExprKind::Symbol(name) => {
+                    sens::semantic_registry_export::d1_value_for_uk_surface(name)
+                }
+                _ => None,
+            };
             if let ExprKind::Symbol(name) = &tail.kind {
                 let single_glyph_datum = if quoted_data
                     && sens::semantic_registry_export::admitted_core_domain_for_surface(name)
                         .is_none()
+                    && d1_tail_value.is_none()
                 {
                     let symbol_layout = if name.is_ascii() {
                         sens::Text7Layout::En
@@ -269,9 +276,10 @@ fn append_t5m_expression_context(
                 } else {
                     false
                 };
-                if sens::semantic_registry_export::admitted_core_domain_for_surface(name).is_none()
-                    && !single_glyph_datum
-                {
+                let has_callable_identity =
+                    sens::semantic_registry_export::admitted_core_domain_for_surface(name)
+                        .is_some();
+                if !has_callable_identity && d1_tail_value.is_none() && !single_glyph_datum {
                     return Err(format!(
                         "T5M_DOTTED_TEXT_TAIL_NOT_ATOMIC symbol={name:?}: multi-glyph D7 sequence cannot replace a dotted-pair atom"
                     ));
@@ -280,7 +288,11 @@ fn append_t5m_expression_context(
             words.push(control(0b10)?);
             append_t5m_expression_context(head, layout, words, depth + 1, quoted_data)?;
             words.push(control(0b11)?);
-            append_t5m_expression_context(tail, layout, words, depth + 1, quoted_data)?;
+            if let Some(identity) = d1_tail_value {
+                words.push(ExactDomainWord::Identity(identity));
+            } else {
+                append_t5m_expression_context(tail, layout, words, depth + 1, quoted_data)?;
+            }
             words.push(control(0b01)?);
         }
         ExprKind::Symbol(name) => {
@@ -2384,5 +2396,68 @@ pub(crate) fn run_repl(session: Session, initial_surface: ReplSurface, sens_loop
                 break;
             }
         }
+    }
+}
+
+
+#[cfg(test)]
+mod dotted_pair_d1_tail_tests {
+    use super::*;
+
+    fn symbol(name: &str) -> Expr {
+        Expr {
+            kind: ExprKind::Symbol(name.into()),
+            span: Default::default(),
+        }
+    }
+
+    fn dotted_pair(tail: &str) -> Expr {
+        Expr {
+            kind: ExprKind::Pair(
+                std::rc::Rc::new(symbol("голова")),
+                std::rc::Rc::new(symbol(tail)),
+            ),
+            span: Default::default(),
+        }
+    }
+
+    #[test]
+    fn dotted_pair_tails_preserve_exact_d1_predicate_values_without_call_admission() {
+        for (surface, bits) in [("так", 1u16), ("ні", 0u16)] {
+            let mut words = Vec::new();
+            append_t5m_expression(
+                &dotted_pair(surface),
+                sens::Text7Layout::Uk,
+                &mut words,
+                0,
+            )
+            .expect("ratified D1 predicate tail must lower as an atomic datum");
+
+            let expected = ExactDomainWord::Identity(
+                t5m_domain_identity(1, bits).expect("valid exact D1 coordinate"),
+            );
+            assert_eq!(
+                words.get(words.len() - 2),
+                Some(&expected),
+                "{surface} must be the exact D1 tail immediately before the D2 close"
+            );
+            assert!(
+                sens::semantic_registry_export::admitted_core_domain_for_surface(surface)
+                    .is_none(),
+                "{surface} must remain a value, not gain a callable route"
+            );
+        }
+    }
+
+    #[test]
+    fn dotted_pair_tail_still_rejects_unknown_multiglyph_text() {
+        let error = append_t5m_expression(
+            &dotted_pair("невідомий-атом"),
+            sens::Text7Layout::Uk,
+            &mut Vec::new(),
+            0,
+        )
+        .expect_err("unknown multi-glyph Text7 cannot become an atomic dotted tail");
+        assert!(error.contains("T5M_DOTTED_TEXT_TAIL_NOT_ATOMIC"), "{error}");
     }
 }
