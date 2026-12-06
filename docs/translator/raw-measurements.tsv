@@ -1,5 +1,5 @@
-file	words	trits	bytes	old_ns	new_ns	old_alloc_calls	new_alloc_calls	old_alloc_bytes	new_alloc_bytes	equal
-lib/core4	279437	2782428	285258	6567060	10418949	2	1	285402	285258	yes
+# INVALIDATED: new_ns includes old+new elapsed; trits column is allocator requested bytes; allocation callbacks omit resize/remap
+file	words	allocator_requested_bytes_mislabeled_trits	physical_bytes	old_ns	legacy_plus_direct_ns_invalid	old_alloc_callback_calls	new_alloc_callback_calls	old_alloc_requested_bytes	new_alloc_requested_bytes	equal
 lib/core1	53403	107798	53827	1248609	1895789	2	1	53971	53827	yes
 lib/meta-eval	44689	89485	44670	1059746	1622084	2	1	44814	44671	yes
 lib/compiler-nucleus	35579	74517	37186	791102	1229379	2	1	37330	37187	yes
