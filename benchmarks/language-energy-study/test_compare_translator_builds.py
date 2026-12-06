@@ -91,7 +91,7 @@ class TranslatorBuildComparatorTests(unittest.TestCase):
         right = self.make_binary("right", HASH_A, mode="partial", exit_status=7)
         result = self.run_comparator(left, right)
 
-        self.assertEqual(result.returncode, 3)
+        self.assertEqual(result.returncode, 2)
         self.assertIn("COMPARE_TRANSLATOR_EXEC_FAILED", result.stderr)
         self.assertNotIn("COMPARE_TRANSLATOR_OK", result.stdout)
 
@@ -100,7 +100,7 @@ class TranslatorBuildComparatorTests(unittest.TestCase):
         right = self.make_binary("right", HASH_A)
         result = self.run_comparator(left, right)
 
-        self.assertEqual(result.returncode, 3)
+        self.assertEqual(result.returncode, 2)
         self.assertIn("COMPARE_TRANSLATOR_INCOMPLETE", result.stderr)
 
     def test_read_error_record_is_rejected(self):
@@ -108,7 +108,7 @@ class TranslatorBuildComparatorTests(unittest.TestCase):
         right = self.make_binary("right", HASH_A)
         result = self.run_comparator(left, right)
 
-        self.assertEqual(result.returncode, 3)
+        self.assertEqual(result.returncode, 2)
         self.assertIn("COMPARE_TRANSLATOR_READ_ERROR", result.stderr)
 
     def test_duplicate_output_path_is_rejected(self):
@@ -116,7 +116,7 @@ class TranslatorBuildComparatorTests(unittest.TestCase):
         right = self.make_binary("right", HASH_A)
         result = self.run_comparator(left, right)
 
-        self.assertEqual(result.returncode, 3)
+        self.assertEqual(result.returncode, 2)
         self.assertIn("COMPARE_TRANSLATOR_DUPLICATE_RESULT", result.stderr)
 
     def test_unexpected_output_path_is_rejected(self):
@@ -124,7 +124,7 @@ class TranslatorBuildComparatorTests(unittest.TestCase):
         right = self.make_binary("right", HASH_A)
         result = self.run_comparator(left, right)
 
-        self.assertEqual(result.returncode, 3)
+        self.assertEqual(result.returncode, 2)
         self.assertIn("COMPARE_TRANSLATOR_UNEXPECTED_PATH", result.stderr)
 
     def test_duplicate_input_path_is_rejected(self):
