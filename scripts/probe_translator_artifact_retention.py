@@ -11,6 +11,7 @@ import json
 import platform
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -170,6 +171,13 @@ def runtime_byte_load_witness(disassembly: str) -> dict[str, Any]:
     }
 
 
+def find_objdump() -> str:
+    executable = shutil.which("objdump")
+    if executable is None:
+        raise RuntimeError("objdump is required to verify the optimized runtime-load witness")
+    return executable
+
+
 def inspect_runtime_byte_loads(objdump: str, artifact: Path, *, cwd: Path) -> dict[str, Any]:
     output = run_checked(
         [objdump, "-d", "--demangle", "--no-show-raw-insn", str(artifact)],
@@ -268,9 +276,7 @@ def run_probe(repo_root: Path, zig: str, output_dir: Path | None = None) -> dict
             **scan_artifact(baseline_artifact, table_paths),
         }
 
-        objdump = shutil.which("objdump")
-        if objdump is None:
-            raise RuntimeError("objdump is required to verify the optimized runtime-load witness")
+        objdump = find_objdump()
 
         for mode, expression in (
             ("length", "const value: usize = table.len;"),
