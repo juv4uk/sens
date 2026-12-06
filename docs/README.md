@@ -65,6 +65,7 @@ D10 ratification — нормативне рішення над повним к�
 - [`research/core1-surface-census-2026-12-06.uk.md`](research/core1-surface-census-2026-12-06.uk.md) — облік 119 ратифікованих поверхонь: 76 мають визначення в SENS, **43 — ні**; це і є точний перелік хост-примітивів.
 - [`research/meta-eval-host-surface-2026-12-06.uk.md`](research/meta-eval-host-surface-2026-12-06.uk.md) — вичерпний перелік 14 операцій, які метакруговий оцінювач делегує хосту; чотири з них ідуть через історичний D8.
 - [`research/compiler-host-surface-2026-12-06.uk.md`](research/compiler-host-surface-2026-12-06.uk.md) — вісім зв'язувань, які хост дає компіляторному ядру; справжніх механізмів серед них два.
+- [`translator/`](translator/README.md) — **пакет SENS Translator**: аудит старих кодеків, мінімальна архітектура, знайдена базова лінія бенчмарків, проєкт контракту, план переходу Zig → SENS і самоперевірка критика.
 - [`research/nucleus-vocabulary-2026-12-06.uk.md`](research/nucleus-vocabulary-2026-12-06.uk.md) — словник компіляторного ядра: 5 примітивів (усі D3), 4 форми, жодного D8-спадку.
 - [`research/d8-surface-gap-2026-12-06.uk.md`](research/d8-surface-gap-2026-12-06.uk.md) — чому чотири поверхні оцінювача стоять на D8: механізм ланцюга й точна межа повноважень агента.
 - [`research/translator-speed-2026-12-06.uk.md`](research/translator-speed-2026-12-06.uk.md) — що насправді виміряно про швидкість транслятора: 2.5 мс на виклик, з яких майже все — запуск процесу.
