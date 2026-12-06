@@ -84,6 +84,10 @@ for path in "${corpus[@]}"; do
     echo "COMPARE_TRANSLATOR_UNSUPPORTED_PATH" >&2
     exit 2
   fi
+  if [[ -n "${expected_paths["$path"]+present}" ]]; then
+    echo "COMPARE_TRANSLATOR_DUPLICATE_INPUT $path" >&2
+    exit 2
+  fi
   expected_paths["$path"]=1
 done
 
@@ -152,7 +156,7 @@ validate_output() {
       return 1
     fi
     if [[ "$value" == ERROR:Read* ]]; then
-      echo "COMPARE_TRANSLATOR_READ_FAILED side=$side path=$path" >&2
+      echo "COMPARE_TRANSLATOR_READ_ERROR side=$side path=$path" >&2
       return 1
     fi
     if [[ ! "$value" =~ ^[[:xdigit:]]{64}$ && ! "$value" =~ ^ERROR:[A-Za-z0-9_]+$ ]]; then
@@ -164,7 +168,7 @@ validate_output() {
       return 1
     fi
     if [[ -n "${seen_paths["$path"]+present}" ]]; then
-      echo "COMPARE_TRANSLATOR_DUPLICATE_PATH side=$side path=$path" >&2
+      echo "COMPARE_TRANSLATOR_DUPLICATE_RESULT side=$side path=$path" >&2
       return 1
     fi
     seen_paths["$path"]=1
@@ -191,9 +195,30 @@ if cmp -s "$work/a.sorted.tsv" "$work/b.sorted.tsv"; then
   exit 0
 fi
 
-diff -u "$work/a.sorted.tsv" "$work/b.sorted.tsv" > "$work/diff.txt" || true
-differences="$(awk '(/^[-+]/ && $0 !~ /^(---|\+\+\+)/) { n++ } END { print n+0 }' "$work/diff.txt")"
-echo "COMPARE_TRANSLATOR_DIFF corpus=$total lines=$differences" >&2
+if diff -U0 "$work/a.sorted.tsv" "$work/b.sorted.tsv" > "$work/diff.txt"; then
+  echo "COMPARE_TRANSLATOR_INTERNAL_DIFF_ERROR" >&2
+  exit 2
+else
+  diff_status=$?
+fi
+if [[ "$diff_status" -ne 1 ]]; then
+  printf 'COMPARE_TRANSLATOR_DIFF_FAILED status=%s\n' "$diff_status" >&2
+  exit 2
+fi
+
+differences="$(grep -Ec '^[+-][^+-]' "$work/diff.txt" || true)"
+changed_files="$(
+  grep -E '^[+-][^+-]' "$work/diff.txt" |
+    sed 's/^[+-]//' |
+    cut -f2- |
+    sort -u |
+    wc -l |
+    tr -d ' '
+)"
+printf 'COMPARE_TRANSLATOR_DIFF corpus=%s lines=%s files=%s\n' "$total" "$differences" "$changed_files" >&2
 echo "  перші відмінності (< повний набір, > нарощування):" >&2
-sed -n '1,90p' "$work/diff.txt" >&2
+sed -n '/^[+-][^+-]/p' "$work/diff.txt" | sed -n '1,40p' | sed 's/^/  /' >&2
+if [[ "$differences" -gt 40 ]]; then
+  echo "  … і ще $((differences - 40)) рядків" >&2
+fi
 exit 1
