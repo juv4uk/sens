@@ -65,6 +65,7 @@ D10 ratification — нормативне рішення над повним к�
 - [`research/meta-eval-host-surface-2026-12-06.uk.md`](research/meta-eval-host-surface-2026-12-06.uk.md) — вичерпний перелік 14 операцій, які метакруговий оцінювач делегує хосту; чотири з них ідуть через історичний D8.
 - [`research/compiler-host-surface-2026-12-06.uk.md`](research/compiler-host-surface-2026-12-06.uk.md) — вісім зв'язувань, які хост дає компіляторному ядру; справжніх механізмів серед них два.
 - [`research/nucleus-vocabulary-2026-12-06.uk.md`](research/nucleus-vocabulary-2026-12-06.uk.md) — словник компіляторного ядра: 5 примітивів (усі D3), 4 форми, жодного D8-спадку.
+- [`research/d8-surface-gap-2026-12-06.uk.md`](research/d8-surface-gap-2026-12-06.uk.md) — чому чотири поверхні оцінювача стоять на D8: механізм ланцюга й точна межа повноважень агента.
 - [`../evidence/nano-sens-static-source-edges-2026-10-12.json`](../evidence/nano-sens-static-source-edges-2026-10-12.json) — receipt успішного статичного source-edge аудиту (окремо від повного seed-closure gate).
 - [`benchmarks/2026-10-09-domain-occupancy-bitmask.uk.md`](benchmarks/2026-10-09-domain-occupancy-bitmask.uk.md) — історичний occupancy-механізм; його старі виміри не переіменовуються в D10 runtime-admission доказ.
 
