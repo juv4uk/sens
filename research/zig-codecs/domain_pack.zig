@@ -21,22 +21,41 @@ const std = @import("std");
 pub const Error = error{
     /// Розпакований потік більший за наданий буфер.
     OutputTooSmall,
-    /// Потік не є коректним gzip.
+    /// Потік не є одним повним коректним gzip-member або має хвіст.
     CorruptStream,
 };
 
-/// Розпаковує gzip-потік у `output`. Повертає довжину розпакованих даних.
+/// Розпаковує один gzip-member у `output`. Повертає довжину декодованих даних.
 ///
-/// Нічого не виділяє. Якщо `output` замалий — `OutputTooSmall`, а не мовчазне
-/// обрізання: часткова таблиця небезпечніша за помилку.
+/// Не виділяє пам'ять. Профіль навмисно вузький: рівно один завершений
+/// gzip-member на таблицю; конкатеновані members і будь-які хвостові байти
+/// відхиляються. Після inflate перевіряються CRC32 та ISIZE із gzip trailer.
+/// Це перевірка транспортної цілісності, а не семантичної ідентичності SENS.
+///
+/// Якщо `output` замалий — `OutputTooSmall`, а не мовчазне обрізання:
+/// часткова таблиця небезпечніша за помилку.
 pub fn inflateInto(compressed: []const u8, output: []u8) Error!usize {
     var source = std.Io.Reader.fixed(compressed);
     var decompress: std.compress.flate.Decompress = .init(&source, .gzip, &[_]u8{});
     var sink: std.Io.Writer = .fixed(output);
-    return decompress.reader.streamRemaining(&sink) catch |err| switch (err) {
-        error.WriteFailed => error.OutputTooSmall,
-        error.ReadFailed => error.CorruptStream,
+    const length = decompress.reader.streamRemaining(&sink) catch |err| switch (err) {
+        error.WriteFailed => return error.OutputTooSmall,
+        error.ReadFailed => return error.CorruptStream,
     };
+
+    // Decompress stops after one gzip trailer. A second member or arbitrary
+    // suffix remains unread and must not be silently accepted as table data.
+    if (source.bufferedLen() != 0) return error.CorruptStream;
+
+    // Zig's inflater exposes the trailer values but does not compare them to
+    // the produced bytes. Verify both RFC 1952 integrity fields before return.
+    const trailer = decompress.container_metadata.gzip;
+    var hasher = std.compress.flate.Container.Hasher.init(.gzip);
+    hasher.update(output[0..length]);
+    if (trailer.crc != hasher.gzip.crc.final() or trailer.count != hasher.gzip.count)
+        return error.CorruptStream;
+
+    return length;
 }
 
 // ── Тести ────────────────────────────────────────────────────────────────────
@@ -50,7 +69,7 @@ const fixture_compressed = [_]u8{
 
 const fixture_plain = "(domain-table-1 (000 (ukr ())))";
 
-test "розпаковує gzip у буфер викликача" {
+test "розпаковує gzip у буфер викликача та перевіряє trailer" {
     var output: [256]u8 = undefined;
     const length = try inflateInto(&fixture_compressed, output[0..]);
     try std.testing.expectEqual(fixture_plain.len, length);
@@ -81,20 +100,33 @@ test "не-gzip потік відхиляється" {
     try std.testing.expectError(error.CorruptStream, inflateInto(&broken, output[0..]));
 }
 
-test "ХАРАКТЕРИСТИКА: flate НЕ ловить зіпсований вміст — цілісність перевіряє викликач" {
-    // Знайдено прогоном: пошкоджений байт усередині deflate-потоку не дає
-    // помилки — `streamRemaining` повертає іншу довжину й сміття.
-    // Тому gzip-обрамлення не замінює перевірку цілісності: SHA-256 із
-    // `DOMAIN-STAGE-MEASUREMENTS.tsv` — не прикраса, а єдиний захист.
+test "пошкодження deflate payload відхиляється, навіть коли flate повертає байти" {
     var broken: [fixture_compressed.len]u8 = fixture_compressed;
     broken[20] ^= 0xFF;
     var output: [256]u8 = undefined;
-    const length = inflateInto(&broken, output[0..]) catch return; // помилка теж прийнятна
-    // Або довжина інша, або вміст інший — у будь-якому разі це НЕ оригінал,
-    // і без зовнішньої перевірки цілісності його ніхто не помітить.
-    const same = length == fixture_plain.len and
-        std.mem.eql(u8, output[0..length], fixture_plain);
-    try std.testing.expect(!same);
+    try std.testing.expectError(error.CorruptStream, inflateInto(&broken, output[0..]));
+}
+
+test "пошкоджений CRC32 у gzip trailer відхиляється" {
+    var broken: [fixture_compressed.len]u8 = fixture_compressed;
+    broken[fixture_compressed.len - 8] ^= 0x01;
+    var output: [256]u8 = undefined;
+    try std.testing.expectError(error.CorruptStream, inflateInto(&broken, output[0..]));
+}
+
+test "пошкоджений ISIZE у gzip trailer відхиляється" {
+    var broken: [fixture_compressed.len]u8 = fixture_compressed;
+    broken[fixture_compressed.len - 1] ^= 0x01;
+    var output: [256]u8 = undefined;
+    try std.testing.expectError(error.CorruptStream, inflateInto(&broken, output[0..]));
+}
+
+test "другий gzip-member як хвіст відхиляється" {
+    var concatenated: [fixture_compressed.len * 2]u8 = undefined;
+    @memcpy(concatenated[0..fixture_compressed.len], &fixture_compressed);
+    @memcpy(concatenated[fixture_compressed.len..], &fixture_compressed);
+    var output: [512]u8 = undefined;
+    try std.testing.expectError(error.CorruptStream, inflateInto(&concatenated, output[0..]));
 }
 
 test "порожній вхід відхиляється" {
