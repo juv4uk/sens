@@ -2439,19 +2439,28 @@ mod t5m_dotted_data_tests {
     #[test]
     fn dotted_tail_still_rejects_unknown_text_and_unratified_d2_marker() {
         let session = Session::default();
-        for source in ["(так . невідоме)", "(так . крапка)"] {
-            let error = prepare_t5m_repl_words(
-                source,
-                ReplSurface::UkrainianFull,
-                &session,
-            )
-            .expect_err("non-D1 multi-glyph tail must remain rejected");
-            assert!(
-                error.contains("T5M_DOTTED_TEXT_TAIL_NOT_ATOMIC")
-                    || source == "(так . крапка)",
-                "unexpected rejection for {source}: {error}"
-            );
-        }
+        let unknown_error = prepare_t5m_repl_words(
+            "(так . невідоме)",
+            ReplSurface::UkrainianFull,
+            &session,
+        )
+        .expect_err("unknown multi-glyph text must remain rejected");
+        assert!(
+            unknown_error.contains("T5M_DOTTED_TEXT_TAIL_NOT_ATOMIC"),
+            "unexpected unknown-text rejection: {unknown_error}"
+        );
+
+        let d2_error = prepare_t5m_repl_words(
+            "(так . крапка)",
+            ReplSurface::UkrainianFull,
+            &session,
+        )
+        .expect_err("D2 structural marker must not be admitted by width");
+        assert!(
+            d2_error.contains("T5M_DOTTED_TEXT_TAIL_NOT_ATOMIC")
+                || d2_error.contains("D2 identity is structural"),
+            "unexpected D2 rejection: {d2_error}"
+        );
         assert!(
             sens::semantic_registry_export::admitted_core_domain_for_surface("крапка").is_none(),
             "the D2 structural marker must not gain a callable route"
