@@ -98,10 +98,10 @@ impl std::fmt::Display for TranslationError {
 impl std::error::Error for TranslationError {}
 
 #[derive(Clone, Copy)]
-struct ResolvedWord {
+struct ResolvedWord<'a> {
     domain: u16,
     width: usize,
-    bits: &'static [u8],
+    bits: &'a [u8],
 }
 
 #[derive(Clone, Copy)]
@@ -110,7 +110,7 @@ struct DomainEntry {
     ambiguous: bool,
     hash: u64,
     surface: &'static [u8],
-    value: ResolvedWord,
+    value: ResolvedWord<'static>,
 }
 
 impl DomainEntry {
@@ -147,7 +147,7 @@ impl DomainIndex {
                 let Some(bits) = line_bits(line.as_bytes()) else {
                     continue;
                 };
-                let Some(surface) = bare_cell(line.as_bytes(), b"(укр ") else {
+                let Some(surface) = bare_cell(line.as_bytes(), "(укр ".as_bytes()) else {
                     continue;
                 };
                 let hash = surface_hash(surface);
@@ -189,7 +189,7 @@ impl DomainIndex {
         index
     }
 
-    fn lookup(&self, surface: &[u8]) -> Result<Option<ResolvedWord>, TranslationError> {
+    fn lookup(&self, surface: &[u8]) -> Result<Option<ResolvedWord<'static>>, TranslationError> {
         let hash = surface_hash(surface);
         let mut slot = (hash as usize) % DOMAIN_LOOKUP_CAPACITY;
         for _ in 0..DOMAIN_LOOKUP_CAPACITY {
@@ -233,10 +233,7 @@ fn line_bits(line: &[u8]) -> Option<&[u8]> {
     }
     position += 1;
     let start = position;
-    while position < line.len()
-        && !line[position].is_ascii_whitespace()
-        && line[position] != b')'
-    {
+    while position < line.len() && !line[position].is_ascii_whitespace() && line[position] != b')' {
         position += 1;
     }
     let bits = &line[start..position];
@@ -250,7 +247,9 @@ fn find_bytes(haystack: &[u8], needle: &[u8]) -> Option<usize> {
     if needle.is_empty() || needle.len() > haystack.len() {
         return None;
     }
-    haystack.windows(needle.len()).position(|window| window == needle)
+    haystack
+        .windows(needle.len())
+        .position(|window| window == needle)
 }
 
 fn bare_cell<'a>(line: &'a [u8], marker: &[u8]) -> Option<&'a [u8]> {
@@ -275,7 +274,7 @@ fn d2_word(name: &[u8]) -> Result<&'static [u8], TranslationError> {
         let Some(bits) = line_bits(line) else {
             continue;
         };
-        if bare_cell(line, b"(укр ") == Some(name) {
+        if bare_cell(line, "(укр ".as_bytes()) == Some(name) {
             return Ok(bits);
         }
     }
@@ -306,8 +305,9 @@ fn d7_glyph_row(line: &'static str) -> Option<D7Glyph> {
     if bits.len() != 7 {
         return None;
     }
-    let marker_start = find_bytes(line, b"(укр ")?;
-    let mut position = marker_start + b"(укр ".len();
+    let marker = "(укр ".as_bytes();
+    let marker_start = find_bytes(line, marker)?;
+    let mut position = marker_start + marker.len();
     while position < line.len() && line[position].is_ascii_whitespace() {
         position += 1;
     }
@@ -425,7 +425,7 @@ impl Sink<'_> {
         Ok(())
     }
 
-    fn resolved_word(&mut self, word: ResolvedWord) -> Result<(), TranslationError> {
+    fn resolved_word(&mut self, word: ResolvedWord<'_>) -> Result<(), TranslationError> {
         if word.domain == 0 || word.width == 0 || word.width != word.bits.len() {
             return Err(TranslationError::MissingDomainWord);
         }
@@ -456,6 +456,7 @@ pub fn translate(source: &[u8], output: &mut [Trit]) -> Result<usize, Translatio
         },
         lexical_names: [None; MAX_LEXICAL_NAMES],
         lexical_count: 0,
+        numeric_width: None,
     };
     parser.program()?;
     Ok(parser.sink.length)
@@ -512,6 +513,7 @@ struct Parser<'source, 'output> {
     sink: Sink<'output>,
     lexical_names: [Option<&'source [u8]>; MAX_LEXICAL_NAMES],
     lexical_count: usize,
+    numeric_width: Option<usize>,
 }
 
 impl<'source, 'output> Parser<'source, 'output> {
@@ -541,6 +543,9 @@ impl<'source, 'output> Parser<'source, 'output> {
 
     fn peek_head_is(&self, wanted: &[u8]) -> bool {
         let mut position = self.cursor;
+        if self.source.get(position) == Some(&b'(') {
+            position += 1;
+        }
         loop {
             while position < self.source.len() && self.source[position].is_ascii_whitespace() {
                 position += 1;
@@ -594,9 +599,7 @@ impl<'source, 'output> Parser<'source, 'output> {
             }
 
             let token_start = self.cursor;
-            while self.cursor < self.source.len()
-                && !is_token_delimiter(self.source[self.cursor])
-            {
+            while self.cursor < self.source.len() && !is_token_delimiter(self.source[self.cursor]) {
                 self.cursor += 1;
             }
             if self.cursor == token_start || self.lexical_count >= self.lexical_names.len() {
@@ -685,8 +688,19 @@ impl<'source, 'output> Parser<'source, 'output> {
             && self.peek_head_is("функція".as_bytes())
             && !self.is_bound("функція".as_bytes())
         {
-            return self.lambda_list(depth);
+            let previous_numeric_width = self.numeric_width;
+            self.numeric_width = None;
+            let result = self.lambda_list(depth);
+            self.numeric_width = previous_numeric_width;
+            return result;
         }
+        let previous_numeric_width = self.numeric_width;
+        let list_numeric_width = if role == TokenRole::Quoted {
+            None
+        } else {
+            // Попередній перегляд не має випереджати помилки основного розбору.
+            scan_d5_numeric_tree(self.source, self.cursor, depth).unwrap_or(None)
+        };
         self.cursor += 1;
         self.skip_ignored();
         if self.source.get(self.cursor) == Some(&b')') {
@@ -709,6 +723,8 @@ impl<'source, 'output> Parser<'source, 'output> {
             TokenRole::Datum
         };
         self.expression(depth + 1, head_role)?;
+        self.numeric_width = list_numeric_width
+            .map(|width| previous_numeric_width.map_or(width, |previous| previous.max(width)));
 
         loop {
             self.skip_ignored();
@@ -718,6 +734,7 @@ impl<'source, 'output> Parser<'source, 'output> {
             if current == b')' {
                 self.cursor += 1;
                 self.sink.word(close)?;
+                self.numeric_width = previous_numeric_width;
                 return Ok(());
             }
             if current == b'.' {
@@ -731,6 +748,7 @@ impl<'source, 'output> Parser<'source, 'output> {
                 }
                 self.cursor += 1;
                 self.sink.word(close)?;
+                self.numeric_width = previous_numeric_width;
                 return Ok(());
             }
             self.sink.word(separator)?;
@@ -833,7 +851,10 @@ impl<'source, 'output> Parser<'source, 'output> {
             if has_decimal_or_exponent_marker(token) {
                 return self.exact_rational(token);
             }
-            let numeric = decimal_word(token)?;
+            let mut numeric = decimal_word(token)?;
+            if let Some(width) = self.numeric_width {
+                numeric = widen_decimal_word(numeric, width.max(numeric.width))?;
+            }
             return self.sink.resolved_word(ResolvedWord {
                 domain: 12,
                 width: numeric.width,
@@ -871,7 +892,10 @@ impl<'source, 'output> Parser<'source, 'output> {
         let rational = parse_exact_rational(token)?;
         let mut numerator = decimal_rational_word(rational.numerator, rational.negative)?;
         let mut denominator = decimal_rational_word(rational.denominator, false)?;
-        let common_width = numerator.width.max(denominator.width);
+        let common_width = numerator
+            .width
+            .max(denominator.width)
+            .max(self.numeric_width.unwrap_or(0));
         numerator = widen_decimal_word(numerator, common_width)?;
         denominator = widen_decimal_word(denominator, common_width)?;
 
@@ -917,6 +941,146 @@ fn is_token_delimiter(byte: u8) -> bool {
     byte.is_ascii_whitespace() || matches!(byte, b'(' | b')' | b';' | b'"' | b'.')
 }
 
+fn scan_d5_numeric_tree(
+    source: &[u8],
+    start: usize,
+    depth: usize,
+) -> Result<Option<usize>, TranslationError> {
+    let mut cursor = start;
+    scan_numeric_datum(source, &mut cursor, depth, true)
+}
+
+fn scan_numeric_datum(
+    source: &[u8],
+    cursor: &mut usize,
+    depth: usize,
+    inspect_d5: bool,
+) -> Result<Option<usize>, TranslationError> {
+    if depth > MAX_NESTING {
+        return Err(TranslationError::NestingLimit);
+    }
+    skip_source_ignored(source, cursor);
+    let Some(&current) = source.get(*cursor) else {
+        return Err(TranslationError::UnexpectedEnd);
+    };
+    match current {
+        b'\'' => {
+            *cursor += 1;
+            scan_numeric_datum(source, cursor, depth + 1, false)?;
+            Ok(None)
+        }
+        b'"' => {
+            *cursor += 1;
+            while *cursor < source.len() {
+                match source[*cursor] {
+                    b'\\' => {
+                        *cursor += 1;
+                        let Some(&escaped) = source.get(*cursor) else {
+                            return Err(TranslationError::UnexpectedEnd);
+                        };
+                        if escaped != b'"' && escaped != b'\\' {
+                            return Err(TranslationError::UnsupportedEscape);
+                        }
+                        *cursor += 1;
+                    }
+                    b'"' => {
+                        *cursor += 1;
+                        return Ok(None);
+                    }
+                    _ => *cursor += 1,
+                }
+            }
+            Err(TranslationError::UnexpectedEnd)
+        }
+        b'(' => {
+            *cursor += 1;
+            skip_source_ignored(source, cursor);
+            if source.get(*cursor) == Some(&b')') {
+                *cursor += 1;
+                return Ok(None);
+            }
+
+            let head_start = *cursor;
+            while *cursor < source.len() && !is_token_delimiter(source[*cursor]) {
+                *cursor += 1;
+            }
+            let head = &source[head_start..*cursor];
+            let is_d5_call = inspect_d5
+                && domain_index()
+                    .lookup(head)?
+                    .is_some_and(|word| word.domain == 5 && word.width == 5);
+            let mut required_width = None;
+            loop {
+                skip_source_ignored(source, cursor);
+                match source.get(*cursor) {
+                    Some(b')') => {
+                        *cursor += 1;
+                        break;
+                    }
+                    None => return Err(TranslationError::UnterminatedList),
+                    Some(b'.') => {
+                        *cursor += 1;
+                        scan_numeric_datum(source, cursor, depth + 1, false)?;
+                        skip_source_ignored(source, cursor);
+                        if source.get(*cursor) != Some(&b')') {
+                            return Err(TranslationError::InvalidDottedList);
+                        }
+                        *cursor += 1;
+                        break;
+                    }
+                    Some(_) => {
+                        let nested_width =
+                            scan_numeric_datum(source, cursor, depth + 1, is_d5_call)?;
+                        if is_d5_call {
+                            if let Some(width) = nested_width {
+                                required_width = Some(
+                                    required_width
+                                        .map_or(width, |current: usize| current.max(width)),
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+            Ok(if is_d5_call { required_width } else { None })
+        }
+        b')' => Err(TranslationError::UnexpectedClose),
+        b'.' => {
+            *cursor += 1;
+            Ok(None)
+        }
+        _ => {
+            let start = *cursor;
+            while *cursor < source.len() && !is_token_delimiter(source[*cursor]) {
+                *cursor += 1;
+            }
+            if *cursor == start {
+                return Err(TranslationError::MalformedSource);
+            }
+            let token = &source[start..*cursor];
+            if inspect_d5 && numeric_candidate(token) {
+                required_numeric_width(token).map(Some)
+            } else {
+                Ok(None)
+            }
+        }
+    }
+}
+
+fn skip_source_ignored(source: &[u8], cursor: &mut usize) {
+    while *cursor < source.len() {
+        if source[*cursor].is_ascii_whitespace() {
+            *cursor += 1;
+        } else if source[*cursor] == b';' {
+            while *cursor < source.len() && source[*cursor] != b'\n' {
+                *cursor += 1;
+            }
+        } else {
+            break;
+        }
+    }
+}
+
 fn numeric_candidate(token: &[u8]) -> bool {
     if token.is_empty() {
         return false;
@@ -924,9 +1088,7 @@ fn numeric_candidate(token: &[u8]) -> bool {
     if token[0].is_ascii_digit() {
         return true;
     }
-    token.len() > 1
-        && matches!(token[0], b'-' | b'+')
-        && token[1].is_ascii_digit()
+    token.len() > 1 && matches!(token[0], b'-' | b'+') && token[1].is_ascii_digit()
 }
 
 fn exponent_marker_length(source: &[u8], position: usize) -> usize {
@@ -957,6 +1119,17 @@ fn has_decimal_or_exponent_marker(token: &[u8]) -> bool {
         position += 1;
     }
     false
+}
+
+fn required_numeric_width(token: &[u8]) -> Result<usize, TranslationError> {
+    if has_decimal_or_exponent_marker(token) {
+        let rational = parse_exact_rational(token)?;
+        let numerator = decimal_rational_word(rational.numerator, rational.negative)?;
+        let denominator = decimal_rational_word(rational.denominator, false)?;
+        Ok(numerator.width.max(denominator.width))
+    } else {
+        Ok(decimal_word(token)?.width)
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -1410,9 +1583,25 @@ mod tests {
     #[test]
     fn text7_and_quoted_data_keep_their_distinct_contexts() {
         assert_eq!(trits("а".as_bytes()), "1021100110201");
-        assert_eq!(trits("\"а б\"".as_bytes()), "10211001102002010000020020101100201");
+        assert_eq!(
+            trits("\"а б\"".as_bytes()),
+            "10211001102002010000020020101100201"
+        );
         assert_ne!(trits("так".as_bytes()), trits("'так".as_bytes()));
         assert!(trits("'(так ні)".as_bytes()).len() > trits("'так".as_bytes()).len());
+    }
+
+    #[test]
+    fn quote_scopes_exactly_one_datum_and_preserves_apostrophes_in_tokens() {
+        let quoted_atom = trits("'так".as_bytes());
+        let quoted_list = trits("'(так ні)".as_bytes());
+        assert_eq!(trits("'так ні".as_bytes()), format!("{quoted_atom}20"));
+        assert_eq!(trits("'(так ні) ні".as_bytes()), format!("{quoted_list}20"));
+        assert_eq!(
+            trits("'1 1".as_bytes()),
+            format!("{}2{}", trits("'1".as_bytes()), trits(b"1"))
+        );
+        assert_eq!(trits("п'ять".as_bytes()), trits("\"п'ять\"".as_bytes()));
     }
 
     #[test]
@@ -1429,9 +1618,142 @@ mod tests {
         assert_eq!(trits(b"-2048"), "100000000000");
         assert_eq!(trits(b"-2049"), "111111111111011111111111");
         assert_eq!(trits(b"2048"), "000000000000100000000000");
-        assert_eq!(trits(b"1,25"), "1021011120020000000001012002000000000100201");
-        assert_eq!(trits(b"1e-3"), "1021011120020000000000012002001111101000201");
-        assert_eq!(trits("1е-3".as_bytes()), "1021011120020000000000012002001111101000201");
+        assert_eq!(
+            trits(b"1,25"),
+            "1021011120020000000001012002000000000100201"
+        );
+        assert_eq!(
+            trits(b"1e-3"),
+            "1021011120020000000000012002001111101000201"
+        );
+        assert_eq!(
+            trits("1е-3".as_bytes()),
+            "1021011120020000000000012002001111101000201"
+        );
+    }
+
+    #[test]
+    fn exact_rational_spellings_and_quotient_lowering_are_equivalent() {
+        assert_eq!(trits(b"1,25"), trits("(частка 5 4)".as_bytes()));
+        assert_eq!(trits(b"1,250"), trits(b"1,25"));
+        assert_eq!(trits("1е-3".as_bytes()), trits(b"1e-3"));
+        assert_eq!(
+            trits("1е-3".as_bytes()),
+            trits("(частка 1 1000)".as_bytes())
+        );
+        assert_eq!(trits("1е-2".as_bytes()), trits("(частка 1 100)".as_bytes()));
+        assert_eq!(trits("2е-3".as_bytes()), trits("(частка 1 500)".as_bytes()));
+        assert_eq!(trits("5е-3".as_bytes()), trits("(частка 1 200)".as_bytes()));
+        assert_eq!(trits("-1,25".as_bytes()), trits("(частка -5 4)".as_bytes()));
+    }
+
+    #[test]
+    fn connected_d5_numeric_tree_uses_one_signed_width() {
+        let quotient = super::domain_index()
+            .lookup("частка".as_bytes())
+            .unwrap()
+            .unwrap();
+        let open = super::d2_word("відкрити".as_bytes()).unwrap();
+        let separator = super::d2_word("пропуск".as_bytes()).unwrap();
+        let close = super::d2_word("закрити".as_bytes()).unwrap();
+        let expected = [
+            open,
+            b"2",
+            quotient.bits,
+            b"2",
+            separator,
+            b"2",
+            &b"000000000000000000000001"[..],
+            b"2",
+            separator,
+            b"2",
+            &b"000000000000100000000000"[..],
+            b"2",
+            close,
+        ]
+        .concat();
+
+        assert_eq!(trits("(частка 1 2048)".as_bytes()).as_bytes(), expected);
+    }
+
+    #[test]
+    fn nested_d5_tree_inherits_width_but_non_d5_data_does_not() {
+        let quotient = super::domain_index()
+            .lookup("частка".as_bytes())
+            .unwrap()
+            .unwrap();
+        let identity = super::domain_index()
+            .lookup("як-є".as_bytes())
+            .unwrap()
+            .unwrap();
+        let open = super::d2_word("відкрити".as_bytes()).unwrap();
+        let separator = super::d2_word("пропуск".as_bytes()).unwrap();
+        let close = super::d2_word("закрити".as_bytes()).unwrap();
+        let d24_one = &b"000000000000000000000001"[..];
+        let d24_two = &b"000000000000000000000010"[..];
+        let d24_2048 = &b"000000000000100000000000"[..];
+
+        let nested_d5 = [
+            open,
+            b"2",
+            quotient.bits,
+            b"2",
+            separator,
+            b"2",
+            d24_one,
+            b"2",
+            separator,
+            b"2",
+            open,
+            b"2",
+            quotient.bits,
+            b"2",
+            separator,
+            b"2",
+            d24_two,
+            b"2",
+            separator,
+            b"2",
+            d24_2048,
+            b"2",
+            close,
+            b"2",
+            close,
+        ]
+        .concat();
+        assert_eq!(
+            trits("(частка 1 (частка 2 2048))".as_bytes()).as_bytes(),
+            nested_d5
+        );
+
+        let non_d5_child = [
+            open,
+            b"2",
+            quotient.bits,
+            b"2",
+            separator,
+            b"2",
+            d24_2048,
+            b"2",
+            separator,
+            b"2",
+            open,
+            b"2",
+            identity.bits,
+            b"2",
+            separator,
+            b"2",
+            &b"000000000010"[..],
+            b"2",
+            close,
+            b"2",
+            close,
+        ]
+        .concat();
+        assert_eq!(
+            trits("(частка 2048 (як-є 2))".as_bytes()).as_bytes(),
+            non_d5_child
+        );
     }
 
     #[test]
@@ -1439,47 +1761,71 @@ mod tests {
         let cases: &[(&[u8], TranslationError)] = &[
             (b" ; comment only", TranslationError::EmptyProgram),
             (b"(unknown-call)", TranslationError::UnresolvedCallHead),
+            (
+                "(частка (unknown-call) 1е-193)".as_bytes(),
+                TranslationError::UnresolvedCallHead,
+            ),
             (b"#b101", TranslationError::ForbiddenMachineLiteral),
-            (b"(так", TranslationError::UnterminatedList),
+            ("(так".as_bytes(), TranslationError::UnterminatedList),
             (b"1,", TranslationError::UnsupportedNumericLiteral),
             (b"3/4", TranslationError::UnsupportedNumericLiteral),
-            (b"1е+", TranslationError::UnsupportedNumericLiteral),
+            (
+                "1е+".as_bytes(),
+                TranslationError::UnsupportedNumericLiteral,
+            ),
+            ("1е-193".as_bytes(), TranslationError::NumericOverflow),
             (b"\"\"", TranslationError::EmptyText7),
             ("🧪".as_bytes(), TranslationError::UnknownTextGlyph),
-            ("(так . ні ще)".as_bytes(), TranslationError::InvalidDottedList),
-            (b"(функція (так так) так)", TranslationError::InvalidBinder),
+            (
+                "(так . ні ще)".as_bytes(),
+                TranslationError::InvalidDottedList,
+            ),
+            (
+                "(функція (так так) так)".as_bytes(),
+                TranslationError::InvalidBinder,
+            ),
         ];
         let mut output = [Trit::Zero; 4096];
         for (source, expected) in cases {
-            assert_eq!(translate(source, &mut output), Err(*expected), "source: {source:?}");
+            assert_eq!(
+                translate(source, &mut output),
+                Err(*expected),
+                "source: {source:?}"
+            );
         }
     }
 
     #[test]
     fn invalid_utf8_is_rejected_at_the_d7_boundary() {
         let mut output = [Trit::Zero; 32];
-        assert_eq!(translate(&[0xff], &mut output), Err(TranslationError::UnknownTextGlyph));
+        assert_eq!(
+            translate(&[0xff], &mut output),
+            Err(TranslationError::UnknownTextGlyph)
+        );
     }
 
     #[test]
     fn exact_buffer_api_and_atomic_publication_are_fail_closed() {
         let mut small = [Trit::Zero; 0];
-        assert_eq!(translate(b"так", &mut small), Err(TranslationError::OutputTooSmall));
+        assert_eq!(
+            translate("так".as_bytes(), &mut small),
+            Err(TranslationError::OutputTooSmall)
+        );
 
         let mut destination = [Trit::One; 5];
         let before = destination;
         let mut staging = [Trit::Zero; 64];
         assert_eq!(
-            translate_atomic(b"(так", &mut destination, &mut staging),
+            translate_atomic("(так".as_bytes(), &mut destination, &mut staging),
             Err(TranslationError::UnterminatedList)
         );
         assert_eq!(destination, before);
         assert_eq!(
-            translate_atomic(b"так", &mut destination[..0], &mut staging),
+            translate_atomic("так".as_bytes(), &mut destination[..0], &mut staging),
             Err(TranslationError::OutputTooSmall)
         );
         assert_eq!(destination, before);
-        let length = translate_atomic(b"так ні", &mut destination, &mut staging).unwrap();
+        let length = translate_atomic("так ні".as_bytes(), &mut destination, &mut staging).unwrap();
         assert_eq!(length, 3);
         assert_eq!(&destination[..3], &[Trit::One, Trit::Separator, Trit::Zero]);
     }
