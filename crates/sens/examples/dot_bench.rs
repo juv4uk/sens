@@ -10,15 +10,22 @@
 // Тут обидва викликаються напряму через власний extern-блок, щоб
 // порівняння було саме між двома асемблерними шляхами.
 //
+// Цей експеримент — лише Linux x86-64: поза цією ціллю його ASM-символи
+// не існують. Stub main нижче зберігає workspace build/test link-safe,
+// але не імітує запуск бенчмарка.
+//
 // Запуск: cargo run --release --example dot_bench -- <n> <повторів>
 
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
 use std::time::Instant;
 
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
 unsafe extern "C" {
     fn sens_dot_scalar(a: *const f64, b: *const f64, n: usize) -> f64;
     fn sens_dot_avx2(a: *const f64, b: *const f64, n: usize) -> f64;
 }
 
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
 fn time<F: FnMut() -> f64>(reps: usize, mut f: F) -> (u128, f64) {
     let start = Instant::now();
     let mut acc = 0.0f64;
@@ -28,7 +35,17 @@ fn time<F: FnMut() -> f64>(reps: usize, mut f: F) -> (u128, f64) {
     (start.elapsed().as_nanos(), acc)
 }
 
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
 fn main() {
+    // sens_dot_avx2 uses AVX2/FMA directly; unlike the library dispatcher,
+    // this benchmark calls the raw symbol, so check the host before calling it.
+    if !std::is_x86_feature_detected!("avx2")
+        || !std::is_x86_feature_detected!("fma")
+    {
+        println!("DOT_BENCH_SKIPPED reason=cpu-missing-avx2-or-fma");
+        return;
+    }
+
     let mut args = std::env::args().skip(1);
     let n: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(1 << 20);
     let reps: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(32);
@@ -74,4 +91,10 @@ fn main() {
         std::process::exit(4);
     }
     println!("DOT_OK");
+}
+
+#[cfg(not(all(target_arch = "x86_64", target_os = "linux")))]
+fn main() {
+    eprintln!("dot_bench is available only on Linux x86-64; no x86 ASM symbols are linked on this target.");
+    std::process::exit(2);
 }
