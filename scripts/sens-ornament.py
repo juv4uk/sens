@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""SENS Ornament 0.1 — reversible SVG transport and exact-width semantic view.
+"""SENS Ornament 0.1 — UA Grid byte transport and exact-width semantic view.
 
-Research/tooling prototype only. It does not parse or execute SENS programs.
+UA Grid is an original baseline grammar, NOT the Kashkarov TAINA sector-mirroring
+algorithm. Research/tooling prototype only; it does not parse or execute SENS.
 """
 from __future__ import annotations
 
@@ -81,7 +82,7 @@ def encode(payload: bytes, output: Path):
     root.set("viewBox", f"0 0 420 {max(100, ((len(payload)+3)//4)*74+70)}")
     meta = add(root, "metadata")
     meta.text = json.dumps({"format": "sens-ornament-transport-0.1",
-                            "profile": "ua-geometric-01",
+                            "profile": "ua-grid-01",
                             "byte_length": len(payload),
                             "sha256": digest}, separators=(",", ":"))
     add(root, "text", {"x": "20", "y": "30", "font-size": "17",
@@ -104,20 +105,28 @@ def decode(source: Path) -> bytes:
     meta = json.loads(metadata.text)
     if meta.get("format") != "sens-ornament-transport-0.1":
         raise ValueError("невідома версія transport ornament")
+    if meta.get("profile") != "ua-grid-01":
+        raise ValueError("невідомий transport profile")
     expected_len = meta.get("byte_length")
-    if not isinstance(expected_len, int) or expected_len < 0:
+    if not isinstance(expected_len, int) or isinstance(expected_len, bool) or expected_len < 0:
         raise ValueError("некоректна довжина payload")
     groups = root.findall(".//" + tag("g") + "[@class='byte']")
     by_index = {}
     for group in groups:
-        index = int(group.attrib["data-index"])
-        if index in by_index:
+        try:
+            index = int(group.attrib["data-index"])
+        except (KeyError, ValueError):
+            raise ValueError("некоректний byte index") from None
+        if index < 0 or index in by_index:
             raise ValueError(f"дубльований байт {index}")
         bits = []
         for node in group.iter():
             if node.attrib.get("class") != "bit":
                 continue
-            order = int(node.attrib["data-order"])
+            try:
+                order = int(node.attrib["data-order"])
+            except (KeyError, ValueError):
+                raise ValueError("некоректний bit order") from None
             if node.tag == tag("circle"):
                 bit = "0"
             elif node.tag == tag("rect"):
@@ -151,12 +160,14 @@ def semantic(manifest_path: Path, output: Path):
                        "font-family": "sans-serif", "font-weight": "bold",
                        "fill": "#252525"}, "SENS · СЕМАНТИЧНА ПРОЄКЦІЯ")
     for i, obj in enumerate(objects):
+        if not isinstance(obj, dict):
+            raise ValueError(f"objects[{i}]: очікується object")
         bits = obj.get("bits", "")
         domain = obj.get("domain", "")
         law = obj.get("law", "")
         if not isinstance(bits, str) or not re.fullmatch(r"[01]+", bits):
             raise ValueError(f"objects[{i}].bits: потрібен непорожній бітовий рядок")
-        match = re.fullmatch(r"D([1-9][0-9]*)", domain)
+        match = re.fullmatch(r"D([1-9][0-9]*)", domain) if isinstance(domain, str) else None
         if not match or int(match.group(1)) != len(bits):
             raise ValueError(f"objects[{i}]: ширина bits не відповідає {domain}")
         if not isinstance(law, str) or not law.strip():
