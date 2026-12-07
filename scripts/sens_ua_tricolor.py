@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SENS UA Tricolor 0.3: eight-rhombus, pixel-only ternary ornament."""
+"""SENS UA Tricolor 0.4: eight right-triangle, pixel-only ternary ornament."""
 import argparse
 import math
 import struct
@@ -15,15 +15,13 @@ SIZE = 2048
 CENTER = SIZE // 2
 MAX_BYTES = 54
 MAX_TRITS = 18 + MAX_BYTES * 6
-# A true rhombus: vertices are (0,0), (640,0), (320,112), (320,-112).
-# Its diagonals are 640 and 224 px; all four sides are equal. Eight copies
-# rotate by 45 degrees. The diagonal ratio keeps adjacent rhombi separate.
+# Canonical unit is a 45-degree right triangle with vertices
+# O=(0,0), A=(640,0), B=(640,640). The right angle is at A.
+# Eight rotations by 45 degrees form a complete eightfold radial ornament.
 ROWS = 80
-HALF_WIDTH_CELLS = 14
 RADIAL_STEP = 8
 TRANSVERSE_STEP = 8
 BLOCK = 8
-RADIAL_ORIGIN = 32
 
 
 def encode_bytes(data: bytes) -> list[int]:
@@ -54,13 +52,12 @@ def decode_trits(trits: list[int]) -> bytes:
 
 
 def _positions():
-    """Canonical north-rhombus cell centers, ordered from inner to outer tip."""
+    """Cell centers in one 45-degree right triangle, from center outward."""
     points = []
-    for row in range(1, ROWS):
-        half = int(HALF_WIDTH_CELLS * min(row, ROWS - row) / (ROWS / 2))
-        for col in range(-half, half + 1):
-            points.append((CENTER + col * TRANSVERSE_STEP,
-                           CENTER - (RADIAL_ORIGIN + row * RADIAL_STEP)))
+    for row in range(1, ROWS + 1):
+        for col in range(1, row):
+            points.append((CENTER + row * RADIAL_STEP,
+                           CENTER + col * TRANSVERSE_STEP))
     return points
 
 
@@ -90,11 +87,9 @@ def _render_trits(trits: list[int]) -> bytes:
     if any(t not in (0, 1, 2) for t in trits):
         raise ValueError("Трит має бути 0, 1 або 2")
     pixels = bytearray(bytes(WHITE) * (SIZE * SIZE))
-    # Fill the entire north rhombus with the program's ternary stream.
-    # When the payload is shorter than the rhombus, repeat that stream across
-    # the remaining cells so the silhouette remains a complete rhombus.
-    # The decoder reads the initial canonical sequence; seven rotated copies
-    # reproduce every cell exactly.
+    # Fill one right triangle with the SENS ternary stream, repeating the
+    # stream to fill the complete triangle. Rotate that exact triangle seven
+    # more times by 45 degrees.
     for index, (x, y) in enumerate(POSITIONS):
         trit = trits[index % len(trits)]
         dx, dy = x - CENTER, y - CENTER
@@ -171,7 +166,7 @@ def decode_png(data: bytes) -> bytes:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="SENS eight-rhombus tricolor ornament")
+    parser = argparse.ArgumentParser(description="SENS eight-right-triangle tricolor ornament")
     sub = parser.add_subparsers(dest="command", required=True)
     enc = sub.add_parser("encode")
     enc.add_argument("input", type=Path)
