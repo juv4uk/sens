@@ -1,0 +1,86 @@
+name: SENS UA Tricolor pixel ornament
+
+on:
+  push:
+    branches: [main, "feat/sens-ua-tricolor-pixel-0.2"]
+    paths:
+      - "scripts/sens_ua_tricolor.py"
+      - "tests/test_sens_ua_tricolor.py"
+      - "examples/binary/d7-first-program.sens"
+      - "docs/SENS-UA-TRICOLOR-0.1.uk.md"
+      - ".github/workflows/sens-ua-tricolor-pixel.yml"
+  pull_request:
+    paths:
+      - "scripts/sens_ua_tricolor.py"
+      - "tests/test_sens_ua_tricolor.py"
+      - "examples/binary/d7-first-program.sens"
+      - "docs/SENS-UA-TRICOLOR-0.1.uk.md"
+      - ".github/workflows/sens-ua-tricolor-pixel.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ornament:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -p 'test_sens_ua_tricolor.py' -v
+      - name: Encode real SENS program
+        run: |
+          mkdir -p build
+          python scripts/sens_ua_tricolor.py encode examples/binary/d7-first-program.sens build/d7-first-program.png
+          python scripts/sens_ua_tricolor.py decode build/d7-first-program.png build/d7-first-program.restored.sens
+          cmp examples/binary/d7-first-program.sens build/d7-first-program.restored.sens
+      - name: Verify PNG format, palette, and metadata absence
+        run: |
+          python - <<'PY'
+          import struct, zlib
+          from pathlib import Path
+
+          data = Path("build/d7-first-program.png").read_bytes()
+          assert data.startswith(b"\x89PNG\r\n\x1a\n")
+          pos, kinds, compressed = 8, [], bytearray()
+          while pos < len(data):
+              size = struct.unpack(">I", data[pos:pos+4])[0]
+              kind = data[pos+4:pos+8]
+              body = data[pos+8:pos+8+size]
+              crc = struct.unpack(">I", data[pos+8+size:pos+12+size])[0]
+              assert zlib.crc32(kind + body) & 0xffffffff == crc
+              kinds.append(kind)
+              if kind == b"IHDR":
+                  w, h, depth, color, comp, filt, interlace = struct.unpack(">IIBBBBB", body)
+                  assert (w, h, depth, color, comp, filt, interlace) == (2048, 2048, 8, 2, 0, 0, 0)
+              elif kind == b"IDAT":
+                  compressed.extend(body)
+              elif kind != b"IEND":
+                  raise AssertionError(f"Forbidden PNG chunk: {kind!r}")
+              pos += size + 12
+          assert kinds == [b"IHDR", b"IDAT", b"IEND"], kinds
+          raw = zlib.decompress(compressed)
+          stride = 2048 * 3
+          assert len(raw) == 2048 * (stride + 1)
+          allowed = {(23, 23, 23), (215, 25, 32), (255, 255, 255)}
+          found = set()
+          for y in range(2048):
+              offset = y * (stride + 1)
+              assert raw[offset] == 0, "Unexpected PNG filter"
+              row = raw[offset+1:offset+1+stride]
+              for x in range(0, stride, 3):
+                  found.add(tuple(row[x:x+3]))
+          assert found <= allowed, found - allowed
+          print(f"Verified 2048x2048 RGB, palette={sorted(found)}, chunks={kinds}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sens-ua-tricolor-d7-png
+          path: |
+            build/d7-first-program.png
+            build/d7-first-program.restored.sens
+          if-no-files-found: error
+          retention-days: 30
