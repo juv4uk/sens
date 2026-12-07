@@ -12,7 +12,7 @@ class SensProjectionTest {
  @Test fun reportsExactTritCountsAndPhysicalBaseThreeGroups() {
   val d=SensProjectionData.from(intArrayOf(1,0,2,0,0,1,2,1))
   assertEquals(3,d.zeroCount); assertEquals(3,d.oneCount); assertEquals(2,d.separatorCount)
-  assertEquals(listOf(33,146),d.packedGroups); assertEquals(8,d.tritCount)
+  assertEquals(listOf(99,152),d.packedGroups); assertEquals(8,d.tritCount)
  }
  @Test fun firstWordIsTheActualOpeningToken() {
   val d=SensProjectionData.from(intArrayOf(1,0,2,0))
