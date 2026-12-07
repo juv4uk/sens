@@ -62,8 +62,8 @@ jobs:
           name: SENS Ornament Viewer Android · ${{ github.sha }}
           body: |
             Debug APK for the SENS Ornament Viewer.
-            Supports SORN v1, local file opening, eight-way mirror rendering,
-            pinch zoom, pan and PNG export.
+            Supports direct T5M .sens opening, SORN v2, legacy SORN v1 and canonical PNG.
+            Restores physical .sens bytes from PNG; eight-way mirrors, zoom, pan and export.
           files: ${{ runner.temp }}/android-apk/app-debug.apk
           fail_on_unmatched_files: true
           make_latest: false
