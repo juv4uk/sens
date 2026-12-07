@@ -1,69 +1,52 @@
 #!/usr/bin/env python3
-"""SENS Ornament: one encoded right triangle mirrored into eight square sectors."""
+"""Binary SENS Ornament: 32 bits in one right triangle, mirrored eight ways."""
 import argparse
 import struct
 import zlib
 from pathlib import Path
 
-BLACK = (23, 23, 23)
-RED = (215, 25, 32)
-WHITE = (255, 255, 255)
-PALETTE = (BLACK, RED, WHITE)
-RGB_TO_TRIT = {c: i for i, c in enumerate(PALETTE)}
-SIZE = 2048
-CENTER = SIZE // 2
-MAX_BYTES = 54
-MAX_TRITS = 18 + MAX_BYTES * 6
-# 256 × 256 square grid. Cell centers are mirrored exactly around both
-# center axes and both diagonals. Odd doubled coordinates avoid a center cell.
-GRID = 256
-BLOCK = SIZE // GRID
-HALF_GRID = GRID // 2
+BLACK = (23, 23, 23)   # bit 0
+RED = (215, 25, 32)    # bit 1
+WHITE = (255, 255, 255)  # four unused structural cells
+SIZE = 16
+CENTER2 = SIZE  # doubled pixel-center coordinate of the square center
+DATA_BITS = 32
+GRID = SIZE
 
 
-def encode_bytes(data: bytes) -> list[int]:
-    out = []
-    for byte in data:
-        digits = [0] * 6
-        value = byte
-        for pos in range(5, -1, -1):
-            value, digits[pos] = divmod(value, 3)
-        out.extend(digits)
-    return out
+def encode_bits(data: bytes) -> list[int]:
+    if len(data) != 4:
+        raise ValueError("Ця версія кодує рівно 4 байти (32 біти)")
+    return [(byte >> bit) & 1 for byte in data for bit in range(7, -1, -1)]
 
 
-def decode_trits(trits: list[int]) -> bytes:
-    if len(trits) % 6:
-        raise ValueError("Кількість тритів має ділитися на шість")
+def decode_bits(bits: list[int]) -> bytes:
+    if len(bits) != DATA_BITS or any(bit not in (0, 1) for bit in bits):
+        raise ValueError("Потрібно рівно 32 біти зі значеннями 0 або 1")
     out = bytearray()
-    for start in range(0, len(trits), 6):
+    for start in range(0, DATA_BITS, 8):
         value = 0
-        for trit in trits[start:start + 6]:
-            if trit not in (0, 1, 2):
-                raise ValueError("Трит має бути 0, 1 або 2")
-            value = value * 3 + trit
-        if value > 255:
-            raise ValueError("Неканонічна шеститрітна група")
+        for bit in bits[start:start + 8]:
+            value = (value << 1) | bit
         out.append(value)
     return bytes(out)
 
 
 def _positions():
-    """Every cell center in one complete 45° triangle, including its diagonal."""
+    """36 pixel centers in one 45-degree right triangle of a 16×16 grid."""
     points = []
-    # Doubled offsets from the square center: ±1, ±3, ... ±255.
-    # Canonical sector: x >= y > 0. All rows and their edges are included.
     for major in range(1, GRID, 2):
         for minor in range(1, major + 1, 2):
-            x = CENTER + major * (BLOCK // 2)
-            y = CENTER + minor * (BLOCK // 2)
+            x = (GRID - 1 + major) // 2
+            y = (GRID - 1 + minor) // 2
             points.append((x, y))
     return points
 
 
-def _mirror_orbit(dx: int, dy: int):
-    """The complete mirror orbit under axes and diagonals (4 on shared edges)."""
-    return tuple(sorted({
+def _mirror_orbit(x: int, y: int):
+    """Unique pixel coordinates under the eight square symmetries."""
+    dx, dy = 2 * x + 1 - CENTER2, 2 * y + 1 - CENTER2
+    offsets = {
         (sx * dx, sy * dy)
         for sx in (-1, 1)
         for sy in (-1, 1)
@@ -71,12 +54,16 @@ def _mirror_orbit(dx: int, dy: int):
         (sx * dy, sy * dx)
         for sx in (-1, 1)
         for sy in (-1, 1)
+    }
+    return tuple(sorted({
+        ((GRID - 1 + ox) // 2, (GRID - 1 + oy) // 2)
+        for ox, oy in offsets
     }))
 
 
 POSITIONS = _positions()
-if len(POSITIONS) < MAX_TRITS:
-    raise RuntimeError("Геометрія трикутника не вміщує заголовок і payload")
+if len(POSITIONS) != 36:
+    raise RuntimeError("Очікується 36 клітин базового трикутника")
 
 
 def _chunk(kind: bytes, body: bytes) -> bytes:
@@ -84,33 +71,15 @@ def _chunk(kind: bytes, body: bytes) -> bytes:
             + struct.pack(">I", zlib.crc32(kind + body) & 0xffffffff))
 
 
-def _put_block(pixels: bytearray, x: int, y: int, color):
-    half = BLOCK // 2
-    left, top = x - half, y - half
-    color_bytes = bytes(color)
-    row_bytes = color_bytes * BLOCK
-    for yy in range(top, top + BLOCK):
-        off = (yy * SIZE + left) * 3
-        pixels[off:off + BLOCK * 3] = row_bytes
-
-
-def _render_trits(trits: list[int]) -> bytes:
-    if not trits:
-        raise ValueError("Потрібен непорожній потік тритів")
-    if len(trits) > MAX_TRITS:
-        raise ValueError("Максимум 54 байти payload")
-    if any(t not in (0, 1, 2) for t in trits):
-        raise ValueError("Трит має бути 0, 1 або 2")
-
-    # Each cell of the square is assigned exactly once by the eight mirror
-    # sectors. There is no unpainted background and no independent re-encoding.
-    pixels = bytearray(SIZE * SIZE * 3)
+def _render_bits(bits: list[int]) -> bytes:
+    if len(bits) != DATA_BITS or any(bit not in (0, 1) for bit in bits):
+        raise ValueError("Потрібно рівно 32 біти")
+    pixels = bytearray(WHITE * (SIZE * SIZE))
     for index, (x, y) in enumerate(POSITIONS):
-        color = PALETTE[trits[index % len(trits)]]
-        dx, dy = x - CENTER, y - CENTER
-        for sx, sy in _mirror_orbit(dx, dy):
-            _put_block(pixels, CENTER + sx, CENTER + sy, color)
-
+        color = (BLACK if bits[index] == 0 else RED) if index < DATA_BITS else WHITE
+        for px, py in _mirror_orbit(x, y):
+            offset = (py * SIZE + px) * 3
+            pixels[offset:offset + 3] = bytes(color)
     raw = b"".join(b"\x00" + pixels[y * SIZE * 3:(y + 1) * SIZE * 3]
                    for y in range(SIZE))
     ihdr = struct.pack(">IIBBBBB", SIZE, SIZE, 8, 2, 0, 0, 0)
@@ -135,7 +104,7 @@ def _read_png(data: bytes):
         if kind == b"IHDR":
             width, height, depth, color, comp, filt, interlace = struct.unpack(">IIBBBBB", body)
             if (width, height, depth, color, comp, filt, interlace) != (SIZE, SIZE, 8, 2, 0, 0, 0):
-                raise ValueError("Очікується RGB PNG 2048×2048 без interlace")
+                raise ValueError("Очікується RGB PNG 16×16 без interlace")
         elif kind == b"IDAT":
             compressed.extend(body)
         elif kind == b"IEND":
@@ -159,29 +128,27 @@ def _read_png(data: bytes):
 
 def decode_png(data: bytes) -> bytes:
     rows = _read_png(data)
-    trits = []
-    for x, y in POSITIONS[:18]:
+    bits = []
+    for x, y in POSITIONS[:DATA_BITS]:
         color = tuple(rows[y][x * 3:x * 3 + 3])
-        if color not in RGB_TO_TRIT:
-            raise ValueError("Піксель не належить палітрі")
-        trits.append(RGB_TO_TRIT[color])
-    length = 0
-    for trit in trits:
-        length = length * 3 + trit
-    if length > MAX_BYTES:
-        raise ValueError("Некоректна довжина payload")
-    needed = 18 + length * 6
-    trits = []
-    for x, y in POSITIONS[:needed]:
-        color = tuple(rows[y][x * 3:x * 3 + 3])
-        if color not in RGB_TO_TRIT:
-            raise ValueError("Піксель не належить палітрі")
-        trits.append(RGB_TO_TRIT[color])
-    return decode_trits(trits[18:])
+        if color == BLACK:
+            bits.append(0)
+        elif color == RED:
+            bits.append(1)
+        else:
+            raise ValueError("Інформаційний піксель має бути чорним або червоним")
+    # Verify all mirrored copies agree with their canonical source pixel.
+    for index, (x, y) in enumerate(POSITIONS[:DATA_BITS]):
+        expected = BLACK if bits[index] == 0 else RED
+        for px, py in _mirror_orbit(x, y):
+            actual = tuple(rows[py][px * 3:px * 3 + 3])
+            if actual != expected:
+                raise ValueError("Дзеркальні копії пікселя не збігаються")
+    return decode_bits(bits)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="SENS square split into eight fully tiled mirrored right triangles")
+    parser = argparse.ArgumentParser(description="32 bits = 32 pixels; one triangle mirrored into eight")
     sub = parser.add_subparsers(dest="command", required=True)
     enc = sub.add_parser("encode")
     enc.add_argument("input", type=Path)
@@ -191,14 +158,7 @@ def main():
     dec.add_argument("output", type=Path)
     args = parser.parse_args()
     if args.command == "encode":
-        payload = args.input.read_bytes()
-        if len(payload) > MAX_BYTES:
-            parser.error("Максимум 54 байти в цій версії")
-        header = [0] * 18
-        length = len(payload)
-        for i in range(17, -1, -1):
-            length, header[i] = divmod(length, 3)
-        args.output.write_bytes(_render_trits(header + encode_bytes(payload)))
+        args.output.write_bytes(_render_bits(encode_bits(args.input.read_bytes())))
     else:
         args.output.write_bytes(decode_png(args.input.read_bytes()))
     return 0
