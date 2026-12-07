@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SENS UA Tricolor 0.4: eight right-triangle, pixel-only ternary ornament."""
+"""SENS Ornament: one encoded right triangle mirrored into eight square sectors."""
 import argparse
 import math
 import struct
@@ -15,9 +15,10 @@ SIZE = 2048
 CENTER = SIZE // 2
 MAX_BYTES = 54
 MAX_TRITS = 18 + MAX_BYTES * 6
-# Canonical unit is a 45-degree right triangle with vertices
-# O=(0,0), A=(640,0), B=(640,640). The right angle is at A.
-# Eight rotations by 45 degrees form a complete eightfold radial ornament.
+# The square is partitioned from its center to its four corners and four
+# side midpoints. The canonical encoded cell occupies one 45-degree triangle.
+# The D4 symmetries of the square (four rotations + four reflections) copy it
+# into the other seven triangles without changing the source data.
 ROWS = 80
 RADIAL_STEP = 8
 TRANSVERSE_STEP = 8
@@ -52,13 +53,22 @@ def decode_trits(trits: list[int]) -> bytes:
 
 
 def _positions():
-    """Cell centers in one 45-degree right triangle, from center outward."""
+    """Cell centers in the canonical triangle: center → east midpoint → SE corner."""
     points = []
     for row in range(1, ROWS + 1):
         for col in range(1, row):
             points.append((CENTER + row * RADIAL_STEP,
                            CENTER + col * TRANSVERSE_STEP))
     return points
+
+
+# D4: all symmetries of a square. Each transform maps the canonical triangle
+# onto exactly one of the eight right-triangle sectors.
+def _square_symmetries(dx: int, dy: int):
+    return (
+        ( dx,  dy), (-dy,  dx), (-dx, -dy), ( dy, -dx),
+        (-dx,  dy), ( dx, -dy), ( dy,  dx), (-dy, -dx),
+    )
 
 
 POSITIONS = _positions()
@@ -87,17 +97,13 @@ def _render_trits(trits: list[int]) -> bytes:
     if any(t not in (0, 1, 2) for t in trits):
         raise ValueError("Трит має бути 0, 1 або 2")
     pixels = bytearray(bytes(WHITE) * (SIZE * SIZE))
-    # Fill one right triangle with the SENS ternary stream, repeating the
-    # stream to fill the complete triangle. Rotate that exact triangle seven
-    # more times by 45 degrees.
+    # Encode data exactly once in the canonical triangle. Its seven copies
+    # are pure geometric reflections/rotations of the same trit at each cell.
     for index, (x, y) in enumerate(POSITIONS):
         trit = trits[index % len(trits)]
         dx, dy = x - CENTER, y - CENTER
-        for ray in range(8):
-            angle = ray * math.pi / 4
-            rx = int(round(CENTER + dx * math.cos(angle) - dy * math.sin(angle)))
-            ry = int(round(CENTER + dx * math.sin(angle) + dy * math.cos(angle)))
-            _put_block(pixels, rx, ry, PALETTE[trit])
+        for sx, sy in _square_symmetries(dx, dy):
+            _put_block(pixels, CENTER + sx, CENTER + sy, PALETTE[trit])
     raw = b"".join(b"\x00" + pixels[y * SIZE * 3:(y + 1) * SIZE * 3]
                    for y in range(SIZE))
     ihdr = struct.pack(">IIBBBBB", SIZE, SIZE, 8, 2, 0, 0, 0)
@@ -166,7 +172,7 @@ def decode_png(data: bytes) -> bytes:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="SENS eight-right-triangle tricolor ornament")
+    parser = argparse.ArgumentParser(description="SENS square split into eight mirrored right triangles")
     sub = parser.add_subparsers(dest="command", required=True)
     enc = sub.add_parser("encode")
     enc.add_argument("input", type=Path)
