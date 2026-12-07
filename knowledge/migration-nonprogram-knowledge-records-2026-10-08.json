@@ -10,7 +10,7 @@
   "entries": [
     {
       "path": "knowledge/agent-discoveries.lisp",
-      "git_blob_sha1": "9627e744a71d8395d382570fd8ef7f450714bb3b",
+      "git_blob_sha1": "aba3e48ca7858ee7e413a9a60b75a3cfc67a505a",
       "record_head": "agent-discoveries"
     },
     {
@@ -132,6 +132,13 @@
       "current_git_blob_sha1": "62732b73df74e2a768e407bcabdf1ac4e56f14aa",
       "reviewed_commit": "9b9b06e96b5a0b927027ff5747a80fffeb708ac3",
       "reason": "В інвентарі власності уніфікації замість застарілого загального свідка вказані конкретні Lisp-закон і негативний мутант tests/semantic/unification-occurs-check-*.lisp. Зміна лише декларативного шляху доказів, не виконуваний код і не новий семантичний авторитет."
+    },
+    {
+      "path": "knowledge/agent-discoveries.lisp",
+      "previous_git_blob_sha1": "9627e744a71d8395d382570fd8ef7f450714bb3b",
+      "current_git_blob_sha1": "aba3e48ca7858ee7e413a9a60b75a3cfc67a505a",
+      "reviewed_commit": "4e21074fc18eeeb768191a50c4a3a41b6f5e7c9f",
+      "reason": "Зміна у commit 4e21074 додає лише запис cml-sens-pin-sync-20261207 з координаційними твердженнями та Git SHA. Переглянуто як декларативні дані координації; виконуваних DEFINE/LAMBDA не додано. automatic_sens_companion лишається false."
     }
   ],
   "retired_post_snapshot_sources": [
