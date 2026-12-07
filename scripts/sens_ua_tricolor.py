@@ -3,6 +3,7 @@ import argparse, struct, zlib
 from pathlib import Path
 BLACK=(23,23,23); RED=(215,25,32); WHITE=(255,255,255)
 HEADER_TRITS=18; TRITS_PER_BYTE=6; MAX_BYTES=3**HEADER_TRITS-1
+SORN_MAGIC=b"SORN"; SORN_VERSION=1; SORN_HEADER=struct.Struct(">4sBQ")
 def base3(value,width):
     if value<0 or value>=3**width: raise ValueError("value out of range")
     out=[0]*width
@@ -29,6 +30,32 @@ def decode_trits(trits):
         if value>255: raise ValueError("invalid byte value in six trits")
         out.append(value)
     return bytes(out)
+def pack_trits(trits):
+    """Pack five base-3 trits into one byte (0..242), padding final group with 2."""
+    packed=bytearray()
+    for p in range(0,len(trits),5):
+        group=list(trits[p:p+5])
+        group.extend([2]*(5-len(group)))
+        packed.append(from_base3(group))
+    return bytes(packed)
+def unpack_trits(packed,count):
+    if len(packed)!=(count+4)//5: raise ValueError("SORN packed length mismatch")
+    out=[]
+    for value in packed:
+        if value>242: raise ValueError("invalid packed SORN trit group")
+        out.extend(base3(value,5))
+    if any(t!=2 for t in out[count:]): raise ValueError("invalid SORN tail padding")
+    return out[:count]
+def encode_sorn(data):
+    trits=encode_trits(data)
+    return SORN_HEADER.pack(SORN_MAGIC,SORN_VERSION,len(trits))+pack_trits(trits)
+def decode_sorn(data):
+    if len(data)<SORN_HEADER.size: raise ValueError("truncated SORN header")
+    magic,version,count=SORN_HEADER.unpack(data[:SORN_HEADER.size])
+    if magic!=SORN_MAGIC or version!=SORN_VERSION: raise ValueError("unsupported SORN signature/version")
+    if count<HEADER_TRITS or count>HEADER_TRITS+MAX_BYTES*TRITS_PER_BYTE: raise ValueError("invalid SORN trit count")
+    trits=unpack_trits(data[SORN_HEADER.size:],count)
+    return decode_trits(trits)
 def geometry(count):
     if count<1: raise ValueError("need at least one trit")
     n=1
@@ -92,7 +119,7 @@ def decode_png(data):
     return decode_trits(trits[:required])
 def main():
     p=argparse.ArgumentParser(description="SENS trits: black=0, red=1, white=2"); s=p.add_subparsers(dest="cmd",required=True)
-    for name in ("encode","decode"):
+    for name in ("encode","decode","encode-sorn","decode-sorn"):
         q=s.add_parser(name); q.add_argument("input",type=Path); q.add_argument("output",type=Path)
-    a=p.parse_args(); data=a.input.read_bytes(); a.output.write_bytes(render(data) if a.cmd=="encode" else decode_png(data))
+    a=p.parse_args(); data=a.input.read_bytes(); a.output.write_bytes(render(data) if a.cmd=="encode" else decode_png(data) if a.cmd=="decode" else encode_sorn(data) if a.cmd=="encode-sorn" else decode_sorn(data))
 if __name__=="__main__": main()
