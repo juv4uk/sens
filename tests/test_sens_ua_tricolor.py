@@ -28,7 +28,7 @@ class SENSOrnamentTritTests(unittest.TestCase):
   colors={tuple(r[x:x+3]) for r in rows for x in range(0,len(r),3)}
   self.assertEqual(colors,{BLACK,RED,WHITE}); self.assertEqual(decode_png(png),data)
  def test_white_trit_is_data_not_only_padding(self):
-  data=b"\xff"; self.assertIn(2,encode_trits(data)); self.assertEqual(decode_png(render(data)),data)
+  data=b"\xf2"; self.assertIn(2,encode_trits(data)); self.assertEqual(decode_png(render(data)),data)
  def test_no_png_metadata_chunks(self):
   png=render(b"SENS"); pos=8; kinds=[]
   while pos<len(png):
