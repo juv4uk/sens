@@ -7,7 +7,7 @@ on:
       - "android/sorn-viewer/**"
       - ".github/workflows/android-sorn-viewer.yml"
   pull_request:
-    branches: [main]
+    branches: [feat/sens-ua-tricolor-pixel-0.2]
     paths:
       - "android/sorn-viewer/**"
       - ".github/workflows/android-sorn-viewer.yml"
