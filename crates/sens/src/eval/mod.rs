@@ -613,13 +613,14 @@ fn evaluate_list(
             // spelling AND the capability registry explicitly has a handler.
             // dispatch_capability still enforces the session allowlist and
             // returns registry failures as named mechanism errors.
-            if exact_identity.is_none() {
-                if let Some(name) = surface.as_deref() {
-                    if let Some(result) =
-                        capabilities::dispatch_capability(name, &items[1..], environment, span)
-                    {
-                        return result;
-                    }
+            if let Some(name) = surface
+                .as_deref()
+                .filter(|name| exact_identity.is_none() && environment.get(name).is_none())
+            {
+                if let Some(result) =
+                    capabilities::dispatch_capability(name, &items[1..], environment, span)
+                {
+                    return result;
                 }
             }
             // `surface` лишається доступною для діагностики нижче: саме вона
