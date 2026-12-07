@@ -608,6 +608,21 @@ fn evaluate_list(
             if let Some(identity) = exact_callable {
                 return dispatch_domain_call(identity, &items[1..], environment, span);
             }
+            // D7 remains inert text by default. A decoded Text7 surface may
+            // reach the host only when no exact domain identity owns that
+            // spelling AND the capability registry explicitly has a handler.
+            // dispatch_capability still enforces the session allowlist and
+            // returns registry failures as named mechanism errors.
+            if let Some(name) = surface
+                .as_deref()
+                .filter(|name| exact_identity.is_none() && environment.get(name).is_none())
+            {
+                if let Some(result) =
+                    capabilities::dispatch_capability(name, &items[1..], environment, span)
+                {
+                    return result;
+                }
+            }
             // `surface` лишається доступною для діагностики нижче: саме вона
             // показує, у що декодер перетворив Text7-токен.
             if let Some(name) = surface
@@ -619,26 +634,6 @@ fn evaluate_list(
                     span: items[0].span,
                 };
                 return dispatch_call(None, None, Some(&head), &items[1..], environment, span);
-            }
-            // A Text7 spelling is data, not a domain-call identity. However,
-            // an embedder may explicitly install a host capability under that
-            // spelling. Consult only the existing capability registry here:
-            // it enforces the session allowlist and evaluated arity, and does
-            // not make an arbitrary D7 glyph callable.
-            // An exact domain identity owns its spelling even when this
-            // runtime has no concrete mechanism installed for it. In that
-            // case fail closed rather than letting a host registry shadow the
-            // ratified identity. Existing lexical SENS bindings also retain
-            // precedence over host capabilities.
-            if let Some(name) = surface
-                .as_deref()
-                .filter(|name| exact_identity.is_none() && environment.get(name).is_none())
-            {
-                if let Some(result) =
-                    capabilities::dispatch_capability(name, &items[1..], environment, span)
-                {
-                    return result;
-                }
             }
             return Err(LanguageError::new(
                 ErrorKind::UnknownSymbol,
@@ -1112,15 +1107,17 @@ impl ExprKindExt for ExprKind {
 }
 
 
+
 #[cfg(test)]
 mod text7_host_capability_tests {
     use super::*;
     use std::rc::Rc;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    static LEXICAL_HOST_CALLS: AtomicUsize = AtomicUsize::new(0);
-
     const CAPABILITY: &str = "читати-тестовий-ресурс-42";
+    const EXACT_OWNER: &str = "як-є";
+    static EXACT_OWNER_HOST_CALLS: AtomicUsize = AtomicUsize::new(0);
+    static LEXICAL_HOST_CALLS: AtomicUsize = AtomicUsize::new(0);
 
     fn echo_capability(
         arguments: &[(Value, Span)],
@@ -1142,6 +1139,15 @@ mod text7_host_capability_tests {
             ));
         };
         Ok(Value::String(Rc::from(format!("host:{value}"))))
+    }
+
+    fn exact_owner_handler(
+        arguments: &[(Value, Span)],
+        environment: &Environment,
+        span: Span,
+    ) -> Result<Value, LanguageError> {
+        EXACT_OWNER_HOST_CALLS.fetch_add(1, Ordering::SeqCst);
+        echo_capability(arguments, environment, span)
     }
 
     fn lexical_handler(
@@ -1187,7 +1193,7 @@ mod text7_host_capability_tests {
     }
 
     #[test]
-    fn unresolved_text7_head_reaches_only_an_explicitly_allowed_host_capability() {
+    fn registered_text7_capability_requires_the_session_allowlist() {
         register_evaluated_capability(CAPABILITY, 1, echo_capability);
         let _cleanup = RemoveCapability(CAPABILITY);
         let call = text7_call(CAPABILITY, "domain-table");
@@ -1203,23 +1209,32 @@ mod text7_host_capability_tests {
     }
 
     #[test]
-    fn exact_domain_resident_without_mechanism_is_not_shadowed_by_host_capability() {
-        // This D8 selector has an exact source identity but no direct
-        // evaluator primitive in a fresh Environment. Its spelling must not
-        // become host-callable merely because an embedder registers a handler.
-        const RESIDENT: &str = "п-п-п-п-п-п";
-        let exact = crate::semantic_registry::exact_uk_callable_for_source_head(RESIDENT)
-            .expect("the D8 selector spelling must have an exact domain identity");
-        assert!(matches!(exact, crate::DomainIdentity::D8(_)));
-        register_evaluated_capability(RESIDENT, 1, echo_capability);
-        let _cleanup = RemoveCapability(RESIDENT);
-        let call = text7_call(RESIDENT, "must-not-be-shadowed");
-        let allowed = Environment::root()
-            .with_host_capability_allowlist(vec![RESIDENT.to_owned()]);
-
-        let error = evaluate(&call, &allowed)
-            .expect_err("an exact domain resident cannot be shadowed by a host handler");
+    fn unknown_text7_head_stays_unresolved_without_a_registered_capability() {
+        let call = text7_call("невідома-можливість-42", "domain-table");
+        let error = evaluate(&call, &Environment::root())
+            .expect_err("ordinary unbound text must not become callable");
         assert_eq!(error.kind, ErrorKind::UnknownSymbol);
+        assert!(error.message.contains("unknown Text7 binding"));
+    }
+
+    #[test]
+    fn exact_domain_owner_prevents_host_capability_interception() {
+        let identity =
+            crate::semantic_registry::exact_uk_callable_for_source_head(EXACT_OWNER)
+                .expect("the D10 source spelling must have an exact domain owner");
+        assert!(matches!(identity, crate::DomainIdentity::D3(_)));
+
+        EXACT_OWNER_HOST_CALLS.store(0, Ordering::SeqCst);
+        register_evaluated_capability(EXACT_OWNER, 1, exact_owner_handler);
+        let _cleanup = RemoveCapability(EXACT_OWNER);
+        let call = text7_call(EXACT_OWNER, "must-not-reach-host");
+        let environment =
+            Environment::root().with_host_capability_allowlist(vec![EXACT_OWNER.to_owned()]);
+
+        let error = evaluate(&call, &environment)
+            .expect_err("an exact D3 owner without a callable mechanism must remain unresolved");
+        assert_eq!(error.kind, ErrorKind::UnknownSymbol);
+        assert_eq!(EXACT_OWNER_HOST_CALLS.load(Ordering::SeqCst), 0);
     }
 
     #[test]
@@ -1238,14 +1253,5 @@ mod text7_host_capability_tests {
             .expect_err("the lexical binding must be selected before host fallback");
         assert_ne!(error.kind, ErrorKind::UnknownSymbol);
         assert_eq!(LEXICAL_HOST_CALLS.load(Ordering::SeqCst), 0);
-    }
-
-    #[test]
-    fn unknown_text7_head_stays_unresolved_without_a_registered_capability() {
-        let call = text7_call("невідома-можливість-42", "domain-table");
-        let error = evaluate(&call, &Environment::root())
-            .expect_err("ordinary unbound text must not become callable");
-        assert_eq!(error.kind, ErrorKind::UnknownSymbol);
-        assert!(error.message.contains("unknown Text7 binding"));
     }
 }
