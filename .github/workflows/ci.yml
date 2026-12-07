@@ -62,6 +62,8 @@ jobs:
       # Набір саме 2,3: більші набори не вкладаються в бюджет (див. #6451).
       - name: Критерій 3 — еквівалентність скороченого набору
         run: bash scripts/check-subset-equivalence.sh 2,3
+      - name: Асемблерні символи лише під своїм платформним cfg
+        run: bash scripts/check-platform-gated-symbols.sh
       - name: Перевірити двійкові свідки функцій Ліспа 1.5
         run: cargo test --locked -p sens-cli --bin sens-trit d7_zig_cli_boundary_tests
       # Вимірювання власної мови. ЦІЛЬ із реєстру: D6 додати-1 (001110).
