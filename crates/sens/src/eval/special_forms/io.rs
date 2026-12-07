@@ -331,6 +331,44 @@ mod domain_table_read_all_tests {
     }
 
     #[test]
+    fn public_read_all_values_preserves_domain_identity_keys() {
+        let d3_source = complete_table_source(
+            3,
+            "000",
+            "(ук ()) (укр ()) (san ()) (en ()) (LISP ()) (sym ())",
+        );
+        let d4_source = complete_table_source(
+            4,
+            "0001",
+            "(ук один) (укр один) (san eka) (en one) (LISP ONE) (sym ())",
+        );
+
+        let d3_value = read_all_values(
+            &[Value::String(Rc::<str>::from(d3_source.as_str()))],
+            &Environment::root(),
+            Span::default(),
+        )
+        .expect("public READ-ALL must accept a source String");
+        let d4_value = read_all_values(
+            &[Value::String(Rc::<str>::from(d4_source.as_str()))],
+            &Environment::root(),
+            Span::default(),
+        )
+        .expect("public READ-ALL must accept a source String");
+
+        let d3 = find_row(&d3_value, 3, 0)[0];
+        let d4 = find_row(&d4_value, 4, 1)[0];
+        let (Value::DomainIdentity(d3), Value::DomainIdentity(d4)) = (d3, d4) else {
+            panic!("public READ-ALL must return exact DomainIdentity keys");
+        };
+        assert_eq!(d3.width(), 3);
+        assert_eq!(d3.packed_bits(), 0);
+        assert_eq!(d4.width(), 4);
+        assert_eq!(d4.packed_bits(), 1);
+        assert_ne!(d3, d4);
+    }
+
+    #[test]
     fn read_all_materializes_all_ten_canonical_tables_with_exact_width_keys() {
         for (width, source) in TABLES {
             let value = read_all_source(source, Span::default())
