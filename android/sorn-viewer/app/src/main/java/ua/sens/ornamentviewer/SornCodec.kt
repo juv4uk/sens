@@ -1,7 +1,6 @@
 package ua.sens.ornamentviewer
 
 import android.graphics.Bitmap
-import android.graphics.Color
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -18,9 +17,9 @@ object SornCodec {
     private const val MAX_SIDE = 4096
     private const val MAX_FILE_BYTES = 64 * 1024 * 1024
 
-    private val BLACK = Color.rgb(23, 23, 23)
-    private val RED = Color.rgb(215, 25, 32)
-    private val WHITE = Color.WHITE
+    private const val BLACK = 0xFF171717.toInt()
+    private const val RED = 0xFFD71920.toInt()
+    private const val WHITE = 0xFFFFFFFF.toInt()
 
     data class Document(
         val source: ByteArray,
