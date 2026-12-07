@@ -595,16 +595,16 @@ fn evaluate_list(
             let surface = text.as_ref().and_then(|text| {
                 crate::text7_projection::render_text7(text, crate::Text7Layout::Uk).ok()
             });
-            let exact_callable = surface
+            let exact_identity = surface
                 .as_deref()
-                .and_then(crate::semantic_registry::exact_uk_callable_for_source_head)
-                .and_then(|identity| {
-                    let core_identity = identity.core_operation()?;
-                    let has_direct_mechanism =
-                        canon::domain_primitive_kind(core_identity).is_some();
-                    (has_direct_mechanism || environment.domain_code_slot(identity).is_some())
-                        .then_some(core_identity)
-                });
+                .and_then(crate::semantic_registry::exact_uk_callable_for_source_head);
+            let exact_callable = exact_identity.and_then(|identity| {
+                let core_identity = identity.core_operation()?;
+                let has_direct_mechanism =
+                    canon::domain_primitive_kind(core_identity).is_some();
+                (has_direct_mechanism || environment.domain_code_slot(identity).is_some())
+                    .then_some(core_identity)
+            });
             if let Some(identity) = exact_callable {
                 return dispatch_domain_call(identity, &items[1..], environment, span);
             }
@@ -613,13 +613,13 @@ fn evaluate_list(
             // spelling AND the capability registry explicitly has a handler.
             // dispatch_capability still enforces the session allowlist and
             // returns registry failures as named mechanism errors.
-            if let Some(name) = surface.as_deref().filter(|name| {
-                crate::semantic_registry::exact_uk_callable_for_source_head(name).is_none()
-            }) {
-                if let Some(result) =
-                    capabilities::dispatch_capability(name, &items[1..], environment, span)
-                {
-                    return result;
+            if exact_identity.is_none() {
+                if let Some(name) = surface.as_deref() {
+                    if let Some(result) =
+                        capabilities::dispatch_capability(name, &items[1..], environment, span)
+                    {
+                        return result;
+                    }
                 }
             }
             // `surface` лишається доступною для діагностики нижче: саме вона
