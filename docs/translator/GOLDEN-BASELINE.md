@@ -25,6 +25,40 @@ $ZIG build-exe --dep translator \
 
 **Відхилені файли теж фіксуються** — з іменем помилки. Це не пропуск: якщо fail-closed поведінка зміниться (файл, який раніше відхилявся, почне перекладатися), еталон це покаже.
 
+## Відтворено на `main@753c7de9`
+
+Еталон відтворено після серії змін у таблицях і скриптах (стиснення D2/D7/D10/D11,
+виправлення `subset_check`, перевірка архіву D11). **Розподіл збігся точно:**
+
+```bash
+pip install ziglang==0.16.0
+ZIG=$(python3 -c "import ziglang,os;print(os.path.join(os.path.dirname(ziglang.__file__),'zig'))")
+$ZIG build-exe --dep translator \
+    -Mroot=scripts/translator_golden_tool.zig \
+    -Mtranslator=translator.zig -femit-bin=/tmp/tg
+/tmp/tg $(find tests lib -name '*.lisp') > /tmp/golden.tsv
+
+wc -l < /tmp/golden.tsv                                  # 1740
+cut -f1 /tmp/golden.tsv | grep -c '^ERROR:'              # 952
+cut -f1 /tmp/golden.tsv | grep '^ERROR:' | sed 's/^ERROR://' | sort | uniq -c
+```
+
+```
+    838 UnresolvedCallHead
+     93 UnknownTextGlyph
+      9 EmptyProgram
+      7 EmptyText7
+      3 InvalidBinder
+      2 ForbiddenMachineLiteral
+```
+
+Усі шість чисел і загальні 952/788 — **ті самі**, що в таблиці нижче
+(базис `ae16917b`). Тобто зміни між `ae16917b` і `753c7de9` не зрушили
+жодного файлу корпусу.
+
+Розмір збірки `/tmp/tg` у Debug — **14 222 221 Б**, теж збігається з виміром
+аудиту D10/D11, де та сама збірка з 9 таблицями дала 13 435 789 Б (−5,5 %).
+
 ## Виміряний базис
 
 Корпус — усі `.lisp` у `tests/` і `lib/`, 1 740 файлів.
