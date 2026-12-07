@@ -642,6 +642,7 @@ internal object HumanProjection {
             "011111" to "CDDDDR"
         ),
         "sym" to mapOf(
+            "000" to "()",
             "100" to ":п",
             "101" to "=?",
             "110" to "?:",
@@ -649,6 +650,7 @@ internal object HumanProjection {
             "1000" to ":пп",
             "1001" to ":пр",
             "1010" to ":;",
+            "1011" to "::",
             "1100" to "??",
             "1101" to "!!",
             "1110" to ",",
