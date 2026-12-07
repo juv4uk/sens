@@ -1115,7 +1115,7 @@ mod text7_host_capability_tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     const CAPABILITY: &str = "читати-тестовий-ресурс-42";
-    const EXACT_OWNER: &str = "немає-можливості";
+    const EXACT_OWNER: &str = "як-є";
     static EXACT_OWNER_HOST_CALLS: AtomicUsize = AtomicUsize::new(0);
     static LEXICAL_HOST_CALLS: AtomicUsize = AtomicUsize::new(0);
 
@@ -1222,7 +1222,7 @@ mod text7_host_capability_tests {
         let identity =
             crate::semantic_registry::exact_uk_callable_for_source_head(EXACT_OWNER)
                 .expect("the D10 source spelling must have an exact domain owner");
-        assert!(matches!(identity, crate::DomainIdentity::D10(_)));
+        assert!(matches!(identity, crate::DomainIdentity::D3(_)));
 
         EXACT_OWNER_HOST_CALLS.store(0, Ordering::SeqCst);
         register_evaluated_capability(EXACT_OWNER, 1, exact_owner_handler);
@@ -1231,9 +1231,9 @@ mod text7_host_capability_tests {
         let environment =
             Environment::root().with_host_capability_allowlist(vec![EXACT_OWNER.to_owned()]);
 
-        let error = evaluate(&call, &environment)
-            .expect_err("a non-callable exact domain owner must not fall through to host");
-        assert_eq!(error.kind, ErrorKind::UnknownSymbol);
+        let value = evaluate(&call, &environment)
+            .expect("the exact D3 QUOTE owner must win before host capability dispatch");
+        assert_eq!(value, Value::String(Rc::from("must-not-reach-host")));
         assert_eq!(EXACT_OWNER_HOST_CALLS.load(Ordering::SeqCst), 0);
     }
 
