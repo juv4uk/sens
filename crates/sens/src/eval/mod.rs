@@ -1115,7 +1115,7 @@ mod text7_host_capability_tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     const CAPABILITY: &str = "читати-тестовий-ресурс-42";
-    const EXACT_OWNER: &str = "як-є";
+    const EXACT_OWNER: &str = "п-п-п-п-п-п";
     static EXACT_OWNER_HOST_CALLS: AtomicUsize = AtomicUsize::new(0);
     static LEXICAL_HOST_CALLS: AtomicUsize = AtomicUsize::new(0);
 
@@ -1221,8 +1221,18 @@ mod text7_host_capability_tests {
     fn exact_domain_owner_prevents_host_capability_interception() {
         let identity =
             crate::semantic_registry::exact_uk_callable_for_source_head(EXACT_OWNER)
-                .expect("the D10 source spelling must have an exact domain owner");
-        assert!(matches!(identity, crate::DomainIdentity::D3(_)));
+                .expect("the D8 selector spelling must have an exact domain owner");
+        assert!(matches!(identity, crate::DomainIdentity::D8(_)));
+        let core_identity = identity
+            .core_operation()
+            .expect("the D8 selector has a typed core operation identity");
+        assert!(
+            canon::domain_primitive_kind(core_identity).is_none(),
+            "the selector identity must not have an installed direct Rust primitive"
+        );
+        let root = Environment::root();
+        assert!(root.get(EXACT_OWNER).is_none());
+        assert!(root.domain_code_slot(identity).is_none());
 
         EXACT_OWNER_HOST_CALLS.store(0, Ordering::SeqCst);
         register_evaluated_capability(EXACT_OWNER, 1, exact_owner_handler);
@@ -1232,7 +1242,7 @@ mod text7_host_capability_tests {
             Environment::root().with_host_capability_allowlist(vec![EXACT_OWNER.to_owned()]);
 
         let error = evaluate(&call, &environment)
-            .expect_err("an exact D3 owner without a callable mechanism must remain unresolved");
+            .expect_err("an exact D8 resident without a callable mechanism must remain unresolved");
         assert_eq!(error.kind, ErrorKind::UnknownSymbol);
         assert_eq!(EXACT_OWNER_HOST_CALLS.load(Ordering::SeqCst), 0);
     }
