@@ -1226,9 +1226,9 @@ mod text7_host_capability_tests {
         assert_eq!(identity.packed_bits(), 0b110101001);
         assert!(canon::has_d9_mechanism(identity));
 
-        // A malformed table must fail inside READ-ALL's parser, not as an
+        // An incomplete source form must fail inside READ-ALL's parser, not as an
         // unresolved Text7 head. This proves the source-head dispatch route.
-        let call = text7_call("читати-всі", "not-a-domain-table");
+        let call = text7_call("читати-всі", "(");
         let error = evaluate(&call, &Environment::root())
             .expect_err("READ-ALL must parse its source string");
         assert_ne!(error.kind, ErrorKind::UnknownSymbol);
