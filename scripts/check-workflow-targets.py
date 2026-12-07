@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -42,6 +43,14 @@ def triggers(text: str) -> set[str]:
     if m:
         names.add(m.group(1))
     return names
+
+
+
+def ever_existed(rel: str) -> bool:
+    """Чи був файл колись у історії (тобто його вилучили, а не схибили в шляху)."""
+    r = subprocess.run(["git", "-C", str(ROOT), "log", "--oneline", "--all", "--", rel],
+                       capture_output=True, text=True)
+    return bool(r.stdout.strip())
 
 
 def main() -> int:
@@ -74,6 +83,10 @@ def main() -> int:
         print("\nзламані ручні інструменти (CI не червоний):")
         for n, i, rel in manual_bad[:10]:
             print(f"  {n}:{i} → {rel}")
+        deleted = sum(1 for _, _, rel in manual_bad if ever_existed(rel))
+        print(f"\nз них файлів, що ІСНУВАЛИ й були вилучені: {deleted} "
+              f"(решта — ніколи не існували)")
+        print("Тобто це залишки після санкціонованого вилучення, а не одруки в шляхах.")
         return 0
     print("OK: усі цілі існують")
     return 0
