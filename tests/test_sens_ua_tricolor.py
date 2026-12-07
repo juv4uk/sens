@@ -66,7 +66,7 @@ class PixelOnlyTests(unittest.TestCase):
                 actual = tuple(rows[ry][rx*3:rx*3+3])
                 self.assertEqual(actual, PALETTE[expected])
 
-    def test_mirror_orbit_produce_eight_distinct_triangle_cells(self):
+    def test_mirror_orbit_produces_eight_distinct_triangle_cells(self):
         from sens_ua_tricolor import _mirror_orbit
         mapped = set(_mirror_orbit(320, 160))
         self.assertEqual(len(mapped), 8)
