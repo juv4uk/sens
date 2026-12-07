@@ -63,7 +63,9 @@ jobs:
       - name: Асемблерні символи лише під своїм платформним cfg
         run: bash scripts/check-platform-gated-symbols.sh
       - name: Зібрати Linux x86-64 dot_bench і перевірити ASM-link
-        run: cargo build --locked -p sens --example dot_bench
+        run: |
+          cargo build --locked -p sens --example dot_bench
+          echo "DOT_BENCH_X86_LINK=PASS"
       - name: Перевірити двійкові свідки функцій Ліспа 1.5
         run: cargo test --locked -p sens-cli --bin sens-trit d7_zig_cli_boundary_tests
       # Вимірювання власної мови. ЦІЛЬ із реєстру: D6 додати-1 (001110).
