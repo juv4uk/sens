@@ -100,7 +100,7 @@ private fun SornViewerApp() {
                     document = decoded
                     bitmap = rendered
                     image = rendered.asImageBitmap()
-                    fileName = queryDisplayName(uri) ?: "ornament.sorn"
+                    fileName = context.queryDisplayName(uri) ?: "ornament.sorn"
                     zoom = 1f
                     pan = Offset.Zero
                     notice = "Файл успішно перевірено та відкрито"
