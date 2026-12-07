@@ -49,6 +49,14 @@ class HumanProjectionTest {
         assertEquals(1, absent.unresolvedWords)
     }
 
+    @Test fun semicolonSymbolsArePreservedAcrossCanonicalTables() {
+        assertEquals(":;", HumanProjection.render(words("1010"), HumanSurface.SYM).text)
+        assertEquals(";", HumanProjection.render(words("0100100"), HumanSurface.SYM).text)
+        assertEquals(";", HumanProjection.render(words("0100100"), HumanSurface.UK).text)
+        assertEquals(";", HumanProjection.render(words("0111011"), HumanSurface.EN).text)
+        assertEquals("ж", HumanProjection.render(words("0111011"), HumanSurface.SYM).text)
+    }
+
     @Test fun unknownDomainWordsAreNeverGuessed() {
         val result = HumanProjection.render(words("10", "111111111", "01"), HumanSurface.UKR)
         assertTrue(result.text.contains("⟦W9:111111111⟧"))
