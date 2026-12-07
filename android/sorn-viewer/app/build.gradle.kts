@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.Test
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -43,4 +45,13 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+}
+
+tasks.withType<Test>().configureEach {
+    val repositoryRoot = providers.gradleProperty("sornRepositoryRoot")
+    val artifactsDirectory = providers.gradleProperty("sornArtifactsDir")
+    if (repositoryRoot.isPresent && artifactsDirectory.isPresent) {
+        systemProperty("sorn.repository.root", repositoryRoot.get())
+        systemProperty("sorn.artifacts.dir", artifactsDirectory.get())
+    }
 }
