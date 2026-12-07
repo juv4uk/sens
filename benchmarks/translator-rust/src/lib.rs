@@ -907,8 +907,11 @@ impl<'source, 'output> Parser<'source, 'output> {
         let separator = d2_word("пропуск".as_bytes())?;
         let close = d2_word("закрити".as_bytes())?;
         let dot = d2_word("крапка".as_bytes())?;
-        let head_role = if role == TokenRole::Quoted {
-            TokenRole::Quoted
+        // Список у позиції даних не вимагає викличного голови: `(а б)` під
+        // `як-є` — дані, тож `а` не мусить бути доменною поверхнею. Дзеркалить
+        // ту саму межу, що й `translator.zig`.
+        let head_role = if role == TokenRole::Quoted or role == TokenRole::Datum {
+            role
         } else {
             TokenRole::CallHead
         };
