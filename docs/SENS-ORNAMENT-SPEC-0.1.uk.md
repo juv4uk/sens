@@ -101,7 +101,11 @@ python3 scripts/sens-ornament.py semantic manifest.json semantic.svg
 
 Python тут — тимчасовий research/tooling прототип, не семантичний runtime і не кінцева реалізація SENS.
 
-## 9. Acceptance criteria 0.1
+## 9. Перший візуальний зразок
+
+`examples/ornament-preview-01.svg` — перший UA Tricolor зразок. Він кодує UTF-8/ASCII payload `SENS Ornament 0.1`: 17 байтів × 6 trit = 102 кольорові комірки. Це демонстраційний підпис формату, а не повний дамп усіх файлів програми. Для кожного байта SVG містить окрему групу та шість упорядкованих комірок.
+
+## 10. Acceptance criteria 0.1
 
 1. Будь-який payload 0..N байтів кодується у SVG і відновлюється byte-for-byte.
 2. Усі 256 значень байта мають канонічне шеститрітове представлення; неканонічні значення відхиляються.
