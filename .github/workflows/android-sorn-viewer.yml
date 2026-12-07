@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android:
@@ -40,3 +40,16 @@ jobs:
           path: android/sorn-viewer/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Publish standalone APK release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sens-ornament-viewer-android-${{ github.sha }}
+          name: SENS Ornament Viewer Android · ${{ github.sha }}
+          body: |
+            Debug APK for the SENS Ornament Viewer.
+            Supports SORN v1, local file opening, eight-way mirror rendering,
+            pinch zoom, pan and PNG export.
+          files: android/sorn-viewer/app/build/outputs/apk/debug/app-debug.apk
+          fail_on_unmatched_files: true
+          make_latest: false
