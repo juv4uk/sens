@@ -410,3 +410,4 @@ jobs:
           output="$("$RUNNER_TEMP/dot_bench-arm64" 2>&1)"
           grep -F "DOT_BENCH_UNSUPPORTED arch=aarch64 os=linux" <<< "$output"
           ! grep -Fq "DOT_OK" <<< "$output"
+          echo "ARM64_DOT_BENCH_STUB=PASS"
