@@ -294,7 +294,7 @@ mod tests {
     #[test]
     fn root_probe_skips_the_same_whitespace_and_line_comments_as_the_reader() {
         assert!(is_domain_table_source(
-            "; comment before the table\\n  ( ; comment after the opening list\\n domain-table-1 (000 (ук ()) (укр ()) (san ()) (en ()) (LISP ()) (sym ())) )"
+            "; comment before the table\n  ( ; comment after the opening list\n domain-table-1 (000 (ук ()) (укр ()) (san ()) (en ()) (LISP ()) (sym ())) )"
         ));
         assert!(!is_domain_table_source("(domain-table-1-other (000))"));
         assert!(!is_domain_table_source("(сполучити 1 2)"));
