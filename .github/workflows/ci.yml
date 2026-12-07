@@ -62,7 +62,14 @@ jobs:
         run: bash scripts/check-subset-equivalence.sh 2,3
       - name: Асемблерні символи лише під своїм платформним cfg
         run: bash scripts/check-platform-gated-symbols.sh
-      - name: Контракт експорту CML відтворюваний зі свого вмісту
+      - name: Звірити контракт CML із живим продюсером
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo run --quiet --locked -p sens-cli --bin cml-export \
+            > "$RUNNER_TEMP/sens-cml-export.generated"
+          diff -u sens-cml-export.contract "$RUNNER_TEMP/sens-cml-export.generated"
+      - name: Digest контракту CML відповідає producer input
         run: bash scripts/check-cml-export-contract.sh
       - name: Плоский семантичний реєстр відповідає джерелу
         run: python3 scripts/generate-flat-semantic-registry.py --check
