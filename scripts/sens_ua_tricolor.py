@@ -23,7 +23,7 @@ HALF_WIDTH_CELLS = 14
 RADIAL_STEP = 8
 TRANSVERSE_STEP = 8
 BLOCK = 8
-RADIAL_ORIGIN = 0
+RADIAL_ORIGIN = 32
 
 
 def encode_bytes(data: bytes) -> list[int]:
