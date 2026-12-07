@@ -37,6 +37,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlin.math.round
 
 /**
  * AUDIO-TONE-1: each exact-width binary domain value has one unique frequency.
@@ -109,7 +110,8 @@ internal object SensAudioEncoder {
         if (index <= 62) {
             val octave = index / JUST_INTONATION_RATIOS.size
             val degree = index % JUST_INTONATION_RATIOS.size
-            return 108.0 * (1 shl octave) * JUST_INTONATION_RATIOS[degree]
+            val value = 108.0 * (1 shl octave) * JUST_INTONATION_RATIOS[degree]
+            return round(value * 1_000.0) / 1_000.0
         }
 
         return FIRST_EXTENDED_FREQUENCY_HZ + (index - 63) * 10.0
