@@ -8,16 +8,16 @@
 
 (визначити джерела-семантичного-реєстру
   (як-є
-    ((д1 "lib/domains/d1.lisp")
-     (д2 "lib/domains/d2.lisp")
-     (д3 "lib/domains/d3.lisp")
-     (д4 "lib/domains/d4.lisp")
-     (д5 "lib/domains/d5.lisp")
-     (д6 "lib/domains/d6.lisp")
-     (д7 "lib/domains/d7.lisp")
-     (д8 "lib/domains/d8.lisp")
-     (д9 "lib/domains/d9.lisp")
-     (д10 "lib/domains/d10.lisp"))))
+    ((д1 lib/domains/d1.lisp)
+     (д2 lib/domains/d2.lisp)
+     (д3 lib/domains/d3.lisp)
+     (д4 lib/domains/d4.lisp)
+     (д5 lib/domains/d5.lisp)
+     (д6 lib/domains/d6.lisp)
+     (д7 lib/domains/d7.lisp)
+     (д8 lib/domains/d8.lisp)
+     (д9 lib/domains/d9.lisp)
+     (д10 lib/domains/d10.lisp))))
 
 (визначити прочитати-джерело-семантичного-реєстру
   (функція (джерело)
@@ -35,13 +35,16 @@
            (решта (перше рядки)))
          (позначити-рядки-доменом домен (решта рядки)))))))
 
+; T5M source paths are quoted D7 names, not raw String literals.
+; Convert only at the filesystem boundary, matching the proven
+; scripts/check-domain-table-readable.lisp route.
 (визначити прочитати-рядки-домену
   (функція (домен шлях)
     (позначити-рядки-доменом
       домен
       (решта
         (прочитати-джерело-семантичного-реєстру
-          (читати-файл шлях))))))
+          (читати-файл (символ-у-текст шлях)))))))
 
 (визначити прочитати-рядки-всіх-доменів
   (функція (джерела)
