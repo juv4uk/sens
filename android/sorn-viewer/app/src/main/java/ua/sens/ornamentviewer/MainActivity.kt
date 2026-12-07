@@ -345,7 +345,7 @@ private fun SornViewerApp() {
                 Text(
                     when (projection) {
                         SensProjection.ORNAMENT -> "Орнамент: щипок — масштаб · перетягування — переміщення"
-                        SensProjection.AUDIO -> "Аудіо: D1 100 Гц · кожний наступний рівень +10 Гц · 2 — пауза"
+                        SensProjection.AUDIO -> "Аудіо: 2046 унікальних тонів D1–D10 · D1 від 108 Гц · 2 — пауза"
                         SensProjection.UKR_SOURCE -> "Окремий .lisp · відповідність орнаменту не заявляється"
                         SensProjection.UK, SensProjection.UKR, SensProjection.SAN, SensProjection.EN, SensProjection.SYM -> "Людська проєкція з точних ширин і канонічних таблиць; невідомі слова позначені явно"
                         else -> "Технічні проєкції показують той самий T5M-потік"
