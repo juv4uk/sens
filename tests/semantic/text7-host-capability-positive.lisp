@@ -1,11 +1,9 @@
-; Mechanism witness: a canonical Text7 source head may reach a host
-; capability only when no exact domain identity owns the spelling and the
-; capability registry has an installed handler. Session policy is still
-; enforced by the common capability dispatcher.
+; Mechanism witness: the SENS-owned читати-файл wrapper reaches its
+; installed raw filesystem capability through a physical Text7 call head.
+; lib/utf8.lisp and lib/fs.lisp are loaded as REPL prerequisites before this.
 ;
-; The native trusted REPL installs читати-сирий-текст-файла. Reading this
-; source fixture returns (decoded text); the first cell must be an atom.
+; A successful read returns a text atom. A rejected or malformed read does not.
 (нехай
   ((результат
-     (читати-сирий-текст-файла "lib/fs.lisp")))
-  (атом? (перше результат)))
+     (читати-файл "lib/fs.lisp")))
+  (атом? результат))
