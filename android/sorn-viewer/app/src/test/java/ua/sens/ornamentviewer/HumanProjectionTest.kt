@@ -24,6 +24,27 @@ class HumanProjectionTest {
         assertEquals("б", result.text)
         val english = HumanProjection.render(words("0101100"), HumanSurface.EN)
         assertEquals(",", english.text)
+        val iast = HumanProjection.render(words("0101100"), HumanSurface.SAN)
+        assertEquals(",", iast.text)
+    }
+
+    @Test fun sanskritUsesCanonicalDomainAndIastKeyboardSurfaces() {
+        assertEquals("nirvacana", HumanProjection.render(words("0011"), HumanSurface.SAN).text)
+        assertEquals("a", HumanProjection.render(words("1000100"), HumanSurface.SAN).text)
+    }
+
+    @Test fun englishUsesAsciiD7AndDoesNotInventDomainTranslations() {
+        assertEquals("A", HumanProjection.render(words("1000001"), HumanSurface.EN).text)
+        val unknownDomain = HumanProjection.render(words("0011"), HumanSurface.EN)
+        assertTrue(unknownDomain.text.contains("⟦W4:0011⟧"))
+        assertEquals(1, unknownDomain.unresolvedWords)
+    }
+
+    @Test fun symbolsUseCanonicalDomainSurfaceAndRejectEmptyCells() {
+        assertEquals(":=", HumanProjection.render(words("0011"), HumanSurface.SYM).text)
+        val absent = HumanProjection.render(words("0010"), HumanSurface.SYM)
+        assertTrue(absent.text.contains("⟦W4:0010⟧"))
+        assertEquals(1, absent.unresolvedWords)
     }
 
     @Test fun unknownDomainWordsAreNeverGuessed() {
