@@ -15,7 +15,7 @@ Last synced: 2026-08-11 for `fpga-lisp`, `my-idea`; **2026-12-07 for `cml`** (me
 | Що | Значення | Як виміряно |
 | :--- | :--- | :--- |
 | Глобальний контракт CML | `(2 0)` | `compatibility.lisp`, `check-contract-sources-agree.py` |
-| `build-source` / `supported-pin` | `d0787a40` (SENS Contract 11.8) | `upstream-revisions.lisp:28,30` |
+| `build-source` / `supported-pin` | `a1438816` (SENS Contract 12.0) | `upstream-revisions.lisp:28,30` |
 | `observed-current` | `a1438816` (Contract 12.0) | `upstream-revisions.lisp:32` |
 | Вендорений контракт | блоб `1f4a1bb1` — ідентичний SENS 12.0 | `git rev-parse` обох репозиторіїв |
 | Вендорений експорт | блоб `85b733c3`, схема `cml-export-1`, digest `c016086d58cbd33b` | `git rev-parse`, `semantic_export_slice1_test.rs` |
@@ -25,7 +25,9 @@ Last synced: 2026-08-11 for `fpga-lisp`, `my-idea`; **2026-12-07 for `cml`** (me
 **Чому `build-source` не на 12.0.** Contract 12.0 видалив 8-бітний носій
 ідентичності: `crates/sens/src/sid.rs` зник, `sens.rs` став 338-байтовою
 заглушкою, `Sens8`/`sens!` видалені. CML має **143** входження цих імен у 19
-файлах. Тому збірка лишається на 11.8, а 12.0 спостерігається.
+файлах. Підтримку 11.8 заблоковано рішенням власника 2026-12-07, тому **збірка
+CML свідомо зламана**, доки міграція `Sid8` → `CoreDomainIdentity` не завершиться
+(`docs/PIN-MOVE-CHECKLIST.md` у CML). Це стан роботи, а не інцидент.
 
 **Проєкції для виведених поверхонь** (не тотожності — `ratified_resident: false`):
 `equalp?` → `D8:11110111 EQUAL`; `defmacro` → `D5:00011 MACRO` + `D4:0011 DEFINE`.
