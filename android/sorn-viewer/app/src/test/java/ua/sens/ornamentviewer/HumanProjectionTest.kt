@@ -19,6 +19,13 @@ class HumanProjectionTest {
         assertEquals("(функція)", result.text)
     }
 
+    @Test fun d7TextProjectionUsesRatifiedKeyboardV2() {
+        val result = HumanProjection.render(words("0101100"), HumanSurface.UKR)
+        assertEquals("б", result.text)
+        val english = HumanProjection.render(words("0101100"), HumanSurface.EN)
+        assertEquals(",", english.text)
+    }
+
     @Test fun unknownDomainWordsAreNeverGuessed() {
         val result = HumanProjection.render(words("10", "111111111", "01"), HumanSurface.UKR)
         assertTrue(result.text.contains("⟦W9:111111111⟧"))

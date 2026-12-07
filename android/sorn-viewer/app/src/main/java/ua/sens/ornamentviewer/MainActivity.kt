@@ -129,6 +129,7 @@ private fun SornViewerApp() {
                         }
                     }
                     document = decoded
+                    projection = SensProjection.ORNAMENT
                     bitmap = rendered
                     image = rendered.asImageBitmap()
                     fileName = displayName ?: when (inputKind) {
