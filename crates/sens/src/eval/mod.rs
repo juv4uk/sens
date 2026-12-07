@@ -608,6 +608,20 @@ fn evaluate_list(
             if let Some(identity) = exact_callable {
                 return dispatch_domain_call(identity, &items[1..], environment, span);
             }
+            // D7 remains inert text by default. A decoded Text7 surface may
+            // reach the host only when no exact domain identity owns that
+            // spelling AND the capability registry explicitly has a handler.
+            // dispatch_capability still enforces the session allowlist and
+            // returns registry failures as named mechanism errors.
+            if let Some(name) = surface.as_deref().filter(|name| {
+                crate::semantic_registry::exact_uk_callable_for_source_head(name).is_none()
+            }) {
+                if let Some(result) =
+                    capabilities::dispatch_capability(name, &items[1..], environment, span)
+                {
+                    return result;
+                }
+            }
             // `surface` лишається доступною для діагностики нижче: саме вона
             // показує, у що декодер перетворив Text7-токен.
             if let Some(name) = surface
