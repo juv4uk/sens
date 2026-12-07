@@ -1,11 +1,11 @@
-name: SENS Ornament · generate dynamic PNGs
-
+name: SENS Ornament · trit codec and dynamic PNG
 on:
   push:
     branches: [feat/sens-ua-tricolor-pixel-0.2]
     paths:
       - "scripts/sens_ua_tricolor.py"
       - "tests/test_sens_ua_tricolor.py"
+      - "docs/SENS-UA-TRICOLOR-0.1.uk.md"
       - "examples/migrated/smoke-atom.sens"
       - "examples/binary/d7-first-program.sens"
       - ".github/workflows/sens-ornament.yml"
@@ -14,24 +14,25 @@ on:
     paths:
       - "scripts/sens_ua_tricolor.py"
       - "tests/test_sens_ua_tricolor.py"
+      - "docs/SENS-UA-TRICOLOR-0.1.uk.md"
       - "examples/migrated/smoke-atom.sens"
       - "examples/binary/d7-first-program.sens"
       - ".github/workflows/sens-ornament.yml"
   workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
-  generate-ornament:
-    name: Generate, verify and publish full-program PNGs
+  trit-ornament:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Run dynamic geometry and codec tests
-        run: python3 -m unittest discover -s tests -p 'test_sens_ua_tricolor.py' -v
-      - name: Generate PNG for every fixture and verify byte-exact round-trip
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run trit codec and geometry tests
+        run: python -m unittest discover -s tests -p 'test_sens_ua_tricolor.py' -v
+      - name: Generate and verify complete SENS ornaments
         shell: bash
         run: |
           set -euo pipefail
@@ -39,27 +40,26 @@ jobs:
           mkdir -p "$out"
           for source in examples/migrated/smoke-atom.sens examples/binary/d7-first-program.sens; do
             name=$(basename "$source" .sens)
-            png="$out/$name.png"
-            python3 scripts/sens_ua_tricolor.py encode "$source" "$png"
-            python3 scripts/sens_ua_tricolor.py decode "$png" "$out/$name.restored.sens"
+            python scripts/sens_ua_tricolor.py encode "$source" "$out/$name.png"
+            python scripts/sens_ua_tricolor.py decode "$out/$name.png" "$out/$name.restored.sens"
             cmp "$source" "$out/$name.restored.sens"
-            printf '%s: %s bytes -> ' "$source" "$(wc -c < "$source")"
-            file "$png"
-            sha256sum "$png"
+            printf '%s (%s bytes): ' "$source" "$(wc -c < "$source")"
+            file "$out/$name.png"
+            sha256sum "$out/$name.png"
             rm "$out/$name.restored.sens"
           done
       - name: Publish direct PNG assets (no ZIP)
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: sens-ornament-dynamic-${{ github.event.pull_request.head.sha || github.sha }}
-          name: SENS Ornament · dynamic · ${{ github.event.pull_request.head.sha || github.sha }}
+          tag_name: sens-ornament-trits-${{ github.event.pull_request.head.sha || github.sha }}
+          name: SENS Ornament · trits · ${{ github.event.pull_request.head.sha || github.sha }}
           body: |
-            Generated from complete SENS program fixtures.
-            Each source bit is one pixel in the canonical sector.
-            Raster dimensions are derived from program length.
-            All seven remaining sectors are mirrored copies.
-            Byte-exact round-trip passed. Direct PNG assets only; no ZIP.
+            Six base-3 trits per source byte.
+            Each trit is one pixel: black=0, red=1, white=2.
+            Eighteen-trit byte-length header; dynamic raster size.
+            Seven mirrored sectors; byte-exact round-trip verified.
+            Direct PNG assets only; no ZIP.
           files: |
             ${{ runner.temp }}/sens-ornament/smoke-atom.png
             ${{ runner.temp }}/sens-ornament/d7-first-program.png
