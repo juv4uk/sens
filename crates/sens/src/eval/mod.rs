@@ -1116,6 +1116,9 @@ impl ExprKindExt for ExprKind {
 mod text7_host_capability_tests {
     use super::*;
     use std::rc::Rc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static LEXICAL_HOST_CALLS: AtomicUsize = AtomicUsize::new(0);
 
     const CAPABILITY: &str = "читати-тестовий-ресурс-42";
 
@@ -1139,6 +1142,15 @@ mod text7_host_capability_tests {
             ));
         };
         Ok(Value::String(Rc::from(format!("host:{value}"))))
+    }
+
+    fn lexical_handler(
+        arguments: &[(Value, Span)],
+        environment: &Environment,
+        span: Span,
+    ) -> Result<Value, LanguageError> {
+        LEXICAL_HOST_CALLS.fetch_add(1, Ordering::SeqCst);
+        echo_capability(arguments, environment, span)
     }
 
     fn text7_call(name: &str, argument: &str) -> Expr {
@@ -1208,6 +1220,24 @@ mod text7_host_capability_tests {
         let error = evaluate(&call, &allowed)
             .expect_err("an exact domain resident cannot be shadowed by a host handler");
         assert_eq!(error.kind, ErrorKind::UnknownSymbol);
+    }
+
+    #[test]
+    fn existing_lexical_binding_prevents_host_capability_interception() {
+        const NAME: &str = "лексичний-тестовий-ресурс-42";
+        LEXICAL_HOST_CALLS.store(0, Ordering::SeqCst);
+        register_evaluated_capability(NAME, 1, lexical_handler);
+        let _cleanup = RemoveCapability(NAME);
+
+        let environment =
+            Environment::root().with_host_capability_allowlist(vec![NAME.to_owned()]);
+        environment.define(NAME, Value::String(Rc::<str>::from("lexical-value")));
+        let call = text7_call(NAME, "must-not-reach-host");
+
+        let error = evaluate(&call, &environment)
+            .expect_err("the lexical binding must be selected before host fallback");
+        assert_ne!(error.kind, ErrorKind::UnknownSymbol);
+        assert_eq!(LEXICAL_HOST_CALLS.load(Ordering::SeqCst), 0);
     }
 
     #[test]
