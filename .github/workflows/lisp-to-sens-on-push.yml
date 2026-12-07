@@ -87,6 +87,8 @@ jobs:
           echo "LISP_TO_SENS_CHANGED:"
           printf '%s\n' "$changed"
 
+          fail=0
+
           # Exclude only exact source blobs already reviewed as non-program data.
           # The manifests are path- and Git-blob-pinned; drift fails closed and
           # cannot silently exempt a future executable knowledge module.
