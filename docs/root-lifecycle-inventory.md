@@ -25,7 +25,7 @@ evidence to investigate, never permission to delete an artifact.
 | `.gitattributes` / `.gitignore` | git tooling | git itself | manual | active | Yes — git convention |
 | `guix.scm` / `manifest.scm` / `channels.scm` | reproducibility (Guix) | `scripts/deploy.sh`, `AGENTS.md`, `.agents/skills/guix/SKILL.md`, several docs | manual | active | Yes — Guix convention expects these at repo root |
 | `LICENSE` | governance | standard OSS convention, no code consumer needed | owner-set (VOLNOST per `tasks.lisp`'s `VOLNOST-ECOSYSTEM-TRANSITION`) | active | Yes — universal convention |
-| `mylisp-cml-export.lisp` | my-lisp (this session, commit 1116836) | cml's `contracts/mylisp-cml-export.lisp` vendors this file's digest; `crates/my-lisp-cli/src/bin/cml-export.rs`'s own tests read it back from the repo root | generated (regenerate via `cargo run --bin cml-export`, do not hand-edit) | active, generated projection | Yes for now — path is hard-coded into the two guarding tests (`committed_artifact_matches_producer_output`); relocating requires updating that test's path first |
+| `sens-cml-export.contract` | sens, produced by `crates/sens-cli/src/bin/cml-export.rs` | cml's `contracts/mylisp-cml-export.lisp` vendors this file's digest | generated (`cargo run --bin cml-export`, do not hand-edit) | active, generated projection | Yes — `scripts/check-cml-export-contract.sh` (CI step) and `docs/translator/CML-EXPORT-CONTRACT.md` both name this path. The two guarding tests this row used to cite (`repeated_export_is_byte_identical`, `committed_artifact_matches_producer_output`) never existed; see the design doc's corrected section |
 
 ## Agent entrypoint / coordination surface
 
