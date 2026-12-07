@@ -11,6 +11,50 @@ use crate::{DomainIdentity, ErrorKind, LanguageError};
 use std::collections::HashSet;
 use std::rc::Rc;
 
+/// Cheaply recognize the one root envelope handled by this contextual reader.
+///
+/// This avoids running the compatibility parser for every ordinary READ-ALL
+/// input. The scanner consumes only leading whitespace and the reader's
+/// semicolon-to-newline comments; the ordinary parser remains authoritative
+/// for the complete table grammar.
+pub(crate) fn is_domain_table_source(source: &str) -> bool {
+    let mut offset = 0;
+    skip_ignored_prefix(source, &mut offset);
+    if source.as_bytes().get(offset) != Some(&b'(') {
+        return false;
+    }
+    offset += 1;
+    skip_ignored_prefix(source, &mut offset);
+    let start = offset;
+    while let Some(character) = source.get(offset..).and_then(|tail| tail.chars().next()) {
+        if character.is_whitespace() || matches!(character, '(' | ')' | '"') {
+            break;
+        }
+        offset += character.len_utf8();
+    }
+    source.get(start..offset) == Some("domain-table-1")
+}
+
+fn skip_ignored_prefix(source: &str, offset: &mut usize) {
+    loop {
+        while let Some(character) = source.get(*offset..).and_then(|tail| tail.chars().next()) {
+            if !character.is_whitespace() {
+                break;
+            }
+            *offset += character.len_utf8();
+        }
+        if source.as_bytes().get(*offset) != Some(&b';') {
+            return;
+        }
+        while let Some(character) = source.get(*offset..).and_then(|tail| tail.chars().next()) {
+            *offset += character.len_utf8();
+            if character == '\\n' {
+                break;
+            }
+        }
+    }
+}
+
 /// Parse a domain table without routing its numeric-looking payloads through
 /// the exact-domain program reader.
 ///
@@ -20,6 +64,9 @@ use std::rc::Rc;
 pub(crate) fn parse_domain_table_source(
     source: &str,
 ) -> Result<Option<Expr>, LanguageError> {
+    if !is_domain_table_source(source) {
+        return Ok(None);
+    }
     let mut expressions = crate::parser::parse(source)?;
     let Some(first) = expressions.first() else {
         return Ok(None);
@@ -33,7 +80,10 @@ pub(crate) fn parse_domain_table_source(
         _ => false,
     };
     if !is_domain_table {
-        return Ok(None);
+        return Err(table_error(
+            "domain-table-1 root must be a proper list",
+            first.span,
+        ));
     }
 
     if expressions.len() != 1 {
@@ -66,11 +116,28 @@ pub(crate) fn parse_domain_table_source(
                 row.span,
             ));
         };
-        if cells.len() < 2 {
+        const PROJECTIONS: [&str; 6] = ["ук", "укр", "san", "en", "LISP", "sym"];
+        if cells.len() != PROJECTIONS.len() + 1 {
             return Err(table_error(
-                "domain-table-1 row must contain a key and at least one field",
+                "domain-table-1 row must contain one key and exactly six projection fields",
                 row.span,
             ));
+        }
+        for (slot, expected_name) in cells.iter().skip(1).zip(PROJECTIONS) {
+            let ExprKind::List(parts) = &slot.kind else {
+                return Err(table_error(
+                    "domain-table-1 projection field must be a two-element list",
+                    slot.span,
+                ));
+            };
+            if parts.len() != 2
+                || source_spelling(source, &parts[0]) != Some(expected_name)
+            {
+                return Err(table_error(
+                    "domain-table-1 projection fields must follow ук, укр, san, en, LISP, sym order",
+                    slot.span,
+                ));
+            }
         }
 
         let Some(spelling) = source_spelling(source, &cells[0]) else {
@@ -165,6 +232,14 @@ mod tests {
                 let ExprKind::List(cells) = &row.kind else {
                     panic!("D{width} row is not a list");
                 };
+                assert_eq!(cells.len(), 7, "D{width} projection count");
+                for (slot, expected_name) in cells.iter().skip(1).zip(["ук", "укр", "san", "en", "LISP", "sym"]) {
+                    let ExprKind::List(parts) = &slot.kind else {
+                        panic!("D{width} projection is not a list");
+                    };
+                    assert_eq!(parts.len(), 2, "D{width} projection pair");
+                    assert_eq!(source_spelling(source, &parts[0]), Some(expected_name));
+                }
                 let ExprKind::DomainIdentity(identity) = &cells[0].kind else {
                     panic!("D{width} key was not preserved as DomainIdentity");
                 };
@@ -178,9 +253,9 @@ mod tests {
     #[test]
     fn zero_keys_remain_distinct_across_d1_d2_and_d3() {
         for (width, source) in [
-            (1usize, "(domain-table-1 (0 (ук ні)))"),
-            (2usize, "(domain-table-1 (00 (ук пропуск)))"),
-            (3usize, "(domain-table-1 (000 (ук ())))"),
+            (1usize, "(domain-table-1 (0 (ук ні) (укр ні) (san na) (en no) (LISP NIL) (sym ())))"),
+            (2usize, "(domain-table-1 (00 (ук пропуск) (укр пропуск) (san antarāla) (en separator) (LISP ()) (sym ())))"),
+            (3usize, "(domain-table-1 (000 (ук ()) (укр ()) (san ()) (en ()) (LISP ()) (sym ())))"),
         ] {
             let table = parse_domain_table_source(source).unwrap().unwrap();
             let ExprKind::List(table_items) = table.kind else {
@@ -199,10 +274,11 @@ mod tests {
 
     #[test]
     fn projection_payloads_keep_ordinary_lisp_reader_meaning() {
-        let table =
-            parse_domain_table_source("(domain-table-1 (001 (ук 010)))")
-                .unwrap()
-                .unwrap();
+        let table = parse_domain_table_source(
+            "(domain-table-1 (001 (ук 010) (укр як-є) (san svarūpa) (en quote) (LISP QUOTE) (sym \"'\"))",
+        )
+        .unwrap()
+        .unwrap();
         let ExprKind::List(table_items) = table.kind else {
             panic!("table");
         };
@@ -216,6 +292,16 @@ mod tests {
     }
 
     #[test]
+    fn root_probe_skips_the_same_whitespace_and_line_comments_as_the_reader() {
+        assert!(is_domain_table_source(
+            "; comment before the table\\n  ( ; comment after the opening list\\n domain-table-1 (000 (ук ()) (укр ()) (san ()) (en ()) (LISP ()) (sym ())) )"
+        ));
+        assert!(!is_domain_table_source("(domain-table-1-other (000))"));
+        assert!(!is_domain_table_source("(сполучити 1 2)"));
+        assert!(!is_domain_table_source("'(domain-table-1 (000))"));
+    }
+
+    #[test]
     fn ordinary_lisp_source_is_not_reinterpreted_as_a_domain_table() {
         assert!(parse_domain_table_source("(сполучити 1 2)")
             .unwrap()
@@ -225,9 +311,12 @@ mod tests {
     #[test]
     fn malformed_mixed_width_duplicate_and_nonbinary_keys_fail_closed() {
         for source in [
-            "(domain-table-1 (00 (ук a)) (001 (ук b)))",
-            "(domain-table-1 (00 (ук a)) (00 (ук b)))",
-            "(domain-table-1 (02 (ук a)))",
+            "(domain-table-1 (00 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)) (001 (ук b) (укр b) (san b) (en b) (LISP B) (sym b)))",
+            "(domain-table-1 (00 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)) (00 (ук b) (укр b) (san b) (en b) (LISP B) (sym b)))",
+            "(domain-table-1 (02 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))",
+            "(domain-table-1 (00 (ук a)))",
+            "(domain-table-1 (00 (ук a) (укр a) (san a) (en a) (LISP A) (sym a) (extra a)))",
+            "(domain-table-1 (00 (ук a) (укр a) (san a) (en a) (sym a) (LISP A)))",
         ] {
             assert!(
                 parse_domain_table_source(source).is_err(),
