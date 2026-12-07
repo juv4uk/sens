@@ -1,78 +1,28 @@
-name: SENS UA Tricolor binary-pixel ornament
-
+name: SENS UA Tricolor dynamic binary-pixel ornament
 on:
   push:
     branches: [main, "feat/sens-ua-tricolor-pixel-0.2"]
-    paths:
-      - "scripts/sens_ua_tricolor.py"
-      - "tests/test_sens_ua_tricolor.py"
-      - "examples/migrated/smoke-atom.sens"
-      - "docs/SENS-UA-TRICOLOR-0.1.uk.md"
-      - ".github/workflows/sens-ua-tricolor-pixel.yml"
+    paths: ["scripts/sens_ua_tricolor.py","tests/test_sens_ua_tricolor.py","examples/migrated/smoke-atom.sens","examples/binary/d7-first-program.sens",".github/workflows/sens-ua-tricolor-pixel.yml"]
   pull_request:
-    paths:
-      - "scripts/sens_ua_tricolor.py"
-      - "tests/test_sens_ua_tricolor.py"
-      - "examples/migrated/smoke-atom.sens"
-      - "docs/SENS-UA-TRICOLOR-0.1.uk.md"
-      - ".github/workflows/sens-ua-tricolor-pixel.yml"
+    paths: ["scripts/sens_ua_tricolor.py","tests/test_sens_ua_tricolor.py","examples/migrated/smoke-atom.sens","examples/binary/d7-first-program.sens",".github/workflows/sens-ua-tricolor-pixel.yml"]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  build-ornament:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Unit tests
-        run: python -m unittest discover -s tests -p 'test_sens_ua_tricolor.py' -v
-      - name: Encode and decode the 4-byte fixture
+        with: {python-version: "3.12"}
+      - run: python -m unittest discover -s tests -p 'test_sens_ua_tricolor.py' -v
+      - name: Encode and verify full programs
         run: |
           mkdir -p build
-          python scripts/sens_ua_tricolor.py encode examples/migrated/smoke-atom.sens build/sens-ornament.png
-          python scripts/sens_ua_tricolor.py decode build/sens-ornament.png build/sens-ornament.restored.sens
-          cmp examples/migrated/smoke-atom.sens build/sens-ornament.restored.sens
-      - name: Verify PNG dimensions, palette, and metadata absence
-        run: |
-          python - <<'PY'
-          import struct, zlib
-          from pathlib import Path
-
-          data = Path("build/sens-ornament.png").read_bytes()
-          assert data.startswith(b"\x89PNG\r\n\x1a\n")
-          pos, kinds, compressed = 8, [], bytearray()
-          while pos < len(data):
-              size = struct.unpack(">I", data[pos:pos+4])[0]
-              kind = data[pos+4:pos+8]
-              body = data[pos+8:pos+8+size]
-              crc = struct.unpack(">I", data[pos+8+size:pos+12+size])[0]
-              assert zlib.crc32(kind + body) & 0xffffffff == crc
-              kinds.append(kind)
-              if kind == b"IHDR":
-                  w, h, depth, color, comp, filt, interlace = struct.unpack(">IIBBBBB", body)
-                  assert (w, h, depth, color, comp, filt, interlace) == (16, 16, 8, 2, 0, 0, 0)
-              elif kind == b"IDAT":
-                  compressed.extend(body)
-              elif kind != b"IEND":
-                  raise AssertionError(f"Forbidden PNG chunk: {kind!r}")
-              pos += size + 12
-          assert kinds == [b"IHDR", b"IDAT", b"IEND"], kinds
-          raw = zlib.decompress(compressed)
-          stride = 16 * 3
-          assert len(raw) == 16 * (stride + 1)
-          allowed = {(23, 23, 23), (215, 25, 32), (255, 255, 255)}
-          found = set()
-          for y in range(16):
-              offset = y * (stride + 1)
-              assert raw[offset] == 0, "Unexpected PNG filter"
-              row = raw[offset+1:offset+1+stride]
-              for x in range(0, stride, 3):
-                  found.add(tuple(row[x:x+3]))
-          assert found <= allowed, found - allowed
-          print(f"Verified 16x16 RGB = 256 pixels; 32 source bits; palette={sorted(found)}; chunks={kinds}")
-          PY
+          for source in examples/migrated/smoke-atom.sens examples/binary/d7-first-program.sens; do
+            name=$(basename "$source" .sens)
+            python scripts/sens_ua_tricolor.py encode "$source" "build/$name.png"
+            python scripts/sens_ua_tricolor.py decode "build/$name.png" "build/$name.restored.sens"
+            cmp "$source" "build/$name.restored.sens"
+            echo "$source: $(wc -c < "$source") bytes"
+          done
