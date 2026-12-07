@@ -600,8 +600,8 @@ fn evaluate_list(
                 .and_then(crate::semantic_registry::exact_uk_callable_for_source_head);
             let exact_callable = exact_identity.and_then(|identity| {
                 let core_identity = identity.core_operation()?;
-                let has_direct_mechanism =
-                    canon::domain_primitive_kind(core_identity).is_some();
+                let has_direct_mechanism = canon::domain_primitive_kind(core_identity).is_some()
+                    || canon::has_d9_mechanism(identity);
                 (has_direct_mechanism || environment.domain_code_slot(identity).is_some())
                     .then_some(core_identity)
             });
@@ -1215,6 +1215,23 @@ mod text7_host_capability_tests {
             .expect_err("ordinary unbound text must not become callable");
         assert_eq!(error.kind, ErrorKind::UnknownSymbol);
         assert!(error.message.contains("unknown Text7 binding"));
+    }
+
+    #[test]
+    fn text7_read_all_head_reaches_only_the_existing_d9_read_all_mechanism() {
+        let identity = crate::semantic_registry::exact_uk_callable_for_source_head("читати-всі")
+            .expect("the exact D9 READ-ALL source head is admitted");
+        assert!(matches!(identity, crate::DomainIdentity::D9(_)));
+        assert_eq!(identity.width(), 9);
+        assert_eq!(identity.packed_bits(), 0b110101001);
+        assert!(canon::has_d9_mechanism(identity));
+
+        // A malformed table must fail inside READ-ALL's parser, not as an
+        // unresolved Text7 head. This proves the source-head dispatch route.
+        let call = text7_call("читати-всі", "not-a-domain-table");
+        let error = evaluate(&call, &Environment::root())
+            .expect_err("READ-ALL must parse its source string");
+        assert_ne!(error.kind, ErrorKind::UnknownSymbol);
     }
 
     #[test]
