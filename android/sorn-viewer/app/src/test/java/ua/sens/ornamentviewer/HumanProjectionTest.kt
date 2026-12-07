@@ -67,4 +67,11 @@ class HumanProjectionTest {
         val result = HumanProjection.render(words("10", "0011", "00", "0010", "01"), HumanSurface.UKR)
         assertEquals("(визначити функція)", result.text)
     }
+
+    @Test fun canonicalD8AndD9TablesResolveExactWidthWords() {
+        assertEquals("символ-за-кодом", HumanProjection.render(words("00000000"), HumanSurface.UKR).text)
+        assertEquals("рядок-додати", HumanProjection.render(words("110011110"), HumanSurface.UKR).text)
+        assertEquals("string-append", HumanProjection.render(words("110011110"), HumanSurface.EN).text)
+        assertEquals("śabda-saṅkalana", HumanProjection.render(words("110011110"), HumanSurface.SAN).text)
+    }
 }
