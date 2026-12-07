@@ -33,11 +33,11 @@ class HumanProjectionTest {
         assertEquals("a", HumanProjection.render(words("1000100"), HumanSurface.SAN).text)
     }
 
-    @Test fun englishUsesAsciiD7AndDoesNotInventDomainTranslations() {
+    @Test fun englishUsesCanonicalD1ToD6AndAsciiD7Surfaces() {
+        assertEquals("no yes", HumanProjection.render(words("0", "1"), HumanSurface.EN).text)
+        assertEquals("quote", HumanProjection.render(words("001"), HumanSurface.EN).text)
+        assertEquals("lambda", HumanProjection.render(words("0010"), HumanSurface.EN).text)
         assertEquals("A", HumanProjection.render(words("1000001"), HumanSurface.EN).text)
-        val unknownDomain = HumanProjection.render(words("0011"), HumanSurface.EN)
-        assertTrue(unknownDomain.text.contains("⟦W4:0011⟧"))
-        assertEquals(1, unknownDomain.unresolvedWords)
     }
 
     @Test fun symbolsUseCanonicalDomainSurfaceAndRejectEmptyCells() {
