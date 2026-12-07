@@ -8,6 +8,7 @@ on:
       - "docs/SENS-UA-TRICOLOR-0.1.uk.md"
       - "examples/migrated/smoke-atom.sens"
       - "examples/binary/d7-first-program.sens"
+      - "examples/ukrainian-greeting.sens"
       - ".github/workflows/sens-ornament.yml"
   pull_request:
     branches: [main]
@@ -46,7 +47,7 @@ jobs:
           gradle -p android/sorn-viewer testDebugUnitTest \
             -PsornRepositoryRoot="$GITHUB_WORKSPACE" \
             -PsornArtifactsDir="$RUNNER_TEMP/sens-ornament"
-          for name in smoke-atom d7-first-program; do
+          for name in smoke-atom d7-first-program ukrainian-greeting; do
             cwebp -lossless -exact -z 9 "$RUNNER_TEMP/sens-ornament/$name.png" \
               -o "$RUNNER_TEMP/sens-ornament/$name.webp"
             avifenc --lossless "$RUNNER_TEMP/sens-ornament/$name.png" \
@@ -95,5 +96,9 @@ jobs:
             ${{ runner.temp }}/sens-ornament/d7-first-program.webp
             ${{ runner.temp }}/sens-ornament/smoke-atom.avif
             ${{ runner.temp }}/sens-ornament/d7-first-program.avif
+            ${{ runner.temp }}/sens-ornament/ukrainian-greeting.png
+            ${{ runner.temp }}/sens-ornament/ukrainian-greeting.sorn
+            ${{ runner.temp }}/sens-ornament/ukrainian-greeting.webp
+            ${{ runner.temp }}/sens-ornament/ukrainian-greeting.avif
           fail_on_unmatched_files: true
           make_latest: false
