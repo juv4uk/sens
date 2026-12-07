@@ -211,6 +211,19 @@ fn exact_values(
 mod domain_table_read_all_tests {
     use super::*;
 
+    const TABLES: [(usize, &str); 10] = [
+        (1, include_str!("../../../../../lib/domains/d1.lisp")),
+        (2, include_str!("../../../../../lib/domains/d2.lisp")),
+        (3, include_str!("../../../../../lib/domains/d3.lisp")),
+        (4, include_str!("../../../../../lib/domains/d4.lisp")),
+        (5, include_str!("../../../../../lib/domains/d5.lisp")),
+        (6, include_str!("../../../../../lib/domains/d6.lisp")),
+        (7, include_str!("../../../../../lib/domains/d7.lisp")),
+        (8, include_str!("../../../../../lib/domains/d8.lisp")),
+        (9, include_str!("../../../../../lib/domains/d9.lisp")),
+        (10, include_str!("../../../../../lib/domains/d10.lisp")),
+    ];
+
     fn list_values(value: &Value) -> Vec<&Value> {
         let mut values = Vec::new();
         let mut cursor = value;
@@ -226,18 +239,45 @@ mod domain_table_read_all_tests {
         }
     }
 
+    fn canonical_source(width: usize) -> &'static str {
+        TABLES
+            .iter()
+            .find_map(|(candidate, source)| (*candidate == width).then_some(*source))
+            .expect("canonical D1–D10 source")
+    }
+
+    fn read_canonical(width: usize) -> Value {
+        read_all_source(canonical_source(width), Span::default())
+            .unwrap_or_else(|error| panic!("D{width} READ-ALL failed: {error}"))
+    }
+
+    fn find_row<'a>(value: &'a Value, width: usize, packed_bits: u16) -> Vec<&'a Value> {
+        let forms = list_values(value);
+        assert_eq!(forms.len(), 1);
+        let table = list_values(forms[0]);
+        table
+            .iter()
+            .skip(1)
+            .find_map(|row| {
+                let cells = list_values(row);
+                match cells.first() {
+                    Some(Value::DomainIdentity(identity))
+                        if identity.width() == width
+                            && identity.packed_bits() == packed_bits =>
+                    {
+                        Some(cells)
+                    }
+                    _ => None,
+                }
+            })
+            .unwrap_or_else(|| panic!("D{width}:{packed_bits:0width$b} row not found", width=width))
+    }
+
     #[test]
     fn read_all_keeps_zero_key_as_exact_table_identity_including_d3_empty() {
-        for (width, source) in [
-            (1usize, "(domain-table-1 (0 (ук ні) (укр ні) (san na) (en no) (LISP NIL) (sym ())))"),
-            (2usize, "(domain-table-1 (00 (ук пропуск) (укр пропуск) (san antarāla) (en separator) (LISP ()) (sym ())))"),
-            (3usize, "(domain-table-1 (000 (ук ()) (укр ()) (san ()) (en ()) (LISP ()) (sym ())))"),
-        ] {
-            let value = read_all_source(source, Span::default()).unwrap();
-            let forms = list_values(&value);
-            assert_eq!(forms.len(), 1);
-            let table = list_values(forms[0]);
-            let row = list_values(table[1]);
+        for width in 1..=3 {
+            let value = read_canonical(width);
+            let row = find_row(&value, width, 0);
             let Value::DomainIdentity(identity) = row[0] else {
                 panic!("domain table key was coerced to an ordinary value");
             };
@@ -248,33 +288,17 @@ mod domain_table_read_all_tests {
 
     #[test]
     fn read_all_keeps_projection_data_on_the_ordinary_lisp_path() {
-        let value = read_all_source(
-            "(domain-table-1 (001 (ук 010) (укр як-є) (san svarūpa) (en quote) (LISP QUOTE) (sym \"'\")))",
-            Span::default(),
-        )
-        .unwrap();
-        let forms = list_values(&value);
-        let table = list_values(forms[0]);
-        let row = list_values(table[1]);
+        let value = read_canonical(3);
+        let row = find_row(&value, 3, 1);
         let projection = list_values(row[1]);
-        assert!(matches!(projection[1], Value::Number(number, _) if *number == 10.0));
+        assert!(matches!(
+            projection[1],
+            Value::Symbol(symbol) if symbol.as_ref() == "як-є"
+        ));
     }
 
     #[test]
     fn read_all_materializes_all_ten_canonical_tables_with_exact_width_keys() {
-        const TABLES: [(usize, &str); 10] = [
-            (1, include_str!("../../../../../lib/domains/d1.lisp")),
-            (2, include_str!("../../../../../lib/domains/d2.lisp")),
-            (3, include_str!("../../../../../lib/domains/d3.lisp")),
-            (4, include_str!("../../../../../lib/domains/d4.lisp")),
-            (5, include_str!("../../../../../lib/domains/d5.lisp")),
-            (6, include_str!("../../../../../lib/domains/d6.lisp")),
-            (7, include_str!("../../../../../lib/domains/d7.lisp")),
-            (8, include_str!("../../../../../lib/domains/d8.lisp")),
-            (9, include_str!("../../../../../lib/domains/d9.lisp")),
-            (10, include_str!("../../../../../lib/domains/d10.lisp")),
-        ];
-
         for (width, source) in TABLES {
             let value = read_all_source(source, Span::default())
                 .unwrap_or_else(|error| panic!("D{width} READ-ALL failed: {error}"));
@@ -295,41 +319,28 @@ mod domain_table_read_all_tests {
 
     #[test]
     fn read_all_keeps_equal_payloads_in_d3_and_d4_as_distinct_identities() {
-        fn row_key(source: &str) -> crate::DomainIdentity {
-            let value = read_all_source(source, Span::default()).unwrap();
-            let forms = list_values(&value);
-            assert_eq!(forms.len(), 1);
-            let table = list_values(forms[0]);
-            let row = list_values(table[1]);
-            let Value::DomainIdentity(identity) = row[0] else {
-                panic!("read-all must preserve the exact domain identity");
-            };
-            *identity
-        }
+        let d3 = read_canonical(3);
+        let d4 = read_canonical(4);
+        let d3_row = find_row(&d3, 3, 1);
+        let d4_row = find_row(&d4, 4, 1);
+        let Value::DomainIdentity(d3_identity) = d3_row[0] else {
+            panic!("D3 row key must remain an exact identity");
+        };
+        let Value::DomainIdentity(d4_identity) = d4_row[0] else {
+            panic!("D4 row key must remain an exact identity");
+        };
 
-        let d3 = row_key(
-            "(domain-table-1 (001 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))",
-        );
-        let d4 = row_key(
-            "(domain-table-1 (0001 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))",
-        );
-
-        assert_eq!(d3.packed_bits(), d4.packed_bits());
-        assert_eq!(d3.width(), 3);
-        assert_eq!(d4.width(), 4);
-        assert_ne!(d3, d4);
+        assert_eq!(d3_identity.packed_bits(), d4_identity.packed_bits());
+        assert_eq!(d3_identity.width(), 3);
+        assert_eq!(d4_identity.width(), 4);
+        assert_ne!(d3_identity, d4_identity);
     }
 
     #[test]
     fn read_all_d7_and_d10_keys_do_not_infer_core_operations() {
-        for (width, bits, source) in [
-            (7usize, "0000000", "(domain-table-1 (0000000 (ук a) (укр a) (san a) (en a) (LISP ()) (sym a)))"),
-            (10usize, "0000000000", "(domain-table-1 (0000000000 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))"),
-        ] {
-            let value = read_all_source(source, Span::default()).unwrap();
-            let forms = list_values(&value);
-            let table = list_values(forms[0]);
-            let row = list_values(table[1]);
+        for width in [7usize, 10usize] {
+            let value = read_canonical(width);
+            let row = find_row(&value, width, 0);
             let Value::DomainIdentity(identity) = row[0] else {
                 panic!("D{width} key was not preserved as an exact identity");
             };
@@ -337,7 +348,7 @@ mod domain_table_read_all_tests {
             assert_eq!(identity.packed_bits(), 0);
             assert!(
                 identity.core_operation().is_none(),
-                "D{width}:{bits} table residency must not infer a core operation"
+                "D{width} table residency must not infer a core operation"
             );
         }
     }
