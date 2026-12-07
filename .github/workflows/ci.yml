@@ -204,6 +204,9 @@ jobs:
           python3 --version
           # Закомічені стиснуті таблиці не мають тихо розійтися з lib/domains/.
           python3 scripts/pack_domains.py --check
+          # 43 відхилені слова (архів) і 512 робочих рядків D11 — різні речі;
+          # перевірка робить це відношення явним і ловить дрейф.
+          python3 scripts/check_d11_archive_consistency.py
           python3 -m unittest discover -s benchmarks/language-energy-study -p 'test_*.py' -v
           python3 -m unittest discover -s docs/research/energy-study -p 'test_*.py' -v
           python3 -m py_compile benchmarks/measurement-triad/verdict.py
