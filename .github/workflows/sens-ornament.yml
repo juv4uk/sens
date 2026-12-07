@@ -59,7 +59,7 @@ jobs:
             python scripts/sens_ua_tricolor.py decode "$out/$name.png" "$out/$name.restored.sens"
             cmp "$source" "$out/$name.restored.sens"
             printf '%s (%s bytes): ' "$source" "$(wc -c < "$source")"
-            printf 'bytes: source=%s SORN=%s PNG=%s WebP-lossless=%s\n' \
+            printf 'bytes: source=%s SORN=%s PNG=%s WebP-lossless=%s AVIF-lossless=%s\n' \
               "$(wc -c < "$source")" "$(wc -c < "$out/$name.sorn")" \
               "$(wc -c < "$out/$name.png")" "$(wc -c < "$out/$name.webp")" "$(wc -c < "$out/$name.avif")"
             file "$out/$name.png" "$out/$name.webp" "$out/$name.avif" "$out/$name.sorn"
