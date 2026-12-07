@@ -221,12 +221,42 @@ mod tests {
         (10, include_str!("../../../lib/domains/d10.lisp")),
     ];
 
+    fn canonical_source(width: u8) -> &'static str {
+        TABLES
+            .iter()
+            .find_map(|(candidate, source)| (*candidate == width).then_some(*source))
+            .expect("canonical D1–D10 source")
+    }
+
+    fn parsed_table(source: &str) -> Expr {
+        parse_domain_table_source(source)
+            .expect("table parsing must succeed")
+            .expect("domain-table-1 envelope must be recognized")
+    }
+
+    fn exact_key(source: &str, width: usize, packed_bits: u16) -> DomainIdentity {
+        let table = parsed_table(source);
+        let ExprKind::List(items) = table.kind else {
+            panic!("table root must be a list");
+        };
+        for row in items.iter().skip(1) {
+            let ExprKind::List(cells) = &row.kind else {
+                panic!("table row must be a list");
+            };
+            let ExprKind::DomainIdentity(identity) = &cells[0].kind else {
+                panic!("table key must remain an exact identity");
+            };
+            if identity.width() == width && identity.packed_bits() == packed_bits {
+                return *identity;
+            }
+        }
+        panic!("D{width} key {packed_bits} not found");
+    }
+
     #[test]
     fn all_canonical_domain_tables_preserve_exact_key_width_and_capacity() {
         for (width, source) in TABLES {
-            let table = parse_domain_table_source(source)
-                .unwrap_or_else(|error| panic!("D{width} failed to parse: {error}"))
-                .unwrap_or_else(|| panic!("D{width} was not recognized as a domain table"));
+            let table = parsed_table(source);
             let ExprKind::List(items) = table.kind else {
                 panic!("D{width} root is not a list");
             };
@@ -243,7 +273,11 @@ mod tests {
                     panic!("D{width} row is not a list");
                 };
                 assert_eq!(cells.len(), 7, "D{width} projection count");
-                for (slot, expected_name) in cells.iter().skip(1).zip(["ук", "укр", "san", "en", "LISP", "sym"]) {
+                for (slot, expected_name) in cells
+                    .iter()
+                    .skip(1)
+                    .zip(["ук", "укр", "san", "en", "LISP", "sym"])
+                {
                     let ExprKind::List(parts) = &slot.kind else {
                         panic!("D{width} projection is not a list");
                     };
@@ -262,50 +296,17 @@ mod tests {
 
     #[test]
     fn zero_keys_remain_distinct_across_d1_d2_and_d3() {
-        for (width, source) in [
-            (1usize, "(domain-table-1 (0 (ук ні) (укр ні) (san na) (en no) (LISP NIL) (sym ())))"),
-            (2usize, "(domain-table-1 (00 (ук пропуск) (укр пропуск) (san antarāla) (en separator) (LISP ()) (sym ())))"),
-            (3usize, "(domain-table-1 (000 (ук ()) (укр ()) (san ()) (en ()) (LISP ()) (sym ())))"),
-        ] {
-            let table = parse_domain_table_source(source).unwrap().unwrap();
-            let ExprKind::List(table_items) = table.kind else {
-                panic!("table root");
-            };
-            let ExprKind::List(row) = &table_items[1].kind else {
-                panic!("row");
-            };
-            let ExprKind::DomainIdentity(identity) = &row[0].kind else {
-                panic!("key identity");
-            };
-            assert_eq!(identity.width(), width);
+        for width in 1..=3u8 {
+            let identity = exact_key(canonical_source(width), usize::from(width), 0);
+            assert_eq!(identity.width(), usize::from(width));
             assert_eq!(identity.packed_bits(), 0);
         }
     }
 
     #[test]
     fn equal_payloads_in_d3_and_d4_remain_distinct_exact_identities() {
-        fn table_key(source: &str) -> DomainIdentity {
-            let table = parse_domain_table_source(source)
-                .expect("table parsing must succeed")
-                .expect("domain-table-1 envelope must be recognized");
-            let ExprKind::List(items) = table.kind else {
-                panic!("table root");
-            };
-            let ExprKind::List(row) = &items[1].kind else {
-                panic!("table row");
-            };
-            let ExprKind::DomainIdentity(identity) = &row[0].kind else {
-                panic!("table key must remain an exact identity");
-            };
-            *identity
-        }
-
-        let d3 = table_key(
-            "(domain-table-1 (001 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))",
-        );
-        let d4 = table_key(
-            "(domain-table-1 (0001 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))",
-        );
+        let d3 = exact_key(canonical_source(3), 3, 1);
+        let d4 = exact_key(canonical_source(4), 4, 1);
 
         assert_eq!(d3.packed_bits(), d4.packed_bits());
         assert_eq!(d3.width(), 3);
@@ -315,21 +316,42 @@ mod tests {
 
     #[test]
     fn projection_payloads_keep_ordinary_lisp_reader_meaning() {
-        let table = parse_domain_table_source(
-            "(domain-table-1 (001 (ук 010) (укр як-є) (san svarūpa) (en quote) (LISP QUOTE) (sym \"'\")))",
-        )
-        .unwrap()
-        .unwrap();
-        let ExprKind::List(table_items) = table.kind else {
-            panic!("table");
+        let source = canonical_source(3);
+        let table = parsed_table(source);
+        let ExprKind::List(items) = table.kind else {
+            panic!("table root");
         };
-        let ExprKind::List(row) = &table_items[1].kind else {
+        let row = items
+            .iter()
+            .skip(1)
+            .find(|row| {
+                let ExprKind::List(cells) = &row.kind else {
+                    return false;
+                };
+                matches!(
+                    &cells[0].kind,
+                    ExprKind::DomainIdentity(identity)
+                        if identity.width() == 3 && identity.packed_bits() == 1
+                )
+            })
+            .expect("canonical D3:001 row");
+        let ExprKind::List(cells) = &row.kind else {
             panic!("row");
         };
-        let ExprKind::List(projection) = &row[1].kind else {
-            panic!("projection");
+        let ExprKind::List(projection) = &cells[1].kind else {
+            panic!("ук projection");
         };
-        assert!(matches!(&projection[1].kind, ExprKind::Number(value, _) if *value == 10.0));
+        assert!(matches!(
+            &projection[1].kind,
+            ExprKind::Symbol(symbol) if symbol == "як-є"
+        ));
+        let ExprKind::List(sym_projection) = &cells[6].kind else {
+            panic!("sym projection");
+        };
+        assert!(matches!(
+            &sym_projection[1].kind,
+            ExprKind::Text(text) if text == "'"
+        ));
     }
 
     #[test]
@@ -357,7 +379,7 @@ mod tests {
             "(domain-table-1 (02 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))",
             "(domain-table-1 (00 (ук a)))",
             "(domain-table-1 (00 (ук a) (укр a) (san a) (en a) (LISP A) (sym a) (extra a)))",
-            "(domain-table-1 (00 (ук a) (укр a) (san a) (en a) (sym a) (LISP A)))",
+            "(domain-table-1 (00 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)) (00 (ук b) (укр b) (san b) (en b) (sym b) (LISP B)))",
             "(domain-table-1 (00000000000 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))",
             "(domain-table-1 . ((001 (ук a) (укр a) (san a) (en a) (LISP A) (sym a))))",
         ] {
