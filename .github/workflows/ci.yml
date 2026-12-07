@@ -45,6 +45,8 @@ jobs:
       - uses: ./.github/actions/install-zig
       - name: Перевірити компіляцію workspace
         run: cargo check --locked --workspace
+      - name: Зібрати Linux x86-64-only dot_bench
+        run: cargo build --locked -p sens --example dot_bench
       - name: Зібрати REPL SENS
         run: cargo build --locked -p sens-cli --bin sens
       - name: Перевірити автономне виконання Core1
@@ -368,3 +370,39 @@ jobs:
           path: ${{ runner.temp }}/wasi-runtime-pilot/
           if-no-files-found: warn
           retention-days: 30
+
+  arm64-dot-bench-portability:
+    if: github.event_name == 'pull_request'
+    name: ARM64 — platform-gated dot_bench
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Підтвердити точний SHA checkout
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA"
+          echo "CHECKOUT_SHA_VERIFIED=$actual"
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Зібрати й запустити ARM64 stub без Zig та x86 ASM
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "aarch64"
+          rustc --edition=2021 --target aarch64-unknown-linux-gnu \
+            crates/sens/examples/dot_bench.rs \
+            -o "$RUNNER_TEMP/dot_bench-arm64"
+          set +e
+          output="$("$RUNNER_TEMP/dot_bench-arm64" 2>&1)"
+          status=$?
+          set -e
+          test "$status" -eq 2
+          grep -F "available only on Linux x86-64" <<< "$output"
