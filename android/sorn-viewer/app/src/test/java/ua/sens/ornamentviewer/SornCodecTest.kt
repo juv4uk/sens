@@ -186,6 +186,19 @@ class SornCodecTest {
         assertEquals(12, document.side)
     }
 
+    @Test fun renderKeepsEncodedCenterAndPadsUnusedOuterEdgeWithWhite() {
+        val document = SornCodec.decode(hex("534f524e01000000000000001200000008"))
+        val bitmap = SornCodec.render(document)
+        try {
+            // The 18 actual zero trits remain black at the center.
+            assertEquals(0xFF171717.toInt(), bitmap.getPixel(6, 6))
+            // Three unused positions in this 21-slot sector are white at its outer tip.
+            assertEquals(0xFFFFFFFF.toInt(), bitmap.getPixel(11, 11))
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
     @Test fun decodesKnownPayloadExactly() {
         val document = SornCodec.decode(hex("534f524e01000000000000003600000036010c1ba9a4d908"))
         assertArrayEquals(byteArrayOf(0, -1, 83, 69, 78, 83), document.source)
