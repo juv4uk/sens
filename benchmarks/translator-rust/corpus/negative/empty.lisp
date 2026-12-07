@@ -1,1 +1,0 @@
-; comments are not a program
