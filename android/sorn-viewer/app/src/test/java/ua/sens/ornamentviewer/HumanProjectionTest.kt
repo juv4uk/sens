@@ -58,8 +58,8 @@ class HumanProjectionTest {
     }
 
     @Test fun unknownDomainWordsAreNeverGuessed() {
-        val result = HumanProjection.render(words("10", "111111111", "01"), HumanSurface.UKR)
-        assertTrue(result.text.contains("⟦W9:111111111⟧"))
+        val result = HumanProjection.render(words("10", "111111111111", "01"), HumanSurface.UKR)
+        assertTrue(result.text.contains("⟦W12:111111111111⟧"))
         assertEquals(1, result.unresolvedWords)
     }
 
