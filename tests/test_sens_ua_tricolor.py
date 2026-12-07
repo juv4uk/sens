@@ -1,4 +1,3 @@
-import math
 import sys
 import unittest
 from pathlib import Path
@@ -6,8 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from sens_ua_tricolor import (
-    CENTER, PALETTE, POSITIONS, SIZE, decode_png,
-    encode_bytes, decode_trits, _render_trits,
+    BLOCK, CENTER, GRID, PALETTE, POSITIONS, SIZE, decode_png,
+    encode_bytes, decode_trits, _mirror_orbit, _render_trits,
 )
 
 
@@ -26,53 +25,55 @@ class PixelOnlyTests(unittest.TestCase):
         self.assertLessEqual(len(header) + len(encode_bytes(payload)), 342)
         self.assertEqual(decode_png(_render_trits(header + encode_bytes(payload))), payload)
 
-    def test_encoded_unit_is_a_filled_right_triangle(self):
-        # The canonical triangle has vertices (0,0), (640,0), (640,640).
-        # Each radial row has one fewer interior cell than its row index.
-        rows = {}
+    def test_canonical_sector_is_complete_right_triangle(self):
+        # One 45-degree sector: all grid-cell centers with major >= minor > 0.
+        expected = sum((row + 1) for row in range(GRID // 2))
+        self.assertEqual(len(POSITIONS), expected)
+        self.assertEqual(POSITIONS[0], (CENTER + 4, CENTER + 4))
+        self.assertEqual(POSITIONS[-1], (CENTER + 1020, CENTER + 1020))
         for x, y in POSITIONS:
-            radial = x - CENTER
-            transverse = y - CENTER
-            rows.setdefault(radial, []).append(transverse)
-        self.assertEqual(sorted(rows), list(range(16, 641, 8)))
-        for radial, transverse in rows.items():
-            self.assertEqual(len(transverse), radial // 8 - 1)
-            self.assertGreater(min(transverse), 0)
-            self.assertLess(max(transverse), radial)
-        self.assertGreater(len(POSITIONS), 3000)
+            dx, dy = x - CENTER, y - CENTER
+            self.assertGreater(dx, 0)
+            self.assertGreater(dy, 0)
+            self.assertLessEqual(dy, dx)
+            self.assertEqual(dx % BLOCK, BLOCK // 2)
+            self.assertEqual(dy % BLOCK, BLOCK // 2)
 
-    def test_eight_right_triangles_repeat_the_same_encoded_cells(self):
+    def test_eight_mirrored_sectors_cover_every_grid_cell_without_gaps(self):
+        covered = set()
+        for x, y in POSITIONS:
+            dx, dy = x - CENTER, y - CENTER
+            for sx, sy in _mirror_orbit(dx, dy):
+                gx = (CENTER + sx - BLOCK // 2) // BLOCK
+                gy = (CENTER + sy - BLOCK // 2) // BLOCK
+                covered.add((gx, gy))
+        self.assertEqual(len(covered), GRID * GRID)
+        self.assertEqual(covered, {
+            (x, y) for y in range(GRID) for x in range(GRID)
+        })
+
+    def test_eight_sectors_repeat_same_encoded_cells(self):
         trits = [0, 1, 2] * 10
         png = _render_trits(trits)
-        # Decode the PNG raster and verify the same sample sequence on all
-        # eight rotated arms (including the asymmetric red/black test pattern).
-        import struct, zlib
-        pos, compressed = 8, bytearray()
-        while pos < len(png):
-            n = struct.unpack(">I", png[pos:pos+4])[0]
-            kind = png[pos+4:pos+8]
-            body = png[pos+8:pos+8+n]
-            pos += n + 12
-            if kind == b"IDAT":
-                compressed.extend(body)
-        raw = zlib.decompress(compressed)
-        stride = SIZE * 3
-        rows = [raw[y*(stride+1)+1:y*(stride+1)+1+stride] for y in range(SIZE)]
-        from sens_ua_tricolor import _mirror_orbit
+        from sens_ua_tricolor import _read_png
+        rows = _read_png(png)
         for (x, y), expected in zip(POSITIONS, trits):
             dx, dy = x - CENTER, y - CENTER
             for sx, sy in _mirror_orbit(dx, dy):
                 rx, ry = CENTER + sx, CENTER + sy
-                actual = tuple(rows[ry][rx*3:rx*3+3])
+                actual = tuple(rows[ry][rx * 3:rx * 3 + 3])
                 self.assertEqual(actual, PALETTE[expected])
 
-    def test_mirror_orbit_produces_eight_distinct_triangle_cells(self):
-        from sens_ua_tricolor import _mirror_orbit
-        mapped = set(_mirror_orbit(320, 160))
-        self.assertEqual(len(mapped), 8)
-        for x, y in mapped:
-            self.assertLessEqual(abs(x), 640)
-            self.assertLessEqual(abs(y), 640)
+    def test_mirror_orbit_sizes_on_diagonal_and_inside_sector(self):
+        self.assertEqual(len(_mirror_orbit(320, 160)), 8)
+        self.assertEqual(len(_mirror_orbit(320, 320)), 4)
+
+    def test_every_output_pixel_is_in_the_three_color_palette(self):
+        rows = __import__("sens_ua_tricolor")._read_png(_render_trits([0, 1, 2] * 10))
+        allowed = set(PALETTE)
+        for row in rows:
+            for x in range(0, SIZE * 3, 3):
+                self.assertIn(tuple(row[x:x + 3]), allowed)
 
     def test_png_has_no_text_or_metadata_chunks(self):
         png = _render_trits([0, 1, 2] * 10)
