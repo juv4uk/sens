@@ -8,28 +8,28 @@
 
 (визначити шляхи-семантичного-реєстру
   (список
-    (як-є lib/domains/d1.lisp)
-    (як-є lib/domains/d2.lisp)
-    (як-є lib/domains/d3.lisp)
-    (як-є lib/domains/d4.lisp)
-    (як-є lib/domains/d5.lisp)
-    (як-є lib/domains/d6.lisp)
-    (як-є lib/domains/d7.lisp)
-    (як-є lib/domains/d8.lisp)
-    (як-є lib/domains/d9.lisp)
-    (як-є lib/domains/d10.lisp)))
+    "lib/domains/d1.lisp"
+    "lib/domains/d2.lisp"
+    "lib/domains/d3.lisp"
+    "lib/domains/d4.lisp"
+    "lib/domains/d5.lisp"
+    "lib/domains/d6.lisp"
+    "lib/domains/d7.lisp"
+    "lib/domains/d8.lisp"
+    "lib/domains/d9.lisp"
+    "lib/domains/d10.lisp"))
 
 (визначити прочитати-джерело-семантичного-реєстру
   (функція (шлях)
-    (перше (читати-всі (читати-файл (символ-у-текст шлях))))))
+    (перше (читати-всі (читати-файл шлях)))))
 
 ; Кожен фізичний ключ стає точним DomainIdentity усередині READ-ALL.
-; Не витягаємо шлях через друге поле запису: список містить самі символи шляхів.
+; Шляхи — звичайні SENS-рядки, які напряму приймає чинний файловий API.
 (визначити прочитати-рядки-домену
   (функція (шлях)
     (решта
       (читати-всі
-        (читати-файл (символ-у-текст шлях))))))
+        (читати-файл шлях)))))
 
 (визначити прочитати-рядки-всіх-доменів
   (функція (шляхи)
