@@ -1,5 +1,0 @@
-version = 4
-
-[[package]]
-name = "sens-translator-rust"
-version = "0.1.0"
