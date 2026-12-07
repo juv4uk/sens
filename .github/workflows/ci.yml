@@ -64,6 +64,17 @@ jobs:
         run: bash scripts/check-platform-gated-symbols.sh
       - name: Контракт експорту CML відтворюваний зі свого вмісту
         run: bash scripts/check-cml-export-contract.sh
+      # Крок 1 доктрини CML: SENS-owned exact-domain export мусить відтворюватися
+      # з ратифікованих таблиць. D10/D11 навмисно без чинної ратифікації, тому
+      # --allow-unratified: їхня відсутність відома й задокументована, а дрейф
+      # решти доменів — ні.
+      - name: Exact-domain export відтворюється з ратифікованих таблиць
+        run: |
+          python3 scripts/export_exact_domains.py --allow-unratified >/dev/null
+          git diff --exit-code sens-exact-domain-export-v1.tsv || {
+            echo "::error::sens-exact-domain-export-v1.tsv розійшовся з ратифікованими таблицями; перегенеруйте python3 scripts/export_exact_domains.py"
+            exit 1
+          }
       - name: Перевірити двійкові свідки функцій Ліспа 1.5
         run: cargo test --locked -p sens-cli --bin sens-trit d7_zig_cli_boundary_tests
       # Вимірювання власної мови. ЦІЛЬ із реєстру: D6 додати-1 (001110).
