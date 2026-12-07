@@ -17,8 +17,7 @@ MAX_BYTES = 54
 MAX_TRITS = 18 + MAX_BYTES * 6
 # The square is partitioned from its center to its four corners and four
 # side midpoints. The canonical encoded cell occupies one 45-degree triangle.
-# The D4 symmetries of the square (four rotations + four reflections) copy it
-# into the other seven triangles without changing the source data.
+# The other seven triangles are reached by repeated mirror reflections only.
 ROWS = 80
 RADIAL_STEP = 8
 TRANSVERSE_STEP = 8
@@ -62,13 +61,28 @@ def _positions():
     return points
 
 
-# D4: all symmetries of a square. Each transform maps the canonical triangle
-# onto exactly one of the eight right-triangle sectors.
-def _square_symmetries(dx: int, dy: int):
-    return (
-        ( dx,  dy), (-dy,  dx), (-dx, -dy), ( dy, -dx),
-        (-dx,  dy), ( dx, -dy), ( dy,  dx), (-dy, -dx),
+# Generate the eight copies only by mirror operations. Reflecting across
+# the horizontal axis, vertical axis, and both diagonals, then following
+# those mirror links, reaches all eight sectors of the square.
+def _mirror_orbit(dx: int, dy: int):
+    reflect = (
+        lambda x, y: (x, -y),   # horizontal center line
+        lambda x, y: (-x, y),   # vertical center line
+        lambda x, y: (y, x),    # main diagonal
+        lambda x, y: (-y, -x),  # opposite diagonal
     )
+    seen = {(dx, dy)}
+    pending = [(dx, dy)]
+    while pending:
+        x, y = pending.pop()
+        for mirror in reflect:
+            point = mirror(x, y)
+            if point not in seen:
+                seen.add(point)
+                pending.append(point)
+    if len(seen) != 8:
+        raise RuntimeError("Дзеркальна орбіта не утворила 8 трикутників")
+    return tuple(sorted(seen))
 
 
 POSITIONS = _positions()
@@ -97,12 +111,12 @@ def _render_trits(trits: list[int]) -> bytes:
     if any(t not in (0, 1, 2) for t in trits):
         raise ValueError("Трит має бути 0, 1 або 2")
     pixels = bytearray(bytes(WHITE) * (SIZE * SIZE))
-    # Encode data exactly once in the canonical triangle. Its seven copies
-    # are pure geometric reflections/rotations of the same trit at each cell.
+    # Encode data once in the canonical triangle; all seven copies are made
+    # by the mirror-reflection orbit, with no independently encoded data.
     for index, (x, y) in enumerate(POSITIONS):
         trit = trits[index % len(trits)]
         dx, dy = x - CENTER, y - CENTER
-        for sx, sy in _square_symmetries(dx, dy):
+        for sx, sy in _mirror_orbit(dx, dy):
             _put_block(pixels, CENTER + sx, CENTER + sy, PALETTE[trit])
     raw = b"".join(b"\x00" + pixels[y * SIZE * 3:(y + 1) * SIZE * 3]
                    for y in range(SIZE))
