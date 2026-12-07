@@ -52,6 +52,15 @@ fn main() {
 
 #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
 fn bench_main() {
+    // The library dispatcher checks CPU features, but this experiment calls
+    // the raw AVX2/FMA symbol directly. Never invoke it on an older x86-64 CPU.
+    if !std::is_x86_feature_detected!("avx2")
+        || !std::is_x86_feature_detected!("fma")
+    {
+        println!("DOT_BENCH_SKIPPED reason=cpu-missing-avx2-or-fma");
+        return;
+    }
+
     let mut args = std::env::args().skip(1);
     let n: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(1 << 20);
     let reps: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(32);
