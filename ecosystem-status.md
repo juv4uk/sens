@@ -16,7 +16,7 @@ Last synced: 2026-08-11 for `fpga-lisp`, `my-idea`; **2026-12-07 for `cml`** (me
 | :--- | :--- | :--- |
 | Глобальний контракт CML | `(2 0)` | `compatibility.lisp`, `check-contract-sources-agree.py` |
 | `build-source` / `supported-pin` | `d0787a40` (SENS Contract 11.8) | `upstream-revisions.lisp:28,30` |
-| `observed-current` | `a78e1e92` (Contract 12.0) | `upstream-revisions.lisp:32` |
+| `observed-current` | `a1438816` (Contract 12.0) | `upstream-revisions.lisp:32` |
 | Вендорений контракт | блоб `1f4a1bb1` — ідентичний SENS 12.0 | `git rev-parse` обох репозиторіїв |
 | Вендорений експорт | блоб `85b733c3`, схема `cml-export-1`, digest `c016086d58cbd33b` | `git rev-parse`, `semantic_export_slice1_test.rs` |
 | Корпус фікстур SENS | **42**, tier 16/8/18 | `tests/fixtures/conformance.lisp` |
