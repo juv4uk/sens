@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from sens_ua_tricolor import (
-    CENTER, PALETTE, POSITIONS, SIZE, TRANSVERSE_STEP, decode_png,
+    CENTER, PALETTE, POSITIONS, SIZE, decode_png,
     encode_bytes, decode_trits, _render_trits,
 )
 
