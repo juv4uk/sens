@@ -32,8 +32,15 @@ class PixelOnlyTests(unittest.TestCase):
         for x, y in POSITIONS:
             rows.setdefault(CENTER - y, set()).add(x)
         widths = [len(rows[k]) for k in sorted(rows)]
-        self.assertGreater(max(widths), 15)
+        self.assertGreater(max(widths), 20)
         self.assertEqual(widths, widths[::-1])
+        # The canonical shape has a 640 px long diagonal and a 224 px
+        # short diagonal: a narrow, equal-sided rhombus, not a triangle.
+        radial = max(CENTER - y for x, y in POSITIONS)
+        transverse = 2 * max(abs(x - CENTER) for x, y in POSITIONS)
+        self.assertGreaterEqual(radial, 600)
+        self.assertGreaterEqual(transverse, 200)
+        self.assertLess(transverse / radial, 0.4)
         self.assertGreater(len(POSITIONS), 342)
 
     def test_eight_rhombi_repeat_the_same_encoded_cells(self):
