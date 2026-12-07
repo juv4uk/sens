@@ -31,7 +31,7 @@ def add(parent, name: str, attrs=None, text=None):
 
 
 def add_tile(parent, x: int, y: int, symbols: str, title: str, cell_cols: int = 6):
-    """Draw a Ukrainian-geometric tile; only elements with class=bit carry data."""
+    """Draw a tricolor tile; each colored circle carries one trit."""
     rows = (len(symbols) + cell_cols - 1) // cell_cols
     cell = 16
     pad = 14
@@ -94,7 +94,7 @@ def trits_to_byte(trits: str) -> int:
 def encode(payload: bytes, output: Path):
     digest = hashlib.sha256(payload).hexdigest()
     root = make_root("SENS Ornament — transport")
-    root.set("viewBox", f"0 0 420 {max(100, ((len(payload)+3)//4)*74+70)}")
+    root.set("viewBox", f"0 0 640 {max(150, ((len(payload)+3)//4)*140+70)}")
     meta = add(root, "metadata")
     meta.text = json.dumps({"format": "sens-ornament-transport-0.1",
                             "profile": "ua-tricolor-01",
@@ -108,7 +108,7 @@ def encode(payload: bytes, output: Path):
     for index, value in enumerate(payload):
         bits = byte_to_trits(value)
         col, row = index % 4, index // 4
-        x, y = 20 + col * 100, 48 + row * 74
+        x, y = 20 + col * 150, 48 + row * 140
         g = add(root, "g", {"class": "byte", "data-index": str(index)})
         add_tile(g, x, y, bits, f"Байт {index}: {bits}", 6)
     write_svg(root, output)
@@ -146,7 +146,7 @@ def decode(source: Path) -> bytes:
                 order = int(node.attrib["data-order"])
                 color = node.attrib["fill"].lower()
             except (KeyError, ValueError):
-                raise ValueError("некоректний bit order") from None
+                raise ValueError("некоректний trit order") from None
             if node.tag != tag("circle") or color not in COLOR_TO_TRIT:
                 raise ValueError("невідома форма або колір комірки")
             bits.append((order, COLOR_TO_TRIT[color]))
