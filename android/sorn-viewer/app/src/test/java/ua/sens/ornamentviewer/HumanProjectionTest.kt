@@ -34,7 +34,7 @@ class HumanProjectionTest {
     }
 
     @Test fun englishUsesCanonicalD1ToD6AndAsciiD7Surfaces() {
-        assertEquals("no yes", HumanProjection.render(words("0", "1"), HumanSurface.EN).text)
+        assertEquals("no yes", HumanProjection.render(words("0", "00", "1"), HumanSurface.EN).text)
         assertEquals("quote", HumanProjection.render(words("001"), HumanSurface.EN).text)
         assertEquals("lambda", HumanProjection.render(words("0010"), HumanSurface.EN).text)
         assertEquals("A", HumanProjection.render(words("1000001"), HumanSurface.EN).text)
