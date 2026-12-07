@@ -80,6 +80,7 @@ private fun SornViewerApp() {
     var zoom by remember { mutableFloatStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
     var projection by remember { mutableStateOf(SensProjection.ORNAMENT) }
+    var ukrainianSource by remember { mutableStateOf<UkrainianSourceDocument?>(null) }
 
     val openDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
@@ -157,6 +158,40 @@ private fun SornViewerApp() {
         }
     }
 
+    val openUkrainianSource = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                loading = true
+                error = null
+                try {
+                    val bytes = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            val output = java.io.ByteArrayOutputStream()
+                            val buffer = ByteArray(8192)
+                            var total = 0
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read < 0) break
+                                total += read
+                                require(total <= UkrainianSourceDocument.MAX_BYTES) { "Українське джерело перевищує 1 МіБ" }
+                                output.write(buffer, 0, read)
+                            }
+                            output.toByteArray()
+                        } ?: error("Не вдалося відкрити .lisp")
+                    }
+                    val name = context.queryDisplayName(uri) ?: "program.lisp"
+                    ukrainianSource = UkrainianSourceDocument.from(name, bytes)
+                    projection = SensProjection.UKR_SOURCE
+                    notice = "Українське джерело відкрито дослівно; зв'язок із T5M окремо не перевірявся"
+                } catch (failure: Exception) {
+                    error = failure.message ?: "Не вдалося прочитати українське джерело"
+                } finally {
+                    loading = false
+                }
+            }
+        }
+    }
+
     val exportDocument = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri: Uri? ->
         val source = bitmap
         if (uri != null && source != null) {
@@ -221,6 +256,11 @@ private fun SornViewerApp() {
                         modifier = Modifier.weight(1f)
                     ) { Text(if (loading) "Читаю…" else "Відкрити .sens / .sorn / PNG") }
                     OutlinedButton(
+                        onClick = { openUkrainianSource.launch(arrayOf("text/*", "application/octet-stream", "*/*")) },
+                        enabled = !loading,
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Відкрити .lisp") }
+                    OutlinedButton(
                         onClick = {
                             val name = (fileName ?: "ornament.sorn").substringBeforeLast('.') + ".png"
                             exportDocument.launch(name)
@@ -243,9 +283,9 @@ private fun SornViewerApp() {
                     ) { Text("Зберегти відновлений .sens") }
                 }
 
-                if (document != null) {
+                if (document != null || ukrainianSource != null) {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SensProjection.entries.forEach { item ->
+                        SensProjection.entries.filter { it != SensProjection.UKR_SOURCE || ukrainianSource != null }.forEach { item ->
                             if (projection == item) Button(onClick = { projection = item }) { Text(item.title) }
                             else OutlinedButton(onClick = { projection = item }) { Text(item.title) }
                         }
@@ -257,7 +297,9 @@ private fun SornViewerApp() {
                     colors = CardDefaults.cardColors(containerColor = Color(0xFFE7E3DC))
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        if (image != null && document != null) {
+                        if (projection == SensProjection.UKR_SOURCE && ukrainianSource != null) {
+                            UkrainianSourcePanel(ukrainianSource!!, Modifier.fillMaxSize().padding(16.dp))
+                        } else if (image != null && document != null) {
                             when (projection) {
                                 SensProjection.ORNAMENT -> {
                                     OrnamentCanvas(image!!, zoom, pan, { z, p -> zoom=z; pan=p }, Modifier.fillMaxSize().padding(8.dp))
@@ -265,14 +307,15 @@ private fun SornViewerApp() {
                                         OutlinedButton(onClick={zoom=1f;pan=Offset.Zero}) { Text("Скинути масштаб") }
                                     }
                                 }
+                                SensProjection.UKR_SOURCE -> Unit
                                 else -> SensProjectionPanel(document!!,projection,Modifier.fillMaxSize().padding(16.dp))
                             }
                         } else {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(28.dp)) {
                                 Text("◇", fontSize = 56.sp, color = Color(0xFFB3262D))
                                 Spacer(Modifier.height(10.dp))
-                                Text("Тут з’явиться ваш орнамент", style = MaterialTheme.typography.titleMedium)
-                                Text("Виберіть .sens, .sorn або канонічний PNG", color = Color(0xFF6F6A63), style = MaterialTheme.typography.bodyMedium)
+                                Text("Тут з’явиться ваша програма", style = MaterialTheme.typography.titleMedium)
+                                Text("Відкрийте .sens / .sorn / PNG або окремо українське джерело .lisp", color = Color(0xFF6F6A63), style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
@@ -296,12 +339,44 @@ private fun SornViewerApp() {
                         else if (current != null) Text(notice, color = Color(0xFF34734A), style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                Text(if (projection == SensProjection.ORNAMENT) "Орнамент: щипок — масштаб · перетягування — переміщення" else "Усі проєкції показують той самий T5M-потік", color=Color(0xFF77736E), style=MaterialTheme.typography.labelSmall)
+                Text(
+                    when (projection) {
+                        SensProjection.ORNAMENT -> "Орнамент: щипок — масштаб · перетягування — переміщення"
+                        SensProjection.UKR_SOURCE -> "Дослівний .lisp · семантична та побайтова відповідність T5M не заявляється"
+                        else -> "Технічні проєкції показують той самий T5M-потік"
+                    },
+                    color=Color(0xFF77736E), style=MaterialTheme.typography.labelSmall
+                )
             }
         }
     }
 }
 
+
+@Composable
+private fun UkrainianSourcePanel(source: UkrainianSourceDocument, modifier: Modifier = Modifier) {
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Повна українська поверхня · укр", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Це точний текст відкритого .lisp. Назви визначаються чинними доменними таблицями SENS; переглядач не перекладає машинні біти навмання.",
+            style = MaterialTheme.typography.bodySmall,
+            color = Color(0xFF6F6A63)
+        )
+        Text(source.fileName, style = MaterialTheme.typography.labelMedium, color = Color(0xFF77736E))
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+            Text(
+                source.text,
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        Text(
+            "Важливо: відкритий .lisp показано як джерело. Його відповідність раніше відкритому .sens не доведена цим переглядом.",
+            style = MaterialTheme.typography.bodySmall,
+            color = Color(0xFF8A4B20)
+        )
+    }
+}
 
 @Composable
 private fun SensProjectionPanel(document:SornCodec.Document,projection:SensProjection,modifier:Modifier=Modifier) {
