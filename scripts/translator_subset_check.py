@@ -38,10 +38,36 @@ new_array = 'const domain_tables = [_][]const u8{\n' + '\n'.join(lines) + '\n};'
 
 # domainSurface пропускає порожні таблиці: додаємо перевірку.
 patched = src[:start] + new_array + src[end:]
-patched = patched.replace(
-    "    for (domain_tables, 0..) |table, domain_index| {\n        if (domain_index == 1 or domain_index == 6) continue;",
-    "    for (domain_tables, 0..) |table, domain_index| {\n        if (domain_index == 1 or domain_index == 6) continue;\n        if (table.len == 0) continue;",
-    1,
-)
+
+# Вставляємо пропуск порожніх таблиць ПІСЛЯ того continue, який уже є в циклі.
+# Раніше тут був str.replace із захардкодженою умовою
+# `if (domain_index == 1 or domain_index == 6) continue;`. Коли translator.zig
+# отримав `or domain_index >= 9`, шаблон перестав збігатися — і replace тихо
+# нічого не зробив: згенерований subset індексував порожні таблиці, а скрипт
+# друкував «згенеровано». Тепер шукаємо цикл структурно й падаємо голосно.
+loop_marker = '    for (domain_tables, 0..) |table, domain_index| {'
+guard = '        if (table.len == 0) continue;'
+
+loop_at = patched.find(loop_marker)
+if loop_at < 0:
+    sys.exit(
+        'ПОМИЛКА: не знайдено цикл `for (domain_tables, 0..)` у translator.zig. '
+        'Шаблон застарів — оновіть scripts/translator_subset_check.py, '
+        'а не покладайтеся на мовчазний no-op.'
+    )
+continue_at = patched.find('continue;', loop_at)
+if continue_at < 0:
+    sys.exit(
+        'ПОМИЛКА: у циклі `for (domain_tables, 0..)` немає жодного `continue;` — '
+        'нема після чого вставити пропуск порожніх таблиць.'
+    )
+insert_at = continue_at + len('continue;')
+patched = patched[:insert_at] + '\n' + guard + patched[insert_at:]
+
+if patched.count(guard) != 1:
+    sys.exit(
+        f'ПОМИЛКА: пропуск порожніх таблиць вставлено {patched.count(guard)} разів, '
+        'очікували рівно один.'
+    )
 Path('translator_subset.zig').write_text(patched, encoding='utf-8')
 print('згенеровано з доменами:', keep)
