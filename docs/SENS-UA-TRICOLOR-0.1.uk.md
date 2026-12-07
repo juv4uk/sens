@@ -34,3 +34,21 @@ python scripts/sens_ua_tricolor.py decode output.png restored.sens
 cmp input.sens restored.sens
 python -m unittest discover -s tests -p 'test_sens_ua_tricolor.py' -v
 ```
+
+## Нативний компактний контейнер SORN
+
+Формат `.sorn` зберігає канонічний тритовий потік без розгортання восьми дзеркальних секторів у повний растр:
+- сигнатура `SORN`, версія 1 та 64-бітова кількість тритів;
+- кожні п'ять тритів пакуються в один байт як число з основою 3 (діапазон 0..242);
+- неповна остання група доповнюється тритами 2, кількість яких відома з заголовка;
+- геометрія растра відтворюється детерміновано з кількості тритів, тому координати не дублюються у файлі;
+- декодер перевіряє сигнатуру, версію, довжину, діапазон упакованих груп і кінцеве заповнення.
+
+`.sorn` — компактне нативне зберігання даних орнаменту; PNG і WebP lossless — формати експорту для перегляду. Розмір порівнюється автоматично в GitHub Actions на тих самих SENS-файлах. Менший результат не припускається наперед: CI друкує фактичні розміри SORN, PNG та WebP lossless.
+
+Команди:
+```sh
+python scripts/sens_ua_tricolor.py encode-sorn input.sens output.sorn
+python scripts/sens_ua_tricolor.py decode-sorn output.sorn restored.sens
+cmp input.sens restored.sens
+```
