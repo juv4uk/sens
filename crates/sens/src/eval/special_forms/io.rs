@@ -294,7 +294,7 @@ mod domain_table_read_all_tests {
     }
 
     #[test]
-    fn read_all_d7_and_d10_residency_does_not_grant_callability() {
+    fn read_all_d7_and_d10_keys_do_not_infer_core_operations() {
         for (width, bits, source) in [
             (7usize, "0000000", "(domain-table-1 (0000000 (ук a) (укр a) (san a) (en a) (LISP ()) (sym a)))"),
             (10usize, "0000000000", "(domain-table-1 (0000000000 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))"),
@@ -310,7 +310,7 @@ mod domain_table_read_all_tests {
             assert_eq!(identity.packed_bits(), 0);
             assert!(
                 identity.core_operation().is_none(),
-                "D{width}:{bits} residency must not imply a callable mechanism"
+                "D{width}:{bits} table residency must not infer a core operation"
             );
         }
     }

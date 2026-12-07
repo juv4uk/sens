@@ -273,6 +273,37 @@ mod tests {
     }
 
     #[test]
+    fn equal_payloads_in_d3_and_d4_remain_distinct_exact_identities() {
+        fn table_key(source: &str) -> DomainIdentity {
+            let table = parse_domain_table_source(source)
+                .expect("table parsing must succeed")
+                .expect("domain-table-1 envelope must be recognized");
+            let ExprKind::List(items) = table.kind else {
+                panic!("table root");
+            };
+            let ExprKind::List(row) = &items[1].kind else {
+                panic!("table row");
+            };
+            let ExprKind::DomainIdentity(identity) = &row[0].kind else {
+                panic!("table key must remain an exact identity");
+            };
+            *identity
+        }
+
+        let d3 = table_key(
+            "(domain-table-1 (001 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))",
+        );
+        let d4 = table_key(
+            "(domain-table-1 (0001 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))",
+        );
+
+        assert_eq!(d3.packed_bits(), d4.packed_bits());
+        assert_eq!(d3.width(), 3);
+        assert_eq!(d4.width(), 4);
+        assert_ne!(d3, d4);
+    }
+
+    #[test]
     fn projection_payloads_keep_ordinary_lisp_reader_meaning() {
         let table = parse_domain_table_source(
             "(domain-table-1 (001 (ук 010) (укр як-є) (san svarūpa) (en quote) (LISP QUOTE) (sym \"'\")))",
@@ -317,6 +348,8 @@ mod tests {
             "(domain-table-1 (00 (ук a)))",
             "(domain-table-1 (00 (ук a) (укр a) (san a) (en a) (LISP A) (sym a) (extra a)))",
             "(domain-table-1 (00 (ук a) (укр a) (san a) (en a) (sym a) (LISP A)))",
+            "(domain-table-1 (00000000000 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))",
+            "(domain-table-1 . ((001 (ук a) (укр a) (san a) (en a) (LISP A) (sym a))))",
         ] {
             assert!(
                 parse_domain_table_source(source).is_err(),
