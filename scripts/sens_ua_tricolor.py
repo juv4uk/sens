@@ -90,8 +90,13 @@ def _render_trits(trits: list[int]) -> bytes:
     if any(t not in (0, 1, 2) for t in trits):
         raise ValueError("Трит має бути 0, 1 або 2")
     pixels = bytearray(bytes(WHITE) * (SIZE * SIZE))
-    # One program-generated north rhombus; seven exact rotational copies.
-    for (x, y), trit in zip(POSITIONS, trits):
+    # Fill the entire north rhombus with the program's ternary stream.
+    # When the payload is shorter than the rhombus, repeat that stream across
+    # the remaining cells so the silhouette remains a complete rhombus.
+    # The decoder reads the initial canonical sequence; seven rotated copies
+    # reproduce every cell exactly.
+    for index, (x, y) in enumerate(POSITIONS):
+        trit = trits[index % len(trits)]
         dx, dy = x - CENTER, y - CENTER
         for ray in range(8):
             angle = ray * math.pi / 4
