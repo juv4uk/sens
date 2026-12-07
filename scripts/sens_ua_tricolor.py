@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """SENS Ornament: one encoded right triangle mirrored into eight square sectors."""
 import argparse
-import math
 import struct
 import zlib
 from pathlib import Path
@@ -15,13 +14,11 @@ SIZE = 2048
 CENTER = SIZE // 2
 MAX_BYTES = 54
 MAX_TRITS = 18 + MAX_BYTES * 6
-# The square is partitioned from its center to its four corners and four
-# side midpoints. The canonical encoded cell occupies one 45-degree triangle.
-# The other seven triangles are reached by repeated mirror reflections only.
-ROWS = 80
-RADIAL_STEP = 8
-TRANSVERSE_STEP = 8
-BLOCK = 8
+# 256 × 256 square grid. Cell centers are mirrored exactly around both
+# center axes and both diagonals. Odd doubled coordinates avoid a center cell.
+GRID = 256
+BLOCK = SIZE // GRID
+HALF_GRID = GRID // 2
 
 
 def encode_bytes(data: bytes) -> list[int]:
@@ -52,42 +49,34 @@ def decode_trits(trits: list[int]) -> bytes:
 
 
 def _positions():
-    """Cell centers in the canonical triangle: center → east midpoint → SE corner."""
+    """Every cell center in one complete 45° triangle, including its diagonal."""
     points = []
-    for row in range(1, ROWS + 1):
-        for col in range(1, row):
-            points.append((CENTER + row * RADIAL_STEP,
-                           CENTER + col * TRANSVERSE_STEP))
+    # Doubled offsets from the square center: ±1, ±3, ... ±255.
+    # Canonical sector: x >= y > 0. All rows and their edges are included.
+    for major in range(1, GRID, 2):
+        for minor in range(1, major + 1, 2):
+            x = CENTER + major * (BLOCK // 2)
+            y = CENTER + minor * (BLOCK // 2)
+            points.append((x, y))
     return points
 
 
-# Generate the eight copies only by mirror operations. Reflecting across
-# the horizontal axis, vertical axis, and both diagonals, then following
-# those mirror links, reaches all eight sectors of the square.
 def _mirror_orbit(dx: int, dy: int):
-    reflect = (
-        lambda x, y: (x, -y),   # horizontal center line
-        lambda x, y: (-x, y),   # vertical center line
-        lambda x, y: (y, x),    # main diagonal
-        lambda x, y: (-y, -x),  # opposite diagonal
-    )
-    seen = {(dx, dy)}
-    pending = [(dx, dy)]
-    while pending:
-        x, y = pending.pop()
-        for mirror in reflect:
-            point = mirror(x, y)
-            if point not in seen:
-                seen.add(point)
-                pending.append(point)
-    if len(seen) != 8:
-        raise RuntimeError("Дзеркальна орбіта не утворила 8 трикутників")
-    return tuple(sorted(seen))
+    """The complete mirror orbit under axes and diagonals (4 on shared edges)."""
+    return tuple(sorted({
+        (sx * dx, sy * dy)
+        for sx in (-1, 1)
+        for sy in (-1, 1)
+    } | {
+        (sx * dy, sy * dx)
+        for sx in (-1, 1)
+        for sy in (-1, 1)
+    }))
 
 
 POSITIONS = _positions()
 if len(POSITIONS) < MAX_TRITS:
-    raise RuntimeError("Геометрія ромба не вміщує заголовок і payload")
+    raise RuntimeError("Геометрія трикутника не вміщує заголовок і payload")
 
 
 def _chunk(kind: bytes, body: bytes) -> bytes:
@@ -97,27 +86,31 @@ def _chunk(kind: bytes, body: bytes) -> bytes:
 
 def _put_block(pixels: bytearray, x: int, y: int, color):
     half = BLOCK // 2
-    for yy in range(y - half, y + half):
-        if 0 <= yy < SIZE:
-            for xx in range(x - half, x + half):
-                if 0 <= xx < SIZE:
-                    off = (yy * SIZE + xx) * 3
-                    pixels[off:off + 3] = bytes(color)
+    left, top = x - half, y - half
+    color_bytes = bytes(color)
+    row_bytes = color_bytes * BLOCK
+    for yy in range(top, top + BLOCK):
+        off = (yy * SIZE + left) * 3
+        pixels[off:off + BLOCK * 3] = row_bytes
 
 
 def _render_trits(trits: list[int]) -> bytes:
+    if not trits:
+        raise ValueError("Потрібен непорожній потік тритів")
     if len(trits) > MAX_TRITS:
         raise ValueError("Максимум 54 байти payload")
     if any(t not in (0, 1, 2) for t in trits):
         raise ValueError("Трит має бути 0, 1 або 2")
-    pixels = bytearray(bytes(WHITE) * (SIZE * SIZE))
-    # Encode data once in the canonical triangle; all seven copies are made
-    # by the mirror-reflection orbit, with no independently encoded data.
+
+    # Each cell of the square is assigned exactly once by the eight mirror
+    # sectors. There is no unpainted background and no independent re-encoding.
+    pixels = bytearray(SIZE * SIZE * 3)
     for index, (x, y) in enumerate(POSITIONS):
-        trit = trits[index % len(trits)]
+        color = PALETTE[trits[index % len(trits)]]
         dx, dy = x - CENTER, y - CENTER
         for sx, sy in _mirror_orbit(dx, dy):
-            _put_block(pixels, CENTER + sx, CENTER + sy, PALETTE[trit])
+            _put_block(pixels, CENTER + sx, CENTER + sy, color)
+
     raw = b"".join(b"\x00" + pixels[y * SIZE * 3:(y + 1) * SIZE * 3]
                    for y in range(SIZE))
     ihdr = struct.pack(">IIBBBBB", SIZE, SIZE, 8, 2, 0, 0, 0)
@@ -130,11 +123,13 @@ def _read_png(data: bytes):
         raise ValueError("Очікується PNG")
     pos, width, height, compressed = 8, None, None, bytearray()
     while pos < len(data):
+        if pos + 12 > len(data):
+            raise ValueError("Обрізаний PNG chunk")
         length = struct.unpack(">I", data[pos:pos + 4])[0]
         kind = data[pos + 4:pos + 8]
         body = data[pos + 8:pos + 8 + length]
         crc = struct.unpack(">I", data[pos + 8 + length:pos + 12 + length])[0]
-        if zlib.crc32(kind + body) & 0xffffffff != crc:
+        if len(body) != length or zlib.crc32(kind + body) & 0xffffffff != crc:
             raise ValueError("Пошкоджений PNG chunk")
         pos += length + 12
         if kind == b"IHDR":
@@ -186,7 +181,7 @@ def decode_png(data: bytes) -> bytes:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="SENS square split into eight mirrored right triangles")
+    parser = argparse.ArgumentParser(description="SENS square split into eight fully tiled mirrored right triangles")
     sub = parser.add_subparsers(dest="command", required=True)
     enc = sub.add_parser("encode")
     enc.add_argument("input", type=Path)
