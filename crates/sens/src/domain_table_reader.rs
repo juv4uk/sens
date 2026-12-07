@@ -275,7 +275,7 @@ mod tests {
     #[test]
     fn projection_payloads_keep_ordinary_lisp_reader_meaning() {
         let table = parse_domain_table_source(
-            "(domain-table-1 (001 (ук 010) (укр як-є) (san svarūpa) (en quote) (LISP QUOTE) (sym \"'\"))",
+            "(domain-table-1 (001 (ук 010) (укр як-є) (san svarūpa) (en quote) (LISP QUOTE) (sym \"'\")))",
         )
         .unwrap()
         .unwrap();
