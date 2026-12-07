@@ -160,7 +160,8 @@ class SornCodecTest {
         Files.createDirectories(output)
         val samples = listOf(
             "smoke-atom" to Paths.get(root, "examples", "migrated", "smoke-atom.sens"),
-            "d7-first-program" to Paths.get(root, "examples", "binary", "d7-first-program.sens")
+            "d7-first-program" to Paths.get(root, "examples", "binary", "d7-first-program.sens"),
+            "ukrainian-greeting" to Paths.get(root, "examples", "ukrainian-greeting.sens")
         )
         for ((name, path) in samples) {
             val bytes = Files.readAllBytes(path)
