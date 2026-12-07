@@ -39,22 +39,38 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /**
- * Human-audible SENS projection. It preserves the exact binary word stream:
- * word width selects the carrier; 0/1 select short/long pulses; trit 2 is silence.
- * This is a presentation profile, not a semantic decoder or transport codec.
+ * AUDIO-TONE-1: each exact-width binary domain value has one unique frequency.
+ * Trit 2 is silence. This is a human-audible projection, not a transport codec.
  */
 internal object SensAudioEncoder {
     const val SAMPLE_RATE_HZ = 48_000
-    const val ZERO_PULSE_MS = 90
-    const val ONE_PULSE_MS = 180
-    const val BIT_GAP_MS = 35
-    const val WORD_PAUSE_MS = 260
+    const val TONE_DURATION_MS = 240
+    const val WORD_PAUSE_MS = 300
+    const val FIRST_EXTENDED_FREQUENCY_HZ = 3_898.0
+    const val MAX_DOMAIN_WIDTH = 10
+    const val TOTAL_FREQUENCIES = (1 shl (MAX_DOMAIN_WIDTH + 1)) - 2
+
+    private val JUST_INTONATION_RATIOS = doubleArrayOf(
+        1.0,
+        25.0 / 24.0,
+        9.0 / 8.0,
+        6.0 / 5.0,
+        5.0 / 4.0,
+        4.0 / 3.0,
+        45.0 / 32.0,
+        3.0 / 2.0,
+        8.0 / 5.0,
+        5.0 / 3.0,
+        9.0 / 5.0,
+        15.0 / 8.0
+    )
 
     sealed interface Segment {
         data class Tone(
-            val frequencyHz: Int,
+            val frequencyHz: Double,
             val durationMs: Int,
-            val bit: Int
+            val domainWidth: Int,
+            val value: Int
         ) : Segment
 
         data class Pause(
@@ -64,30 +80,44 @@ internal object SensAudioEncoder {
     }
 
     /**
-     * D1=100 Hz, D2=110 Hz, ... D12=210 Hz.
-     * The numeric ladder continues D24=220, D48=230, D96=240, ...
+     * Domain value -> frequency.
+     *
+     * The first 63 values (D1-D5 plus D6 value 0) follow the supplied
+     * 12-tone ratio table, rooted at A=108 Hz. From D6 value 1 onward,
+     * a 10 Hz step allocates a unique tone to every remaining value through D10.
+     * The final D10 tone is 23,718 Hz, below the 24 kHz Nyquist limit at 48 kHz.
      */
-    fun frequencyForNumericWidth(width: Int): Int {
-        require(width >= 24 && width % 12 == 0) {
-            "Очікується числова ширина D24, D48, D96…"
+    fun frequencyForWord(bits: String): Double {
+        require(bits.isNotEmpty() && bits.length <= MAX_DOMAIN_WIDTH) {
+            "Аудіопроєкція підтримує D1–D10; ширина слова: ${bits.length}"
         }
-        val ratio = width / 12
-        require(ratio >= 2 && ratio and (ratio - 1) == 0) {
-            "Числова ширина має подвоюватися від D12"
+        require(bits.all { it == '0' || it == '1' }) {
+            "Доменне слово має містити лише 0 та 1"
         }
-        val doublingRank = Integer.numberOfTrailingZeros(ratio)
-        return 210 + doublingRank * 10
+
+        val width = bits.length
+        val value = bits.fold(0) { acc, bit -> (acc shl 1) or (bit - '0') }
+        val globalIndex = (1 shl width) - 2 + value
+        return frequencyForGlobalIndex(globalIndex)
     }
 
-    fun frequencyForDomain(width: Int): Int = when {
-        width in 1..12 -> 90 + width * 10
-        width >= 24 -> frequencyForNumericWidth(width)
-        else -> throw IllegalArgumentException("Немає аудіочастоти для ширини $width")
+    fun frequencyForGlobalIndex(index: Int): Double {
+        require(index in 0 until TOTAL_FREQUENCIES) {
+            "Частотний індекс поза драбинкою D1–D10: $index"
+        }
+
+        if (index <= 62) {
+            val octave = index / JUST_INTONATION_RATIOS.size
+            val degree = index % JUST_INTONATION_RATIOS.size
+            return 108.0 * (1 shl octave) * JUST_INTONATION_RATIOS[degree]
+        }
+
+        return FIRST_EXTENDED_FREQUENCY_HZ + (index - 63) * 10.0
     }
 
     /**
-     * Emits one pulse per binary digit. 0 is short, 1 is long.
-     * A trit 2 is always a long silent word separator.
+     * One complete binary word produces one domain-value-specific tone.
+     * Trit 2 produces silence and is never assigned a frequency.
      */
     fun segments(trits: IntArray): Sequence<Segment> = sequence {
         require(trits.isNotEmpty()) { "Порожній T5M-потік" }
@@ -99,20 +129,15 @@ internal object SensAudioEncoder {
                 0, 1 -> bits.append(if (trit == 0) '0' else '1')
                 2 -> {
                     require(bits.isNotEmpty()) { "Порожнє слово перед роздільником 2" }
-                    val frequency = frequencyForDomain(bits.length)
-                    for (index in bits.indices) {
-                        val bit = if (bits[index] == '0') 0 else 1
-                        yield(
-                            Segment.Tone(
-                                frequencyHz = frequency,
-                                durationMs = if (bit == 0) ZERO_PULSE_MS else ONE_PULSE_MS,
-                                bit = bit
-                            )
+                    val word = bits.toString()
+                    yield(
+                        Segment.Tone(
+                            frequencyHz = frequencyForWord(word),
+                            durationMs = TONE_DURATION_MS,
+                            domainWidth = word.length,
+                            value = word.toInt(2)
                         )
-                        if (index < bits.lastIndex) {
-                            yield(Segment.Pause(BIT_GAP_MS, isWordSeparator = false))
-                        }
-                    }
+                    )
                     bits = StringBuilder()
                     yield(Segment.Pause(WORD_PAUSE_MS, isWordSeparator = true))
                 }
@@ -120,20 +145,21 @@ internal object SensAudioEncoder {
         }
 
         require(bits.isNotEmpty()) { "T5M закінчується роздільником 2" }
-        val frequency = frequencyForDomain(bits.length)
-        for (index in bits.indices) {
-            val bit = if (bits[index] == '0') 0 else 1
-            yield(
-                Segment.Tone(
-                    frequencyHz = frequency,
-                    durationMs = if (bit == 0) ZERO_PULSE_MS else ONE_PULSE_MS,
-                    bit = bit
-                )
+        val word = bits.toString()
+        yield(
+            Segment.Tone(
+                frequencyHz = frequencyForWord(word),
+                durationMs = TONE_DURATION_MS,
+                domainWidth = word.length,
+                value = word.toInt(2)
             )
-            if (index < bits.lastIndex) {
-                yield(Segment.Pause(BIT_GAP_MS, isWordSeparator = false))
-            }
-        }
+        )
+    }
+
+    fun domainFrequencyRange(width: Int): Pair<Double, Double> {
+        require(width in 1..MAX_DOMAIN_WIDTH)
+        return frequencyForGlobalIndex((1 shl width) - 2) to
+            frequencyForGlobalIndex((1 shl (width + 1)) - 3)
     }
 }
 
@@ -253,7 +279,7 @@ internal fun SensAudioPanel(
     ) {
         Text("Аудіопроєкція SENS", style = MaterialTheme.typography.titleLarge)
         Text(
-            "Частота задає доменний рівень: D1 — 100 Гц, далі +10 Гц на рівень; D12 — 210 Гц, D24 — 220 Гц, D48 — 230 Гц, D96 — 240 Гц.",
+            "Кожне значення D1–D10 має власну частоту. D1: 108–112,5 Гц; D2: 121,5–144 Гц. D3–D5 продовжують співвідношення з таблиці; D6–D10 отримують унікальні кроки по 10 Гц.",
             style = MaterialTheme.typography.bodySmall
         )
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -261,14 +287,24 @@ internal fun SensAudioPanel(
                 modifier = Modifier.fillMaxWidth().padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text("Кодування тритів", style = MaterialTheme.typography.titleMedium)
-                Text("0 — короткий тон · 1 — довгий тон · 2 — пауза")
+                Text("Кількість частот", style = MaterialTheme.typography.titleMedium)
+                for (width in 1..SensAudioEncoder.MAX_DOMAIN_WIDTH) {
+                    val range = SensAudioEncoder.domainFrequencyRange(width)
+                    Text(
+                        "D$width · ${1 shl width} частот · ${formatHz(range.first)}–${formatHz(range.second)} Гц",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 Text(
-                    "${SensAudioEncoder.ZERO_PULSE_MS} мс / ${SensAudioEncoder.ONE_PULSE_MS} мс · між бітами ${SensAudioEncoder.BIT_GAP_MS} мс · пауза 2: ${SensAudioEncoder.WORD_PAUSE_MS} мс",
-                    style = MaterialTheme.typography.bodySmall
+                    "Разом: ${SensAudioEncoder.TOTAL_FREQUENCIES} різних частот",
+                    style = MaterialTheme.typography.titleSmall
                 )
             }
         }
+        Text(
+            "1 слово = 1 тон; 2 = тиша ${SensAudioEncoder.WORD_PAUSE_MS} мс. Частота тону однозначно визначає ширину й значення слова.",
+            style = MaterialTheme.typography.bodySmall
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
@@ -307,9 +343,13 @@ internal fun SensAudioPanel(
             style = MaterialTheme.typography.labelMedium
         )
         Text(
-            "Нотатка: 100 Гц може звучати тихо на вбудованому динаміку смартфона; навушники або зовнішній динамік відтворять низькі тони краще. Це звукова проєкція бітів, а не зміна чи виконання програми.",
+            "Обмеження: Android генерує окремі частоти до 23 718 Гц при 48 кГц PCM. Вбудований динамік і слух людини не гарантують чутності або розрізнення всіх високих частот; перевірка декодером потребує спектрального аналізу.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
+
+private fun formatHz(value: Double): String =
+    if (value % 1.0 == 0.0) value.toInt().toString()
+    else value.toString().trimEnd('0').trimEnd('.')
