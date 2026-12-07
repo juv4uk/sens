@@ -76,11 +76,3 @@ jobs:
           assert found <= allowed, found - allowed
           print(f"Verified 2048x2048 RGB, palette={sorted(found)}, chunks={kinds}")
           PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sens-ua-tricolor-d7-png
-          path: |
-            build/d7-first-program.png
-            build/d7-first-program.restored.sens
-          if-no-files-found: error
-          retention-days: 30
