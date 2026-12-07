@@ -48,7 +48,7 @@ fn skip_ignored_prefix(source: &str, offset: &mut usize) {
         }
         while let Some(character) = source.get(*offset..).and_then(|tail| tail.chars().next()) {
             *offset += character.len_utf8();
-            if character == '\\n' {
+            if character == '\n' {
                 break;
             }
         }
