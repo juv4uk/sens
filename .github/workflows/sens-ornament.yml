@@ -1,7 +1,8 @@
 name: SENS Ornament · trit codec and dynamic PNG
+
 on:
   push:
-    branches: [feat/sens-ua-tricolor-pixel-0.2]
+    branches: [main]
     paths:
       - "scripts/sens_ua_tricolor.py"
       - "tests/test_sens_ua_tricolor.py"
@@ -19,8 +20,12 @@ on:
       - "examples/binary/d7-first-program.sens"
       - ".github/workflows/sens-ornament.yml"
   workflow_dispatch:
+
+# Pull requests only need read access. Release publishing gets write access
+# in a separate job that can run only after a push to main.
 permissions:
-  contents: write
+  contents: read
+
 jobs:
   trit-ornament:
     runs-on: ubuntu-24.04
@@ -66,12 +71,32 @@ jobs:
             sha256sum "$out/$name.png" "$out/$name.webp" "$out/$name.avif" "$out/$name.sorn"
             rm "$out/$name.restored.sens" "$out/$name.sorn.restored.sens"
           done
-      - name: Publish direct PNG assets (no ZIP)
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+      - name: Upload verified release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: sens-ornament-release-assets
+          path: ${{ runner.temp }}/sens-ornament/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish SENS Ornament release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: trit-ornament
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified assets
+        uses: actions/download-artifact@v4
+        with:
+          name: sens-ornament-release-assets
+          path: ${{ runner.temp }}/sens-ornament
+      - name: Publish direct format assets (no ZIP)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: sens-ornament-trits-${{ github.event.pull_request.head.sha || github.sha }}
-          name: SENS Ornament · trits · ${{ github.event.pull_request.head.sha || github.sha }}
+          tag_name: sens-ornament-trits-${{ github.sha }}
+          name: SENS Ornament · trits · ${{ github.sha }}
           body: |
             Six base-3 trits per source byte.
             Each trit is one pixel: black=0, red=1, white=2.
