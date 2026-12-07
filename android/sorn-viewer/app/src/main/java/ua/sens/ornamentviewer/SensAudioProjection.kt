@@ -67,15 +67,17 @@ internal object SensAudioEncoder {
     )
 
     sealed interface Segment {
+        val durationMs: Int
+
         data class Tone(
             val frequencyHz: Double,
-            val durationMs: Int,
+            override val durationMs: Int,
             val domainWidth: Int,
             val value: Int
         ) : Segment
 
         data class Pause(
-            val durationMs: Int,
+            override val durationMs: Int,
             val isWordSeparator: Boolean
         ) : Segment
     }
