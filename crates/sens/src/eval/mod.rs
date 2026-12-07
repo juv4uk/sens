@@ -1223,12 +1223,9 @@ mod text7_host_capability_tests {
             crate::semantic_registry::exact_uk_callable_for_source_head(EXACT_OWNER)
                 .expect("the D8 selector spelling must have an exact domain owner");
         assert!(matches!(identity, crate::DomainIdentity::D8(_)));
-        let core_identity = identity
-            .core_operation()
-            .expect("the D8 selector has a typed core operation identity");
         assert!(
-            canon::domain_primitive_kind(core_identity).is_none(),
-            "the selector identity must not have an installed direct Rust primitive"
+            identity.core_operation().is_none(),
+            "this exact D8 selector resident is outside the callable core projection"
         );
         let root = Environment::root();
         assert!(root.get(EXACT_OWNER).is_none());
@@ -1242,7 +1239,7 @@ mod text7_host_capability_tests {
             Environment::root().with_host_capability_allowlist(vec![EXACT_OWNER.to_owned()]);
 
         let error = evaluate(&call, &environment)
-            .expect_err("an exact D8 resident without a callable mechanism must remain unresolved");
+            .expect_err("an exact D8 resident outside the callable projection must remain unresolved");
         assert_eq!(error.kind, ErrorKind::UnknownSymbol);
         assert_eq!(EXACT_OWNER_HOST_CALLS.load(Ordering::SeqCst), 0);
     }
