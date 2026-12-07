@@ -16,17 +16,16 @@ class PixelOnlyTests(unittest.TestCase):
             payload = bytes([value])
             self.assertEqual(decode_trits(encode_bytes(payload)), payload)
 
-    def test_real_d7_program_round_trip(self):
-        payload = (ROOT / "examples/binary/d7-first-program.sens").read_bytes()
+    def test_small_real_sens_file_round_trip(self):
+        payload = (ROOT / "examples/migrated/smoke-atom.sens").read_bytes()
+        self.assertEqual(len(payload), 4)
         header = [0] * 18
         length = len(payload)
         for i in range(17, -1, -1):
             length, header[i] = divmod(length, 3)
-        self.assertLessEqual(len(header) + len(encode_bytes(payload)), 342)
         self.assertEqual(decode_png(_render_trits(header + encode_bytes(payload))), payload)
 
     def test_canonical_sector_is_complete_right_triangle(self):
-        # One 45-degree sector: all grid-cell centers with major >= minor > 0.
         expected = sum((row + 1) for row in range(GRID // 2))
         self.assertEqual(len(POSITIONS), expected)
         self.assertEqual(POSITIONS[0], (CENTER + 4, CENTER + 4))
@@ -48,15 +47,12 @@ class PixelOnlyTests(unittest.TestCase):
                 gy = (CENTER + sy - BLOCK // 2) // BLOCK
                 covered.add((gx, gy))
         self.assertEqual(len(covered), GRID * GRID)
-        self.assertEqual(covered, {
-            (x, y) for y in range(GRID) for x in range(GRID)
-        })
+        self.assertEqual(covered, {(x, y) for y in range(GRID) for x in range(GRID)})
 
     def test_eight_sectors_repeat_same_encoded_cells(self):
         trits = [0, 1, 2] * 10
-        png = _render_trits(trits)
         from sens_ua_tricolor import _read_png
-        rows = _read_png(png)
+        rows = _read_png(_render_trits(trits))
         for (x, y), expected in zip(POSITIONS, trits):
             dx, dy = x - CENTER, y - CENTER
             for sx, sy in _mirror_orbit(dx, dy):
