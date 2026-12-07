@@ -37,6 +37,15 @@ fn time<F: FnMut() -> f64>(reps: usize, mut f: F) -> (u128, f64) {
 
 #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
 fn main() {
+    // sens_dot_avx2 uses AVX2/FMA directly; unlike the library dispatcher,
+    // this benchmark calls the raw symbol, so check the host before calling it.
+    if !std::is_x86_feature_detected!("avx2")
+        || !std::is_x86_feature_detected!("fma")
+    {
+        println!("DOT_BENCH_SKIPPED reason=cpu-missing-avx2-or-fma");
+        return;
+    }
+
     let mut args = std::env::args().skip(1);
     let n: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(1 << 20);
     let reps: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(32);
