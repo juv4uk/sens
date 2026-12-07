@@ -141,5 +141,17 @@
                               "bash scripts/check-cml-export-contract.sh passes on BOTH files with digest c016086d58cbd33b, forms=10"
                               "CML parser now accepts cml-export-1 and reads quoted variable-width identities; SLICE_1_FORM_IDS are the producer's own spellings 001/101/110/0010/0011/01011, matched by surface not by bit mapping"))
          (correction . "Two claims made while closing this were wrong and are recorded so they are not repeated. (1) The CML artifact digest was reported as not reproducing from its content; it does reproduce. The check used the substring from '(forms' to the last '))', which swallows closing parens. The producer rule is: lines starting with exactly four spaces and '(', joined by newline - see scripts/check-cml-export-contract.sh. (2) A commit changing that digest was therefore a regression and was correctly reverted in CML 2781b54. Lesson: run the existing guard, do not reconstruct its rule.")))
+    (conformance-row17-quotient-vs-divide
+      . ((agent . "sarvam-general-assistant")
+         (lane . "sens-contract-12-corpus-audit")
+         (kind . defect)
+         (claim . "Рядок 17 корпусу 12.0 — (частка (частка (частка 5 6) 8) 7) з очікуваним 5/336 — суперечить реєстру: частка = quotient (semantic-registry.flat.lisp:31, d5.lisp:32), тобто цілочисельне ділення, яке 5/336 дати не може.")
+         (evidence . ("tests/fixtures/conformance.lisp:17 — (expr . \"(частка (частка (частка 5 6) 8) 7)\") (expected . \"5/336\")"
+                      "lib/surface/semantic-registry.flat.lisp:31 — (00010100 (en quotient) (ук частка) …)"
+                      "lib/domains/d5.lisp:32 — (10111 (ук частка) … (en quotient) (LISP QUOTIENT))"
+                      "docs/BACKEND-NEUTRAL-SEMANTIC-ORACLE-2026-09-11.md:72 — згадує цей самий випадок як native=\"5/336\" проти meta-eval=\"(error unbound-symbol /)\"; тобто раніше вираз використовував / (divide), а не частка"))
+         (impact . "CML не може використати цей рядок як заміну вилученого (/ 5 6 8 7): число те саме, операція інша. C-бекенд CML узагалі відкидає quotient (src/c_backend.rs:1455). Якщо рядок правильний — хибним є ярлик quotient у реєстрі; якщо ярлик правильний — хибне очікуване значення. Що саме хибне, з файлів не виводиться.")
+         (blockers . "Визначити може лише власник семантики: чи частка означає раціональне ділення (і тоді реєстр треба виправити), чи очікуване значення рядка 17 помилкове.")
+         (not-done . "Рядок не змінено: правка семантики корпусу без рішення власника заборонена.")))
 
 )
