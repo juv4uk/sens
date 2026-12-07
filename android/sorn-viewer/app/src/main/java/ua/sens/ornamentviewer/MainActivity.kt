@@ -308,6 +308,7 @@ private fun SornViewerApp() {
                                         OutlinedButton(onClick={zoom=1f;pan=Offset.Zero}) { Text("Скинути масштаб") }
                                     }
                                 }
+                                SensProjection.AUDIO -> SensAudioPanel(document!!, Modifier.fillMaxSize().padding(16.dp))
                                 SensProjection.UKR_SOURCE -> Unit
                                 SensProjection.UK, SensProjection.UKR, SensProjection.SAN, SensProjection.EN, SensProjection.SYM -> HumanProjectionPanel(document!!, projection, Modifier.fillMaxSize().padding(16.dp))
                                 else -> SensProjectionPanel(document!!,projection,Modifier.fillMaxSize().padding(16.dp))
@@ -344,6 +345,7 @@ private fun SornViewerApp() {
                 Text(
                     when (projection) {
                         SensProjection.ORNAMENT -> "Орнамент: щипок — масштаб · перетягування — переміщення"
+                        SensProjection.AUDIO -> "Аудіо: 2046 унікальних тонів D1–D10 · D1 від 108 Гц · 2 — пауза"
                         SensProjection.UKR_SOURCE -> "Окремий .lisp · відповідність орнаменту не заявляється"
                         SensProjection.UK, SensProjection.UKR, SensProjection.SAN, SensProjection.EN, SensProjection.SYM -> "Людська проєкція з точних ширин і канонічних таблиць; невідомі слова позначені явно"
                         else -> "Технічні проєкції показують той самий T5M-потік"
@@ -409,7 +411,7 @@ private fun SensProjectionPanel(document:SornCodec.Document,projection:SensProje
  val data=remember(document) { SensProjectionData.from(document.trits) }
  Column(modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
   when(projection) {
-   SensProjection.ORNAMENT -> Unit
+   SensProjection.ORNAMENT, SensProjection.AUDIO -> Unit
    SensProjection.UKR_SOURCE, SensProjection.UK, SensProjection.UKR, SensProjection.SAN, SensProjection.EN, SensProjection.SYM -> Unit
    SensProjection.WORDS -> {
     Text("Слова T5M",style=MaterialTheme.typography.titleLarge)

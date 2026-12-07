@@ -1,7 +1,7 @@
 package ua.sens.ornamentviewer
 
 internal enum class SensProjection(val title: String) {
-    ORNAMENT("Орнамент"), UK("ук"), UKR_SOURCE("Файл .lisp"), UKR("укр"), SAN("санскрит"), EN("English"), SYM("символи"), WORDS("Слова"), TRITS("Трити"), BYTES("Байти"), OVERVIEW("Огляд")
+    ORNAMENT("Орнамент"), UK("ук"), UKR_SOURCE("Файл .lisp"), UKR("укр"), SAN("санскрит"), EN("English"), SYM("символи"), WORDS("Слова"), TRITS("Трити"), BYTES("Байти"), OVERVIEW("Огляд"), AUDIO("Звук")
 }
 internal data class SensWord(val index:Int,val startTrit:Int,val bits:String)
 internal data class SensProjectionData(
