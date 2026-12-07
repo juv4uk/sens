@@ -28,7 +28,9 @@ internal data class SensProjectionData(
             }
             require(bits.isNotEmpty()) { "Потік T5M закінчується роздільником" }
             words += SensWord(words.size+1,start,bits.toString())
-            val packed=trits.toList().chunked(5).map { group -> group.fold(0) { value,digit -> value*3+digit } }
+            val packed=trits.toList().chunked(5).map { group ->
+                (group + List(5 - group.size) { 2 }).fold(0) { value,digit -> value*3+digit }
+            }
             return SensProjectionData(words,trits.count{it==0},trits.count{it==1},trits.count{it==2},packed,trits.size)
         }
     }
