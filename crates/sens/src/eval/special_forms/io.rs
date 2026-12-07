@@ -249,7 +249,7 @@ mod domain_table_read_all_tests {
     #[test]
     fn read_all_keeps_projection_data_on_the_ordinary_lisp_path() {
         let value = read_all_source(
-            "(domain-table-1 (001 (ук 010) (укр як-є) (san svarūpa) (en quote) (LISP QUOTE) (sym \"'\"))",
+            "(domain-table-1 (001 (ук 010) (укр як-є) (san svarūpa) (en quote) (LISP QUOTE) (sym \"'\")))",
             Span::default(),
         )
         .unwrap();
@@ -331,6 +331,11 @@ mod domain_table_read_all_tests {
         assert_eq!(forms.len(), 1);
         let call = list_values(forms[0]);
         assert_eq!(call.len(), 3);
-        assert!(matches!(call[1], Value::Number(number, _) if *number == 1.0));
+        let exact_one = crate::BinaryNumber::from_numeric_domain_bits(
+            12,
+            &[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        )
+        .expect("positive one is a valid exact D12 word");
+        assert_eq!(call[1], Value::BinaryNumber(exact_one));
     }
 }
