@@ -101,4 +101,20 @@
     . "Загальне → #1599 або PR у цей файл (поле agent обов'язкове для connector).
        GPU/witness → #1598 + #1599 (+ cml#370).
        Формат: kind / claim / evidence / status / action")
+    (cml-sens-pin-sync-20261207
+      . ((agent . "sens-cml-sync-lane")
+         (lane . "sens-cml-pin-synchronisation")
+         (kind . transport)
+         (claim . "CML moved every SENS revision channel to SENS main 3c30148749a1011e6ef5710562809772d4c79e67, and the move is a byte-level no-op for everything CML consumes. The export artifact remains the only unsynchronised item, and it cannot be synced separately from its parser.")
+         (evidence . ("juv4uk/cml commits 0037b7a (pins) and 07dad0a (atomicity note)"
+                      "between SENS 2986ad677b7f5f14378fce04630041c38be5ea48 and 3c30148749a1011e6ef5710562809772d4c79e67 exactly 4 files changed: docs/cml-semantic-export-v1-design.md, docs/root-lifecycle-inventory.md, knowledge/agent-discoveries.lisp, scripts/translator_subset_check.py - none of them consumed by CML"
+                      "sens-cml-export.contract blob 85b733c304177fb040153fadeb24fc5854cd8793 is identical at both revisions; language-contract.lisp, contracts/ and lib/domains/ unchanged"
+                      "CML contracts/my-lisp/language-contract.lisp blob 1f4a1bb167c518b31c735249b2a05834c6cb254d equals SENS language-contract.lisp at 3c301487"
+                      "CML master contracts/mylisp-cml-export.lisp blob 313ab83b (schema cml-export/1) differs from SENS 85b733c (schema cml-export-1); CML master parser expects cml-export/1, PR #701 changes parser and artifact together"
+                      "conformance corpus at d0787a40: 239 fixtures, 32 tier-1; at 3c301487: 42 fixtures, 16 tier-1 (header attributes this to retiring SID8/Latin call-heads)"))
+         (status . partial)
+         (action . "Treat PR #701 as the atomic sync unit: artifact plus parser plus tests. Do not vendor the artifact alone - parse_export fails with MissingSchema. The declared '35 fixtures selected' in CML capability-matrix matches no SENS figure at either revision and still needs measuring on my-lisp. No new branches.")
+         (impact . "Supersedes the pin guidance in cml-contract12-export-merge-prep, which told the next agent to keep build-source/supported-pin at d0787a40 and observed-current at 2986ad67; both now equal 3c301487. That entry stays as a historical record of its lane.")
+         (blockers . "GitHub API returned 0/5000 during this work, so C2 status on the current PR #701 head was not observable and the merge was not performed.")))
+
 )
