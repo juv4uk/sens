@@ -40,8 +40,10 @@ class HumanProjectionTest {
         assertEquals("A", HumanProjection.render(words("1000001"), HumanSurface.EN).text)
     }
 
-    @Test fun symbolsUseCanonicalDomainSurfaceAndRejectEmptyCells() {
+    @Test fun symbolsUseCanonicalDomainAndD7SurfacesAndRejectEmptyCells() {
+        assertEquals("'", HumanProjection.render(words("001"), HumanSurface.SYM).text)
         assertEquals(":=", HumanProjection.render(words("0011"), HumanSurface.SYM).text)
+        assertEquals("б", HumanProjection.render(words("0101100"), HumanSurface.SYM).text)
         val absent = HumanProjection.render(words("0010"), HumanSurface.SYM)
         assertTrue(absent.text.contains("⟦W4:0010⟧"))
         assertEquals(1, absent.unresolvedWords)
