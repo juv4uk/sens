@@ -595,16 +595,16 @@ fn evaluate_list(
             let surface = text.as_ref().and_then(|text| {
                 crate::text7_projection::render_text7(text, crate::Text7Layout::Uk).ok()
             });
-            let exact_callable = surface
+            let exact_identity = surface
                 .as_deref()
-                .and_then(crate::semantic_registry::exact_uk_callable_for_source_head)
-                .and_then(|identity| {
-                    let core_identity = identity.core_operation()?;
-                    let has_direct_mechanism =
-                        canon::domain_primitive_kind(core_identity).is_some();
-                    (has_direct_mechanism || environment.domain_code_slot(identity).is_some())
-                        .then_some(core_identity)
-                });
+                .and_then(crate::semantic_registry::exact_uk_callable_for_source_head);
+            let exact_callable = exact_identity.and_then(|identity| {
+                let core_identity = identity.core_operation()?;
+                let has_direct_mechanism =
+                    canon::domain_primitive_kind(core_identity).is_some();
+                (has_direct_mechanism || environment.domain_code_slot(identity).is_some())
+                    .then_some(core_identity)
+            });
             if let Some(identity) = exact_callable {
                 return dispatch_domain_call(identity, &items[1..], environment, span);
             }
@@ -625,7 +625,15 @@ fn evaluate_list(
             // spelling. Consult only the existing capability registry here:
             // it enforces the session allowlist and evaluated arity, and does
             // not make an arbitrary D7 glyph callable.
-            if let Some(name) = surface.as_deref() {
+            // An exact domain identity owns its spelling even when this
+            // runtime has no concrete mechanism installed for it. In that
+            // case fail closed rather than letting a host registry shadow the
+            // ratified identity. Existing lexical SENS bindings also retain
+            // precedence over host capabilities.
+            if let Some(name) = surface
+                .as_deref()
+                .filter(|name| exact_identity.is_none() && environment.get(name).is_none())
+            {
                 if let Some(result) =
                     capabilities::dispatch_capability(name, &items[1..], environment, span)
                 {
@@ -1180,6 +1188,26 @@ mod text7_host_capability_tests {
         let denied = Environment::root().with_host_capability_allowlist(Vec::new());
         let error = evaluate(&call, &denied).expect_err("session allowlist must still apply");
         assert_eq!(error.kind, ErrorKind::MechanismUnavailable);
+    }
+
+    #[test]
+    fn exact_domain_resident_without_mechanism_is_not_shadowed_by_host_capability() {
+        // This D8 selector has an exact source identity but no direct
+        // evaluator primitive in a fresh Environment. Its spelling must not
+        // become host-callable merely because an embedder registers a handler.
+        const RESIDENT: &str = "перше-п-п-п-п-п-п";
+        let exact = crate::semantic_registry::exact_uk_callable_for_source_head(RESIDENT)
+            .expect("the D8 selector spelling must have an exact domain identity");
+        assert!(matches!(exact, crate::DomainIdentity::D8(_)));
+        register_evaluated_capability(RESIDENT, 1, echo_capability);
+        let _cleanup = RemoveCapability(RESIDENT);
+        let call = text7_call(RESIDENT, "must-not-be-shadowed");
+        let allowed = Environment::root()
+            .with_host_capability_allowlist(vec![RESIDENT.to_owned()]);
+
+        let error = evaluate(&call, &allowed)
+            .expect_err("an exact domain resident cannot be shadowed by a host handler");
+        assert_eq!(error.kind, ErrorKind::UnknownSymbol);
     }
 
     #[test]
