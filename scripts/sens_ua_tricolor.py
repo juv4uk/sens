@@ -15,12 +15,13 @@ SIZE = 2048
 CENTER = SIZE // 2
 MAX_BYTES = 54
 MAX_TRITS = 18 + MAX_BYTES * 6
-# The encoded arm is a filled diamond: 40 longitudinal rows, up to 19 cells
-# across. Cell centers lie strictly inside the rhombus, not on its outline.
-ROWS = 40
-HALF_WIDTH_CELLS = 9
-RADIAL_STEP = 16
-TRANSVERSE_STEP = 12
+# A true rhombus: vertices are (0,0), (640,0), (320,112), (320,-112).
+# Its diagonals are 640 and 224 px; all four sides are equal. Eight copies
+# rotate by 45 degrees. The diagonal ratio keeps adjacent rhombi separate.
+ROWS = 80
+HALF_WIDTH_CELLS = 14
+RADIAL_STEP = 8
+TRANSVERSE_STEP = 8
 BLOCK = 8
 RADIAL_ORIGIN = 0
 
