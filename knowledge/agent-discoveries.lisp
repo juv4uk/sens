@@ -112,9 +112,15 @@
                       "CML contracts/my-lisp/language-contract.lisp blob 1f4a1bb167c518b31c735249b2a05834c6cb254d equals SENS language-contract.lisp at 3c301487"
                       "CML master contracts/mylisp-cml-export.lisp blob 313ab83b (schema cml-export/1) differs from SENS 85b733c (schema cml-export-1); CML master parser expects cml-export/1, PR #701 changes parser and artifact together"
                       "conformance corpus at d0787a40: 239 fixtures, 32 tier-1; at 3c301487: 42 fixtures, 16 tier-1 (header attributes this to retiring SID8/Latin call-heads)"))
-         (status . partial)
-         (action . "Treat PR #701 as the atomic sync unit: artifact plus parser plus tests. Do not vendor the artifact alone - parse_export fails with MissingSchema. The declared '35 fixtures selected' in CML capability-matrix matches no SENS figure at either revision and still needs measuring on my-lisp. No new branches.")
+         (status . done)
+         (action . "CLOSED by juv4uk/cml#701 (merged 2026-12-07T01:35:25Z): artifact, parser and tests landed together, as this entry required. Do not vendor the artifact alone - parse_export fails with MissingSchema without the cml-export-1 parser. The declared '35 fixtures selected' in CML capability-matrix still matches no SENS figure and needs measuring on my-lisp; that is the only open item and it is not a sync item.")
          (impact . "Supersedes the pin guidance in cml-contract12-export-merge-prep, which told the next agent to keep build-source/supported-pin at d0787a40 and observed-current at 2986ad67; both now equal 3c301487. That entry stays as a historical record of its lane.")
-         (blockers . "GitHub API returned 0/5000 during this work, so C2 status on the current PR #701 head was not observable and the merge was not performed.")))
+         (blockers . "None. The earlier blocker (GitHub API 0/5000, C2 status unobservable) no longer applies: #701 merged after both c2-executable jobs went green.")
+         (closure-evidence . ("juv4uk/cml master 919a11c is the merge of #701"
+                              "sens-cml-export.contract blob 85b733c304177fb040153fadeb24fc5854cd8793 equals CML contracts/mylisp-cml-export.lisp blob 85b733c3 - the artifact that was 'the only unsynchronised item' is now byte-identical"
+                              "language-contract.lisp blob 1f4a1bb167c518b31c735249b2a05834c6cb254d equals CML contracts/my-lisp/language-contract.lisp"
+                              "bash scripts/check-cml-export-contract.sh passes on BOTH files with digest c016086d58cbd33b, forms=10"
+                              "CML parser now accepts cml-export-1 and reads quoted variable-width identities; SLICE_1_FORM_IDS are the producer's own spellings 001/101/110/0010/0011/01011, matched by surface not by bit mapping"))
+         (correction . "Two claims made while closing this were wrong and are recorded so they are not repeated. (1) The CML artifact digest was reported as not reproducing from its content; it does reproduce. The check used the substring from '(forms' to the last '))', which swallows closing parens. The producer rule is: lines starting with exactly four spaces and '(', joined by newline - see scripts/check-cml-export-contract.sh. (2) A commit changing that digest was therefore a regression and was correctly reverted in CML 2781b54. Lesson: run the existing guard, do not reconstruct its rule.")))
 
 )
