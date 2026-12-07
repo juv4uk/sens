@@ -18,16 +18,20 @@ let digest = fnv1a_hex(forms_block.as_bytes());
 `render_forms_block` з'єднує рядки через `\n`, `fnv1a_hex` — FNV-1a 64 у
 16-шістнадцятковому вигляді.
 
-Записаний у файлі digest **не відповідав його ж вмісту**:
+Початкова перевірка після #6502 показала розходження, але причиною був
+**сам перевіряльник**, а не продюсер. Він включав у хеш два завершальні
+`)`, якими `render_export()` закриває `(forms …)` і кореневу форму. Ці
+байти додаються після `render_forms_block()` і не входять до producer digest.
+
+Точна перевірка двох меж дала:
 
 ```
-$ bash scripts/check-cml-export-contract.sh
-CML_EXPORT_DIGEST_MISMATCH recorded=634e301e535641f9 computed=c016086d58cbd33b forms=10
+FNV-1a(render_forms_block bytes)                 = 634e301e535641f9
+FNV-1a(rows + the two outer closing parentheses) = c016086d58cbd33b
 ```
 
-Перевірив шість можливих варіантів входу (блок, блок із `\n`, увесь файл, файл
-без рядка digest, файл із порожнім digest, блок без відступу) — жоден не дає
-`634e301e535641f9`. Тобто digest застарів і не відтворюється жодним правилом.
+Отже `c016086d58cbd33b` був digest із зайвими байтами закриття, а
+`634e301e535641f9` — digest, який реально рахує `cml-export`.
 
 ## Що перевірено, перш ніж правити
 
@@ -56,34 +60,22 @@ CML_EXPORT_DIGEST_MISMATCH recorded=634e301e535641f9 computed=c016086d58cbd33b f
 
 ## Виправлення
 
-`(digest "634e301e535641f9")` → `(digest "c016086d58cbd33b")`.
+`(digest "c016086d58cbd33b")` → `(digest "634e301e535641f9")`.
 
 ```
 $ bash scripts/check-cml-export-contract.sh
-CML_EXPORT_CONTRACT_OK digest=c016086d58cbd33b forms=10
+CML_EXPORT_CONTRACT_OK digest=634e301e535641f9 forms=10
 ```
 
 ## Захист від повтору
 
-`scripts/check-cml-export-contract.sh` перевіряє, що digest відтворюється з
-блоку `(forms …)` за правилом продюсера. Крок додано в `.github/workflows/ci.yml`.
+`scripts/check-cml-export-contract.sh` тепер відновлює саме ті рядки, які
+повертає `render_forms_block()`: без двох дужок, доданих зовнішнім
+`render_export()`. Додатковий CI-крок запускає живий
+`cargo run --quiet --locked -p sens-cli --bin cml-export` і порівнює його
+повний stdout із `sens-cml-export.contract` через `diff -u`.
 
-Відтепер будь-яка ручна правка `sens-cml-export.contract` без перерахунку
-digest валить CI — а не тихо доїжджає до CML.
-
-## Чого це не доводить
-
-- **Продюсер не запускався.** У пісочниці агента немає `cargo`, `rustc` і `cc`,
-  а `static.rust-lang.org` закритий політикою виходу. Тому
-  `cargo run --bin cml-export | diff - sens-cml-export.contract` —
-  **`NOT_VERIFIED`**.
-- Перевірка доводить **відтворюваність digest**, а не рівність виводу продюсера.
-  Ці дві речі збігаються лише тоді, коли вміст файлу вже збігається з
-  рендерингом — а це перевірено звіркою з реєстром, не прогоном.
-- Питання «який саме набір кодів експортує CML» (`EXPORTED_CODES`) не
-  змінювалося: ті самі 10 кодів.
-
-## Що варто зробити далі
-
-Додати в CI крок `cargo run --quiet --bin cml-export | diff -u - sens-cml-export.contract`,
-коли з'явиться раннер із Rust. Тоді `NOT_VERIFIED` вище закриється автоматично.
+Тепер перевіряються дві незалежні властивості: digest відповідає точному
+producer input, а закомічений артефакт байт-у-байт дорівнює фактичному виводу
+продюсера. `cml-export-1` лишається лише projection поверхонь/ролей, не
+Contract 12.0 typed semantic input.
