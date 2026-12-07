@@ -450,6 +450,18 @@ fn build_zig_transport(root: &Path, output: &Path, compiler: &std::ffi::OsStr) {
             command
                 .arg("-target")
                 .arg(format!("{target_arch}-windows-msvc"));
+        } else {
+            // Жодна гілка вище не задала -target. Без нього Zig збирає під
+            // архітектуру хоста, і крос-компіляція тихо дає архів чужої
+            // архітектури. Закриваємо це fail-closed, а не мовчазним host-архівом.
+            let host = env::var("HOST").unwrap_or_default();
+            if host.split('-').next() != Some(target_arch.as_str()) {
+                panic!(
+                    "Zig -target не задано для {target_arch}-{target_os}-{target_env}, \
+                     а хост {host} іншої архітектури: архів був би під хост. \
+                     Додайте гілку -target для цієї цілі."
+                );
+            }
         }
         if target_os != "windows" {
             command.arg("-fPIC");
