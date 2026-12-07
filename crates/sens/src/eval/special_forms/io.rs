@@ -294,6 +294,33 @@ mod domain_table_read_all_tests {
     }
 
     #[test]
+    fn read_all_keeps_equal_payloads_in_d3_and_d4_as_distinct_identities() {
+        fn row_key(source: &str) -> crate::DomainIdentity {
+            let value = read_all_source(source, Span::default()).unwrap();
+            let forms = list_values(&value);
+            assert_eq!(forms.len(), 1);
+            let table = list_values(forms[0]);
+            let row = list_values(table[1]);
+            let Value::DomainIdentity(identity) = row[0] else {
+                panic!("read-all must preserve the exact domain identity");
+            };
+            *identity
+        }
+
+        let d3 = row_key(
+            "(domain-table-1 (001 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))",
+        );
+        let d4 = row_key(
+            "(domain-table-1 (0001 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))",
+        );
+
+        assert_eq!(d3.packed_bits(), d4.packed_bits());
+        assert_eq!(d3.width(), 3);
+        assert_eq!(d4.width(), 4);
+        assert_ne!(d3, d4);
+    }
+
+    #[test]
     fn read_all_d7_and_d10_keys_do_not_infer_core_operations() {
         for (width, bits, source) in [
             (7usize, "0000000", "(domain-table-1 (0000000 (ук a) (укр a) (san a) (en a) (LISP ()) (sym a)))"),
@@ -316,12 +343,17 @@ mod domain_table_read_all_tests {
     }
 
     #[test]
-    fn read_all_rejects_incomplete_domain_table_rows() {
-        assert!(read_all_source(
+    fn read_all_rejects_malformed_domain_table_envelopes() {
+        for source in [
             "(domain-table-1 (000 (ук ())))",
-            Span::default(),
-        )
-        .is_err());
+            "(domain-table-1 . bad)",
+            "(domain-table-1 ())",
+        ] {
+            assert!(
+                read_all_source(source, Span::default()).is_err(),
+                "malformed domain table must fail closed: {source}"
+            );
+        }
     }
 
     #[test]
