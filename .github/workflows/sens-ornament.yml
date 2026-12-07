@@ -30,6 +30,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install lossless WebP encoder
+        run: python -m pip install Pillow
       - name: Run trit codec and geometry tests
         run: python -m unittest discover -s tests -p 'test_sens_ua_tricolor.py' -v
       - name: Generate and verify complete SENS ornaments
@@ -41,12 +43,24 @@ jobs:
           for source in examples/migrated/smoke-atom.sens examples/binary/d7-first-program.sens; do
             name=$(basename "$source" .sens)
             python scripts/sens_ua_tricolor.py encode "$source" "$out/$name.png"
+            python scripts/sens_ua_tricolor.py encode-sorn "$source" "$out/$name.sorn"
+            python scripts/sens_ua_tricolor.py decode-sorn "$out/$name.sorn" "$out/$name.sorn.restored.sens"
+            cmp "$source" "$out/$name.sorn.restored.sens"
+            python - "$out/$name.png" "$out/$name.webp" <<'PY'
+          import sys
+          from PIL import Image
+          with Image.open(sys.argv[1]) as image:
+              image.save(sys.argv[2], format="WEBP", lossless=True, quality=100, method=6, exact=True)
+          PY
             python scripts/sens_ua_tricolor.py decode "$out/$name.png" "$out/$name.restored.sens"
             cmp "$source" "$out/$name.restored.sens"
             printf '%s (%s bytes): ' "$source" "$(wc -c < "$source")"
-            file "$out/$name.png"
-            sha256sum "$out/$name.png"
-            rm "$out/$name.restored.sens"
+            printf 'bytes: source=%s SORN=%s PNG=%s WebP-lossless=%s\n' \
+              "$(wc -c < "$source")" "$(wc -c < "$out/$name.sorn")" \
+              "$(wc -c < "$out/$name.png")" "$(wc -c < "$out/$name.webp")"
+            file "$out/$name.png" "$out/$name.webp" "$out/$name.sorn"
+            sha256sum "$out/$name.png" "$out/$name.webp" "$out/$name.sorn"
+            rm "$out/$name.restored.sens" "$out/$name.sorn.restored.sens"
           done
       - name: Publish direct PNG assets (no ZIP)
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
@@ -59,9 +73,13 @@ jobs:
             Each trit is one pixel: black=0, red=1, white=2.
             Eighteen-trit byte-length header; dynamic raster size.
             Seven mirrored sectors; byte-exact round-trip verified.
-            Direct PNG assets only; no ZIP.
+            Direct PNG, WebP lossless and native SORN assets; no ZIP.
           files: |
             ${{ runner.temp }}/sens-ornament/smoke-atom.png
             ${{ runner.temp }}/sens-ornament/d7-first-program.png
+            ${{ runner.temp }}/sens-ornament/smoke-atom.sorn
+            ${{ runner.temp }}/sens-ornament/d7-first-program.sorn
+            ${{ runner.temp }}/sens-ornament/smoke-atom.webp
+            ${{ runner.temp }}/sens-ornament/d7-first-program.webp
           fail_on_unmatched_files: true
           make_latest: false
