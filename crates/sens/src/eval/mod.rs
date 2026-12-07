@@ -1223,9 +1223,12 @@ mod text7_host_capability_tests {
             crate::semantic_registry::exact_uk_callable_for_source_head(EXACT_OWNER)
                 .expect("the D8 selector spelling must have an exact domain owner");
         assert!(matches!(identity, crate::DomainIdentity::D8(_)));
+        let core_identity = identity
+            .core_operation()
+            .expect("the D8 resident has a typed core identity");
         assert!(
-            identity.core_operation().is_none(),
-            "this exact D8 selector resident is outside the callable core projection"
+            canon::domain_primitive_kind(core_identity).is_none(),
+            "the exact identity has no installed direct Rust primitive"
         );
         let root = Environment::root();
         assert!(root.get(EXACT_OWNER).is_none());
