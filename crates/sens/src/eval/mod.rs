@@ -1231,9 +1231,9 @@ mod text7_host_capability_tests {
         let environment =
             Environment::root().with_host_capability_allowlist(vec![EXACT_OWNER.to_owned()]);
 
-        let value = evaluate(&call, &environment)
-            .expect("the exact D3 QUOTE owner must win before host capability dispatch");
-        assert_eq!(value, Value::String(Rc::from("must-not-reach-host")));
+        let error = evaluate(&call, &environment)
+            .expect_err("an exact D3 owner without a callable mechanism must remain unresolved");
+        assert_eq!(error.kind, ErrorKind::UnknownSymbol);
         assert_eq!(EXACT_OWNER_HOST_CALLS.load(Ordering::SeqCst), 0);
     }
 
