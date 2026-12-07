@@ -308,6 +308,7 @@ private fun SornViewerApp() {
                                     }
                                 }
                                 SensProjection.UKR_SOURCE -> Unit
+                                SensProjection.UK, SensProjection.UKR, SensProjection.SAN, SensProjection.EN, SensProjection.SYM -> HumanProjectionPanel(document!!, projection, Modifier.fillMaxSize().padding(16.dp))
                                 else -> SensProjectionPanel(document!!,projection,Modifier.fillMaxSize().padding(16.dp))
                             }
                         } else {
@@ -342,7 +343,8 @@ private fun SornViewerApp() {
                 Text(
                     when (projection) {
                         SensProjection.ORNAMENT -> "Орнамент: щипок — масштаб · перетягування — переміщення"
-                        SensProjection.UKR_SOURCE -> "Дослівний .lisp · семантична та побайтова відповідність T5M не заявляється"
+                        SensProjection.UKR_SOURCE -> "Окремий .lisp · відповідність орнаменту не заявляється"
+                        SensProjection.UK, SensProjection.UKR, SensProjection.SAN, SensProjection.EN, SensProjection.SYM -> "Людська проєкція з точних ширин і канонічних таблиць; невідомі слова позначені явно"
                         else -> "Технічні проєкції показують той самий T5M-потік"
                     },
                     color=Color(0xFF77736E), style=MaterialTheme.typography.labelSmall
@@ -378,13 +380,36 @@ private fun UkrainianSourcePanel(source: UkrainianSourceDocument, modifier: Modi
     }
 }
 
+
+@Composable
+private fun HumanProjectionPanel(document: SornCodec.Document, projection: SensProjection, modifier: Modifier = Modifier) {
+    val data = remember(document) { SensProjectionData.from(document.trits) }
+    val surface = when (projection) {
+        SensProjection.UK -> HumanSurface.UK
+        SensProjection.UKR -> HumanSurface.UKR
+        SensProjection.SAN -> HumanSurface.SAN
+        SensProjection.EN -> HumanSurface.EN
+        else -> HumanSurface.SYM
+    }
+    val result = remember(data, surface) { HumanProjection.render(data.words, surface) }
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Проєкція ${surface.title}", style = MaterialTheme.typography.titleLarge)
+        Text("Побудовано безпосередньо з декодованих слів орнаменту за канонічними таблицями SENS. D2 відтворює структуру; D7 використовує ратифіковану клавіатурну проєкцію v2.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF6F6A63))
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+            Text(result.text, modifier = Modifier.fillMaxWidth().padding(14.dp), style = MaterialTheme.typography.bodyMedium)
+        }
+        Text("Розпізнано: ${result.mappedWords} · невідомі/непідтримані: ${result.unresolvedWords}", style = MaterialTheme.typography.labelMedium)
+        if (result.unresolvedWords > 0) Text("Нерозпізнані слова залишено як ⟦Wширина:біти⟧. Це часткова людська проєкція, а не повна семантична реконструкція.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8A4B20))
+    }
+}
+
 @Composable
 private fun SensProjectionPanel(document:SornCodec.Document,projection:SensProjection,modifier:Modifier=Modifier) {
  val data=remember(document) { SensProjectionData.from(document.trits) }
  Column(modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
   when(projection) {
    SensProjection.ORNAMENT -> Unit
-   SensProjection.UKR_SOURCE -> Unit
+   SensProjection.UKR_SOURCE, SensProjection.UK, SensProjection.UKR, SensProjection.SAN, SensProjection.EN, SensProjection.SYM -> Unit
    SensProjection.WORDS -> {
     Text("Слова T5M",style=MaterialTheme.typography.titleLarge)
     Text("Роздільник 2 відділяє слова. Це проєкція потоку, не синтаксичне AST.",style=MaterialTheme.typography.bodySmall,color=Color(0xFF6F6A63))
