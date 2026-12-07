@@ -913,8 +913,20 @@ def check() -> list[str]:
     if not CORRIDOR.is_file() or CORRIDOR.is_symlink():
         raise CorridorBlocked("missing regular crates/sens-cli/src/zig_transport.rs")
     body = CORRIDOR.read_text(encoding="utf-8")
-    if BANNED_IN_CORRIDOR.search(body):
-        raise CorridorBlocked("zig_transport.rs contains local T5 algorithm markers")
+    banned_hits = [
+        (number, line.strip())
+        for number, line in enumerate(body.splitlines(), start=1)
+        if BANNED_IN_CORRIDOR.search(line)
+    ]
+    if banned_hits:
+        # Раніше повідомлення не казало, ДЕ саме маркер. Через це червоний
+        # коридор виглядав як «щось не так», без жодної зачіпки.
+        detail = "; ".join(
+            f"рядок {number}: {text[:80]}" for number, text in banned_hits[:5]
+        )
+        raise CorridorBlocked(
+            f"zig_transport.rs contains local T5 algorithm markers ({len(banned_hits)}): {detail}"
+        )
     for name in REQUIRED_FFI:
         if name not in body:
             raise CorridorBlocked(f"zig_transport.rs missing FFI {name}")

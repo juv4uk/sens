@@ -14,11 +14,16 @@
 
 use std::time::Instant;
 
+// Той самий cfg, що й у crates/sens/src/machine_math.rs: асемблерні символи
+// існують лише на Linux x86-64. Без цієї умови `cargo test --workspace` на
+// ARM64 падає на лінкуванні прикладу з undefined reference (аудит 2026-12-07).
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
 unsafe extern "C" {
     fn sens_dot_scalar(a: *const f64, b: *const f64, n: usize) -> f64;
     fn sens_dot_avx2(a: *const f64, b: *const f64, n: usize) -> f64;
 }
 
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
 fn time<F: FnMut() -> f64>(reps: usize, mut f: F) -> (u128, f64) {
     let start = Instant::now();
     let mut acc = 0.0f64;
@@ -28,7 +33,25 @@ fn time<F: FnMut() -> f64>(reps: usize, mut f: F) -> (u128, f64) {
     (start.elapsed().as_nanos(), acc)
 }
 
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
 fn main() {
+    bench_main();
+}
+
+/// Не-x86-64 або не-Linux: асемблерних символів немає, міряти нічого.
+/// Вихід 0 з явним маркером, щоб це не можна було сплутати з успішним прогоном.
+#[cfg(not(all(target_arch = "x86_64", target_os = "linux")))]
+fn main() {
+    println!(
+        "DOT_BENCH_UNSUPPORTED arch={} os={}",
+        std::env::consts::ARCH,
+        std::env::consts::OS
+    );
+    println!("REASON sens_dot_scalar and sens_dot_avx2 exist only on linux x86_64");
+}
+
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
+fn bench_main() {
     let mut args = std::env::args().skip(1);
     let n: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(1 << 20);
     let reps: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(32);
