@@ -7,17 +7,17 @@
 ; Поля «ук», «укр», «san», «en», «LISP», «sym» зберігаються без перейменування.
 
 (визначити джерела-семантичного-реєстру
-  (як-є
-    ((д1 lib/domains/d1.lisp)
-     (д2 lib/domains/d2.lisp)
-     (д3 lib/domains/d3.lisp)
-     (д4 lib/domains/d4.lisp)
-     (д5 lib/domains/d5.lisp)
-     (д6 lib/domains/d6.lisp)
-     (д7 lib/domains/d7.lisp)
-     (д8 lib/domains/d8.lisp)
-     (д9 lib/domains/d9.lisp)
-     (д10 lib/domains/d10.lisp))))
+  (список
+    (список (як-є д1) (як-є lib/domains/d1.lisp))
+    (список (як-є д2) (як-є lib/domains/d2.lisp))
+    (список (як-є д3) (як-є lib/domains/d3.lisp))
+    (список (як-є д4) (як-є lib/domains/d4.lisp))
+    (список (як-є д5) (як-є lib/domains/d5.lisp))
+    (список (як-є д6) (як-є lib/domains/d6.lisp))
+    (список (як-є д7) (як-є lib/domains/d7.lisp))
+    (список (як-є д8) (як-є lib/domains/d8.lisp))
+    (список (як-є д9) (як-є lib/domains/d9.lisp))
+    (список (як-є д10) (як-є lib/domains/d10.lisp))))
 
 (визначити прочитати-джерело-семантичного-реєстру
   (функція (джерело)
