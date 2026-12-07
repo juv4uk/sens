@@ -1,6 +1,7 @@
 //! Context-aware reader for the human-readable domain tables.
 //!
-//! Ordinary Lisp numbers remain numbers. Only the first cell of each row
+//! A `domain-table-1` value is a complete exact-width catalog: it contains
+//! every key of one D1–D10 width exactly once. Ordinary Lisp numbers remain numbers. Only the first cell of each row
 //! inside the exact (domain-table-1 ...) envelope is read as a
 //! width-preserving domain identity. This is a reader rule, not a semantic
 //! registry: it does not grant residency or callability.
@@ -182,6 +183,15 @@ pub(crate) fn parse_domain_table_source(
         });
     }
 
+    let width = expected_width.expect("domain-table-1 has at least one row");
+    let expected_rows = 1usize << usize::from(width);
+    if seen.len() != expected_rows {
+        return Err(table_error(
+            "domain-table-1 must contain every key for its exact width",
+            table.span,
+        ));
+    }
+
     table.kind = ExprKind::List(Rc::from(rebuilt.into_boxed_slice()));
     Ok(Some(table))
 }
@@ -354,6 +364,20 @@ mod tests {
             assert!(
                 parse_domain_table_source(source).is_err(),
                 "expected rejection for {source}"
+            );
+        }
+    }
+
+    #[test]
+    fn sparse_domain_tables_fail_closed_even_when_every_row_is_well_formed() {
+        for source in [
+            "(domain-table-1 (001 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))",
+            "(domain-table-1 (000 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)) (001 (ук b) (укр b) (san b) (en b) (LISP B) (sym b)))",
+            "(domain-table-1 (0000000000 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))",
+        ] {
+            assert!(
+                parse_domain_table_source(source).is_err(),
+                "incomplete exact-width table must be rejected: {source}"
             );
         }
     }
