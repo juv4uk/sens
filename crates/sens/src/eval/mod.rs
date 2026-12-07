@@ -1195,7 +1195,7 @@ mod text7_host_capability_tests {
         // This D8 selector has an exact source identity but no direct
         // evaluator primitive in a fresh Environment. Its spelling must not
         // become host-callable merely because an embedder registers a handler.
-        const RESIDENT: &str = "перше-п-п-п-п-п-п";
+        const RESIDENT: &str = "п-п-п-п-п-п";
         let exact = crate::semantic_registry::exact_uk_callable_for_source_head(RESIDENT)
             .expect("the D8 selector spelling must have an exact domain identity");
         assert!(matches!(exact, crate::DomainIdentity::D8(_)));
