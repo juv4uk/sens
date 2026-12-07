@@ -53,6 +53,12 @@ SURFACE = re.compile(r'namespace: "([^"]+)", name: "([^"]+)"')
 def render() -> str:
     source = SOURCE.read_text(encoding="utf-8")
     lines = [HEADER]
+    # Рядки мусять бути в ОДНОМУ верхньому списку. `build.rs` компілятора CML
+    # шукає форму, чий перший елемент — список, що починається з 8-бітного id:
+    #   ( (00000001 (en quote) …) (00000010 …) )
+    # Без обгортки кожен рядок стає окремою верхньою формою з атомом першим,
+    # і матчер не знаходить нічого → panic "no top-level (sr/1 ...)".
+    lines.append("(\n")
     count = 0
     for match in ROW.finditer(source):
         semantic_id = int(match.group(1), 2)
@@ -60,8 +66,9 @@ def render() -> str:
         if not surfaces:
             continue
         body = " ".join(f"({namespace} {name})" for namespace, name in surfaces)
-        lines.append(f"({semantic_id:08b} {body})\n")
+        lines.append(f" ({semantic_id:08b} {body})\n")
         count += 1
+    lines.append(")\n")
     if count == 0:
         raise SystemExit("FLAT_REGISTRY_EMPTY: у джерелі не знайдено жодного рядка")
     return "".join(lines)
