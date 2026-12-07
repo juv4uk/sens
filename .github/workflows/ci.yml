@@ -45,6 +45,8 @@ jobs:
       - uses: ./.github/actions/install-zig
       - name: Перевірити компіляцію workspace
         run: cargo check --locked --workspace
+      - name: Перевірити explicit Text7 host-capability dispatch
+        run: cargo test --locked -p sens --lib text7_host_capability_tests
       - name: Зібрати REPL SENS
         run: cargo build --locked -p sens-cli --bin sens
       - name: Перевірити автономне виконання Core1
@@ -55,6 +57,11 @@ jobs:
           python3 scripts/audit_core1_nucleus_closure.py
       - name: Покриття транслятора не зменшується
         run: bash scripts/check-translator-coverage.sh
+      # Критерій 3 з #6383: скорочений набір доменів дає той самий потік тритів.
+      # Коштує близько 3,5 хв, майже все — збирання двох варіантів транслятора.
+      # Набір саме 2,3: більші набори не вкладаються в бюджет (див. #6451).
+      - name: Критерій 3 — еквівалентність скороченого набору
+        run: bash scripts/check-subset-equivalence.sh 2,3
       - name: Перевірити двійкові свідки функцій Ліспа 1.5
         run: cargo test --locked -p sens-cli --bin sens-trit d7_zig_cli_boundary_tests
       # Вимірювання власної мови. ЦІЛЬ із реєстру: D6 додати-1 (001110).
@@ -204,6 +211,9 @@ jobs:
           python3 --version
           # Закомічені стиснуті таблиці не мають тихо розійтися з lib/domains/.
           python3 scripts/pack_domains.py --check
+          # 43 відхилені слова (архів) і 512 робочих рядків D11 — різні речі;
+          # перевірка робить це відношення явним і ловить дрейф.
+          python3 scripts/check_d11_archive_consistency.py
           python3 -m unittest discover -s benchmarks/language-energy-study -p 'test_*.py' -v
           python3 -m unittest discover -s docs/research/energy-study -p 'test_*.py' -v
           python3 -m py_compile benchmarks/measurement-triad/verdict.py
