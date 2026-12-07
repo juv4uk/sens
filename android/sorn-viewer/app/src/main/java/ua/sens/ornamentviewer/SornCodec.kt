@@ -81,6 +81,10 @@ object SornCodec {
         return Document(source, trits, side)
     }
 
+    fun isPng(file: ByteArray): Boolean = SornPngCodec.isPng(file)
+
+    fun decodePng(file: ByteArray): Document = SornPngCodec.decode(file)
+
     fun render(document: Document): Bitmap {
         val side = document.side
         val pixels = IntArray(side * side) { WHITE }
@@ -102,7 +106,7 @@ object SornCodec {
         }
     }
 
-    private fun calculateSide(count: Int): Int {
+    internal fun calculateSide(count: Int): Int {
         var n = 1L
         while (n * (n + 1L) / 2L < count) n++
         val side = n * 2L

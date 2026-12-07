@@ -1,6 +1,7 @@
 package ua.sens.ornamentviewer
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.os.Bundle
@@ -69,7 +70,9 @@ private fun SornViewerApp() {
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
     var fileName by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var notice by remember { mutableStateOf("Відкрийте файл .sorn, щоб побачити орнамент") }
+    var notice by remember { mutableStateOf("Відкрийте файл .sorn або канонічний PNG") }
+    var sourceFromPng by remember { mutableStateOf(false) }
+    var pendingSource by remember { mutableStateOf<ByteArray?>(null) }
     var loading by remember { mutableStateOf(false) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
@@ -95,21 +98,36 @@ private fun SornViewerApp() {
                             output.toByteArray()
                         } ?: error("Не вдалося відкрити файл")
                     }
-                    val decoded = withContext(Dispatchers.Default) { SornCodec.decode(bytes) }
-                    val rendered = withContext(Dispatchers.Default) { SornCodec.render(decoded) }
+                    val isPng = SornCodec.isPng(bytes)
+                    val decoded = withContext(Dispatchers.Default) {
+                        if (isPng) SornCodec.decodePng(bytes) else SornCodec.decode(bytes)
+                    }
+                    val rendered = withContext(Dispatchers.Default) {
+                        if (isPng) {
+                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.also { image ->
+                                require(image.width == decoded.side && image.height == decoded.side) {
+                                    "Розміри декодованого PNG не збігаються з геометрією SORN"
+                                }
+                            } ?: error("Android не зміг відкрити перевірений PNG")
+                        } else {
+                            SornCodec.render(decoded)
+                        }
+                    }
                     document = decoded
                     bitmap = rendered
                     image = rendered.asImageBitmap()
-                    fileName = context.queryDisplayName(uri) ?: "ornament.sorn"
+                    fileName = context.queryDisplayName(uri) ?: if (isPng) "ornament.png" else "ornament.sorn"
+                    sourceFromPng = isPng
                     zoom = 1f
                     pan = Offset.Zero
-                    notice = "Файл успішно перевірено та відкрито"
+                    notice = if (isPng) "PNG перевірено; початкові байти відновлено без втрат" else "SORN перевірено та відкрито"
                 } catch (failure: Exception) {
                     document = null
                     bitmap = null
                     image = null
                     fileName = null
-                    error = failure.message ?: "Не вдалося прочитати SORN"
+                    sourceFromPng = false
+                    error = failure.message ?: "Не вдалося прочитати SORN або PNG"
                 } finally {
                     loading = false
                 }
@@ -138,6 +156,28 @@ private fun SornViewerApp() {
         }
     }
 
+    val saveRecoveredSource = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri: Uri? ->
+        val source = pendingSource
+        pendingSource = null
+        if (uri != null && source != null) {
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { output ->
+                            output.write(source)
+                        } ?: error("Не вдалося створити файл")
+                    }
+                    notice = "Початкові байти збережено без змін"
+                    error = null
+                } catch (failure: Exception) {
+                    error = failure.message ?: "Не вдалося зберегти відновлені байти"
+                }
+            }
+        }
+    }
+
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFFF5F3EF)) {
             Column(
@@ -157,7 +197,7 @@ private fun SornViewerApp() {
                         onClick = { openDocument.launch(arrayOf("*/*")) },
                         enabled = !loading,
                         modifier = Modifier.weight(1f)
-                    ) { Text(if (loading) "Читаю…" else "Відкрити .sorn") }
+                    ) { Text(if (loading) "Читаю…" else "Відкрити .sorn / PNG") }
                     OutlinedButton(
                         onClick = {
                             val name = (fileName ?: "ornament.sorn").substringBeforeLast('.') + ".png"
@@ -165,6 +205,20 @@ private fun SornViewerApp() {
                         },
                         enabled = bitmap != null && !loading
                     ) { Text("PNG") }
+                }
+
+                if (sourceFromPng && document != null) {
+                    OutlinedButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            document?.source?.let { source ->
+                                pendingSource = source.copyOf()
+                                val baseName = (fileName ?: "ornament.png").substringBeforeLast('.', "ornament")
+                                saveRecoveredSource.launch("$baseName.restored.sens")
+                            }
+                        },
+                        enabled = !loading
+                    ) { Text("Зберегти відновлений .sens") }
                 }
 
                 Card(
@@ -192,7 +246,7 @@ private fun SornViewerApp() {
                                 Text("◇", fontSize = 56.sp, color = Color(0xFFB3262D))
                                 Spacer(Modifier.height(10.dp))
                                 Text("Тут з’явиться ваш орнамент", style = MaterialTheme.typography.titleMedium)
-                                Text("Виберіть файл SORN у пам’яті телефону", color = Color(0xFF6F6A63), style = MaterialTheme.typography.bodyMedium)
+                                Text("Виберіть файл SORN або канонічний PNG у пам’яті телефону", color = Color(0xFF6F6A63), style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
