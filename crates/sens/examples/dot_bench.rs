@@ -14,11 +14,18 @@
 
 use std::time::Instant;
 
+// Символи існують лише на Linux x86-64: їх визначає machine_math_skylake.S,
+// який вставляється під тим самим cfg у crates/sens/src/machine_math.rs.
+// Без гейта приклад ламає лінкування на будь-якій іншій архітектурі
+// (cargo build --workspace --all-targets).
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
 unsafe extern "C" {
     fn sens_dot_scalar(a: *const f64, b: *const f64, n: usize) -> f64;
     fn sens_dot_avx2(a: *const f64, b: *const f64, n: usize) -> f64;
 }
 
+// Використовується лише гейтованим main; поза Linux x86-64 не потрібна.
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
 fn time<F: FnMut() -> f64>(reps: usize, mut f: F) -> (u128, f64) {
     let start = Instant::now();
     let mut acc = 0.0f64;
@@ -28,6 +35,7 @@ fn time<F: FnMut() -> f64>(reps: usize, mut f: F) -> (u128, f64) {
     (start.elapsed().as_nanos(), acc)
 }
 
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
 fn main() {
     let mut args = std::env::args().skip(1);
     let n: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(1 << 20);
@@ -74,4 +82,11 @@ fn main() {
         std::process::exit(4);
     }
     println!("DOT_OK");
+}
+
+/// Поза Linux x86-64 символів немає, тож приклад нічого не міряє.
+#[cfg(not(all(target_arch = "x86_64", target_os = "linux")))]
+fn main() {
+    eprintln!("dot_bench: ASM-символи sens_dot_* існують лише на Linux x86-64");
+    std::process::exit(0);
 }
