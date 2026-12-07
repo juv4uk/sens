@@ -164,7 +164,7 @@ run_case tail-state-recursion-negative НІ tests/semantic/d6-scan-tail-state-mu
 
 # A host capability has no lexical Text7 binding: the evaluator may dispatch
 # it only through the installed registry, after exact-domain ownership fails.
-run_case text7-host-capability-positive ТАК tests/semantic/text7-host-capability-positive.lisp
+run_case text7-host-capability-positive ТАК tests/semantic/text7-host-capability-positive.lisp lib/utf8.lisp lib/fs.lisp
 
 [[ "$verified" -eq 52 ]] || { echo "SENS_REPL_CORPUS_FAIL incomplete=$verified" >&2; exit 1; }
 run_type_error_case time-mono-ms-negative-input 'перше очікує непорожній список' \
