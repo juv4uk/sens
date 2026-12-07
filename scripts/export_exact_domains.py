@@ -95,10 +95,17 @@ def read_domain_rows(domain: int) -> list[dict[str, str]]:
 
 def read_ratification(domain: int) -> dict[str, str] | None:
     """Влада домену з `contracts/*-ratification.lisp` (шукаємо `(domain . Dn)`)."""
+    # Влада записана двома способами, і обидва чинні:
+    #   (domain . D3)              — окремий файл ратифікації домену;
+    #   (D2:00 EMPTY QUOTE) …      — блок координат домену всередині
+    #                                зведеної ратифікації (bija3-l1-l5).
+    # Шукаємо обидва, інакше D2 виглядає нератифікованим, хоча вона
+    # ратифікована в bija3-l1-l5-ratification.lisp.
     marker = f"(domain . D{domain})"
+    coordinate = re.compile(rf"D{domain}:[01]+")
     for path in sorted(CONTRACTS_DIR.glob("*.lisp")):
         text = path.read_text(encoding="utf-8", errors="ignore")
-        if marker not in text:
+        if marker not in text and not coordinate.search(text):
             continue
         status = re.search(r"\(status\s+\.\s+([^\)]+)\)", text)
         issue = re.search(r"\(owner-ratification\s+\.\s+([^\)]+)\)", text)
@@ -140,6 +147,7 @@ def main() -> int:
         "lisp",
         "sym",
         "authority_status",
+        "authority_file",
         "ratification_issue",
         "ratified_date",
         "provenance",
@@ -175,6 +183,7 @@ def main() -> int:
                         row["LISP"],
                         row["sym"],
                         authority["authority_status"],
+                        authority["authority_file"],
                         authority["ratification_issue"],
                         authority["ratified_date"],
                         f"lib/domains/d{domain}.lisp:{row['line']}",
