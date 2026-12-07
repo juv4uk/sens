@@ -4,7 +4,32 @@ Curated, current-state-only snapshot for the four-repository ecosystem (`my-lisp
 
 **Not the contract.** The actual compatibility contract lives in the versioned files: `language-contract.lisp` (this repo), `isa-contract.lisp` (`fpga-lisp`), `compatibility.lisp` (`cml`). This file is a snapshot for humans/sessions to orient quickly; if it disagrees with those files, the versioned files win.
 
-Last synced: 2026-08-11, via direct cross-session messages with all active CCD sessions in the ecosystem (`fpga-lisp`, `cml`, `my-idea`), plus a direct read of `isa-contract.lisp`/`compatibility.lisp`/`cml`'s own status log.
+Last synced: 2026-08-11 for `fpga-lisp`, `my-idea`; **2026-12-07 for `cml`** (measured, see below).
+
+## cml — виміряно 2026-12-07
+
+**Цей розділ замінює застарілий знімок 2026-08-11.** Попередній описував
+`compiler 0.1.0`, піни `my-lisp@ed10151` (contract `(1 0)`) і «Tier-1 fixtures:
+29/34» — усе це вже не так.
+
+| Що | Значення | Як виміряно |
+| :--- | :--- | :--- |
+| Глобальний контракт CML | `(2 0)` | `compatibility.lisp`, `check-contract-sources-agree.py` |
+| `build-source` / `supported-pin` | `d0787a40` (SENS Contract 11.8) | `upstream-revisions.lisp:28,30` |
+| `observed-current` | `a78e1e92` (Contract 12.0) | `upstream-revisions.lisp:32` |
+| Вендорений контракт | блоб `1f4a1bb1` — ідентичний SENS 12.0 | `git rev-parse` обох репозиторіїв |
+| Вендорений експорт | блоб `85b733c3`, схема `cml-export-1`, digest `c016086d58cbd33b` | `git rev-parse`, `semantic_export_slice1_test.rs` |
+| Корпус фікстур SENS | **42**, tier 16/8/18 | `tests/fixtures/conformance.lisp` |
+| `defmacro` | **блокується** в lowering, не виконується | `cml/src/lower.rs:394-398` |
+
+**Чому `build-source` не на 12.0.** Contract 12.0 видалив 8-бітний носій
+ідентичності: `crates/sens/src/sid.rs` зник, `sens.rs` став 338-байтовою
+заглушкою, `Sens8`/`sens!` видалені. CML має **143** входження цих імен у 19
+файлах. Тому збірка лишається на 11.8, а 12.0 спостерігається.
+
+**Проєкції для виведених поверхонь** (не тотожності — `ratified_resident: false`):
+`equalp?` → `D8:11110111 EQUAL`; `defmacro` → `D5:00011 MACRO` + `D4:0011 DEFINE`.
+Контракт 12.0 (`K12.6`) забороняє брати проєкцію за допуск до виклику.
 
 ## my-lisp (this repo)
 
@@ -25,7 +50,7 @@ Last synced: 2026-08-11, via direct cross-session messages with all active CCD s
 - Active work: `tb_cml_e2e.sv`, a general E2E harness for CML (arbitrary `.bin` via `+bin_file=`, prints `RESULT_TAG/VAL`, `RESULT_ERROR/PC`, full `HEAP` dump).
 - **Structural gap found 2026-08-11 (reading `isa-contract.lisp` directly):** the ISA has no inexact-number tag, no rational-number representation, and no dedicated string tag. This is far more than "a couple of unimplemented fixtures" — my-lisp's exact rational arithmetic is stated as a *core purpose*, not a nice-to-have (`docs/language-core.md`), and it currently has no representation on fpga-lisp's ISA at all. `cml` has already asked fpga-lisp this exact question in its own status log and has not yet received an answer.
 
-## cml
+## cml — застарілий знімок 2026-08-11 (збережено для історії)
 
 - `compatibility.lisp`: compiler `0.1.0`, pins `my-lisp@ed10151` (contract `(1 0)`) and `fpga-lisp@01bb01a` (ISA `(0 2)`), pipeline `parse → compile → assemble → simulate → compare`.
 - Tier-1 fixtures: **29/34** passing (confirmed directly in `compatibility.lisp`'s `tier-1-fixtures-executed`); `let` now lowers to an immediately-invoked lambda, no new FPGA primitive needed.
