@@ -64,7 +64,7 @@ class PixelOnlyTests(unittest.TestCase):
 
     def test_png_has_no_text_or_metadata_chunks(self):
         png = _render_trits([0, 1, 2] * 10)
-        self.assertTrue(png.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+        self.assertTrue(png.startswith(bytes((137, 80, 78, 71, 13, 10, 26, 10))))
         for forbidden in (b"tEXt", b"iTXt", b"zTXt", b"eXIf"):
             self.assertNotIn(forbidden, png)
 
