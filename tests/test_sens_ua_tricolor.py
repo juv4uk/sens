@@ -26,24 +26,22 @@ class PixelOnlyTests(unittest.TestCase):
         self.assertLessEqual(len(header) + len(encode_bytes(payload)), 342)
         self.assertEqual(decode_png(_render_trits(header + encode_bytes(payload))), payload)
 
-    def test_encoded_arm_is_a_filled_diamond_not_a_spoke(self):
-        # Width grows toward the middle row and shrinks toward the outer tip.
+    def test_encoded_unit_is_a_filled_right_triangle(self):
+        # The canonical triangle has vertices (0,0), (640,0), (640,640).
+        # Each radial row has one fewer interior cell than its row index.
         rows = {}
         for x, y in POSITIONS:
-            rows.setdefault(CENTER - y, set()).add(x)
-        widths = [len(rows[k]) for k in sorted(rows)]
-        self.assertGreater(max(widths), 20)
-        self.assertEqual(widths, widths[::-1])
-        # The canonical shape has a 640 px long diagonal and a 224 px
-        # short diagonal: a narrow, equal-sided rhombus, not a triangle.
-        radial = max(CENTER - y for x, y in POSITIONS)
-        transverse = 2 * max(abs(x - CENTER) for x, y in POSITIONS)
-        self.assertGreaterEqual(radial, 600)
-        self.assertGreaterEqual(transverse, 200)
-        self.assertLess(transverse / radial, 0.4)
-        self.assertGreater(len(POSITIONS), 342)
+            radial = x - CENTER
+            transverse = y - CENTER
+            rows.setdefault(radial, []).append(transverse)
+        self.assertEqual(sorted(rows), list(range(8, 641, 8)))
+        for radial, transverse in rows.items():
+            self.assertEqual(len(transverse), radial // 8 - 1)
+            self.assertGreater(min(transverse), 0)
+            self.assertLess(max(transverse), radial)
+        self.assertGreater(len(POSITIONS), 3000)
 
-    def test_eight_rhombi_repeat_the_same_encoded_cells(self):
+    def test_eight_right_triangles_repeat_the_same_encoded_cells(self):
         trits = [0, 1, 2] * 10
         png = _render_trits(trits)
         # Decode the PNG raster and verify the same sample sequence on all
