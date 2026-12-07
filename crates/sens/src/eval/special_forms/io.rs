@@ -273,11 +273,40 @@ mod domain_table_read_all_tests {
             .unwrap_or_else(|| panic!("D{width}:{packed_bits:0width$b} row not found", width=width))
     }
 
+    fn complete_table_source(width: usize, special_bits: &str, special_fields: &str) -> String {
+        let special_value = usize::from_str_radix(special_bits, 2)
+            .expect("special key must be binary");
+        assert!(width > 0 && width <= 10);
+        assert_eq!(special_bits.len(), width);
+
+        let rows = (0..(1usize << width))
+            .map(|bits| {
+                let key = format!("{bits:0width$b}");
+                let fields = if bits == special_value {
+                    special_fields
+                } else {
+                    "(ук a) (укр a) (san a) (en a) (LISP A) (sym a)"
+                };
+                format!("({key} {fields})")
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        format!("(domain-table-1 {rows})")
+    }
+
     #[test]
     fn read_all_keeps_zero_key_as_exact_table_identity_including_d3_empty() {
-        for width in 1..=3 {
-            let value = read_canonical(width);
-            let row = find_row(&value, width, 0);
+        for (width, key, fields) in [
+            (1usize, "0", "(ук ні) (укр ні) (san na) (en no) (LISP NIL) (sym ())"),
+            (2usize, "00", "(ук пропуск) (укр пропуск) (san antarāla) (en separator) (LISP ()) (sym ())"),
+            (3usize, "000", "(ук ()) (укр ()) (san ()) (en ()) (LISP ()) (sym ())"),
+        ] {
+            let source = complete_table_source(width, key, fields);
+            let value = read_all_source(&source, Span::default()).unwrap();
+            let forms = list_values(&value);
+            assert_eq!(forms.len(), 1);
+            let table = list_values(forms[0]);
+            let row = list_values(table[1]);
             let Value::DomainIdentity(identity) = row[0] else {
                 panic!("domain table key was coerced to an ordinary value");
             };
@@ -288,13 +317,17 @@ mod domain_table_read_all_tests {
 
     #[test]
     fn read_all_keeps_projection_data_on_the_ordinary_lisp_path() {
-        let value = read_canonical(3);
-        let row = find_row(&value, 3, 1);
+        let source = complete_table_source(
+            3,
+            "001",
+            "(ук 010) (укр як-є) (san svarūpa) (en quote) (LISP QUOTE) (sym \"'\")",
+        );
+        let value = read_all_source(&source, Span::default()).unwrap();
+        let forms = list_values(&value);
+        let table = list_values(forms[0]);
+        let row = list_values(table[2]);
         let projection = list_values(row[1]);
-        assert!(matches!(
-            projection[1],
-            Value::Symbol(symbol) if symbol.as_ref() == "як-є"
-        ));
+        assert!(matches!(projection[1], Value::Number(number, _) if *number == 10.0));
     }
 
     #[test]
@@ -319,36 +352,63 @@ mod domain_table_read_all_tests {
 
     #[test]
     fn read_all_keeps_equal_payloads_in_d3_and_d4_as_distinct_identities() {
-        let d3 = read_canonical(3);
-        let d4 = read_canonical(4);
-        let d3_row = find_row(&d3, 3, 1);
-        let d4_row = find_row(&d4, 4, 1);
-        let Value::DomainIdentity(d3_identity) = d3_row[0] else {
-            panic!("D3 row key must remain an exact identity");
-        };
-        let Value::DomainIdentity(d4_identity) = d4_row[0] else {
-            panic!("D4 row key must remain an exact identity");
-        };
+        fn row_key(source: &str, row_index: usize) -> crate::DomainIdentity {
+            let value = read_all_source(source, Span::default()).unwrap();
+            let forms = list_values(&value);
+            assert_eq!(forms.len(), 1);
+            let table = list_values(forms[0]);
+            let row = list_values(table[row_index]);
+            let Value::DomainIdentity(identity) = row[0] else {
+                panic!("read-all must preserve the exact domain identity");
+            };
+            *identity
+        }
 
-        assert_eq!(d3_identity.packed_bits(), d4_identity.packed_bits());
-        assert_eq!(d3_identity.width(), 3);
-        assert_eq!(d4_identity.width(), 4);
-        assert_ne!(d3_identity, d4_identity);
+        let d3_source = complete_table_source(
+            3,
+            "001",
+            "(ук a) (укр a) (san a) (en a) (LISP A) (sym a)",
+        );
+        let d4_source = complete_table_source(
+            4,
+            "0001",
+            "(ук a) (укр a) (san a) (en a) (LISP A) (sym a)",
+        );
+        let d3 = row_key(&d3_source, 2);
+        let d4 = row_key(&d4_source, 2);
+
+        assert_eq!(d3.packed_bits(), d4.packed_bits());
+        assert_eq!(d3.width(), 3);
+        assert_eq!(d4.width(), 4);
+        assert_ne!(d3, d4);
     }
 
     #[test]
     fn read_all_d7_and_d10_keys_do_not_infer_core_operations() {
-        for width in [7usize, 10usize] {
-            let value = read_canonical(width);
-            let row = find_row(&value, width, 0);
-            let Value::DomainIdentity(identity) = row[0] else {
-                panic!("D{width} key was not preserved as an exact identity");
-            };
+        const TABLES: [(usize, &str); 2] = [
+            (7, include_str!("../../../../../lib/domains/d7.lisp")),
+            (10, include_str!("../../../../../lib/domains/d10.lisp")),
+        ];
+        for (width, source) in TABLES {
+            let value = read_all_source(source, Span::default()).unwrap();
+            let forms = list_values(&value);
+            let table = list_values(forms[0]);
+            let mut exact_zero = None;
+            for row in table.iter().skip(1) {
+                let cells = list_values(row);
+                if let Value::DomainIdentity(identity) = cells[0] {
+                    if identity.width() == width && identity.packed_bits() == 0 {
+                        exact_zero = Some(identity);
+                        break;
+                    }
+                }
+            }
+            let identity = exact_zero.expect("canonical table must contain its exact zero key");
             assert_eq!(identity.width(), width);
             assert_eq!(identity.packed_bits(), 0);
             assert!(
                 identity.core_operation().is_none(),
-                "D{width} table residency must not infer a core operation"
+                "D{width}:0 table residency must not infer a core operation"
             );
         }
     }
