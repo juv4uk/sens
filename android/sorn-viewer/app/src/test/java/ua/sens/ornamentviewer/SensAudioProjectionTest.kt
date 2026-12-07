@@ -1,7 +1,6 @@
 package ua.sens.ornamentviewer
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,10 +22,10 @@ class SensAudioProjectionTest {
     @Test
     fun d3AndD4AllocateOneFrequencyPerPossibleValue() {
         val d3 = (0 until 8).map { SensAudioEncoder.frequencyForWord(bits(3, it)) }
-        assertEquals(
-            listOf(151.875, 162.0, 172.8, 180.0, 194.4, 202.5, 216.0, 225.0),
-            d3
-        )
+        val expectedD3 = doubleArrayOf(151.875, 162.0, 172.8, 180.0, 194.4, 202.5, 216.0, 225.0)
+        expectedD3.forEachIndexed { index, expected ->
+            assertEquals(expected, d3[index], 0.000001)
+        }
 
         val d4 = (0 until 16).map { SensAudioEncoder.frequencyForWord(bits(4, it)) }
         assertEquals(16, d4.toSet().size)
@@ -98,7 +97,7 @@ class SensAudioProjectionTest {
     fun noTrit2IsGivenAnAudioFrequency() {
         // The segment model represents trit 2 as a Pause, not as a Tone.
         val separator = SensAudioEncoder.segments(intArrayOf(1, 0, 2, 1)).toList()[1]
-        assertFalse(separator is SensAudioEncoder.Segment.Tone)
+        assertTrue(separator is SensAudioEncoder.Segment.Pause)
         assertTrue(separator is SensAudioEncoder.Segment.Pause)
     }
 }
