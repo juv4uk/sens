@@ -1105,3 +1105,153 @@ impl ExprKindExt for ExprKind {
         }
     }
 }
+
+
+
+#[cfg(test)]
+mod text7_host_capability_tests {
+    use super::*;
+    use std::rc::Rc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    const CAPABILITY: &str = "читати-тестовий-ресурс-42";
+    const EXACT_OWNER: &str = "немає-можливості";
+    static EXACT_OWNER_HOST_CALLS: AtomicUsize = AtomicUsize::new(0);
+    static LEXICAL_HOST_CALLS: AtomicUsize = AtomicUsize::new(0);
+
+    fn echo_capability(
+        arguments: &[(Value, Span)],
+        _environment: &Environment,
+        span: Span,
+    ) -> Result<Value, LanguageError> {
+        if arguments.len() != 1 {
+            return Err(LanguageError::new(
+                ErrorKind::Arity,
+                "test capability expects one argument",
+                span,
+            ));
+        }
+        let Value::String(value) = &arguments[0].0 else {
+            return Err(LanguageError::new(
+                ErrorKind::Type,
+                "test capability expects a string",
+                arguments[0].1,
+            ));
+        };
+        Ok(Value::String(Rc::from(format!("host:{value}"))))
+    }
+
+    fn exact_owner_handler(
+        arguments: &[(Value, Span)],
+        environment: &Environment,
+        span: Span,
+    ) -> Result<Value, LanguageError> {
+        EXACT_OWNER_HOST_CALLS.fetch_add(1, Ordering::SeqCst);
+        echo_capability(arguments, environment, span)
+    }
+
+    fn lexical_handler(
+        arguments: &[(Value, Span)],
+        environment: &Environment,
+        span: Span,
+    ) -> Result<Value, LanguageError> {
+        LEXICAL_HOST_CALLS.fetch_add(1, Ordering::SeqCst);
+        echo_capability(arguments, environment, span)
+    }
+
+    fn text7_call(name: &str, argument: &str) -> Expr {
+        let text = crate::encode_text7(name, crate::Text7Layout::Uk)
+            .expect("test spelling must exist in the ratified Ukrainian D7 layout");
+        let head_cells = text
+            .to_source_words()
+            .into_iter()
+            .map(|word| Expr {
+                kind: ExprKind::DomainIdentity(crate::DomainIdentity::from_source_word(word)),
+                span: Span::default(),
+            })
+            .collect::<Vec<_>>();
+        let head = Expr {
+            kind: ExprKind::List(Rc::from(head_cells.into_boxed_slice())),
+            span: Span::default(),
+        };
+        let argument = Expr {
+            kind: ExprKind::String(Rc::from(argument)),
+            span: Span::default(),
+        };
+        Expr {
+            kind: ExprKind::List(Rc::from(vec![head, argument].into_boxed_slice())),
+            span: Span::default(),
+        }
+    }
+
+    struct RemoveCapability(&'static str);
+
+    impl Drop for RemoveCapability {
+        fn drop(&mut self) {
+            unregister_capability(self.0);
+        }
+    }
+
+    #[test]
+    fn registered_text7_capability_requires_the_session_allowlist() {
+        register_evaluated_capability(CAPABILITY, 1, echo_capability);
+        let _cleanup = RemoveCapability(CAPABILITY);
+        let call = text7_call(CAPABILITY, "domain-table");
+
+        let allowed =
+            Environment::root().with_host_capability_allowlist(vec![CAPABILITY.to_owned()]);
+        let value = evaluate(&call, &allowed).expect("registered, allowed host capability");
+        assert_eq!(value, Value::String(Rc::from("host:domain-table")));
+
+        let denied = Environment::root().with_host_capability_allowlist(Vec::new());
+        let error = evaluate(&call, &denied).expect_err("session allowlist must still apply");
+        assert_eq!(error.kind, ErrorKind::MechanismUnavailable);
+    }
+
+    #[test]
+    fn unknown_text7_head_stays_unresolved_without_a_registered_capability() {
+        let call = text7_call("невідома-можливість-42", "domain-table");
+        let error = evaluate(&call, &Environment::root())
+            .expect_err("ordinary unbound text must not become callable");
+        assert_eq!(error.kind, ErrorKind::UnknownSymbol);
+        assert!(error.message.contains("unknown Text7 binding"));
+    }
+
+    #[test]
+    fn exact_domain_owner_prevents_host_capability_interception() {
+        let identity =
+            crate::semantic_registry::exact_uk_callable_for_source_head(EXACT_OWNER)
+                .expect("the D10 source spelling must have an exact domain owner");
+        assert!(matches!(identity, crate::DomainIdentity::D10(_)));
+
+        EXACT_OWNER_HOST_CALLS.store(0, Ordering::SeqCst);
+        register_evaluated_capability(EXACT_OWNER, 1, exact_owner_handler);
+        let _cleanup = RemoveCapability(EXACT_OWNER);
+        let call = text7_call(EXACT_OWNER, "must-not-reach-host");
+        let environment =
+            Environment::root().with_host_capability_allowlist(vec![EXACT_OWNER.to_owned()]);
+
+        let error = evaluate(&call, &environment)
+            .expect_err("a non-callable exact domain owner must not fall through to host");
+        assert_eq!(error.kind, ErrorKind::UnknownSymbol);
+        assert_eq!(EXACT_OWNER_HOST_CALLS.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn existing_lexical_binding_prevents_host_capability_interception() {
+        const NAME: &str = "лексичний-тестовий-ресурс-42";
+        LEXICAL_HOST_CALLS.store(0, Ordering::SeqCst);
+        register_evaluated_capability(NAME, 1, lexical_handler);
+        let _cleanup = RemoveCapability(NAME);
+
+        let environment =
+            Environment::root().with_host_capability_allowlist(vec![NAME.to_owned()]);
+        environment.define(NAME, Value::String(Rc::<str>::from("lexical-value")));
+        let call = text7_call(NAME, "must-not-reach-host");
+
+        let error = evaluate(&call, &environment)
+            .expect_err("the lexical binding must be selected before host fallback");
+        assert_ne!(error.kind, ErrorKind::UnknownSymbol);
+        assert_eq!(LEXICAL_HOST_CALLS.load(Ordering::SeqCst), 0);
+    }
+}
