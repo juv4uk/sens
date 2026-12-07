@@ -1,10 +1,14 @@
+import math
 import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from sens_ua_tricolor import decode_png, encode_bytes, decode_trits, _render_trits
+from sens_ua_tricolor import (
+    CENTER, PALETTE, POSITIONS, SIZE, TRANSVERSE_STEP, decode_png,
+    encode_bytes, decode_trits, _render_trits,
+)
 
 
 class PixelOnlyTests(unittest.TestCase):
@@ -20,12 +24,47 @@ class PixelOnlyTests(unittest.TestCase):
         for i in range(17, -1, -1):
             length, header[i] = divmod(length, 3)
         self.assertLessEqual(len(header) + len(encode_bytes(payload)), 342)
-        png = _render_trits(header + encode_bytes(payload))
-        self.assertEqual(decode_png(png), payload)
+        self.assertEqual(decode_png(_render_trits(header + encode_bytes(payload))), payload)
+
+    def test_encoded_arm_is_a_filled_diamond_not_a_spoke(self):
+        # Width grows toward the middle row and shrinks toward the outer tip.
+        rows = {}
+        for x, y in POSITIONS:
+            rows.setdefault(CENTER - y, set()).add(x)
+        widths = [len(rows[k]) for k in sorted(rows)]
+        self.assertGreater(max(widths), 15)
+        self.assertEqual(widths, widths[::-1])
+        self.assertGreater(len(POSITIONS), 342)
+
+    def test_eight_rhombi_repeat_the_same_encoded_cells(self):
+        trits = [0, 1, 2] * 10
+        png = _render_trits(trits)
+        # Decode the PNG raster and verify the same sample sequence on all
+        # eight rotated arms (including the asymmetric red/black test pattern).
+        import struct, zlib
+        pos, compressed = 8, bytearray()
+        while pos < len(png):
+            n = struct.unpack(">I", png[pos:pos+4])[0]
+            kind = png[pos+4:pos+8]
+            body = png[pos+8:pos+8+n]
+            pos += n + 12
+            if kind == b"IDAT":
+                compressed.extend(body)
+        raw = zlib.decompress(compressed)
+        stride = SIZE * 3
+        rows = [raw[y*(stride+1)+1:y*(stride+1)+1+stride] for y in range(SIZE)]
+        for (x, y), expected in zip(POSITIONS, trits):
+            for ray in range(8):
+                a = ray * math.pi / 4
+                dx, dy = x-CENTER, y-CENTER
+                rx = round(CENTER + dx*math.cos(a) - dy*math.sin(a))
+                ry = round(CENTER + dx*math.sin(a) + dy*math.cos(a))
+                actual = tuple(rows[ry][rx*3:rx*3+3])
+                self.assertEqual(actual, PALETTE[expected])
 
     def test_png_has_no_text_or_metadata_chunks(self):
         png = _render_trits([0, 1, 2] * 10)
-        self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertTrue(png.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
         for forbidden in (b"tEXt", b"iTXt", b"zTXt", b"eXIf"):
             self.assertNotIn(forbidden, png)
 
