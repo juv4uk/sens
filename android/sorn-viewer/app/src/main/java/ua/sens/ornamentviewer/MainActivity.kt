@@ -12,6 +12,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,6 +79,7 @@ private fun SornViewerApp() {
     var loading by remember { mutableStateOf(false) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
+    var projection by remember { mutableStateOf(SensProjection.ORNAMENT) }
 
     val openDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
@@ -239,25 +243,29 @@ private fun SornViewerApp() {
                     ) { Text("Зберегти відновлений .sens") }
                 }
 
+                if (document != null) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SensProjection.entries.forEach { item ->
+                            if (projection == item) Button(onClick = { projection = item }) { Text(item.title) }
+                            else OutlinedButton(onClick = { projection = item }) { Text(item.title) }
+                        }
+                    }
+                }
                 Card(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFFE7E3DC))
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        if (image != null) {
-                            OrnamentCanvas(
-                                image = image!!,
-                                zoom = zoom,
-                                pan = pan,
-                                onTransform = { newZoom, newPan -> zoom = newZoom; pan = newPan },
-                                modifier = Modifier.fillMaxSize().padding(8.dp)
-                            )
-                            Column(
-                                modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
-                                horizontalAlignment = Alignment.End
-                            ) {
-                                OutlinedButton(onClick = { zoom = 1f; pan = Offset.Zero }) { Text("Скинути масштаб") }
+                        if (image != null && document != null) {
+                            when (projection) {
+                                SensProjection.ORNAMENT -> {
+                                    OrnamentCanvas(image!!, zoom, pan, { z, p -> zoom=z; pan=p }, Modifier.fillMaxSize().padding(8.dp))
+                                    Column(Modifier.align(Alignment.BottomEnd).padding(12.dp), horizontalAlignment=Alignment.End) {
+                                        OutlinedButton(onClick={zoom=1f;pan=Offset.Zero}) { Text("Скинути масштаб") }
+                                    }
+                                }
+                                else -> SensProjectionPanel(document!!,projection,Modifier.fillMaxSize().padding(16.dp))
                             }
                         } else {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(28.dp)) {
@@ -288,10 +296,78 @@ private fun SornViewerApp() {
                         else if (current != null) Text(notice, color = Color(0xFF34734A), style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                Text("Жести: щипок — масштаб · перетягування — переміщення", color = Color(0xFF77736E), style = MaterialTheme.typography.labelSmall)
+                Text(if (projection == SensProjection.ORNAMENT) "Орнамент: щипок — масштаб · перетягування — переміщення" else "Усі проєкції показують той самий T5M-потік", color=Color(0xFF77736E), style=MaterialTheme.typography.labelSmall)
             }
         }
     }
+}
+
+
+@Composable
+private fun SensProjectionPanel(document:SornCodec.Document,projection:SensProjection,modifier:Modifier=Modifier) {
+ val data=remember(document) { SensProjectionData.from(document.trits) }
+ Column(modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+  when(projection) {
+   SensProjection.ORNAMENT -> Unit
+   SensProjection.WORDS -> {
+    Text("Слова T5M",style=MaterialTheme.typography.titleLarge)
+    Text("Роздільник 2 відділяє слова. Це проєкція потоку, не синтаксичне AST.",style=MaterialTheme.typography.bodySmall,color=Color(0xFF6F6A63))
+    data.words.take(500).forEach { word ->
+     Card(colors=CardDefaults.cardColors(containerColor=Color.White)) {
+      Row(Modifier.fillMaxWidth().padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
+       Text(word.index.toString().padStart(3,'0'),color=Color(0xFF8A837B))
+       Text(word.bits,Modifier.weight(1f).padding(horizontal=12.dp),style=MaterialTheme.typography.titleMedium)
+       Text("трит ${word.startTrit}…",color=Color(0xFF77736E),style=MaterialTheme.typography.labelSmall)
+      }
+     }
+    }
+    if(data.wordCount>500) Text("Показано перші 500 із ${data.wordCount} слів.")
+   }
+   SensProjection.TRITS -> {
+    Text("Послідовність тритів",style=MaterialTheme.typography.titleLarge)
+    Text("0 — чорний · 1 — червоний · 2 — білий роздільник",style=MaterialTheme.typography.bodySmall)
+    document.trits.take(1200).toList().chunked(40).forEachIndexed { rowIndex,row ->
+     Row(horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+      row.forEach { trit ->
+       val color=when(trit){0->Color(0xFF171717);1->Color(0xFFD71920);else->Color.White}
+       Box(Modifier.weight(1f).height(24.dp).background(color,RoundedCornerShape(3.dp)))
+      }
+     }
+     Text((rowIndex*40).toString().padStart(4,'0'),style=MaterialTheme.typography.labelSmall,color=Color(0xFF77736E))
+    }
+    if(document.tritCount>1200) Text("Показано перші 1200 із ${document.tritCount} тритів.")
+   }
+   SensProjection.BYTES -> {
+    Text("Фізичне пакування T5M",style=MaterialTheme.typography.titleLarge)
+    Text("П'ять тритів утворюють один байт за основою 3 (0…242).",style=MaterialTheme.typography.bodySmall)
+    data.packedGroups.take(500).forEachIndexed { index,value ->
+     Row(Modifier.fillMaxWidth().background(Color.White,RoundedCornerShape(8.dp)).padding(10.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+      Text(index.toString().padStart(4,'0'),color=Color(0xFF77736E))
+      Text(value.toString().padStart(3,'0'),style=MaterialTheme.typography.titleMedium)
+      Text("0x%02X".format(value),color=Color(0xFF77736E))
+     }
+    }
+    if(data.packedGroups.size>500) Text("Показано перші 500 із ${data.packedGroups.size} груп.")
+   }
+   SensProjection.OVERVIEW -> {
+    Text("Огляд програми",style=MaterialTheme.typography.titleLarge)
+    ProjectionMetric("Слів",data.wordCount.toString())
+    ProjectionMetric("Тритів",data.tritCount.toString())
+    ProjectionMetric("Бітів 0",data.zeroCount.toString())
+    ProjectionMetric("Бітів 1",data.oneCount.toString())
+    ProjectionMetric("Роздільників 2",data.separatorCount.toString())
+    ProjectionMetric("Фізичних байтів",document.sourceBytes.toString())
+    Text("Початок: ${data.words.firstOrNull()?.bits ?: "—"}",style=MaterialTheme.typography.titleMedium)
+    Text("Це огляд реального потоку; синтаксичне дерево потребує авторитетного парсера SENS.",style=MaterialTheme.typography.bodySmall,color=Color(0xFF6F6A63))
+   }
+  }
+ }
+}
+@Composable
+private fun ProjectionMetric(label:String,value:String) {
+ Row(Modifier.fillMaxWidth().background(Color.White,RoundedCornerShape(8.dp)).padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+  Text(label,color=Color(0xFF6F6A63));Text(value,style=MaterialTheme.typography.titleMedium)
+ }
 }
 
 @Composable
