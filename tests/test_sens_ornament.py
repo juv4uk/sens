@@ -1,4 +1,4 @@
-"""Regression tests for the SENS Ornament UA Grid research prototype."""
+"""Regression tests for the SENS Ornament ternary-color research prototype."""
 import importlib.util
 import json
 import tempfile
@@ -29,15 +29,14 @@ class TransportTests(unittest.TestCase):
     def test_binary_and_utf8_payload(self):
         self.roundtrip(b"\x00\xffSENS\xd0\x96\xf0\x9f\x8c\xbb")
 
-    def test_non_payload_geometry_style_change_preserves_payload(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            svg = Path(tmp) / "ornament.svg"
-            ornament.encode(b"A", svg)
-            content = svg.read_text(encoding="utf-8")
-            content = content.replace('r="4.5"', 'r="4.4"', 1)
-            # Radius is decorative geometry; the decoded bit remains zero.
-            svg.write_text(content, encoding="utf-8")
-            self.assertEqual(ornament.decode(svg), b"A")
+    def test_trit_color_mapping(self):
+        self.assertEqual(ornament.COLORS, {"0": "#000000", "1": "#ff0000", "2": "#ffffff"})
+        for value in range(256):
+            self.assertEqual(ornament.trits_to_byte(ornament.byte_to_trits(value)), value)
+
+    def test_noncanonical_trit_code_rejected(self):
+        with self.assertRaisesRegex(ValueError, "понад 255"):
+            ornament.trits_to_byte("222222")
 
     def test_digest_mismatch_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -71,7 +70,7 @@ class TransportTests(unittest.TestCase):
             output = Path(tmp) / "semantic.svg"
             manifest.write_text(json.dumps({
                 "format": "sens-ornament-semantic-0.1",
-                "objects": [{"domain": "D3", "bits": "1000", "law": "ref"}]
+                "objects": [{"domain": "T3", "symbols": "1000", "law": "ref"}]
             }), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "ширина"):
                 ornament.semantic(manifest, output)
