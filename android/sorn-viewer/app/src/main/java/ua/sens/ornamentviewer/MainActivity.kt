@@ -384,6 +384,7 @@ private fun SensProjectionPanel(document:SornCodec.Document,projection:SensProje
  Column(modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
   when(projection) {
    SensProjection.ORNAMENT -> Unit
+   SensProjection.UKR_SOURCE -> Unit
    SensProjection.WORDS -> {
     Text("Слова T5M",style=MaterialTheme.typography.titleLarge)
     Text("Роздільник 2 відділяє слова. Це проєкція потоку, не синтаксичне AST.",style=MaterialTheme.typography.bodySmall,color=Color(0xFF6F6A63))
