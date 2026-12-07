@@ -169,6 +169,15 @@ pub(crate) fn parse_domain_table_source(
                 cells[0].span,
             ));
         }
+        // The canonical envelope is not merely a complete set: its serialized
+        // row order is the ascending exact-width coordinate order (00...0 to
+        // 11...1). Do not sort or normalize source rows silently.
+        if usize::from(coordinate.bits()) != seen.len() - 1 {
+            return Err(table_error(
+                "domain-table-1 rows must be ordered by ascending exact-width key",
+                cells[0].span,
+            ));
+        }
 
         // Rebuild just this row. Projection values are retained byte-for-byte
         // in the AST shape produced by the ordinary Lisp reader.
@@ -254,13 +263,26 @@ mod tests {
     }
 
     fn complete_table_source(width: usize, special_bits: &str, special_fields: &str) -> String {
-        let special_value = usize::from_str_radix(special_bits, 2)
-            .expect("special key must be binary");
+        let order = (0..(1usize << width)).collect::<Vec<_>>();
+        complete_table_source_in_order(width, special_bits, special_fields, &order)
+    }
+
+    fn complete_table_source_in_order(
+        width: usize,
+        special_bits: &str,
+        special_fields: &str,
+        order: &[usize],
+    ) -> String {
+        let special_value =
+            usize::from_str_radix(special_bits, 2).expect("special key must be binary");
         assert!(width > 0 && width <= 10);
         assert_eq!(special_bits.len(), width);
+        assert_eq!(order.len(), 1usize << width);
+        assert!(order.iter().all(|bits| *bits < (1usize << width)));
 
-        let rows = (0..(1usize << width))
-            .map(|bits| {
+        let rows = order
+            .iter()
+            .map(|&bits| {
                 let key = format!("{bits:0width$b}");
                 let fields = if bits == special_value {
                     special_fields
@@ -289,7 +311,7 @@ mod tests {
             assert_eq!(items.len() - 1, 1usize << width, "D{width} capacity");
 
             let mut keys = HashSet::new();
-            for row in items.iter().skip(1) {
+            for (ordinal, row) in items.iter().skip(1).enumerate() {
                 let ExprKind::List(cells) = &row.kind else {
                     panic!("D{width} row is not a list");
                 };
@@ -309,6 +331,11 @@ mod tests {
                     panic!("D{width} key was not preserved as DomainIdentity");
                 };
                 assert_eq!(identity.width(), usize::from(width));
+                assert_eq!(
+                    usize::from(identity.packed_bits()),
+                    ordinal,
+                    "D{width} canonical ascending row order"
+                );
                 assert!(keys.insert(identity.packed_bits()), "duplicate D{width} key");
             }
             assert_eq!(keys.len(), 1usize << width, "D{width} unique keys");
@@ -393,6 +420,21 @@ mod tests {
             panic!("projection");
         };
         assert!(matches!(&projection[1].kind, ExprKind::Number(value, _) if *value == 10.0));
+    }
+
+    #[test]
+    fn complete_domain_tables_reject_out_of_order_rows() {
+        let reordered = [1usize, 0, 2, 3, 4, 5, 6, 7];
+        let source = complete_table_source_in_order(
+            3,
+            "001",
+            "(ук a) (укр a) (san a) (en a) (LISP A) (sym a)",
+            &reordered,
+        );
+        assert!(
+            parse_domain_table_source(&source).is_err(),
+            "a complete but reordered D3 catalog must fail closed"
+        );
     }
 
     #[test]
