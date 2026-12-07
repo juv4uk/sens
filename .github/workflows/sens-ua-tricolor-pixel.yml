@@ -1,4 +1,4 @@
-name: SENS UA Tricolor pixel ornament
+name: SENS UA Tricolor binary-pixel ornament
 
 on:
   push:
@@ -6,14 +6,14 @@ on:
     paths:
       - "scripts/sens_ua_tricolor.py"
       - "tests/test_sens_ua_tricolor.py"
-      - "examples/binary/d7-first-program.sens"
+      - "examples/migrated/smoke-atom.sens"
       - "docs/SENS-UA-TRICOLOR-0.1.uk.md"
       - ".github/workflows/sens-ua-tricolor-pixel.yml"
   pull_request:
     paths:
       - "scripts/sens_ua_tricolor.py"
       - "tests/test_sens_ua_tricolor.py"
-      - "examples/binary/d7-first-program.sens"
+      - "examples/migrated/smoke-atom.sens"
       - "docs/SENS-UA-TRICOLOR-0.1.uk.md"
       - ".github/workflows/sens-ua-tricolor-pixel.yml"
   workflow_dispatch:
@@ -31,19 +31,19 @@ jobs:
           python-version: "3.12"
       - name: Unit tests
         run: python -m unittest discover -s tests -p 'test_sens_ua_tricolor.py' -v
-      - name: Encode real SENS program
+      - name: Encode and decode the 4-byte fixture
         run: |
           mkdir -p build
-          python scripts/sens_ua_tricolor.py encode examples/binary/d7-first-program.sens build/d7-first-program.png
-          python scripts/sens_ua_tricolor.py decode build/d7-first-program.png build/d7-first-program.restored.sens
-          cmp examples/binary/d7-first-program.sens build/d7-first-program.restored.sens
-      - name: Verify PNG format, palette, and metadata absence
+          python scripts/sens_ua_tricolor.py encode examples/migrated/smoke-atom.sens build/sens-ornament.png
+          python scripts/sens_ua_tricolor.py decode build/sens-ornament.png build/sens-ornament.restored.sens
+          cmp examples/migrated/smoke-atom.sens build/sens-ornament.restored.sens
+      - name: Verify PNG dimensions, palette, and metadata absence
         run: |
           python - <<'PY'
           import struct, zlib
           from pathlib import Path
 
-          data = Path("build/d7-first-program.png").read_bytes()
+          data = Path("build/sens-ornament.png").read_bytes()
           assert data.startswith(b"\x89PNG\r\n\x1a\n")
           pos, kinds, compressed = 8, [], bytearray()
           while pos < len(data):
@@ -55,7 +55,7 @@ jobs:
               kinds.append(kind)
               if kind == b"IHDR":
                   w, h, depth, color, comp, filt, interlace = struct.unpack(">IIBBBBB", body)
-                  assert (w, h, depth, color, comp, filt, interlace) == (2048, 2048, 8, 2, 0, 0, 0)
+                  assert (w, h, depth, color, comp, filt, interlace) == (16, 16, 8, 2, 0, 0, 0)
               elif kind == b"IDAT":
                   compressed.extend(body)
               elif kind != b"IEND":
@@ -63,16 +63,16 @@ jobs:
               pos += size + 12
           assert kinds == [b"IHDR", b"IDAT", b"IEND"], kinds
           raw = zlib.decompress(compressed)
-          stride = 2048 * 3
-          assert len(raw) == 2048 * (stride + 1)
+          stride = 16 * 3
+          assert len(raw) == 16 * (stride + 1)
           allowed = {(23, 23, 23), (215, 25, 32), (255, 255, 255)}
           found = set()
-          for y in range(2048):
+          for y in range(16):
               offset = y * (stride + 1)
               assert raw[offset] == 0, "Unexpected PNG filter"
               row = raw[offset+1:offset+1+stride]
               for x in range(0, stride, 3):
                   found.add(tuple(row[x:x+3]))
           assert found <= allowed, found - allowed
-          print(f"Verified 2048x2048 RGB, palette={sorted(found)}, chunks={kinds}")
+          print(f"Verified 16x16 RGB = 256 pixels; 32 source bits; palette={sorted(found)}; chunks={kinds}")
           PY
