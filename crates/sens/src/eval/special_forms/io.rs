@@ -336,6 +336,6 @@ mod domain_table_read_all_tests {
             &[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
         )
         .expect("positive one is a valid exact D12 word");
-        assert_eq!(call[1], Value::BinaryNumber(exact_one));
+        assert_eq!(&call[1], &Value::BinaryNumber(exact_one));
     }
 }
