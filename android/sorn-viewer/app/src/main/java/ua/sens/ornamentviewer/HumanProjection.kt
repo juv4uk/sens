@@ -1236,6 +1236,7 @@ internal object HumanProjection {
                 "11" -> "."
                 else -> domainRegistry[surface.namespace]?.get(word.bits)
                     ?: d7Registry[surface.namespace]?.get(word.bits)
+                    ?: HumanProjectionExtendedDomains.lookup(word.bits.length, word.bits, surface.namespace)
             }
             if (value == null || value.isEmpty()) {
                 output.append("⟦W${word.bits.length}:${word.bits}⟧")
