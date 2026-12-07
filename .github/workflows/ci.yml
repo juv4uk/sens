@@ -66,6 +66,8 @@ jobs:
         run: bash scripts/check-cml-export-contract.sh
       - name: Плоский семантичний реєстр відповідає джерелу
         run: python3 scripts/generate-flat-semantic-registry.py --check
+      - name: Точний доменний TSV відтворюється з канонічних D1–D11
+        run: python3 scripts/generate-sens-domain-export.py --check
       - name: Перевірити двійкові свідки функцій Ліспа 1.5
         run: cargo test --locked -p sens-cli --bin sens-trit d7_zig_cli_boundary_tests
       # Вимірювання власної мови. ЦІЛЬ із реєстру: D6 додати-1 (001110).
