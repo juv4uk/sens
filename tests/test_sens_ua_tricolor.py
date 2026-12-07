@@ -58,17 +58,17 @@ class PixelOnlyTests(unittest.TestCase):
         raw = zlib.decompress(compressed)
         stride = SIZE * 3
         rows = [raw[y*(stride+1)+1:y*(stride+1)+1+stride] for y in range(SIZE)]
-        from sens_ua_tricolor import _square_symmetries
+        from sens_ua_tricolor import _mirror_orbit
         for (x, y), expected in zip(POSITIONS, trits):
             dx, dy = x - CENTER, y - CENTER
-            for sx, sy in _square_symmetries(dx, dy):
+            for sx, sy in _mirror_orbit(dx, dy):
                 rx, ry = CENTER + sx, CENTER + sy
                 actual = tuple(rows[ry][rx*3:rx*3+3])
                 self.assertEqual(actual, PALETTE[expected])
 
-    def test_square_symmetries_produce_eight_distinct_triangle_cells(self):
-        from sens_ua_tricolor import _square_symmetries
-        mapped = set(_square_symmetries(320, 160))
+    def test_mirror_orbit_produce_eight_distinct_triangle_cells(self):
+        from sens_ua_tricolor import _mirror_orbit
+        mapped = set(_mirror_orbit(320, 160))
         self.assertEqual(len(mapped), 8)
         for x, y in mapped:
             self.assertLessEqual(abs(x), 640)
