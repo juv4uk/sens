@@ -22,21 +22,43 @@ it by hand.
 
 ## Format
 
-A new file, `mylisp-cml-export.lisp`, schema-tagged like the existing
-`.lisp` convention (`sr/1` for the semantic registry):
+The file is `sens-cml-export.contract` at the repo root. This section
+describes it **as committed on 2026-12-07**, not as first drafted: the
+draft below diverged from what the producer actually emits in schema
+tag, identifier width, surface rendering and digest algorithm. The
+corrections are listed after the block.
 
 ```
-(cml-export/1
+(cml-export-1
   (contract (major 6) (minor 0))
-  (digest "<sha256 of the canonical serialization below, hex>")
+  (digest "c016086d58cbd33b")
   (forms
-    (0001 (surfaces (en quote) (uk як-є) (sym ')) (role syntax) (callable nil))
-    (0007 (surfaces (en cond) (uk за-умовою) (sym ?:)) (role syntax) (callable nil))
-    (0010 (surfaces (en lambda) (uk функція)) (role syntax) (callable nil))
-    (0011 (surfaces (en define) (uk визначити)) (role syntax) (callable nil))
-    (0003 (surfaces (en eq) (uk тотожне?) (sym =?)) (role primitive) (callable t))
-    (1001 (surfaces (uk відняти) (sym -)) (role library) (callable t))))
+    ("001" (surfaces (en "quote") (sa "svarūpa") (sym "'") (ук "як-є") (укр "як-є")) (role syntax) (callable nil))
+    ("010" (surfaces (en "atom?") (sa "aṇu") (sym ".?") (ук "атом?") (укр "атом?")) (role primitive) (callable t))
+    ("101" (surfaces (en "eq?") (sa "abheda") (sym "=?") (ук "тотожне?") (укр "тотожне?")) (role primitive) (callable t))
+    ("111" (surfaces (en "cons") (sa "saṃyuj") (ук "сполучити") (укр "сполучити")) (role primitive) (callable t))
+    ("100" (surfaces (en "car") (sa "ādi") (sym ":п") (ук "перше") (укр "перше")) (role primitive) (callable t))
+    ("011" (surfaces (en "cdr") (sa "śeṣa") (sym ":р") (ук "решта") (укр "решта")) (role primitive) (callable t))
+    ("110" (surfaces (en "cond") (sa "anukrama") (sym "?:") (ук "за-умовою") (укр "за-умовою")) (role syntax) (callable nil))
+    ("0010" (surfaces (en "lambda") (ук "функція") (укр "функція")) (role syntax) (callable nil))
+    ("0011" (surfaces (en "define") (ук "визначити") (укр "визначити")) (role syntax) (callable nil))
+    ("01011" (surfaces (en "difference") (sa "viyoga") (sym "-") (ук "відняти") (укр "відняти")) (role library) (callable t))))
 ```
+
+### Corrections against the first draft
+
+| Перший нарис | Чинний контракт | Причина |
+| :--- | :--- | :--- |
+| `(cml-export/1` | `(cml-export-1` | фактичний тег у продюсері |
+| `(0001 …)` — голий 4-бітний id | `("001" …)` — рядок, ширина за доменом (3/4/5 біт) | `CoreDomainIdentity` рендериться як `{:0width$b}`; ширина є частиною тотожності |
+| `(uk як-є)` — без лапок | `(ук "як-є")` — лапки, простори `ук`/`укр` | голий `'` (surface `sym` у quote) не читається перед `)`; лапки знімають цю неоднозначність для всіх поверхонь |
+| шість форм | **десять** форм (`EXPORTED_CODES = [1,2,3,4,5,6,7,8,9,13]`) | вертикальний зріз розширено |
+| `digest "<sha256 …>"` | FNV-1a 64, 16 hex | див. нижче — рішення ухвалено на користь FNV-1a |
+| `mylisp-cml-export.lisp` | `sens-cml-export.contract` | файл перейменовано разом із проєктом |
+| `crates/my-lisp-cli/…` | `crates/sens-cli/src/bin/cml-export.rs` | крейт перейменовано |
+
+Ширина бітового слова — не косметика: `001` (D3) і `0001` (D4) різні
+тотожності, і саме тому ідентифікатор у контракті є рядком, а не числом.
 
 Design choices, each deliberate:
 
@@ -77,18 +99,19 @@ Design choices, each deliberate:
 
 ## Producer
 
-`my-lisp` (this repo), via a new binary:
-`crates/my-lisp-cli/src/bin/cml-export.rs`. Reads
-`lib/surface/semantic-registry.lisp` and `language-contract.lisp` (both
-already `include_str!`-able the way `semantic_registry.rs` does),
-filters to the `forms` allow-list for the current vertical slice
-(below), computes the digest, and writes `mylisp-cml-export.lisp`
-deterministically — same inputs always produce byte-identical output
-(no HashMap-iteration-order nondeterminism; sorted by semantic ID).
+`sens` (this repo), via `crates/sens-cli/src/bin/cml-export.rs`. It reads
+`lib/surface/semantic-registry.lisp` (projected into
+`crates/sens/src/semantic_registry_generated.rs`) and
+`lib/surface/function-signatures.lisp` for roles, filters to
+`EXPORTED_CODES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 13]`, computes the digest,
+and writes `sens-cml-export.contract` deterministically — same inputs
+always produce byte-identical output (surfaces are sorted by
+`(namespace, name)` in `admitted_surfaces_with_namespace_for_semantic_id`,
+so there is no HashMap-iteration-order nondeterminism).
 
 ## Consumer
 
-`cml`'s own tooling reads `mylisp-cml-export.lisp` (this repo owns
+`cml`'s own tooling reads `sens-cml-export.contract` (this repo owns
 *producing* it; `cml` owns *consuming* it — no code changes to `cml`
 happen from this repo, per rule 4 of `docs/agent-doctrine.md`, a
 neighboring repo is an external authority, not a file I edit). `cml`
@@ -109,17 +132,19 @@ new example invented for this export:
 (count-down 100000)
 ```
 
-Forms this exercises, and therefore the v1 `forms` allow-list: `define`
-(0011), `lambda` (0010), `cond` (0007), `eq` (0003), `quote` (0001),
-subtraction (1001). Nothing else is in v1's export — a second vertical
-slice adds more forms only once this one is proven end-to-end, per
-`docs/agent-doctrine.md` rule 7 (minimize change surface).
+Forms this exercises: `define`, `lambda`, `cond`, `eq?`, `quote`,
+subtraction. The committed export is **wider** than this first slice: it
+carries ten forms (`EXPORTED_CODES = [1..9, 13]`), adding `atom?`, `cons`,
+`car` and `cdr`. The identifiers in the contract are the table's own bit
+words — `quote` `001`, `atom?` `010`, `eq?` `101`, `cons` `111`, `car`
+`100`, `cdr` `011`, `cond` `110`, `lambda` `0010`, `define` `0011`,
+`difference` `01011` — not the four-bit numbers this draft assumed.
 
 ## Evidence gate for this design doc
 
 - Deterministic: running the producer binary twice on an unchanged
-  tree produces byte-identical `mylisp-cml-export.lisp`.
-- The six forms' surfaces and admission states match
+  tree produces byte-identical `sens-cml-export.contract`.
+- The ten forms' surfaces and admission states match
   `semantic_registry.rs`'s own `admitted_surfaces_for_semantic_id` for
   each ID (cross-checked, not re-derived independently).
 - `role`/`callable` for each form matches `language-contract.lisp`'s
@@ -156,13 +181,36 @@ fork either consumer needs resolved to proceed.
 
 ## Real artifact committed (2026-09-10, per issue #51)
 
-`mylisp-cml-export.lisp` is now committed at the repo root (not a
-placeholder — real producer output, real FNV digest, not
-`pending-producer-byte-pin`). Two guarding unit tests live in
+`sens-cml-export.contract` is committed at the repo root — real producer
+output with a real FNV-1a digest.
+
+### The two guard tests this section used to promise do not exist
+
+This document claimed two unit tests lived in
 `crates/my-lisp-cli/src/bin/cml-export.rs`:
-`repeated_export_is_byte_identical` (two in-process runs produce
-identical bytes) and `committed_artifact_matches_producer_output` (the
-committed file on disk matches what the producer emits right now, so
-drift between the artifact and its producer fails CI instead of going
-unnoticed). cml can now hard-pin this file's real digest instead of a
-placeholder.
+
+- `repeated_export_is_byte_identical`
+- `committed_artifact_matches_producer_output`
+
+Neither exists. Checked on 2026-12-07:
+
+```
+$ grep -rn 'repeated_export_is_byte_identical\|committed_artifact_matches_producer_output' --include='*.rs' .
+(no output)
+$ ls crates/ | grep my-lisp-cli
+(no such crate)
+```
+
+So the artifact had **no guard at all**, and the recorded digest had
+drifted from its own content without anything noticing (fixed in #6502).
+
+### What guards it now
+
+`scripts/check-cml-export-contract.sh`, wired into
+`.github/workflows/ci.yml`: it recomputes FNV-1a 64 over the `(forms …)`
+block and fails if it differs from the recorded `(digest "…")`.
+
+That catches a hand-edited contract. It does **not** yet prove the
+committed file equals live producer output — that needs
+`cargo run --quiet --bin cml-export | diff -u - sens-cml-export.contract`
+on a runner with Rust, which is still `NOT_VERIFIED`.
