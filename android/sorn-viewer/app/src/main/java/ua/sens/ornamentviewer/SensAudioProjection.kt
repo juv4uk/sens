@@ -48,7 +48,7 @@ internal object SensAudioEncoder {
     const val WORD_PAUSE_MS = 300
     const val FIRST_EXTENDED_FREQUENCY_HZ = 3_898.0
     const val MAX_DOMAIN_WIDTH = 10
-    const val TOTAL_FREQUENCIES = (1 shl (MAX_DOMAIN_WIDTH + 1)) - 2
+    const val TOTAL_FREQUENCIES = 2046
 
     private val JUST_INTONATION_RATIOS = doubleArrayOf(
         1.0,
