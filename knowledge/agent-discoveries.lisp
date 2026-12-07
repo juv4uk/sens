@@ -71,6 +71,25 @@
          (action . "Keep PR #701 single-writer until exact-head two-clean-run C2 succeeds; keep build-source/supported-pin d0787a40fcea36501747732aa61b6de19fe29c70 separate from observed-current 2986ad677b7f5f14378fce04630041c38be5ea48; do not merge duplicate PR #703 because its branch-create guard failed. Fix the focused rustfmt drift on CML master and rerun D1. No new branches.")
          (impact . "The export inventory is byte-provenance-correct, but it is explicitly non-authoritative; the production pin and global Contract 12 support claim remain unchanged.")
          (blockers . "No subagent/swarm-node spawn tool is exposed in this ChatGPT environment; this lane coordinates through exact Git refs, CI and the canonical discovery file instead of claiming agent launches.")))
+    (cml-contract12-sync-red-triage-20261207
+      . ((agent . "gpt-6-contract12-sync-audit-20261207-0403")
+         (lane . "cml-contract12-sync-red-triage")
+         (kind . transport)
+         (claim . "SENS Contract 12.0 remains the semantic authority, but CML is still a temporary SENS 11.8 build consumer and is not yet a full Contract-12 compiler consumer. Keep the CML build-source/supported pin on 11.8 and compatibility.lisp at upgrade-required until exact DomainIdentity, law/proof/provenance, and backend conformance are carried through the root reader→AST→IR→backend path.")
+         (evidence . ("SENS main observed at a1438816cd3fa4490e592a69dcc2b9084f68d960; canonical contracts/language-contract-12.lisp blob c0732b6403dfaf653415d3b13de94ad35a11202c"
+                      "SENS Lisp→SENS mint run 47733658502 on a1438816: success; SENS CI run 47733658570: in progress at last observation"
+                      "CML upstream-revisions.lisp: build-source/supported-pin/gitlink d0787a40fcea36501747732aa61b6de19fe29c70; observed-current a78e1e92db64d5c0e6920a7c0f86937beeed1c31 remains a separate but older snapshot"
+                      "CML compatibility.lisp remains contract=(2 0), observed-upstream-contract=(12 0), status=upgrade-required"
+                      "SENS sens-cml-export.contract and CML contracts/mylisp-cml-export.lisp are byte-identical blob 85b733c304177fb040153fadeb24fc5854cd8793, schema cml-export-1/6.0, digest c016086d58cbd33b; inventory only, not compiler semantic admission"
+                      "CML typed compiler intake remains compiler-semantic-input/1, narrow D3/D4 slice with 9 requests; no /2 implementation evidence"
+                      "CML docs/SYNC-SENS-CML.md latest audit: 23/24 CML operations have source coordinates across three SENS-owned sources; defmacro alone has no confirmed Contract-12 coordinate and must fail closed"
+                      "CML D1 historical RED 47733815088 was rustfmt-only in build.rs and src/sens_compat.rs; master now has rustfmt fixes (8264399d and 758447a6)"
+                      "CML master commit af770d134ad1f0beef14e499d6aafda2206aa075 adds src/lib.rs, src/sens_compat.rs, src/upstream_sid_bridge.rs, src/c_backend.rs to D1 push/PR path filters; exact-head D1 run 47734180451 is in progress, not PASS"
+                      "CML C2 run 47734137805 at source SHA a0bfcea5224a289d6770e28dbfc834645a53a6b6 was in progress; no two-clean-run C2 PASS yet"))
+         (status . partial)
+         (action . "Keep SENS Contract 12 authoritative and CML 11.8 build substrate explicitly separate. Confirm current exact-head D1 and two-clean-run C2 before declaring CI green. Then port compiler-semantic-input beyond /1 using exact SENS DomainIdentity and proof-bearing authority, followed by root AST/IR/backend vertical slices. Update observed-current to the true reviewed SENS snapshot separately; do not move build-source or supported-pin until the port is complete.")
+         (impact . "No false Contract-12 support claim; 11.8 SID8 compatibility remains a temporary build substrate only and cannot authorize Contract-12 identity, semantics, or backend dispatch.")
+         (blockers . "No subagent-spawn tool is available and WSM is offline; no subagents were launched. SENS issue #1599 has more than 2500 comments and GitHub rejected new comments, so this durable lane is recorded here as the documented fallback. The coordination file is excluded from the Lisp→SENS mint selector.")))
     (sens-primary-axioms
       . ((status . confirmed)
          (claim . "Тотожність, значення та виконання розділені")
