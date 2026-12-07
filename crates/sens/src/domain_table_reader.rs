@@ -6,7 +6,8 @@
 //! registry: it does not grant residency or callability.
 
 use crate::syntax::{Expr, ExprKind, Span};
-use crate::{DomainCoordinate, DomainIdentity, ErrorKind, LanguageError};
+use crate::domain_ladder::DomainCoordinate;
+use crate::{DomainIdentity, ErrorKind, LanguageError};
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -164,7 +165,7 @@ mod tests {
                 let ExprKind::List(cells) = &row.kind else {
                     panic!("D{width} row is not a list");
                 };
-                let ExprKind::DomainIdentity(identity) = cells[0].kind else {
+                let ExprKind::DomainIdentity(identity) = &cells[0].kind else {
                     panic!("D{width} key was not preserved as DomainIdentity");
                 };
                 assert_eq!(identity.width(), usize::from(width));
@@ -188,7 +189,7 @@ mod tests {
             let ExprKind::List(row) = &table_items[1].kind else {
                 panic!("row");
             };
-            let ExprKind::DomainIdentity(identity) = row[0].kind else {
+            let ExprKind::DomainIdentity(identity) = &row[0].kind else {
                 panic!("key identity");
             };
             assert_eq!(identity.width(), width);
@@ -211,7 +212,7 @@ mod tests {
         let ExprKind::List(projection) = &row[1].kind else {
             panic!("projection");
         };
-        assert!(matches!(projection[1].kind, ExprKind::Number(10.0, _)));
+        assert!(matches!(&projection[1].kind, ExprKind::Number(value, _) if *value == 10.0));
     }
 
     #[test]
