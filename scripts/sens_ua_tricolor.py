@@ -2,9 +2,35 @@
 import argparse, struct, zlib
 from pathlib import Path
 BLACK=(23,23,23); RED=(215,25,32); WHITE=(255,255,255)
-def bits_of(data): return [(b>>i)&1 for b in data for i in range(7,-1,-1)]
+HEADER_TRITS=18; TRITS_PER_BYTE=6; MAX_BYTES=3**HEADER_TRITS-1
+def base3(value,width):
+    if value<0 or value>=3**width: raise ValueError("value out of range")
+    out=[0]*width
+    for i in range(width-1,-1,-1): out[i]=value%3; value//=3
+    return out
+def from_base3(trits):
+    value=0
+    for t in trits:
+        if t not in (0,1,2): raise ValueError("trit must be 0, 1 or 2")
+        value=value*3+t
+    return value
+def encode_trits(data):
+    if len(data)>MAX_BYTES: raise ValueError("payload exceeds 18-trit length header")
+    out=base3(len(data),HEADER_TRITS)
+    for b in data: out.extend(base3(b,TRITS_PER_BYTE))
+    return out
+def decode_trits(trits):
+    if len(trits)<HEADER_TRITS: raise ValueError("missing length header")
+    length=from_base3(trits[:HEADER_TRITS]); expected=HEADER_TRITS+length*TRITS_PER_BYTE
+    if len(trits)!=expected: raise ValueError("trit stream length does not match header")
+    out=bytearray()
+    for p in range(HEADER_TRITS,expected,TRITS_PER_BYTE):
+        value=from_base3(trits[p:p+TRITS_PER_BYTE])
+        if value>255: raise ValueError("invalid byte value in six trits")
+        out.append(value)
+    return bytes(out)
 def geometry(count):
-    if count<1: raise ValueError("empty program")
+    if count<1: raise ValueError("need at least one trit")
     n=1
     while n*(n+1)//2<count: n+=1
     size=2*n; pts=[]
@@ -13,60 +39,60 @@ def geometry(count):
     return size,pts
 def orbit(x,y,size):
     dx,dy=2*x+1-size,2*y+1-size
-    vals={(sx*dx,sy*dy) for sx in (-1,1) for sy in (-1,1)}|{(sx*dy,sy*dx) for sx in (-1,1) for sy in (-1,1)}
-    return {( (size-1+a)//2,(size-1+b)//2) for a,b in vals}
+    pairs={(sx*dx,sy*dy) for sx in (-1,1) for sy in (-1,1)}|{(sx*dy,sy*dx) for sx in (-1,1) for sy in (-1,1)}
+    return {((size-1+a)//2,(size-1+b)//2) for a,b in pairs}
 def chunk(k,b): return struct.pack(">I",len(b))+k+b+struct.pack(">I",zlib.crc32(k+b)&0xffffffff)
 def render(data):
-    bits=bits_of(data); size,pts=geometry(len(bits)); pix=bytearray(WHITE*(size*size))
+    trits=encode_trits(data); size,pts=geometry(len(trits)); pixels=bytearray(WHITE*(size*size)); palette=(BLACK,RED,WHITE)
     for i,(x,y) in enumerate(pts):
-        c=(BLACK if bits[i]==0 else RED) if i<len(bits) else WHITE
+        color=palette[trits[i]] if i<len(trits) else WHITE
         for px,py in orbit(x,y,size):
-            o=(py*size+px)*3; pix[o:o+3]=bytes(c)
-    raw=b"".join(b"\0"+pix[y*size*3:(y+1)*size*3] for y in range(size))
+            o=(py*size+px)*3; pixels[o:o+3]=bytes(color)
+    raw=b"".join(b"\0"+pixels[y*size*3:(y+1)*size*3] for y in range(size))
     ih=struct.pack(">IIBBBBB",size,size,8,2,0,0,0)
     return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",ih)+chunk(b"IDAT",zlib.compress(raw,9))+chunk(b"IEND",b"")
 def read_png(data):
     if not data.startswith(b"\x89PNG\r\n\x1a\n"): raise ValueError("not PNG")
-    p=8; size=None; comp=bytearray()
-    while p<len(data):
-        n=struct.unpack(">I",data[p:p+4])[0]; k=data[p+4:p+8]; b=data[p+8:p+8+n]
-        crc=struct.unpack(">I",data[p+8+n:p+12+n])[0]
-        if len(b)!=n or zlib.crc32(k+b)&0xffffffff!=crc: raise ValueError("bad PNG chunk")
-        p+=n+12
+    pos=8; size=None; comp=bytearray()
+    while pos<len(data):
+        if pos+12>len(data): raise ValueError("truncated PNG chunk")
+        n=struct.unpack(">I",data[pos:pos+4])[0]; k=data[pos+4:pos+8]; body=data[pos+8:pos+8+n]
+        crc=struct.unpack(">I",data[pos+8+n:pos+12+n])[0]
+        if len(body)!=n or zlib.crc32(k+body)&0xffffffff!=crc: raise ValueError("bad PNG CRC")
+        pos+=n+12
         if k==b"IHDR":
-            w,h,d,c,co,f,inter=struct.unpack(">IIBBBBB",b)
-            if w!=h or w%2 or d!=8 or c!=2 or (co,f,inter)!=(0,0,0): raise ValueError("unsupported PNG")
+            w,h,d,c,co,f,it=struct.unpack(">IIBBBBB",body)
+            if w!=h or w%2 or d!=8 or c!=2 or (co,f,it)!=(0,0,0): raise ValueError("unsupported PNG format")
             size=w
-        elif k==b"IDAT": comp.extend(b)
+        elif k==b"IDAT": comp.extend(body)
         elif k==b"IEND": break
-        else: raise ValueError("unexpected PNG metadata/chunk")
+        else: raise ValueError("forbidden PNG chunk: "+repr(k))
     if size is None: raise ValueError("missing IHDR")
     raw=zlib.decompress(comp); stride=size*3
     if len(raw)!=size*(stride+1): raise ValueError("bad raster length")
     rows=[]
     for y in range(size):
-        r=raw[y*(stride+1):(y+1)*(stride+1)]
-        if r[0]!=0: raise ValueError("unsupported filter")
-        rows.append(r[1:])
+        row=raw[y*(stride+1):(y+1)*(stride+1)]
+        if row[0]!=0: raise ValueError("unsupported PNG filter")
+        rows.append(row[1:])
     return size,rows
 def decode_png(data):
-    size,rows=read_png(data); _,pts=geometry((size//2)*(size//2+1)//2); out=[]; padding=False
+    size,rows=read_png(data); capacity=(size//2)*(size//2+1)//2; _,pts=geometry(capacity)
+    palette={BLACK:0,RED:1,WHITE:2}; trits=[]
     for x,y in pts:
-        c=tuple(rows[y][x*3:x*3+3])
-        if c==WHITE: padding=True; continue
-        if padding: raise ValueError("non-contiguous data")
-        if c==BLACK: bit=0
-        elif c==RED: bit=1
-        else: raise ValueError("invalid bit pixel")
+        color=tuple(rows[y][x*3:x*3+3])
+        if color not in palette: raise ValueError("pixel outside trit palette")
         for px,py in orbit(x,y,size):
-            if tuple(rows[py][px*3:px*3+3])!=c: raise ValueError("mirror mismatch")
-        out.append(bit)
-    if len(out)%8: raise ValueError("bit count not byte aligned")
-    return bytes(sum(out[i+j]<<(7-j) for j in range(8)) for i in range(0,len(out),8))
+            if tuple(rows[py][px*3:px*3+3])!=color: raise ValueError("mirror mismatch")
+        trits.append(palette[color])
+    if len(trits)<HEADER_TRITS: raise ValueError("raster too small for length header")
+    length=from_base3(trits[:HEADER_TRITS]); required=HEADER_TRITS+length*TRITS_PER_BYTE
+    if required>len(trits): raise ValueError("header length exceeds raster capacity")
+    if any(t!=2 for t in trits[required:]): raise ValueError("non-white structural padding")
+    return decode_trits(trits[:required])
 def main():
-    p=argparse.ArgumentParser(); s=p.add_subparsers(dest="cmd",required=True)
+    p=argparse.ArgumentParser(description="SENS trits: black=0, red=1, white=2"); s=p.add_subparsers(dest="cmd",required=True)
     for name in ("encode","decode"):
         q=s.add_parser(name); q.add_argument("input",type=Path); q.add_argument("output",type=Path)
-    a=p.parse_args(); raw=a.input.read_bytes()
-    a.output.write_bytes(render(raw) if a.cmd=="encode" else decode_png(raw))
+    a=p.parse_args(); data=a.input.read_bytes(); a.output.write_bytes(render(data) if a.cmd=="encode" else decode_png(data))
 if __name__=="__main__": main()
