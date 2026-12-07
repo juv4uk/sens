@@ -261,6 +261,39 @@ mod domain_table_read_all_tests {
     }
 
     #[test]
+    fn read_all_materializes_all_ten_canonical_tables_with_exact_width_keys() {
+        const TABLES: [(usize, &str); 10] = [
+            (1, include_str!("../../../../../lib/domains/d1.lisp")),
+            (2, include_str!("../../../../../lib/domains/d2.lisp")),
+            (3, include_str!("../../../../../lib/domains/d3.lisp")),
+            (4, include_str!("../../../../../lib/domains/d4.lisp")),
+            (5, include_str!("../../../../../lib/domains/d5.lisp")),
+            (6, include_str!("../../../../../lib/domains/d6.lisp")),
+            (7, include_str!("../../../../../lib/domains/d7.lisp")),
+            (8, include_str!("../../../../../lib/domains/d8.lisp")),
+            (9, include_str!("../../../../../lib/domains/d9.lisp")),
+            (10, include_str!("../../../../../lib/domains/d10.lisp")),
+        ];
+
+        for (width, source) in TABLES {
+            let value = read_all_source(source, Span::default())
+                .unwrap_or_else(|error| panic!("D{width} READ-ALL failed: {error}"));
+            let forms = list_values(&value);
+            assert_eq!(forms.len(), 1, "D{width} top-level forms");
+            let table = list_values(forms[0]);
+            assert_eq!(table.len(), (1usize << width) + 1, "D{width} row count");
+            for row in table.iter().skip(1) {
+                let cells = list_values(row);
+                assert_eq!(cells.len(), 7, "D{width} projection count");
+                let Value::DomainIdentity(identity) = cells[0] else {
+                    panic!("D{width} row key lost its exact domain identity");
+                };
+                assert_eq!(identity.width(), width, "D{width} exact key width");
+            }
+        }
+    }
+
+    #[test]
     fn read_all_d7_and_d10_residency_does_not_grant_callability() {
         for (width, bits, source) in [
             (7usize, "0000000", "(domain-table-1 (0000000 (ук a) (укр a) (san a) (en a) (LISP ()) (sym a)))"),
