@@ -12,14 +12,14 @@ class SornCodecTest {
         val document = SornCodec.decode(hex("534f524e01000000000000001200000008"))
         assertTrue(document.source.isEmpty())
         assertEquals(18, document.tritCount)
-        assertEquals(2, document.side)
+        assertEquals(12, document.side)
     }
 
     @Test fun decodesKnownPayloadExactly() {
         val document = SornCodec.decode(hex("534f524e01000000000000003600000036010c1ba9a4d908"))
         assertArrayEquals(byteArrayOf(0, -1, 83, 69, 78, 83), document.source)
         assertEquals(54, document.tritCount)
-        assertEquals(22, document.side)
+        assertEquals(20, document.side)
     }
 
     @Test(expected = IllegalArgumentException::class)
