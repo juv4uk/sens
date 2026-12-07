@@ -62,6 +62,8 @@ jobs:
         run: bash scripts/check-subset-equivalence.sh 2,3
       - name: Асемблерні символи лише під своїм платформним cfg
         run: bash scripts/check-platform-gated-symbols.sh
+      - name: Зібрати Linux x86-64 dot_bench і перевірити ASM-link
+        run: cargo build --locked -p sens --example dot_bench
       - name: Перевірити двійкові свідки функцій Ліспа 1.5
         run: cargo test --locked -p sens-cli --bin sens-trit d7_zig_cli_boundary_tests
       # Вимірювання власної мови. ЦІЛЬ із реєстру: D6 додати-1 (001110).
@@ -375,3 +377,36 @@ jobs:
           path: ${{ runner.temp }}/wasi-runtime-pilot/
           if-no-files-found: warn
           retention-days: 30
+
+  arm64-dot-bench-portability:
+    if: github.event_name == 'pull_request'
+    name: ARM64 — dot_bench unsupported-target stub
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Підтвердити точний SHA checkout
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA"
+          echo "CHECKOUT_SHA_VERIFIED=$actual"
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Зібрати й виконати ARM64 stub без x86 ASM
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "aarch64"
+          rustc --edition=2021 --target aarch64-unknown-linux-gnu \
+            crates/sens/examples/dot_bench.rs \
+            -o "$RUNNER_TEMP/dot_bench-arm64"
+          output="$("$RUNNER_TEMP/dot_bench-arm64" 2>&1)"
+          grep -F "DOT_BENCH_UNSUPPORTED arch=aarch64 os=linux" <<< "$output"
+          ! grep -Fq "DOT_OK" <<< "$output"
