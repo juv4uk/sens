@@ -1,11 +1,10 @@
-name: SENS Ornament · trit codec and dynamic PNG
+name: SENS Ornament · T5M trits and dynamic PNG
 
 on:
   push:
     branches: [main]
     paths:
-      - "scripts/sens_ua_tricolor.py"
-      - "tests/test_sens_ua_tricolor.py"
+      - "android/sorn-viewer/**"
       - "docs/SENS-UA-TRICOLOR-0.1.uk.md"
       - "examples/migrated/smoke-atom.sens"
       - "examples/binary/d7-first-program.sens"
@@ -13,64 +12,48 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "scripts/sens_ua_tricolor.py"
-      - "tests/test_sens_ua_tricolor.py"
+      - "android/sorn-viewer/**"
       - "docs/SENS-UA-TRICOLOR-0.1.uk.md"
       - "examples/migrated/smoke-atom.sens"
       - "examples/binary/d7-first-program.sens"
       - ".github/workflows/sens-ornament.yml"
   workflow_dispatch:
 
-# Pull requests only need read access. Release publishing gets write access
-# in a separate job that can run only after a push to main.
 permissions:
   contents: read
 
 jobs:
-  trit-ornament:
+  t5m-ornament:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-java@v5
         with:
-          python-version: "3.12"
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
       - name: Install lossless image encoders
         run: |
-          python -m pip install Pillow
           sudo apt-get update
-          sudo apt-get install -y libavif-bin
-      - name: Run trit codec and geometry tests
-        run: python -m unittest discover -s tests -p 'test_sens_ua_tricolor.py' -v
-      - name: Generate and verify complete SENS ornaments
-        shell: bash
+          sudo apt-get install -y webp libavif-bin
+      - name: Encode T5M source and verify byte-exact round trip
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/sens-ornament"
-          mkdir -p "$out"
-          for source in examples/migrated/smoke-atom.sens examples/binary/d7-first-program.sens; do
-            name=$(basename "$source" .sens)
-            python scripts/sens_ua_tricolor.py encode "$source" "$out/$name.png"
-            python scripts/sens_ua_tricolor.py encode-sorn "$source" "$out/$name.sorn"
-            python scripts/sens_ua_tricolor.py decode-sorn "$out/$name.sorn" "$out/$name.sorn.restored.sens"
-            cmp "$source" "$out/$name.sorn.restored.sens"
-            avifenc --lossless "$out/$name.png" "$out/$name.avif"
-            python - "$out/$name.png" "$out/$name.webp" <<'PY'
-          import sys
-          from PIL import Image
-          with Image.open(sys.argv[1]) as image:
-              image.save(sys.argv[2], format="WEBP", lossless=True, quality=100, method=6, exact=True)
-          PY
-            python scripts/sens_ua_tricolor.py decode "$out/$name.png" "$out/$name.restored.sens"
-            cmp "$source" "$out/$name.restored.sens"
-            printf '%s (%s bytes): ' "$source" "$(wc -c < "$source")"
-            printf 'bytes: source=%s SORN=%s PNG=%s WebP-lossless=%s AVIF-lossless=%s\n' \
-              "$(wc -c < "$source")" "$(wc -c < "$out/$name.sorn")" \
-              "$(wc -c < "$out/$name.png")" "$(wc -c < "$out/$name.webp")" "$(wc -c < "$out/$name.avif")"
-            file "$out/$name.png" "$out/$name.webp" "$out/$name.avif" "$out/$name.sorn"
-            sha256sum "$out/$name.png" "$out/$name.webp" "$out/$name.avif" "$out/$name.sorn"
-            rm "$out/$name.restored.sens" "$out/$name.sorn.restored.sens"
+          mkdir -p "$RUNNER_TEMP/sens-ornament"
+          gradle -p android/sorn-viewer testDebugUnitTest \
+            -PsornRepositoryRoot="$GITHUB_WORKSPACE" \
+            -PsornArtifactsDir="$RUNNER_TEMP/sens-ornament"
+          for name in smoke-atom d7-first-program; do
+            cwebp -lossless -exact -z 9 "$RUNNER_TEMP/sens-ornament/$name.png" \
+              -o "$RUNNER_TEMP/sens-ornament/$name.webp"
+            avifenc --lossless "$RUNNER_TEMP/sens-ornament/$name.png" \
+              "$RUNNER_TEMP/sens-ornament/$name.avif"
           done
+          file "$RUNNER_TEMP"/sens-ornament/*
+          sha256sum "$RUNNER_TEMP"/sens-ornament/*
       - name: Upload verified release assets
         uses: actions/upload-artifact@v4
         with:
@@ -82,7 +65,7 @@ jobs:
   publish:
     name: Publish SENS Ornament release
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: trit-ornament
+    needs: t5m-ornament
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -95,14 +78,14 @@ jobs:
       - name: Publish direct format assets (no ZIP)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: sens-ornament-trits-${{ github.sha }}
-          name: SENS Ornament · trits · ${{ github.sha }}
+          tag_name: sens-ornament-t5m-${{ github.sha }}
+          name: SENS Ornament · T5M · ${{ github.sha }}
           body: |
-            Six base-3 trits per source byte.
-            Each trit is one pixel: black=0, red=1, white=2.
-            Eighteen-trit byte-length header; dynamic raster size.
-            Seven mirrored sectors; byte-exact round-trip verified.
-            Direct PNG, WebP lossless, AVIF lossless and native SORN assets; no ZIP.
+            Direct T5M trits: 0=black, 1=red, 2=white.
+            Program begins with 10,2. No in-band length prefix.
+            Outer positions after the final bit are white 2-skip cells.
+            Seven exact mirrored sectors; direct .sens byte round-trip.
+            Direct PNG, WebP lossless, AVIF lossless and native SORN v2 assets; no ZIP.
           files: |
             ${{ runner.temp }}/sens-ornament/smoke-atom.png
             ${{ runner.temp }}/sens-ornament/d7-first-program.png
