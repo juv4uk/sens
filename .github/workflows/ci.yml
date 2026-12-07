@@ -45,6 +45,8 @@ jobs:
       - uses: ./.github/actions/install-zig
       - name: Перевірити компіляцію workspace
         run: cargo check --locked --workspace
+      - name: Виконати вузькі unit-тести контекстного читача доменних таблиць
+        run: cargo test --locked -p sens --lib domain_table
       - name: Зібрати REPL SENS
         run: cargo build --locked -p sens-cli --bin sens
       - name: Перевірити автономне виконання Core1
