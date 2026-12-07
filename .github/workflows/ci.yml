@@ -64,6 +64,8 @@ jobs:
         run: bash scripts/check-platform-gated-symbols.sh
       - name: Контракт експорту CML відтворюваний зі свого вмісту
         run: bash scripts/check-cml-export-contract.sh
+      - name: Плоский семантичний реєстр відповідає джерелу
+        run: python3 scripts/generate-flat-semantic-registry.py --check
       # Крок 1 доктрини CML: SENS-owned exact-domain export мусить відтворюватися
       # з ратифікованих таблиць. D10/D11 навмисно без чинної ратифікації, тому
       # --allow-unratified: їхня відсутність відома й задокументована, а дрейф
