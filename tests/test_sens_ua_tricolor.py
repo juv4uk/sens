@@ -1,7 +1,7 @@
 import sys, unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT/"scripts"))
-from sens_ua_tricolor import BLACK,RED,WHITE,HEADER_TRITS,TRITS_PER_BYTE,encode_trits,decode_trits,render,decode_png,read_png,geometry,orbit
+from sens_ua_tricolor import BLACK,RED,WHITE,HEADER_TRITS,TRITS_PER_BYTE,encode_trits,decode_trits,render,decode_png,read_png,geometry,orbit,encode_sorn,decode_sorn,pack_trits,unpack_trits
 class SENSOrnamentTritTests(unittest.TestCase):
  def test_each_byte_is_six_base3_trits(self):
   for value in range(256):
@@ -29,6 +29,17 @@ class SENSOrnamentTritTests(unittest.TestCase):
   self.assertEqual(colors,{BLACK,RED,WHITE}); self.assertEqual(decode_png(png),data)
  def test_white_trit_is_data_not_only_padding(self):
   data=b"\xf2"; self.assertIn(2,encode_trits(data)); self.assertEqual(decode_png(render(data)),data)
+ def test_native_sorn_is_compact_and_round_trips(self):
+  for length in (0,1,4,20,100,1024):
+   data=bytes((i*73)&255 for i in range(length))
+   encoded=encode_sorn(data)
+   self.assertEqual(decode_sorn(encoded),data)
+   self.assertLess(len(encoded),len(render(data)))
+ def test_sorn_trit_packing_round_trip_and_validation(self):
+  for count in range(1,80):
+   trits=[(i*2+count)%3 for i in range(count)]
+   self.assertEqual(unpack_trits(pack_trits(trits),count),trits)
+  with self.assertRaises(ValueError): unpack_trits(b"\\xff",5)
  def test_no_png_metadata_chunks(self):
   png=render(b"SENS"); pos=8; kinds=[]
   while pos<len(png):
