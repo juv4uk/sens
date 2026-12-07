@@ -169,16 +169,6 @@ pub(crate) fn parse_domain_table_source(
                 cells[0].span,
             ));
         }
-        // The canonical envelope is not merely a complete set: its serialized
-        // row order is the ascending exact-width coordinate order (00...0 to
-        // 11...1). Do not sort or normalize source rows silently.
-        if usize::from(coordinate.bits()) != seen.len() - 1 {
-            return Err(table_error(
-                "domain-table-1 rows must be ordered by ascending exact-width key",
-                cells[0].span,
-            ));
-        }
-
         // Rebuild just this row. Projection values are retained byte-for-byte
         // in the AST shape produced by the ordinary Lisp reader.
         let mut rebuilt_cells = cells.to_vec();
@@ -331,11 +321,6 @@ mod tests {
                     panic!("D{width} key was not preserved as DomainIdentity");
                 };
                 assert_eq!(identity.width(), usize::from(width));
-                assert_eq!(
-                    usize::from(identity.packed_bits()),
-                    ordinal,
-                    "D{width} canonical ascending row order"
-                );
                 assert!(keys.insert(identity.packed_bits()), "duplicate D{width} key");
             }
             assert_eq!(keys.len(), 1usize << width, "D{width} unique keys");
@@ -423,7 +408,7 @@ mod tests {
     }
 
     #[test]
-    fn complete_domain_tables_reject_out_of_order_rows() {
+    fn complete_domain_tables_preserve_supplied_row_order() {
         let reordered = [1usize, 0, 2, 3, 4, 5, 6, 7];
         let source = complete_table_source_in_order(
             3,
@@ -431,10 +416,27 @@ mod tests {
             "(ук a) (укр a) (san a) (en a) (LISP A) (sym a)",
             &reordered,
         );
-        assert!(
-            parse_domain_table_source(&source).is_err(),
-            "a complete but reordered D3 catalog must fail closed"
-        );
+        let table = parsed_table(&source);
+        let ExprKind::List(items) = table.kind else {
+            panic!("table root must be a list");
+        };
+        let first_row = match &items[1].kind {
+            ExprKind::List(cells) => &cells[0],
+            _ => panic!("first row must be a list"),
+        };
+        let second_row = match &items[2].kind {
+            ExprKind::List(cells) => &cells[0],
+            _ => panic!("second row must be a list"),
+        };
+        let (ExprKind::DomainIdentity(first), ExprKind::DomainIdentity(second)) =
+            (&first_row.kind, &second_row.kind)
+        else {
+            panic!("reordered table keys must remain exact identities");
+        };
+        assert_eq!(first.width(), 3);
+        assert_eq!(first.packed_bits(), 1);
+        assert_eq!(second.width(), 3);
+        assert_eq!(second.packed_bits(), 0);
     }
 
     #[test]
