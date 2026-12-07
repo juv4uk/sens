@@ -70,7 +70,7 @@ private fun SornViewerApp() {
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
     var fileName by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var notice by remember { mutableStateOf("Відкрийте файл .sorn або канонічний PNG") }
+    var notice by remember { mutableStateOf("Відкрийте .sens, .sorn або канонічний PNG") }
     var sourceFromPng by remember { mutableStateOf(false) }
     var pendingSource by remember { mutableStateOf<ByteArray?>(null) }
     var loading by remember { mutableStateOf(false) }
@@ -98,12 +98,22 @@ private fun SornViewerApp() {
                             output.toByteArray()
                         } ?: error("Не вдалося відкрити файл")
                     }
-                    val isPng = SornCodec.isPng(bytes)
+                    val displayName = context.queryDisplayName(uri)
+                    val inputKind = when {
+                        SornCodec.isPng(bytes) -> "png"
+                        SornCodec.isSorn(bytes) -> "sorn"
+                        displayName?.endsWith(".sens", ignoreCase = true) == true -> "sens"
+                        else -> error("Відкривайте .sens, .sorn або канонічний PNG")
+                    }
                     val decoded = withContext(Dispatchers.Default) {
-                        if (isPng) SornCodec.decodePng(bytes) else SornCodec.decode(bytes)
+                        when (inputKind) {
+                            "png" -> SornCodec.decodePng(bytes)
+                            "sorn" -> SornCodec.decode(bytes)
+                            else -> SornCodec.decodeT5m(bytes)
+                        }
                     }
                     val rendered = withContext(Dispatchers.Default) {
-                        if (isPng) {
+                        if (inputKind == "png") {
                             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.also { image ->
                                 require(image.width == decoded.side && image.height == decoded.side) {
                                     "Розміри декодованого PNG не збігаються з геометрією SORN"
@@ -116,18 +126,26 @@ private fun SornViewerApp() {
                     document = decoded
                     bitmap = rendered
                     image = rendered.asImageBitmap()
-                    fileName = context.queryDisplayName(uri) ?: if (isPng) "ornament.png" else "ornament.sorn"
-                    sourceFromPng = isPng
+                    fileName = displayName ?: when (inputKind) {
+                        "png" -> "ornament.png"
+                        "sens" -> "program.sens"
+                        else -> "ornament.sorn"
+                    }
+                    sourceFromPng = inputKind == "png"
                     zoom = 1f
                     pan = Offset.Zero
-                    notice = if (isPng) "PNG перевірено; початкові байти відновлено без втрат" else "SORN перевірено та відкрито"
+                    notice = when (inputKind) {
+                        "png" -> "PNG перевірено; T5M .sens відновлено без втрат"
+                        "sens" -> "T5M .sens перевірено та відображено"
+                        else -> "SORN перевірено та відкрито"
+                    }
                 } catch (failure: Exception) {
                     document = null
                     bitmap = null
                     image = null
                     fileName = null
                     sourceFromPng = false
-                    error = failure.message ?: "Не вдалося прочитати SORN або PNG"
+                    error = failure.message ?: "Не вдалося прочитати .sens, .sorn або PNG"
                 } finally {
                     loading = false
                 }
@@ -197,7 +215,7 @@ private fun SornViewerApp() {
                         onClick = { openDocument.launch(arrayOf("*/*")) },
                         enabled = !loading,
                         modifier = Modifier.weight(1f)
-                    ) { Text(if (loading) "Читаю…" else "Відкрити .sorn / PNG") }
+                    ) { Text(if (loading) "Читаю…" else "Відкрити .sens / .sorn / PNG") }
                     OutlinedButton(
                         onClick = {
                             val name = (fileName ?: "ornament.sorn").substringBeforeLast('.') + ".png"
@@ -246,7 +264,7 @@ private fun SornViewerApp() {
                                 Text("◇", fontSize = 56.sp, color = Color(0xFFB3262D))
                                 Spacer(Modifier.height(10.dp))
                                 Text("Тут з’явиться ваш орнамент", style = MaterialTheme.typography.titleMedium)
-                                Text("Виберіть файл SORN або канонічний PNG у пам’яті телефону", color = Color(0xFF6F6A63), style = MaterialTheme.typography.bodyMedium)
+                                Text("Виберіть .sens, .sorn або канонічний PNG", color = Color(0xFF6F6A63), style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
