@@ -229,9 +229,9 @@ mod domain_table_read_all_tests {
     #[test]
     fn read_all_keeps_zero_key_as_exact_table_identity_including_d3_empty() {
         for (width, source) in [
-            (1usize, "(domain-table-1 (0 (ук ні)))"),
-            (2usize, "(domain-table-1 (00 (ук пропуск)))"),
-            (3usize, "(domain-table-1 (000 (ук ())))"),
+            (1usize, "(domain-table-1 (0 (ук ні) (укр ні) (san na) (en no) (LISP NIL) (sym ())))"),
+            (2usize, "(domain-table-1 (00 (ук пропуск) (укр пропуск) (san antarāla) (en separator) (LISP ()) (sym ())))"),
+            (3usize, "(domain-table-1 (000 (ук ()) (укр ()) (san ()) (en ()) (LISP ()) (sym ())))"),
         ] {
             let value = read_all_source(source, Span::default()).unwrap();
             let forms = list_values(&value);
@@ -249,7 +249,7 @@ mod domain_table_read_all_tests {
     #[test]
     fn read_all_keeps_projection_data_on_the_ordinary_lisp_path() {
         let value = read_all_source(
-            "(domain-table-1 (001 (ук 010)))",
+            "(domain-table-1 (001 (ук 010) (укр як-є) (san svarūpa) (en quote) (LISP QUOTE) (sym \"'\"))",
             Span::default(),
         )
         .unwrap();
@@ -258,6 +258,37 @@ mod domain_table_read_all_tests {
         let row = list_values(table[1]);
         let projection = list_values(row[1]);
         assert!(matches!(projection[1], Value::Number(number, _) if *number == 10.0));
+    }
+
+    #[test]
+    fn read_all_d7_and_d10_residency_does_not_grant_callability() {
+        for (width, bits, source) in [
+            (7usize, "0000000", "(domain-table-1 (0000000 (ук a) (укр a) (san a) (en a) (LISP ()) (sym a)))"),
+            (10usize, "0000000000", "(domain-table-1 (0000000000 (ук a) (укр a) (san a) (en a) (LISP A) (sym a)))"),
+        ] {
+            let value = read_all_source(source, Span::default()).unwrap();
+            let forms = list_values(&value);
+            let table = list_values(forms[0]);
+            let row = list_values(table[1]);
+            let Value::DomainIdentity(identity) = row[0] else {
+                panic!("D{width} key was not preserved as an exact identity");
+            };
+            assert_eq!(identity.width(), width);
+            assert_eq!(identity.packed_bits(), 0);
+            assert!(
+                identity.core_operation().is_none(),
+                "D{width}:{bits} residency must not imply a callable mechanism"
+            );
+        }
+    }
+
+    #[test]
+    fn read_all_rejects_incomplete_domain_table_rows() {
+        assert!(read_all_source(
+            "(domain-table-1 (000 (ук ())))",
+            Span::default(),
+        )
+        .is_err());
     }
 
     #[test]
