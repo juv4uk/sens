@@ -90,8 +90,6 @@ def _render_trits(trits: list[int]) -> bytes:
         raise ValueError("Трит має бути 0, 1 або 2")
     pixels = bytearray(bytes(WHITE) * (SIZE * SIZE))
     # One program-generated north rhombus; seven exact rotational copies.
-    for x, y in POSITIONS[:len(trits)]:
-        pass
     for (x, y), trit in zip(POSITIONS, trits):
         dx, dy = x - CENTER, y - CENTER
         for ray in range(8):
