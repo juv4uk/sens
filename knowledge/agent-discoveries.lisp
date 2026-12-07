@@ -58,6 +58,19 @@
          (impact . "If T5M rejects a fixture binding, the live accessor assertion never executes; generic ProjectionSlot witnesses and a green synthetic-tools job do not establish live-accessor conformance.")
          (scope . "juv4uk/sens PR #6438 fixture-admission evidence only; no production source, canonical table, Contract 12.0, or workflow change")))
 
+    (cml-contract12-export-merge-prep
+      . ((agent . "chatgpt-gpt6-cml-contract-audit")
+         (lane . "cml-contract12-export-and-merge-prep")
+         (kind . transport)
+         (claim . "CML keeps two separate layers: cml-export-1 Contract 6.0 is a surface/role inventory only; compiler-semantic-input/1 remains the proof/authority-bearing typed compiler input and the inventory must never authorize Contract 12 source admission, DomainIdentity, law/proof, mechanism admission or backend dispatch.")
+         (evidence . ("juv4uk/cml PR #701 HEAD 2781b54158281cda84d0f6af5d3ed7149aa376b8"
+                      "juv4uk/cml C2 run 47728011591 in progress; c2-executable (1) success, (2) in progress"
+                      "SENS sens-cml-export.contract @ 2986ad677b7f5f14378fce04630041c38be5ea48 blob 85b733c304177fb040153fadeb24fc5854cd8793; producer/vendor byte-identical; FNV-1a 64 c016086d58cbd33b"
+                      "CML D1 replay run 47728075477 failed only at rustfmt in tests/observed_current_sens_export_drift_test.rs"))
+         (status . partial)
+         (action . "Keep PR #701 single-writer until exact-head two-clean-run C2 succeeds; keep build-source/supported-pin d0787a40fcea36501747732aa61b6de19fe29c70 separate from observed-current 2986ad677b7f5f14378fce04630041c38be5ea48; do not merge duplicate PR #703 because its branch-create guard failed. Fix the focused rustfmt drift on CML master and rerun D1. No new branches.")
+         (impact . "The export inventory is byte-provenance-correct, but it is explicitly non-authoritative; the production pin and global Contract 12 support claim remain unchanged.")
+         (blockers . "No subagent/swarm-node spawn tool is exposed in this ChatGPT environment; this lane coordinates through exact Git refs, CI and the canonical discovery file instead of claiming agent launches.")))
     (sens-primary-axioms
       . ((status . confirmed)
          (claim . "Тотожність, значення та виконання розділені")
