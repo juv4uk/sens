@@ -7,7 +7,7 @@
 
 use super::core::quoted;
 use crate::eval::{closures, evaluate, lower};
-use crate::{Environment, ErrorKind, Expr, LanguageError, Span, Value};
+use crate::{Environment, ErrorKind, Expr, ExprKind, LanguageError, Span, Value};
 use std::rc::Rc;
 
 fn contains_predicate_bit(value: &Value) -> bool {
@@ -99,6 +99,22 @@ pub(crate) fn read_all_values(
             span,
         ));
     };
+    read_all_source(source, span)
+}
+
+/// Shared implementation for the SENS READ-ALL builtin and its reader
+/// witnesses. A recognized domain table uses the contextual key reader;
+/// every non-table source keeps the existing mixed-domain Lisp path.
+fn read_all_source(source: &str, span: Span) -> Result<Value, LanguageError> {
+    if let Some(table) = crate::domain_table_reader::parse_domain_table_source(source)
+        .map_err(|mut error| {
+            error.span = span;
+            error
+        })?
+    {
+        return Ok(Value::list([quoted_domain_table(&table)?]));
+    }
+
     let expressions = crate::parse_mixed_exact_domain(source).map_err(|mut error| {
         error.span = span;
         error
@@ -108,6 +124,55 @@ pub(crate) fn read_all_values(
         .map(quoted)
         .collect::<Result<Vec<_>, _>>()
         .map(Value::list)
+}
+
+/// The first cell of every table row is already an exact-width identity.
+/// Do not pass it through general QUOTE: D3:000 normally denotes NIL in
+/// datum position, but here it is the table's key and must remain D3:000.
+fn quoted_domain_table(expression: &Expr) -> Result<Value, LanguageError> {
+    let ExprKind::List(items) = &expression.kind else {
+        return Err(LanguageError::new(
+            ErrorKind::Parse,
+            "domain-table-1 root must be a proper list",
+            expression.span,
+        ));
+    };
+
+    let mut table = Vec::with_capacity(items.len());
+    if let Some(header) = items.first() {
+        table.push(quoted(header)?);
+    }
+    for row in items.iter().skip(1) {
+        let ExprKind::List(cells) = &row.kind else {
+            return Err(LanguageError::new(
+                ErrorKind::Parse,
+                "domain-table-1 row must be a proper list",
+                row.span,
+            ));
+        };
+        let Some(first) = cells.first() else {
+            return Err(LanguageError::new(
+                ErrorKind::Parse,
+                "domain-table-1 row must contain a key",
+                row.span,
+            ));
+        };
+        let ExprKind::DomainIdentity(identity) = &first.kind else {
+            return Err(LanguageError::new(
+                ErrorKind::Parse,
+                "domain-table-1 row key must be an exact DomainIdentity",
+                first.span,
+            ));
+        };
+
+        let mut values = Vec::with_capacity(cells.len());
+        values.push(Value::DomainIdentity(*identity));
+        for cell in cells.iter().skip(1) {
+            values.push(quoted(cell)?);
+        }
+        table.push(Value::list(values));
+    }
+    Ok(Value::list(table))
 }
 
 pub(crate) fn eval_values(
@@ -139,4 +204,69 @@ fn exact_values(
         ));
     }
     Ok(())
+}
+
+
+#[cfg(test)]
+mod domain_table_read_all_tests {
+    use super::*;
+
+    fn list_values(value: &Value) -> Vec<&Value> {
+        let mut values = Vec::new();
+        let mut cursor = value;
+        loop {
+            match cursor {
+                Value::Pair(pair) => {
+                    values.push(&pair.head);
+                    cursor = &pair.tail;
+                }
+                Value::Nil => return values,
+                other => panic!("expected a proper list, found {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn read_all_keeps_zero_key_as_exact_table_identity_including_d3_empty() {
+        for (width, source) in [
+            (1usize, "(domain-table-1 (0 (ук ні)))"),
+            (2usize, "(domain-table-1 (00 (ук пропуск)))"),
+            (3usize, "(domain-table-1 (000 (ук ())))"),
+        ] {
+            let value = read_all_source(source, Span::default()).unwrap();
+            let forms = list_values(&value);
+            assert_eq!(forms.len(), 1);
+            let table = list_values(forms[0]);
+            let row = list_values(table[1]);
+            let Value::DomainIdentity(identity) = row[0] else {
+                panic!("domain table key was coerced to an ordinary value");
+            };
+            assert_eq!(identity.width(), width);
+            assert_eq!(identity.packed_bits(), 0);
+        }
+    }
+
+    #[test]
+    fn read_all_keeps_projection_data_on_the_ordinary_lisp_path() {
+        let value = read_all_source(
+            "(domain-table-1 (001 (ук 010)))",
+            Span::default(),
+        )
+        .unwrap();
+        let forms = list_values(&value);
+        let table = list_values(forms[0]);
+        let row = list_values(table[1]);
+        let projection = list_values(row[1]);
+        assert!(matches!(projection[1], Value::Number(number, _) if *number == 10.0));
+    }
+
+    #[test]
+    fn read_all_non_table_source_keeps_its_existing_behavior() {
+        let value = read_all_source("(сполучити 1 2)", Span::default()).unwrap();
+        let forms = list_values(&value);
+        assert_eq!(forms.len(), 1);
+        let call = list_values(forms[0]);
+        assert_eq!(call.len(), 3);
+        assert!(matches!(call[1], Value::Number(number, _) if *number == 1.0));
+    }
 }
