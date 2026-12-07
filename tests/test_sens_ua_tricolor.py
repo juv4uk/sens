@@ -34,7 +34,7 @@ class PixelOnlyTests(unittest.TestCase):
             radial = x - CENTER
             transverse = y - CENTER
             rows.setdefault(radial, []).append(transverse)
-        self.assertEqual(sorted(rows), list(range(8, 641, 8)))
+        self.assertEqual(sorted(rows), list(range(16, 641, 8)))
         for radial, transverse in rows.items():
             self.assertEqual(len(transverse), radial // 8 - 1)
             self.assertGreater(min(transverse), 0)
