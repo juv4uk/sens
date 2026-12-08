@@ -571,7 +571,11 @@ pub enum Value {
         resource: OpaqueHostResource,
     },
     /// Persistent vector: O(1) indexed access for numeric workloads
-    Vector(std::rc::Rc<std::cell::RefCell<Vec<Value>>>),
+    /// Незмінний вектор. **Без `RefCell` навмисно:** `RefCell` дозволяв
+    /// покласти вектор у нього самого, і це був ЄДИНИЙ шлях до циклу в
+    /// моделі значень. Без внутрішньої мутабельності цикл неможливий —
+    /// витік закрито без GC і без `Weak`.
+    Vector(std::rc::Rc<Vec<Value>>),
     /// Fixed-width immutable numeric data. Unlike `Vector`, this is
     /// homogeneous, contiguous, and has no mutating language operation.
     NumericBuffer(NumericBuffer),
@@ -630,8 +634,8 @@ impl PartialEq for Value {
             // docstring positions vectors as *values* for numeric workloads,
             // so structural equality is the consistent choice.
             (Value::Vector(left), Value::Vector(right)) => {
-                let left = left.borrow();
-                let right = right.borrow();
+                let left = left;
+                let right = right;
                 left.len() == right.len() && left.iter().zip(right.iter()).all(|(l, r)| l == r)
             }
             (Value::NumericBuffer(left), Value::NumericBuffer(right)) => left == right,
@@ -756,9 +760,7 @@ impl Value {
     }
 
     pub fn vector(values: impl IntoIterator<Item = Value>) -> Self {
-        Self::Vector(std::rc::Rc::new(std::cell::RefCell::new(
-            values.into_iter().collect(),
-        )))
+        Self::Vector(std::rc::Rc::new(values.into_iter().collect()))
     }
 
     pub fn list(values: impl IntoIterator<Item = Value>) -> Self {
@@ -833,7 +835,6 @@ fn render(value: &Value, quote_strings: bool) -> String {
         },
         Value::Vector(v) => {
             let items: Vec<String> = v
-                .borrow()
                 .iter()
                 .map(|x| render(x, quote_strings))
                 .collect();
@@ -952,7 +953,6 @@ fn render_canonical_wire(value: &Value) -> String {
         Value::Pair(_) => render_pair_canonical_wire(value),
         Value::Vector(values) => {
             let items = values
-                .borrow()
                 .iter()
                 .map(render_canonical_wire)
                 .collect::<Vec<_>>();

@@ -22,28 +22,28 @@ fn environment_reparent_rejects_direct_and_indirect_cycles() {
 }
 
 #[test]
-fn vector_rc_cycle_is_retained_until_an_edge_is_explicitly_removed() {
-    use std::cell::RefCell;
-    use std::rc::Rc;
-
-    let vector = Value::vector([]);
-    let Value::Vector(shared) = vector else {
+fn vector_cannot_form_a_reference_cycle() {
+    // Раніше тут був свідок витоку: `Value::vector` повертав
+    // `Rc<RefCell<Vec<Value>>>`, тож вектор можна було покласти в нього самого,
+    // і сильне ребро тримало алокацію живою після `drop` кореня.
+    //
+    // Тепер `Vector` незмінний (`Rc<Vec<Value>>`), і цикл неможливий за побудовою:
+    // щоб покласти вектор у себе, потрібна внутрішня мутабельність, якої немає.
+    // Це закриває ЄДИНИЙ шлях до циклу в моделі значень — без GC і без `Weak`.
+    let vector = Value::vector([Value::Number(1.0, sens::Exactness::Inexact)]);
+    let Value::Vector(shared) = &vector else {
         panic!("Value::vector must construct Vector");
     };
-    let weak = Rc::downgrade(&shared);
+    let weak = std::rc::Rc::downgrade(shared);
 
-    shared.borrow_mut().push(Value::Vector(Rc::clone(&shared)));
-    drop(shared);
-
-    // This is intentionally a falsifier for Rc-cycle reclamation: the strong
-    // edge keeps the allocation alive after the external root is dropped.
-    let retained = weak.upgrade().expect("strong self-cycle must still own itself");
-    assert_eq!(retained.borrow().len(), 1);
-
-    // Break the test cycle explicitly so the test itself does not leak.
-    retained.borrow_mut().clear();
-    drop(retained);
-    assert!(weak.upgrade().is_none(), "the allocation should drop after breaking the cycle");
+    // Спроба побудувати самопосилання не компілюється: `Rc<Vec<Value>>` не дає
+    // `&mut Vec<Value>`, а `Value::Vector` приймає лише готовий `Rc`.
+    // Тому єдине, що лишається перевірити, — що алокація звільняється.
+    drop(vector);
+    assert!(
+        weak.upgrade().is_none(),
+        "вектор мусить звільнятися після останнього сильного посилання"
+    );
 }
 
 #[test]
