@@ -45,6 +45,22 @@ pub(crate) fn routed_sid_for_surface(surface: &str) -> Option<CoreDomainIdentity
 /// Admit immutable source surfaces from the ratified exact-domain route first.
 /// D5 definitions without admitted mechanisms remain bindable by the language;
 /// mere residency is never sufficient to freeze a binding or grant callability.
+/// Зарахувати `n` cons-комірок або відмовити з названою помилкою.
+///
+/// Спільний помічник для шляхів, які будують **багато** пар за один виклик
+/// (`список`, `приєднати`). Доти ліміт бачив лише примітив `cons`, тож ці
+/// поверхні були безоплатним обходом ліміту — див. `limit-bypass-audit`.
+fn charge_cons(environment: &Environment, n: usize, span: Span) -> Result<(), LanguageError> {
+    if environment.try_alloc_cons_n(n).is_err() {
+        return Err(LanguageError::new(
+            ErrorKind::OutOfMemory,
+            "list/append: resource limit reached · dosiahnuto mezhi resursu · Ressourcenlimit erreicht",
+            span,
+        ));
+    }
+    Ok(())
+}
+
 fn immutable_exact_surface_identity(surface: &str) -> Option<CoreDomainIdentity> {
     let identity = super::lower::immutable_surface_domain_identity(surface)?;
     (matches!(identity, CoreDomainIdentity::D3(_))
@@ -577,6 +593,7 @@ fn apply_callable_value(
 fn invoke_compact_derived_d4(
     identity: CoreDomainIdentity,
     args: &[Value],
+    environment: &Environment,
     span: Span,
 ) -> Option<Result<Value, LanguageError>> {
     let CoreDomainIdentity::D4(word) = identity else {
@@ -601,7 +618,12 @@ fn invoke_compact_derived_d4(
             Ok(Value::predicate_bit(matches!(args[0], Value::Nil)))
         })()),
         // Ratified D4 LIST: collect evaluated values into a proper list.
-        0b1110 => Some(Ok(Value::list(args.iter().cloned()))),
+        // Кожен елемент — це пара, тож ліміт мусить зарахувати їх УСІ до
+        // побудування: інакше `список` стає безоплатним замінником `cons`.
+        0b1110 => {
+            charge_cons(environment, args.len(), span)?;
+            Some(Ok(Value::list(args.iter().cloned())))
+        }
         // Ratified D4 APPEND: combine only proper lists, left to right.
         // Never coerce a D1 predicate, Text7 datum, symbol, or dotted tail
         // into a proper-list carrier. Each pair is observed, not mutated.
@@ -626,6 +648,9 @@ fn invoke_compact_derived_d4(
                     }
                 }
             }
+            // `приєднати` КОПІЮЄ входи, тож `x ← (приєднати x x)` подвоює
+            // кількість пар за кілька диспетчерів. Зараховуємо все до побудування.
+            charge_cons(environment, items.len(), span)?;
             Some(Ok(Value::list(items)))
         }
         _ => None,
@@ -680,7 +705,7 @@ pub(crate) fn invoke_domain_identity(
         return result;
     }
 
-    if let Some(result) = invoke_compact_derived_d4(identity, args, span) {
+    if let Some(result) = invoke_compact_derived_d4(identity, args, environment, span) {
         return result;
     }
 
