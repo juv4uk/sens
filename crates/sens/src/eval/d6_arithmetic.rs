@@ -89,9 +89,9 @@ pub(super) fn invoke(
     let constant = BinaryNumber::from_numeric_domain_bits(width, &constant_bits)
         .expect("D12+ domain width from qualified operand");
     let composed_args = if bits == 0b010010 {
-        [Value::BinaryNumber(constant), args[0].clone()]
+        [Value::BinaryNumber(Box::new(constant)), args[0].clone()]
     } else {
-        [args[0].clone(), Value::BinaryNumber(constant)]
+        [args[0].clone(), Value::BinaryNumber(Box::new(constant))]
     };
     let d5_identity = match bits {
         0b001110 => d5(0b01010), // ADD1 = D5 PLUS(x, 1)
