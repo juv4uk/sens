@@ -81,13 +81,17 @@ use crate::{
     Span, Value,
 };
 
-/// Reads exactly one SENS datum without evaluating it.
+/// Reads exactly one SENS datum without evaluating it, charging its pairs
+/// against the caller's session resource budget.
 ///
 /// Transport envelopes are untrusted data: do not turn them into a
 /// dynamically constructed QUOTE program. Reuse the language's existing
 /// D3 QUOTE data conversion, including exact-domain and D7 preservation,
 /// but never enter EVAL or require a mutable Session.
-pub fn read_single_quoted_datum(source: &str) -> Result<Value, LanguageError> {
+pub fn read_single_quoted_datum_with_environment(
+    source: &str,
+    environment: &Environment,
+) -> Result<Value, LanguageError> {
     let expressions = parse(source)?;
     if expressions.len() != 1 {
         return Err(LanguageError::new(
@@ -99,7 +103,13 @@ pub fn read_single_quoted_datum(source: &str) -> Result<Value, LanguageError> {
             },
         ));
     }
-    special_forms::quoted(&expressions[0], &Environment::root())
+    special_forms::quoted(&expressions[0], environment)
+}
+
+/// Trusted compatibility wrapper for embedders that do not have a session
+/// budget. Untrusted transports must call the session-aware variant.
+pub fn read_single_quoted_datum(source: &str) -> Result<Value, LanguageError> {
+    read_single_quoted_datum_with_environment(source, &Environment::root())
 }
 
 #[cfg(feature = "benchmark-ast-visits")]
