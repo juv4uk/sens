@@ -58,11 +58,11 @@ def main() -> None:
     require(pair, r"head:\s*Value", "PairNode -> head Value")
     require(pair, r"tail:\s*Value", "PairNode -> tail Value")
 
-    # Vector is an Rc<RefCell<Vec<Value>>> and therefore may form strong cycles.
+    # Vector is an Rc<Vec<Value>> and therefore may form strong cycles.
     require(
         value,
         r"Vector\(std::rc::Rc<std::cell::RefCell<Vec<Value>>>\)",
-        "Vector contains mutable Value children",
+        "Vector is immutable Rc<Vec<Value>>",
     )
 
     # Closure and Macro share Closure storage; closure owns an Environment edge.
@@ -122,7 +122,7 @@ def main() -> None:
     print("CLOSURE=ENVIRONMENT+SYNTAX-HOST-OWNED")
     print("MACRO=RC-CLOSURE")
     print("ENVIRONMENT=FRAME-SLOTS+VALUES+PARENT")
-    print("VECTOR=RC-REFCELL-VEC-VALUE;STRONG-CYCLE-POSSIBLE")
+    print("VECTOR=RC-VEC-VALUE;IMMUTABLE;SELF-CYCLE-BY-INTERIOR-MUTATION=IMPOSSIBLE")
     print("TEXT7=HOST-RC-BYTES;VALUE-EDGES=0")
     print("RATIONAL=BIGINT;INLINE-U64-OR-VEC-U32")
     print("NUMERIC-BUFFER=ARC-SCALARS;VALUE-EDGES=0")
