@@ -226,3 +226,45 @@ pub(crate) fn dispatch_sens_capability(
         ))),
     }
 }
+
+#[cfg(test)]
+mod untrusted_session_policy_tests {
+    use super::{dispatch_capability_from, Environment, HostHandler};
+    use crate::{Expr, LanguageError, Span, Value};
+    use std::collections::BTreeMap;
+    use std::sync::RwLock;
+
+    fn must_not_run(
+        _arguments: &[Expr],
+        _environment: &Environment,
+        _span: Span,
+    ) -> Result<Value, LanguageError> {
+        panic!("a denied host handler must never run");
+    }
+
+    #[test]
+    fn untrusted_session_blocks_registered_handler_before_invocation() {
+        let handlers = RwLock::new(BTreeMap::from([(
+            "read-file".to_owned(),
+            HostHandler::Raw(must_not_run),
+        )]));
+        let environment = Environment::untrusted();
+
+        let result = dispatch_capability_from(
+            &handlers,
+            "read-file",
+            &[],
+            &environment,
+            Span::default(),
+        );
+
+        assert!(matches!(result, Some(Err(_))));
+        assert!(!environment.is_host_capability_allowed("read-file"));
+    }
+
+    #[test]
+    fn untrusted_session_disables_exact_host_capabilities() {
+        let environment = Environment::untrusted();
+        assert!(!environment.are_exact_host_capabilities_allowed());
+    }
+}
