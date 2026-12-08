@@ -35,7 +35,7 @@ Der Konstruktor nutzt bestehende Allowlist-Felder. Er fügt keine Metadaten pro 
 keine GC-Arbeit und keine Prüfungen für vertrauenswürdige Sitzungen hinzu. Die
 Prüfung läuft an der bestehenden Host-Capability-Dispatch-Grenze.
 
-crates/sens aktiviert deny(unsafe_op_in_unsafe_fn): Unsafe-Operationen innerhalb
+In crates/sens und crates/sens-host ist deny(unsafe_op_in_unsafe_fn) aktiviert: Unsafe-Operationen innerhalb von unsafe fn müssen in expliziten unsafe-Blöcken stehen. Dies ist ein Compile-Time-Lint ohne Runtime-Overhead und beweist nicht die Korrektheit der Blöcke.
 von unsafe fn müssen in expliziten unsafe-Blöcken stehen. Dies ist ein Compile-Time-
 Lint ohne Runtime-Overhead und beweist nicht die Korrektheit der Blöcke.
 
