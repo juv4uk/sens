@@ -204,28 +204,41 @@ def main() -> int:
         print(f"  створити: python3 {Path(__file__).as_posix()} --update")
         return 1
 
-    known = {(s["path"], s["line"], s["kind"]) for s in baseline["sites"]}
-    current = {(s.path, s.line, s.kind) for s in sites}
+    # Ідентичність місця — (файл, вид, нормалізований текст), а НЕ номер рядка.
+    # Номер рядка ламається від будь-якого коментаря вище: перша версія цього
+    # скрипта саме так і помилилась — доданий доккоментар зробив наявне місце
+    # «новим». Текст із нормалізованими пробілами переживає зсув рядків і
+    # водночас ловить справжню появу нового коду. Кратність зберігається: два
+    # однакові рядки в одному файлі — це два місця, а не одне.
+    from collections import Counter
 
-    added = sorted(current - known)
-    removed = sorted(known - current)
+    def identity(site: dict[str, object] | Site) -> tuple[str, str, str]:
+        if isinstance(site, Site):
+            return (site.path, site.kind, " ".join(site.text.split()))
+        return (site["path"], site["kind"], " ".join(str(site["text"]).split()))
 
-    if added:
-        print(f"PANIC-AUDIT: FAIL — {len(added)} нових місць паніки")
-        for path, line, kind in added:
-            print(f"  + {path}:{line} {kind}")
+    known = Counter(identity(s) for s in baseline["sites"])
+    current = Counter(identity(s) for s in sites)
+
+    added_keys = sorted((current - known).elements())
+    removed_keys = sorted((known - current).elements())
+
+    if added_keys:
+        print(f"PANIC-AUDIT: FAIL — {len(added_keys)} нових місць паніки")
+        for path, kind, text in added_keys:
+            print(f"  + {path} {kind}: {text[:90]}")
         print()
         print("  Кожне нове місце мусить бути або прибране, або внесене в базову")
         print("  лінію з обґрунтуванням: python3 scripts/panic_audit.py --update")
         return 1
 
     print(f"PANIC-AUDIT: PASS ({len(sites)} місць, нових немає)")
-    if removed:
-        print(f"  прибрано з часу базової лінії: {len(removed)}")
-        for path, line, kind in removed[:10]:
-            print(f"  - {path}:{line} {kind}")
-        if len(removed) > 10:
-            print(f"  … і ще {len(removed) - 10}")
+    if removed_keys:
+        print(f"  прибрано з часу базової лінії: {len(removed_keys)}")
+        for path, kind, text in removed_keys[:10]:
+            print(f"  - {path} {kind}: {text[:80]}")
+        if len(removed_keys) > 10:
+            print(f"  … і ще {len(removed_keys) - 10}")
         print("  Оновити базову лінію: --update")
     return 0
 
