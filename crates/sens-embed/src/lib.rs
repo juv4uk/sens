@@ -407,12 +407,12 @@ pub unsafe extern "C" fn sens_embed_session_free(session: *mut SensEmbedSession)
 fn binary_frame_stream_for_value(value: &Value) -> Result<PackedBitstream, String> {
     let frame = match value {
         Value::DomainIdentity(identity) => BinaryFrame::Domain(*identity),
-        Value::BinaryNumber(number) => BinaryFrame::BinaryNumber(number.clone()),
+        Value::BinaryNumber(number) => BinaryFrame::BinaryNumber(number.as_ref().clone()),
         Value::NumericComposition(composition) => {
-            BinaryFrame::NumericComposition(composition.clone())
+            BinaryFrame::NumericComposition(composition.as_ref().clone())
         }
         Value::Text7(text) => BinaryFrame::Text(text.clone()),
-        Value::Rational(rational) => BinaryFrame::Number(rational.clone()),
+        Value::Rational(rational) => BinaryFrame::Number(rational.as_ref().clone()),
         other => {
             return Err(format!(
                 "value has no canonical binary domain frame: {other:?}"
