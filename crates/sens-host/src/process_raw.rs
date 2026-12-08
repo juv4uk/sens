@@ -451,6 +451,15 @@ mod bounded_output_tests {
         assert!(matches!(result, Err(error) if error.kind == ErrorKind::OutOfMemory));
     }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn raw_process_capture_kills_child_when_shared_limit_is_exceeded() {
+        let error = super::process_run("yes", &[], sens::Span::default())
+            .expect_err("an unbounded-output process must be killed at the capture limit");
+        assert_eq!(error.kind, ErrorKind::OutOfMemory);
+        assert!(error.message.contains("100000-byte capture budget"));
+    }
+
     #[test]
     fn process_result_rejects_output_over_the_hard_limit() {
         let environment = Environment::root();
