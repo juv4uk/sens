@@ -5,6 +5,9 @@
 //! structural law, and lifts W1 plus W3-W9 payloads directly into DomainIdentity.
 //! D8/D9 stay domain-qualified; no unqualified flat-byte function identity is constructed.
 
+// The canonical source boundary must remain entirely in safe Rust.
+#![deny(unsafe_code)]
+
 use crate::syntax::ExprKind;
 use crate::{
     parse_binary_source_words, BinarySourceToken, BinarySourceWord, ErrorKind, Expr, LanguageError,
