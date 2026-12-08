@@ -5,8 +5,18 @@
 //! без weak refs і finalizers — узгоджено з GC-контрактом SENS.
 //!
 //! Імена помилок збігаються з `research/safety/resource_capability_model.py`.
+//!
+//! Handle = (slot, generation). Після close generation зростає; stale token
+//! не може «підхопити» новий open у той самий slot (анти-ABA).
 
 use std::collections::HashMap;
+
+/// Публічний capability token (не сирий usize без generation).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct CapId {
+    pub slot: u64,
+    pub generation: u64,
+}
 
 /// Іменовані відмови — не UB, не silent success.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,51 +46,82 @@ enum CapState {
 struct Capability {
     label: String,
     state: CapState,
+    generation: u64,
 }
 
 /// Таблиця capabilities одного session scope (не ambient global authority).
 #[derive(Debug, Default)]
 pub struct CapabilityTable {
-    next: u64,
+    next_slot: u64,
     caps: HashMap<u64, Capability>,
 }
 
 impl CapabilityTable {
     pub fn new() -> Self {
         Self {
-            next: 1,
+            next_slot: 1,
             caps: HashMap::new(),
         }
     }
 
-    pub fn open(&mut self, label: impl Into<String>) -> u64 {
-        let id = self.next;
-        self.next = self.next.saturating_add(1);
+    pub fn open(&mut self, label: impl Into<String>) -> CapId {
+        let slot = self.next_slot;
+        self.next_slot = self.next_slot.saturating_add(1);
+        let generation = 1;
         self.caps.insert(
-            id,
+            slot,
             Capability {
                 label: label.into(),
                 state: CapState::Live,
+                generation,
             },
         );
-        id
+        CapId { slot, generation }
     }
 
-    pub fn use_cap(&self, id: u64) -> Result<&str, CapError> {
-        match self.caps.get(&id) {
+    fn lookup<'a>(&'a self, id: CapId) -> Result<&'a Capability, CapError> {
+        match self.caps.get(&id.slot) {
             None => Err(CapError::Unknown),
-            Some(cap) if cap.state != CapState::Live => Err(CapError::Stale),
-            Some(cap) => Ok(cap.label.as_str()),
+            Some(cap) if cap.generation != id.generation => Err(CapError::Stale),
+            Some(cap) => Ok(cap),
         }
     }
 
-    pub fn close(&mut self, id: u64) -> Result<(), CapError> {
-        match self.caps.get_mut(&id) {
+    pub fn use_cap(&self, id: CapId) -> Result<&str, CapError> {
+        let cap = self.lookup(id)?;
+        if cap.state != CapState::Live {
+            return Err(CapError::Stale);
+        }
+        Ok(cap.label.as_str())
+    }
+
+    pub fn close(&mut self, id: CapId) -> Result<(), CapError> {
+        match self.caps.get_mut(&id.slot) {
             None => Err(CapError::Unknown),
+            Some(cap) if cap.generation != id.generation => Err(CapError::Stale),
             Some(cap) if cap.state == CapState::Closed => Err(CapError::DoubleClose),
             Some(cap) => {
                 cap.state = CapState::Closed;
+                // Bump generation so a recycled slot cannot revive this token.
+                cap.generation = cap.generation.saturating_add(1);
                 Ok(())
+            }
+        }
+    }
+
+    /// Дослідницький recycle: відкрити новий resource у старому slot.
+    /// Старий CapId лишається stale.
+    pub fn reopen_slot(&mut self, slot: u64, label: impl Into<String>) -> Result<CapId, CapError> {
+        match self.caps.get_mut(&slot) {
+            None => Err(CapError::Unknown),
+            Some(cap) => {
+                let generation = cap.generation.saturating_add(1);
+                *cap = Capability {
+                    label: label.into(),
+                    state: CapState::Live,
+                    generation,
+                };
+                Ok(CapId { slot, generation })
             }
         }
     }
@@ -118,7 +159,13 @@ mod tests {
     #[test]
     fn unknown_id() {
         let t = CapabilityTable::new();
-        assert_eq!(t.use_cap(99), Err(CapError::Unknown));
+        assert_eq!(
+            t.use_cap(CapId {
+                slot: 99,
+                generation: 1
+            }),
+            Err(CapError::Unknown)
+        );
     }
 
     #[test]
@@ -127,5 +174,16 @@ mod tests {
         let id = a.open("secret");
         let b = CapabilityTable::new();
         assert_eq!(b.use_cap(id), Err(CapError::Unknown));
+    }
+
+    #[test]
+    fn aba_reopen_does_not_revive_old_token() {
+        let mut t = CapabilityTable::new();
+        let old = t.open("first");
+        t.close(old).unwrap();
+        let new = t.reopen_slot(old.slot, "second").unwrap();
+        assert_ne!(old.generation, new.generation);
+        assert_eq!(t.use_cap(old), Err(CapError::Stale));
+        assert_eq!(t.use_cap(new).unwrap(), "second");
     }
 }
