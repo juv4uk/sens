@@ -131,7 +131,7 @@ fn binary_eval_rejects_missing_required_output_pointer_without_writing_through_i
     let source = CString::new("portable-proof").unwrap();
     let mut byte_len = 77_usize;
     let mut bit_len = 88_usize;
-    let mut error = 1_usize as *mut c_char;
+    let mut error = NonNull::<c_char>::dangling().as_ptr();
 
     // SAFETY: all non-null output pointers refer to writable local values.
     // out_bytes is null and must be detected before any write through it.
