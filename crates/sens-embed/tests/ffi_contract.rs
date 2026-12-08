@@ -51,6 +51,7 @@ fn abi_version_matches_the_public_c_header() {
     assert_eq!(sens_embed_abi_version(), SENS_EMBED_ABI_VERSION);
     let header = include_str!("../include/sens_embed.h");
     assert!(header.contains("#define SENS_EMBED_ABI_VERSION 6u"));
+    assert!(header.contains("must not re-enter sens_embed_* for the same session"));
 }
 
 #[test]
