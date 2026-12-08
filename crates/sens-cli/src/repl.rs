@@ -209,7 +209,7 @@ fn append_t5m_expression_context(
             words.push(ExactDomainWord::Identity(*identity));
         }
         ExprKind::BinaryNumber(number) => {
-            words.push(ExactDomainWord::number(number.as_ref().clone()).map_err(str::to_owned)?);
+            words.push(ExactDomainWord::number(number.clone()).map_err(str::to_owned)?);
         }
         ExprKind::List(items) if items.is_empty() => {
             words.push(ExactDomainWord::Identity(t5m_domain_identity(3, 0)?));
