@@ -33,7 +33,7 @@ The constructor composes existing allowlist fields. It adds no per-Value metadat
 GC work, or checks to trusted sessions. The policy check runs at the existing host
 capability dispatch boundary.
 
-crates/sens enables deny(unsafe_op_in_unsafe_fn): unsafe operations inside unsafe fn
+Both crates/sens and crates/sens-host enable deny(unsafe_op_in_unsafe_fn): unsafe operations inside unsafe fn must appear in explicit unsafe blocks. This is a compile-time lint with no runtime overhead; it does not prove the blocks correct.
 must appear in explicit unsafe blocks. This is a compile-time lint with no runtime
 overhead; it does not prove existing unsafe blocks correct.
 
