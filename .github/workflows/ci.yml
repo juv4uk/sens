@@ -59,6 +59,8 @@ jobs:
         run: cargo build --locked -p sens-cli --bin sens
       - name: Safety baseline — runtime witnesses
         run: cargo test --locked -p sens --lib --test safety_cost_baseline
+      - name: Перевірити LSP framing bounds
+        run: cargo test --locked -p sens-lsp --lib transport::tests:: -- --nocapture
       - name: Safety reference corpus — compiler rejections
         env:
           SENS_SAFETY_USE_BUILT_RLIB: "1"
@@ -422,3 +424,37 @@ jobs:
           path: ${{ runner.temp }}/wasi-runtime-pilot/
           if-no-files-found: warn
           retention-days: 30
+
+
+  miri-value-drop:
+    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'full'
+    name: Miri — production Value::drop
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact checkout SHA
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA"
+          echo "CHECKOUT_SHA_VERIFIED=$actual"
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: miri
+      - name: Prepare Miri sysroot outside repository Cargo config
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          cargo +nightly miri setup
+      - uses: ./.github/actions/install-zig
+      - name: Test production iterative Drop under Miri
+        run: cargo +nightly miri test --locked -p sens --lib value_drop_safety_tests::iterative_drop_walks_both_pair_edges_and_shared_nodes
