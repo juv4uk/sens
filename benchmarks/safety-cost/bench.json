@@ -7,13 +7,19 @@
     "FALSIFIER"
   ],
   "question": "Скільки насправді коштує кожен механізм безпеки в часі, памʼяті, розмірі артефакту й часі компіляції — виміряно на одному й тому самому коді, а не оцінено?",
-  "claim": "Вимірює лише те, що виміряно в цьому середовищі: Zig 0.16.0, x86_64-linux, 1 vCPU, 1991 MiB RAM. Порівнюються збірки одного й того самого вихідного файлу: `-OReleaseSafe` проти `-OReleaseFast` (різниця = перевірки меж, переповнення, null), плюс C `-O2` як базовий рівень без перевірок. Сам SENS-runtime у цьому середовищі НЕ збирається (немає cargo/rustc), тому будь-яке твердження про продуктивність SENS позначене NOT_VERIFIED. Числа RSS не розрізняють програми: пік упирається в постійну базу процесу ~16 MiB, тож різниця памʼяті між варіантами цим виміром НЕ встановлена.",
+  "claim": "Вимірює лише те, що виміряно в цьому середовищі: Zig 0.16.0, x86_64-linux, 1 vCPU, 1991 MiB RAM. Порівнюються збірки одного й того самого вихідного файлу: `-OReleaseSafe` проти `-OReleaseFast` (різниця = перевірки меж, переповнення, null), плюс C `-O2` як базовий рівень без перевірок. Сам SENS-runtime у цьому середовищі НЕ збирається (немає cargo/rustc), тому будь-яке твердження про продуктивність SENS позначене NOT_VERIFIED. Числа RSS не розрізняють програми: пік упирається в постійну базу процесу ~16 MiB, тож різниця памʼяті між варіантами цим виміром НЕ встановлена. Додатково виміряно: цикли (refcount тече, tracing збирає), затримки референсного mark-sweep проти розміру купи, метадані алокатора (+1.3 % на наборі), витік файлових дескрипторів на шляху раннього виходу, щільність `unsafe` у Rust-крейті SENS (3.30 на 1000 рядків). Енергоспоживання НЕ виміряно: RAPL відсутній, ватметра немає.",
   "witness": [
     "benchmarks/safety-cost/README.md",
     "benchmarks/safety-cost/harness/measure.py",
     "benchmarks/safety-cost/harness/safety_tests.py",
     "benchmarks/safety-cost/raw/derived.json",
-    "benchmarks/safety-cost/raw/safety_tests.json"
+    "benchmarks/safety-cost/raw/safety_tests.json",
+    "benchmarks/safety-cost/harness/extra_tests.py",
+    "benchmarks/safety-cost/raw/extra_tests.json",
+    "benchmarks/safety-cost/corpus/gc/refcount.c",
+    "benchmarks/safety-cost/corpus/gc/marksweep_scale.c",
+    "benchmarks/safety-cost/corpus/gc/alloc_meta.c",
+    "benchmarks/safety-cost/corpus/resource/resource_lifecycle.c"
   ],
   "status": "MEASURED; SINGLE MACHINE; SENS RUNTIME NOT_VERIFIED",
   "generation": "2026-12-09",
