@@ -146,4 +146,20 @@ fn boxed_variants_round_trip_through_display() {
         sens::Rational::from_literal("1", "2").expect("1/2 is a valid rational"),
     ));
     assert_eq!(rational.to_string(), "1/2");
+
+#[test]
+fn vector_conflicting_mutable_borrows_are_detected_at_runtime() {
+    use std::cell::RefCell;
+
+    let cell = RefCell::new(1_u32);
+    let first = cell.borrow_mut();
+
+    let second = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _second = cell.borrow_mut();
+    }));
+
+    assert!(second.is_err(), "RefCell must reject overlapping mutable borrows at runtime");
+    drop(first);
+    assert_eq!(*cell.borrow(), 1);
+}
 }
