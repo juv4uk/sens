@@ -296,3 +296,41 @@ fn a_generous_cons_limit_still_allows_ordinary_programs() {
         "звичайна програма мусить проходити за щедрого ліміту"
     );
 }
+
+// --- Транскрипт: межа рядків не обмежує байти ----------------------------
+//
+// `with_transcript_cap(N)` рахує РЯДКИ. Одна строка на 100 МБ проходила повз
+// нього, не зворушивши лічильник — для недовіреного сеансу це необмежене
+// зростання памʼяті через один `print`.
+
+#[test]
+fn transcript_byte_cap_evicts_old_lines() {
+    let environment = Environment::root().with_transcript_byte_cap(64);
+    for _ in 0..10 {
+        environment.print("x".repeat(32));
+    }
+    let retained = environment.output_take_new();
+    let total: usize = retained.iter().map(String::len).sum();
+    assert!(
+        total <= 64,
+        "утримано {total} байтів за межі 64 — байтова межа не діє"
+    );
+}
+
+#[test]
+fn a_single_line_wider_than_the_budget_is_dropped() {
+    let environment = Environment::root().with_transcript_byte_cap(64);
+    environment.print("y".repeat(1024));
+    assert!(
+        environment.output_take_new().is_empty(),
+        "рядок на 1024 байти не мусить потрапляти в бюджет 64"
+    );
+}
+
+#[test]
+fn transcript_without_a_byte_cap_keeps_history() {
+    // Без opt-in поведінка лишається історичною — без межі.
+    let environment = Environment::root();
+    environment.print("z".repeat(1024));
+    assert_eq!(environment.output_take_new().len(), 1);
+}
