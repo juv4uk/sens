@@ -15,11 +15,11 @@ actor Counter {
     func result() -> UInt64 { state }
 
     func runBatch(_ iterations: UInt64) -> UInt64 {
-        var batchState: UInt64 = 0
+        state = 0
         for index in 0..<iterations {
-            recurrence(&batchState, index)
+            recurrence(&state, index)
         }
-        return batchState
+        return state
     }
 }
 
