@@ -1,3 +1,4 @@
+#![deny(unsafe_op_in_unsafe_fn)]
 use sens::{eval_parsed_expressions, parse, Environment, Session, Value};
 use std::env;
 use std::fs;
