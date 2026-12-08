@@ -4,6 +4,8 @@
 //! evaluation, output, error rendering, and session state all come from
 //! `sens`; no second evaluator lives here.
 
+#![deny(unsafe_op_in_unsafe_fn)]
+
 use sens::{
     encode_binary_frame, eval_parsed_expressions_incremental, load_core_library, parse,
     BinaryFrame, Bit1, BitPacker, Environment, PackedBitstream, Session, Value,
