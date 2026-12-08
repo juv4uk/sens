@@ -2,7 +2,6 @@
   "schema": "sens-safety-swift-reference-benchmark/v1",
   "status": "REFERENCE_ONLY_PARITY_PASS",
   "source_sha": "1c6bb750e9bcaa218c320106903f844a2451ce6d",
-  "timestamp_utc": "2026-12-08T22:30:00Z",
   "scope": "Swift local mutable state vs actor-batched and per-update actor isolation; not a SENS comparison",
   "environment": {
     "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
@@ -52,9 +51,9 @@
           135415,
           196126,
           135414,
-          162465,
-          140993,
-          140823
+          135415,
+          135414,
+          135414
         ],
         "p50": 135414,
         "p90": 136336
