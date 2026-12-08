@@ -1,7 +1,7 @@
 //! Safety-cost baseline witnesses for the current Rust host representation.
 //!
 //! These tests do not add SENS language features or alter Contract 12.0 / GC.
-//! They classify what the current implementation actually guarantees.
+//! They classify only behavior exposed by the current crate.
 
 use sens::{Environment, Value};
 use std::path::PathBuf;
@@ -23,26 +23,18 @@ fn environment_reparent_rejects_direct_and_indirect_cycles() {
 
 #[test]
 fn vector_cannot_form_a_reference_cycle() {
-    // Раніше тут був свідок витоку: `Value::vector` повертав
-    // `Rc<RefCell<Vec<Value>>>`, тож вектор можна було покласти в нього самого,
-    // і сильне ребро тримало алокацію живою після `drop` кореня.
-    //
-    // Тепер `Vector` незмінний (`Rc<Vec<Value>>`), і цикл неможливий за побудовою:
-    // щоб покласти вектор у себе, потрібна внутрішня мутабельність, якої немає.
-    // Це закриває ЄДИНИЙ шлях до циклу в моделі значень — без GC і без `Weak`.
+    // Vector is immutable: Rc<Vec<Value>> exposes no interior-mutable edge
+    // through which a vector could be inserted into itself.
     let vector = Value::vector([Value::Number(1.0, sens::Exactness::Inexact)]);
     let Value::Vector(shared) = &vector else {
         panic!("Value::vector must construct Vector");
     };
     let weak = std::rc::Rc::downgrade(shared);
 
-    // Спроба побудувати самопосилання не компілюється: `Rc<Vec<Value>>` не дає
-    // `&mut Vec<Value>`, а `Value::Vector` приймає лише готовий `Rc`.
-    // Тому єдине, що лишається перевірити, — що алокація звільняється.
     drop(vector);
     assert!(
         weak.upgrade().is_none(),
-        "вектор мусить звільнятися після останнього сильного посилання"
+        "the immutable vector must be released after its last strong reference"
     );
 }
 
@@ -105,61 +97,33 @@ fn deep_environment_parent_chain_drops_without_recursive_stack_unwind() {
     drop(environment);
 }
 
-// --- Розкладка `Value`: закріплення дешевої перемоги -----------------------
-//
-// Великі варіанти (`Rational`, `BinaryNumber`, `NumericComposition`) упаковані в
-// `Box`, бо інакше `Value` був завширшки 80–88 Б, а cons-комірка — 176–192 Б
-// (див. research/safety-cost-20261209.uk.md §4.6).
-//
-// Ці тести — не про функціональність, а про те, щоб розпакування не пройшло
-// непоміченим: жоден тест поведінки не помітить, що кожне значення почало
-// займати в 4 рази більше памʼяті.
+// --- Value representation and allocation-cost invariants ------------------
 
 #[test]
 fn value_stays_narrow_after_boxing_large_variants() {
     let size = std::mem::size_of::<Value>();
-    // 16 — з нішею у вказівнику; 24 — якщо тег окремо. Обидва прийнятні.
-    // 80+ означає, що великий варіант розпаковано назад.
     assert!(
         size <= 24,
-        "Value завширшки {size} Б — великий варіант розпаковано; очікується ≤ 24 Б"
+        "Value is {size} bytes; large variants must remain boxed (expected <= 24)"
     );
 }
 
 #[test]
 fn cons_cell_stays_under_sixty_four_bytes() {
-    use sens::Value;
     let value = std::mem::size_of::<Value>();
     let node = std::mem::size_of::<sens::PairNode>();
-    let header = 2 * std::mem::size_of::<usize>(); // Rc: strong + weak
-    let cell = node + header;
+    let rc_header = 2 * std::mem::size_of::<usize>();
+    let cell = node + rc_header;
     assert!(
         cell <= 64,
-        "cons-комірка {cell} Б (Value {value}, вузол {node}) — очікується ≤ 64 Б"
+        "cons cell is {cell} bytes (Value {value}, PairNode {node}); expected <= 64"
     );
 }
 
 #[test]
 fn boxed_variants_round_trip_through_display() {
-    // Розпакування має бути прозорим: `Box<T>` дереферується, тож показ не змінюється.
-    let rational = sens::Value::Rational(Box::new(
+    let rational = Value::Rational(Box::new(
         sens::Rational::from_literal("1", "2").expect("1/2 is a valid rational"),
     ));
     assert_eq!(rational.to_string(), "1/2");
-
-#[test]
-fn vector_conflicting_mutable_borrows_are_detected_at_runtime() {
-    use std::cell::RefCell;
-
-    let cell = RefCell::new(1_u32);
-    let first = cell.borrow_mut();
-
-    let second = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let _second = cell.borrow_mut();
-    }));
-
-    assert!(second.is_err(), "RefCell must reject overlapping mutable borrows at runtime");
-    drop(first);
-    assert_eq!(*cell.borrow(), 1);
-}
 }
