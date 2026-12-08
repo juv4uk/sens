@@ -7,6 +7,11 @@
 //! installed into this core's registry at startup by whichever embedder
 //! wants them (the CLI does; WASM does not). See eval/capabilities.rs.
 
+// SAFETY: an `unsafe fn` declares obligations for its caller; it does not
+// grant its body blanket permission to perform unsafe operations. Keep each
+// unsafe operation in an explicit, locally reviewable `unsafe {}` block.
+#![deny(unsafe_op_in_unsafe_fn)]
+
 /// Максимальна глибина рекурсії читачів фізичних D2-рамок.
 /// Енкодери мають звіряти з нею синтетичні D2-обгортки.
 pub const MAX_EXACT_D2_READER_DEPTH: usize = 128;
