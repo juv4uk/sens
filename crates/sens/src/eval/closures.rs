@@ -854,7 +854,7 @@ fn value_to_expr_with_text7_policy(
         Value::Bool(true) => ExprKind::Symbol("t".into()),
         Value::Bool(false) => ExprKind::List(Rc::new([])),
         Value::Number(number, exactness) => ExprKind::Number(*number, *exactness),
-        Value::Rational(rational) => ExprKind::Rational(rational.clone()),
+        Value::Rational(rational) => ExprKind::Rational(rational.as_ref().clone()),
         Value::BinaryNumber(number) => ExprKind::BinaryNumber(number.clone()),
         Value::NumericComposition(_) => return Err(LanguageError::new(ErrorKind::Type,
             "domain-qualified NEG/RATIO has no admitted source expression or macro code projection", span)),
