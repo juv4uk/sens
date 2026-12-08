@@ -28,7 +28,7 @@ Rust, Ada/SPARK, Swift, Cyclone та апаратна CHERI-модель тут 
 | docs/gc-reachability-contract.uk.md | cff9ba01b4e7db822ee9d1195befee03b803e00c | GC — механізм; точні roots/edges; заборона мовних weak refs/finalizers/resurrection |
 | docs/gc-current-runtime-audit.md | ce24849931c319227d380a4bdc332ba7fd44e04a | Попередня мапа графа; це історичний audit, не заміна перевірки актуального коду |
 | crates/sens/src/value.rs | 1c3d77082acd499e0e9de6f070a3803cc08f74c1 | PairNode, Closure, immutable Vector, boxed large numeric variants, HostHandle, custom iterative Drop |
-| crates/sens/src/environment.rs | 431ec7bf9f2d1c57124cb08da704579c8f3901ba | Environment = Rc<RefCell<Frame>>, policy/limits, reparent check, iterative Drop, arena hooks, closure-cycle test witness |
+| crates/sens/src/environment.rs | 649a6ea639cb89d1f55872036bac6a1672b0a0dc | Environment = Rc<RefCell<Frame>>, policy/limits, reparent check, iterative Drop, arena hooks, closure-cycle test witness |
 | crates/sens/src/eval/capabilities.rs | 17aac997905cb5443fec6b90a0ab5251bd4c1d32 | Host capability registration/dispatch, окремо від семантики ядра |
 | docs/benchmark-measurement-standard.uk.md | 6b5a1da3b47e905afd81e1050e8e9347ed7d954b | Same SHA/workload, parity-before-timing, p50/p90, raw observations, no invented thresholds |
 
@@ -36,7 +36,7 @@ Rust, Ada/SPARK, Swift, Cyclone та апаратна CHERI-модель тут 
 
 - **Capability-free core:** ядро sens не має власного файлового, процесного чи socket API. Host adapters реєструють named capabilities окремо; embedding може встановити allowlist. Це реальна архітектурна перевага для least-authority.
 - **Обмеження недовіреної сесії:** Environment::untrusted_tcp задає порожні filesystem/TCP/process/host-capability allowlists, якщо список процесів порожній; є окремі ліміти CONS, evaluation dispatches, numeric bits і transcript.
-- **Fail-open типового root:** Environment::root() залишає process/TCP/host capability allowlists як None, а перевірки трактують None як allow-all; FS roots теж None. Це зручний trusted embedding режим, але небезпечний для неявного запуску недовіреного коду. Fail-open поведінку прямо фіксують два baseline tests; зміну default не робити без окремого погодження.
+- **Fail-open типового root:** Environment::root() залишає process/TCP/host capability allowlists як None, а перевірки трактують None як allow-all; FS roots теж None. Це зручний trusted embedding режим, але небезпечний для неявного запуску недовіреного коду. Fail-open поведінку прямо фіксують два baseline tests (`root_environment_is_unrestricted_by_default`, `capability_defaults_are_fail_open_across_the_board`); вони додані в corpus, але через workspace compile failure ще **не виконані**. Зміну default не робити без окремого погодження.
 - **Opaque resources:** Value::HostHandle містить kind, token та opaque host resource Rc<dyn Any>. Джерельна програма не може сама створити такий токен; використовувати payload може лише відповідний host.
 - **Current Value graph:** Pair(Rc<PairNode>), Closure(Rc<Closure>), Macro(Rc<Closure>), Builtin(Rc<Builtin>), Vector(Rc<Vec<Value>>). PairNode зберігає head/tail як Value. Rational, BinaryNumber і NumericComposition винесені в Box. Це описує main після паралельних змін 2026-12-08; компіляція цього стану ще не пройшла, тож production status = NOT_VERIFIED.
 - **Environment graph:** Environment володіє Rc<RefCell<Frame>>; frame містить Value bindings/slots та parent Environment. reparent перевіряє, чи не утвориться цикл.
@@ -182,7 +182,8 @@ IEEE Access paper *Rust Without Shortcuts: What Safety Actually Costs* (07.10.20
 | HOST-LIFE-01 | Positive | Opaque resource живе до останнього клонованого Value handle; kind mismatch не відкриває ресурс |
 | CAP-TCP-01 | Negative | untrusted TCP session deny-by-default для connect/listen і порожні FS roots |
 | CAP-TCP-02 | Positive + boundary | TCP allowlist вузька і має inclusive endpoints |
-| CAP-ROOT-FAILOPEN-01 | Negative security posture / behavior witness | Root Environment дозволяє довільні process/TCP та має host-capability allowlist None; це чинна trusted-default поведінка, не гарантія sandbox |
+| CAP-PROC-01 | Negative | Порожній process allowlist забороняє всі процеси (unit test додано; виконання pending) |
+| CAP-ROOT-FAILOPEN-01 | Source-confirmed behavior witness; test pending | `Environment::root()` дозволяє довільні process/TCP і host capabilities через `None`; це чинна trusted-default поведінка, не гарантія sandbox. Тест не виконався через workspace build failure |
 | ENV-DROP-01 | Stress positive | 30 000 environment frames звільняються через iterative Drop без рекурсивного stack unwind |
 
 Ці тести характеризують host code; вони **не** ратифікують нові SENS semantics.
