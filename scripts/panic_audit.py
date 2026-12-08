@@ -120,14 +120,28 @@ def strip_test_module(source: str) -> str:
             position = close_paren + 1
             continue
 
-        # Після атрибута — `mod <ім'я> {`. Між ними можуть стояти інші
-        # атрибути, тож шукаємо `mod` у межах наступних 200 символів.
-        mod_match = re.search(r"\bmod\s+\w+\s*\{", source[close_paren : close_paren + 200])
-        if not mod_match:
+        # Після атрибута може стояти:
+        #   * `mod <ім'я> {` або `fn <ім'я>(…) {` — тіло, яке треба замаскувати;
+        #   * `mod <ім'я>;` або `use …;` — ОГОЛОШЕННЯ без тіла.
+        #
+        # Друга форма — пастка: попередня версія шукала наступну `{` у межах
+        # 600 символів і для `#[cfg(test)] mod bootstrap_measurement;`
+        # перескакувала оголошення, знаходила наступний модуль і маскувала
+        # його разом із робочим кодом між ними (`lib.rs`: зникав
+        # `pub mod semantic_registry_export`). Тому дивимось, що настає
+        # першим — `;` чи `{`.
+        tail = source[close_paren + 1 : close_paren + 600]
+        first_semicolon = tail.find(";")
+        first_brace = tail.find("{")
+        if first_brace == -1:
             position = close_paren + 1
             continue
+        if first_semicolon != -1 and first_semicolon < first_brace:
+            # Оголошення без тіла — маскувати нічого, лише переступити його.
+            position = close_paren + 1 + first_semicolon + 1
+            continue
 
-        brace_open = close_paren + mod_match.end() - 1
+        brace_open = close_paren + 1 + first_brace
         depth = 0
         brace_close = None
         for cursor in range(brace_open, len(source)):
