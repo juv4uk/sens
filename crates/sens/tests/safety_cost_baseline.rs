@@ -334,3 +334,56 @@ fn transcript_without_a_byte_cap_keeps_history() {
     environment.print("z".repeat(1024));
     assert_eq!(environment.output_take_new().len(), 1);
 }
+
+// --- Недовірений профіль: усі межі разом, а не по одній ------------------
+//
+// `untrusted_tcp` ставить п'ять меж одразу. Якщо хтось прибере одну з них
+// (наприклад, забуде байтову межу транскрипту, як це вже сталося), окремі
+// тести на кожну межу цього не помітять — вони перевіряють `root()` із
+// явним `with_*`. Ці тести перевіряють саме **профіль**.
+
+fn untrusted_session() -> sens::Session {
+    let mut session = sens::Session::bare();
+    session.environment = sens::Environment::untrusted_tcp(Vec::new());
+    session
+}
+
+#[test]
+fn untrusted_profile_bounds_the_cons_count() {
+    // CONS_ADDITIONAL = 100 000; список на 200 000 елементів мусить відмовити.
+    let mut session = untrusted_session();
+    let source = format!("(список {})", vec!["1"; 200_000].join(" "));
+    assert!(
+        sens::eval_program(&source, &mut session).is_err(),
+        "недовірений профіль мусить обмежувати cons"
+    );
+}
+
+#[test]
+fn untrusted_profile_bounds_the_numeric_width() {
+    // NUMERIC_BITS = 4096; літерал ширший за це мусить відмовити.
+    let mut session = untrusted_session();
+    assert!(
+        sens::eval_program("1e10000", &mut session).is_err(),
+        "недовірений профіль мусить обмежувати ширину числа"
+    );
+}
+
+#[test]
+fn untrusted_profile_bounds_the_transcript_bytes() {
+    // PRINT_BYTES = 4 МіБ; рядок на 8 МіБ мусить бути відкинутий.
+    let session_environment = sens::Environment::untrusted_tcp(Vec::new());
+    session_environment.print("z".repeat(8 * 1024 * 1024));
+    assert!(
+        session_environment.output_take_new().is_empty(),
+        "недовірений профіль мусить обмежувати байти транскрипту"
+    );
+}
+
+#[test]
+fn untrusted_profile_denies_tcp_by_default() {
+    let environment = sens::Environment::untrusted_tcp(Vec::new());
+    assert!(!environment.is_tcp_connect_allowed("example.com", 443));
+    assert!(!environment.is_tcp_listen_allowed("0.0.0.0", 8080));
+    assert!(!environment.is_process_allowed("/bin/sh"));
+}
