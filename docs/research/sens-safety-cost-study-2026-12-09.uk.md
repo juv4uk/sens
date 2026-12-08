@@ -129,6 +129,22 @@ Rust, Ada/SPARK, Swift, Cyclone та апаратна CHERI-модель тут 
 
 **Raw results:** benchmarks/safety-reference/results/swift-actor-2026-12-09.json — кожен process wall/compute/RSS sample, SHA джерела, toolchain, seed і параметри.
 
+### 4.1 Покриття усіх запитаних benchmark-метрик
+
+| Метрика | Статус цього дослідження |
+|---|---|
+| Compile time | Swift: один optimized build **915.14 ms**, це одиночне вимірювання, не p50/p90. SENS/Rust/Ada: **NOT_MEASURED** |
+| Runtime performance | Swift actor microbenchmark: MEASURED для 3 режимів, 11 незалежних процесів кожен. SENS, Rust, Ada/SPARK matched comparison: **NOT_MEASURED** |
+| Peak RAM | Swift процесний max RSS виміряний GNU time. Це не точний object/heap footprint. SENS/Rust/Ada: **NOT_MEASURED** |
+| Allocation count | **NOT_MEASURED** — allocator instrumentation не було |
+| Metadata overhead | **NOT_MEASURED** — actor/refcount/capability metadata не виділялися окремо |
+| Binary size | Swift benchmark executable: **39 544 bytes** для одного optimized build. SENS safety profile delta: **NOT_MEASURED** |
+| GC latency / pause | **NOT_MEASURED** — жоден matched GC pause/throughput benchmark ще не завершився |
+| Complexity / annotations | **NOT_MEASURED** — кількість змінених LOC/анотацій і proof effort не інвентаризовані за однаковою задачею |
+| Energy | **ENERGY_NOT_MEASURED** — фізичного лічильника/вимірювача в цьому досліді не було |
+
+Це означає, що зараз **немає підстав обчислювати загальну “ціну безпеки SENS у відсотках”**. Є лише вузька виміряна ціна конкретного Swift actor boundary workload та якісний механізмний аналіз інших технік.
+
 ## 5. Ціна безпеки: що реально можна стверджувати
 
 | Механізм | Помилки, що потенційно усуває | Runtime cost | Compile/proof/programming cost | Рішення для SENS |
@@ -231,6 +247,16 @@ Runner run_reference_tests.py шукає rustc і побудований libsens
 4. Для кожного managed representation потрібен exact child-edge visitor та positive/negative witness. Поточна arena описана як окреме дзеркальне подання CONS/Pair; **не доведено**, що вона простежує `Frame → Closure → Environment` Rc-цикл або може його звільнити. Stale ObjectId має відхилятися (slot + generation — кандидат, не ratified law).
 5. Normal/stress-GC differential test має давати однакові result/output/errors.
 6. Не робити висновок про повноту GC з існування Arena::collect; explicit roots не доводять повний evaluator root set.
+
+**Окреме cycle-management дослідження для recursive closures (обов'язковий blocker):**
+
+| Варіант | Що треба довести | Потенційна ціна / ризик |
+|---|---|---|
+| Внутрішній cycle collector для Frame/Closure/Environment | Повний root registration і visitor для всіх edges; недосяжність циклу має бути доведена, перш ніж його роз'єднати | Extra graph metadata, trace work і складніший runtime; витрати **NOT_MEASURED** |
+| Переробка closure capture / recursive binding representation | Зберегти recursion, mutual recursion, escaping closures, nested lexical captures та змінні середовища без strong back-edge | Може мати нижчий runtime overhead, але висока семантична/компіляторна складність; **NOT_VERIFIED** |
+| Ownership/arena indirection для recursive cells | Один явний owner для recursive binding і валідні handles після escape/transfer | Потрібні стабільні handles, generation/proof правила й нові тести; **NOT_VERIFIED** |
+
+Не замінювати strong capture на Weak посилання навмання: зовнішньо збережена closure може пережити свій первісний lexical caller і мусить бачити потрібне оточення. Перевірки для будь-якого майбутнього варіанту: self recursion, mutual recursion, escaped closure, nested closure, reassignment/mutation, thrown error/unwind, host resource у захопленому frame, repeated GC і normal/stress parity. Жоден з варіантів не реалізовувався в цьому дослідженні.
 
 ### Layer E — contracts і formal proof
 
