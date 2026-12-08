@@ -1051,6 +1051,9 @@ impl Drop for Value {
             let mut value = std::mem::ManuallyDrop::new(value);
             match &mut *value {
                 Value::Pair(node) => {
+                    // SAFETY: value is ManuallyDrop, so moving this Pair's Rc
+                    // out with read prevents its destructor from running twice.
+                    // This field is read once; the Pair branch never drops the wrapper.
                     let node = unsafe { std::ptr::read(node) };
                     if let Ok(mut inner) = Rc::try_unwrap(node) {
                         let head = std::mem::replace(&mut inner.head, Value::Nil);
@@ -1064,6 +1067,9 @@ impl Drop for Value {
                     }
                 }
                 _ => {
+                    // SAFETY: this branch has not moved any field out of value;
+                    // it is a fully initialized Value popped from the worklist,
+                    // and this is its one destructor call.
                     unsafe { std::mem::ManuallyDrop::drop(&mut value) };
                 }
             }
