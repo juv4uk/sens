@@ -1,3 +1,7 @@
+#![deny(unsafe_op_in_unsafe_fn)]
+#![deny(clippy::missing_safety_doc)]
+#![deny(unsafe_code)]
+
 //! Independent, capability-free core of the sens language.
 //! Nezalezhne yadro movy sens bez dostupu do mozhlyvostei operatsiinoi systemy.
 //! Unabhängiger Sprachkern von sens ohne Zugriff auf Betriebssystemfunktionen.
@@ -33,6 +37,8 @@ pub mod frame3_semantic;
 // його треба явно opt-in ввімкнути. Production-коридор F3C — Zig.
 #[cfg(feature = "rust-f3-reference")]
 pub mod frame3_small;
+// Audited architecture-specific FFI and intrinsic boundary.
+#[allow(unsafe_code)]
 pub mod machine_math;
 pub mod universal_frame3;
 
@@ -88,6 +94,8 @@ pub mod wasm_backend;
 // sterile Zig corridor.
 #[cfg(test)]
 mod outer_envelope;
+// Audited bit-buffer FFI boundary.
+#[allow(unsafe_code)]
 mod packed_bits;
 mod parser;
 mod presentation;
@@ -231,6 +239,8 @@ pub mod source_projection;
 pub mod syntax;
 mod text7;
 mod text7_projection;
+// Audited iterative destruction boundary (`ManuallyDrop` / `ptr::read`).
+#[allow(unsafe_code)]
 mod value;
 
 pub use binary_number::{BinaryNumber, BinaryNumberError};
