@@ -147,3 +147,26 @@ fn boxed_variants_round_trip_through_display() {
     ));
     assert_eq!(rational.to_string(), "1/2");
 }
+
+#[test]
+fn untrusted_session_denies_every_host_boundary_by_default() {
+    let denied = Environment::untrusted();
+
+    assert!(!denied.is_process_allowed("sh"));
+    assert!(!denied.is_process_allowed("trusted-helper"));
+    assert!(!denied.is_tcp_connect_allowed("127.0.0.1", 80));
+    assert!(!denied.is_tcp_listen_allowed("127.0.0.1", 8080));
+    assert_eq!(denied.fs_read_roots(), Some(Vec::<PathBuf>::new()));
+    assert_eq!(denied.fs_write_roots(), Some(Vec::<PathBuf>::new()));
+}
+
+#[test]
+fn untrusted_session_requires_explicit_process_allowlist() {
+    let restricted = Environment::untrusted()
+        .with_process_allowlist(vec!["trusted-helper".to_owned()]);
+
+    assert!(restricted.is_process_allowed("trusted-helper"));
+    assert!(!restricted.is_process_allowed("other-helper"));
+    assert!(!restricted.is_tcp_connect_allowed("127.0.0.1", 4100));
+    assert_eq!(restricted.fs_read_roots(), Some(Vec::<PathBuf>::new()));
+}
