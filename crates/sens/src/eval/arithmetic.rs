@@ -10,7 +10,7 @@ use crate::{Environment, ErrorKind, Exactness, LanguageError, Rational, Span, Va
 pub(crate) fn exact_value(value: Rational) -> Value {
     match value.as_precise_i64() {
         Some(n) => Value::Number(n as f64, Exactness::Exact),
-        None => Value::Rational(value),
+        None => Value::Rational(Box::new(value)),
     }
 }
 
