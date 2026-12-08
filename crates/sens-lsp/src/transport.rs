@@ -119,7 +119,7 @@ mod tests {
     #[test]
     fn accepts_header_section_exactly_at_byte_limit() {
         let prefix = "X-Padding: ";
-        let tail = "Content-Length: 2\r\n\r\n";
+        let tail = "\r\nContent-Length: 2\r\n\r\n";
         let padding_len = MAX_HEADER_BYTES - prefix.len() - tail.len();
         let header = format!("{prefix}{}{tail}", "x".repeat(padding_len));
         assert_eq!(header.len(), MAX_HEADER_BYTES);
