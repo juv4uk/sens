@@ -379,6 +379,38 @@ mod bounded_output_tests {
     }
 
     #[test]
+    fn concurrent_stdout_and_stderr_share_one_atomic_byte_budget() {
+        use std::sync::atomic::Ordering;
+        use std::sync::Arc;
+        use std::thread;
+
+        let budget = Arc::new(ProcessOutputBudget::new());
+        let stdout_budget = Arc::clone(&budget);
+        let stderr_budget = Arc::clone(&budget);
+        let stdout = vec![1u8; MAX_PROCESS_OUTPUT_BYTES / 2 + 1];
+        let stderr = vec![2u8; MAX_PROCESS_OUTPUT_BYTES / 2 + 1];
+
+        let stdout_reader = thread::spawn(move || {
+            read_bounded_process_stream(Cursor::new(stdout), &stdout_budget).unwrap()
+        });
+        let stderr_reader = thread::spawn(move || {
+            read_bounded_process_stream(Cursor::new(stderr), &stderr_budget).unwrap()
+        });
+
+        let stdout = stdout_reader.join().unwrap();
+        let stderr = stderr_reader.join().unwrap();
+        let captured = stdout.len() + stderr.len();
+
+        assert!(captured <= MAX_PROCESS_OUTPUT_BYTES);
+        assert!(budget.exceeded.load(Ordering::Acquire));
+        assert_eq!(
+            budget.total_bytes.load(Ordering::Acquire),
+            captured,
+            "only bytes admitted by the shared atomic budget may be buffered"
+        );
+    }
+
+    #[test]
     fn combined_stream_overflow_is_rejected_before_appending_more_bytes() {
         let budget = ProcessOutputBudget::new();
         let stdout = vec![1u8; MAX_PROCESS_OUTPUT_BYTES - 1];
