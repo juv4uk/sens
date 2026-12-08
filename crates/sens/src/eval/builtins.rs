@@ -61,7 +61,7 @@ pub(super) fn monotonic_nanoseconds(
                 span,
             )
         })?;
-    Ok(Value::BinaryNumber(numeric))
+    Ok(Value::BinaryNumber(Box::new(numeric)))
 }
 
 #[cfg(test)]

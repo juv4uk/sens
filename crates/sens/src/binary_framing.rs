@@ -268,10 +268,12 @@ pub fn encode_binary_frame(frame: &BinaryFrame) -> Result<Vec<u8>, BinaryFrameEr
 pub fn encode_numeric_value_frame(value: &Value) -> Result<Vec<u8>, BinaryFrameError> {
     match value {
         Value::BinaryNumber(n) if n.numeric_domain_width().is_some() => {
-            encode_binary_frame(&BinaryFrame::BinaryNumber(n.clone()))
+            // `n` — це `&Box<BinaryNumber>` (варіант `Value` упаковано в купу),
+            // а поле кадру лишається `BinaryNumber`, тож розіменовуємо.
+            encode_binary_frame(&BinaryFrame::BinaryNumber(n.as_ref().clone()))
         }
         Value::NumericComposition(c) => {
-            encode_binary_frame(&BinaryFrame::NumericComposition(c.clone()))
+            encode_binary_frame(&BinaryFrame::NumericComposition(c.as_ref().clone()))
         }
         _ => Err(BinaryFrameError::InvalidNumber { index: 0 }),
     }
