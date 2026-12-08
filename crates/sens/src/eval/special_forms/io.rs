@@ -88,7 +88,7 @@ pub(crate) fn read_values(
 /// exact D24+ projection selected by the current mixed-domain reader.
 pub(crate) fn read_all_values(
     arguments: &[Value],
-    _environment: &Environment,
+    environment: &Environment,
     span: Span,
 ) -> Result<Value, LanguageError> {
     exact_values("read-all", arguments, 1, span)?;
@@ -103,9 +103,19 @@ pub(crate) fn read_all_values(
         error.span = span;
         error
     })?;
+    // `read-all` згортає N форм у N пар. Без заряду це безоплатний обхід
+    // `cons_limit`: один виклик перетворює цілу строку джерела на пари.
+    // Заряджаємо ВЕСЬ список до побудування, потім кожну форму окремо.
+    if environment.try_alloc_cons_n(expressions.len()).is_err() {
+        return Err(LanguageError::new(
+            ErrorKind::OutOfMemory,
+            "read-all: resource limit reached · dosiahnuto mezhi resursu",
+            span,
+        ));
+    }
     expressions
         .iter()
-        .map(quoted)
+        .map(|expression| quoted(expression, environment))
         .collect::<Result<Vec<_>, _>>()
         .map(Value::list)
 }
