@@ -226,3 +226,17 @@ pub(crate) fn dispatch_sens_capability(
         ))),
     }
 }
+
+#[cfg(test)]
+mod untrusted_session_policy_tests {
+    use super::Environment;
+
+    #[test]
+    fn untrusted_session_denies_named_and_exact_host_capabilities() {
+        let environment = Environment::untrusted();
+
+        assert!(!environment.is_host_capability_allowed("read-file"));
+        assert!(!environment.is_host_capability_allowed("process-run-raw"));
+        assert!(!environment.are_exact_host_capabilities_allowed());
+    }
+}
