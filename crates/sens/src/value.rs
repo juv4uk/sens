@@ -530,12 +530,18 @@ pub enum Value {
     Nil,
     Bool(bool),
     Number(f64, Exactness),
-    Rational(Rational),
+    /// Точне раціональне число. **У купі навмисно:** `Rational` вбудований за
+    /// значенням робив `Value` завширшки 80 Б, тож кожне значення — навіть
+    /// `Nil` — резервувало місце під два `BigInt`. `Box` дає `Value` = 16 Б
+    /// (див. research/safety-cost-20261209.uk.md §4.6). Точність не змінюється.
+    Rational(Box<Rational>),
     /// Legacy unqualified Number or explicit exact-width signed D24+ integer.
-    BinaryNumber(BinaryNumber),
+    /// Те саме, що `Rational`: у купі, щоб не роздувати `Value`.
+    BinaryNumber(Box<BinaryNumber>),
     /// Exact fraction composition over an existing D24+ domain; integer
     /// operands themselves use signed Dn words, not a NEG wrapper.
-    NumericComposition(DomainNumericComposition),
+    /// Те саме, що `Rational`: у купі, щоб не роздувати `Value`.
+    NumericComposition(Box<DomainNumericComposition>),
     /// Historical W8 compatibility slot, not a canonical semantic identity.
     ///
     /// A slot is useful only at a migration/transport seam. It cannot be
