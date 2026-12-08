@@ -64,3 +64,7 @@ unverändert. Es werden weder neue Syntax noch semantische Identitäten, Primiti
 
 Diese Tests prüfen die konfigurierte Richtlinie. End-to-End-Tests realer
 Host-Operationen und OS-Isolation bleiben separate Aufgaben.
+
+## Grenze für unsafe-Code
+
+In `crates/sens` ist `deny(unsafe_op_in_unsafe_fn)` aktiviert: unsichere Operationen innerhalb von `unsafe fn` müssen in einem expliziten `unsafe`-Block stehen. Dies ist eine reine Compiler-Prüfung ohne Runtime-Overhead. Sie verbietet weder bestehende FFI-/Packed-Bit-/iterative-Drop-Blöcke noch beweist sie deren Korrektheit.
