@@ -1,10 +1,10 @@
 {
   "schema": "sens-safety-swift-reference-benchmark/v1",
   "status": "REFERENCE_ONLY_PARITY_PASS",
-  "source_sha": "1c6bb750e9bcaa218c320106903f844a2451ce6d",
-  "scope": "Swift local mutable state vs actor-batched and per-update actor isolation; not a SENS comparison",
+  "source_sha": "36be4b9bffb2a998dd3f835b9fa445619afd2d31",
+  "scope": "Swift local mutable state vs actor-owned batched and per-update actor isolation; reference-only microbenchmark, not a SENS comparison",
   "environment": {
-    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "platform": "Linux-6.18.64-x86_64",
     "machine": "x86_64",
     "cpu_model": "AMD EPYC 9V74 80-Core Processor",
     "swift": "Swift version 6.2.1 (swift-6.2.1-RELEASE)"
@@ -14,10 +14,11 @@
     "independent_process_runs_per_mode": 11,
     "warmup_processes_per_mode": 2,
     "randomized_order_seed": 20261209,
-    "compile_time_ns_one_build": 891140058,
+    "compile_time_ns_one_build": 915140347,
     "binary_bytes": 39544,
     "observable_result": "16234974310380723560",
     "observable_result_parity": true,
+    "timer": "GNU time -v for process wall time and max RSS; in-program monotonic timer for compute time",
     "energy": "ENERGY_NOT_MEASURED",
     "allocation_count": "NOT_MEASURED",
     "metadata_bytes": "NOT_MEASURED"
@@ -25,40 +26,42 @@
   "modes": {
     "local": {
       "wall_time_ns": {
+        "p50": 9080034,
+        "p90": 9284362,
         "raw": [
-          6700864,
-          9104858,
-          7218852,
-          7009166,
-          7280154,
-          8383631,
-          6651617,
-          8439842,
-          6506326,
-          6150280,
-          8392270
-        ],
-        "p50": 7218852,
-        "p90": 8439842
+          7255030,
+          9086785,
+          6675105,
+          6280879,
+          6587723,
+          6503096,
+          10656041,
+          9814511,
+          9284362,
+          9281226,
+          9080034
+        ]
       },
       "compute_time_ns": {
+        "p50": 135425,
+        "p90": 135534,
         "raw": [
-          136336,
-          135414,
-          135465,
-          135404,
-          135404,
           135415,
-          196126,
-          135414,
-          135415,
-          135414,
-          135414
-        ],
-        "p50": 135414,
-        "p90": 136336
+          135454,
+          135435,
+          135425,
+          135425,
+          176296,
+          140071,
+          135424,
+          135425,
+          135534,
+          135425
+        ]
       },
       "peak_rss_kib": {
+        "p50": 9864,
+        "p90": 9864,
         "raw": [
           9864,
           9864,
@@ -71,47 +74,47 @@
           9864,
           9864,
           9864
-        ],
-        "p50": 9864,
-        "p90": 9864
+        ]
       }
     },
     "actor-batch": {
       "wall_time_ns": {
+        "p50": 9514963,
+        "p90": 11016956,
         "raw": [
-          9409438,
-          7945259,
-          10032608,
-          10290697,
-          9417170,
-          7552385,
-          6428489,
-          7102685,
-          6527900,
-          8800217,
-          9485901
-        ],
-        "p50": 8800217,
-        "p90": 10032608
+          9146325,
+          7104343,
+          6817691,
+          10029655,
+          11016956,
+          10810504,
+          9485184,
+          11350019,
+          11104959,
+          9514963,
+          9388544
+        ]
       },
       "compute_time_ns": {
+        "p50": 496725,
+        "p90": 671402,
         "raw": [
-          480004,
-          454611,
-          1430328,
-          454691,
-          446694,
-          550000,
-          449888,
-          433775,
-          432052,
-          442929,
-          404946
-        ],
-        "p50": 449888,
-        "p90": 550000
+          484186,
+          439848,
+          386368,
+          504842,
+          599825,
+          671402,
+          496540,
+          1051768,
+          715220,
+          435367,
+          496725
+        ]
       },
       "peak_rss_kib": {
+        "p50": 9864,
+        "p90": 9864,
         "raw": [
           9864,
           9864,
@@ -121,83 +124,84 @@
           9864,
           9864,
           9864,
-          9992,
+          9864,
           9864,
           9864
-        ],
-        "p50": 9864,
-        "p90": 9864
+        ]
       }
     },
     "actor-step": {
       "wall_time_ns": {
+        "p50": 827206695,
+        "p90": 886261053,
         "raw": [
-          746694281,
-          808894975,
-          732993415,
-          680781557,
-          746722266,
-          731158767,
-          745511245,
-          544249008,
-          742934157,
-          793540319,
-          770397623
-        ],
-        "p50": 745511245,
-        "p90": 793540319
+          827206695,
+          763101018,
+          792326388,
+          836632272,
+          911913159,
+          854037707,
+          900835161,
+          720673923,
+          816853996,
+          886261053,
+          787801060
+        ]
       },
       "compute_time_ns": {
+        "p50": 818077361,
+        "p90": 874452827,
         "raw": [
-          738023311,
-          799411636,
-          724824460,
-          664928766,
-          738133377,
-          724527086,
-          732964274,
-          533973841,
-          734817570,
-          783255121,
-          763005905
-        ],
-        "p50": 734817570,
-        "p90": 783255121
+          818077361,
+          756065033,
+          784401763,
+          827508080,
+          901379557,
+          845026364,
+          886472032,
+          705913727,
+          808435668,
+          874452827,
+          780058207
+        ]
       },
       "peak_rss_kib": {
+        "p50": 10120,
+        "p90": 10248,
         "raw": [
+          9992,
+          9992,
           10248,
+          10120,
           10120,
           10248,
           10376,
           10120,
-          10248,
-          10120,
-          10248,
           9992,
           10248,
           9992
-        ],
-        "p50": 10248,
-        "p90": 10248
+        ]
       }
     }
   },
   "mode_over_local": {
     "actor-batch": {
-      "compute_time_p50_ratio": 3.322315270208398,
-      "wall_time_p50_ratio": 1.2190604544877772
+      "compute_time_p50_ratio": 3.6678973601624514,
+      "compute_time_percent_increase": 266.7897360162451,
+      "wall_time_p50_ratio": 1.0478994902441996
     },
     "actor-step": {
-      "compute_time_p50_ratio": 5426.45199166999,
-      "wall_time_p50_ratio": 103.27282579002866
+      "compute_time_p50_ratio": 6040.81492338933,
+      "compute_time_percent_increase": 603981.492338933,
+      "wall_time_p50_ratio": 91.10171779092457
     }
   },
   "limitations": [
-    "Exploratory single-host measurement; not a general Swift safety tax.",
-    "Actor-step crosses an actor boundary once per update; actor-batch crosses once for the complete workload.",
+    "Exploratory single-host microbenchmark; not a general Swift safety tax.",
+    "actor-batch mutates actor-owned state under one actor-isolated method call; actor-step crosses the actor boundary once per update.",
     "The benchmark is not matched to an executable SENS workload, Rust or Ada implementation.",
     "Peak RSS is process-level maximum and does not isolate actor metadata.",
-    "No hardware energy, allocation count or object metadata counter was available."
+    "No hardware energy, allocation count or object metadata counter was available.",
+    "No p50 compile-time distribution is available because only one optimized build was timed."
   ]
 }
