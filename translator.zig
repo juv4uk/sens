@@ -24,6 +24,83 @@ const domain_tables = [_][]const u8{
     @embedFile("lib/domains/d11.lisp"),
 };
 
+
+// ── Дешеві гарантії: інваріанти таблиць доменів перевіряються на КОМПІЛЯЦІЇ ──
+//
+// Виміряно (research/safety-cost): перевірка на етапі компіляції коштує нуль
+// у рантаймі. Ці інваріанти стосуються таблиць, які вбудовуються в бінарник
+// через @embedFile, тож їхнє пошкодження інакше виявилося б лише як тихо
+// неправильний переклад.
+//
+// Що перевіряється:
+//   1. Таблиця не порожня.
+//   2. Ширина КОЖНОЇ координати дорівнює номеру домену (D5 → 5 бітів).
+//   3. Координата не повторюється в межах таблиці.
+//   4. D1–D10 повні: рівно 2^ширина рядків.
+//
+// Чому D11 не перевіряється на повноту: він поповнюється по одній функції
+// (`scripts/add-d11-function.py`), тому неповнота — його задокументований стан,
+// а не дефект. Для нього перевіряються пункти 1–3.
+fn assertDomainTablesAreExact() void {
+    @setEvalBranchQuota(2_000_000);
+    for (domain_tables, 1..) |table, domain| {
+        if (table.len == 0) {
+            @compileError("таблиця домену порожня");
+        }
+        var seen = [_]bool{false} ** 2048;
+        var rows: usize = 0;
+        var lines = std.mem.splitScalar(u8, table, '\n');
+        while (lines.next()) |line| {
+            if (line.len < 4) continue;
+            if (line[0] != ' ' or line[1] != ' ') continue;
+            if (line[2] != '(') continue;
+            var end: usize = 3;
+            while (end < line.len and (line[end] == '0' or line[end] == '1')) : (end += 1) {}
+            const bits = line[3..end];
+            if (bits.len == 0) continue;
+
+            if (bits.len != domain) {
+                @compileError("ширина координати не дорівнює номеру домену");
+            }
+            var value: usize = 0;
+            for (bits) |digit| {
+                value = value * 2 + (digit - '0');
+            }
+            if (seen[value]) {
+                @compileError("координата повторюється в таблиці домену");
+            }
+            seen[value] = true;
+            rows += 1;
+        }
+
+        if (rows == 0) {
+            @compileError("таблиця домену не має жодної координати");
+        }
+        if (domain <= 10) {
+            const expected = @as(usize, 1) << @intCast(domain);
+            if (rows != expected) {
+                @compileError("таблиця домену неповна: рядків не 2^ширина");
+            }
+        }
+    }
+}
+
+// Дешева гарантія: буфер `bits` мусить уміщати найширший числовий домен.
+// Без цієї перевірки додавання ширшого кандидата (напр. 384) дало б запис
+// за межі масиву в @memset — і то лише на великих літералах, тобто пізно.
+fn assertNumericBufferFitsEveryCandidate() void {
+    for (numeric_candidate_widths) |candidate| {
+        if (candidate > numeric_max_width) {
+            @compileError("numeric_max_width менший за ширину числового домену");
+        }
+    }
+}
+
+comptime {
+    assertDomainTablesAreExact();
+    assertNumericBufferFitsEveryCandidate();
+}
+
 pub const Error = error{
     EmptyProgram,
     OutputTooSmall,
@@ -51,6 +128,9 @@ pub const Error = error{
 const max_nesting: usize = 256;
 const numeric_buffer_digits: usize = 64;
 const numeric_max_width: usize = 192;
+
+// Ширини числових доменів, у які перекладач пробує вкласти літерал.
+const numeric_candidate_widths = [_]usize{ 12, 24, 48, 96, 192 };
 
 pub const Trit = enum(u2) {
     zero = 0,
@@ -419,8 +499,7 @@ fn decimalWord(token: []const u8) Error!DecimalWord {
     }
 
     const magnitude = reversed[0..bit_count];
-    const widths = [_]usize{ 12, 24, 48, 96, 192 };
-    for (widths) |candidate| {
+    for (numeric_candidate_widths) |candidate| {
         if (fitsSignedDomain(negative, magnitude, candidate)) {
             result.width = candidate;
             break;
