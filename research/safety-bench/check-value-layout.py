@@ -82,6 +82,21 @@ def main() -> int:
     print(f"для порівняння: cons у C = 16 Б")
     print("Уточнити може лише `size_of::<Value>()` — див. §4.6.")
 
+    # Внутрішня мутабельність усередині `Value` = шлях до циклу.
+    # `Value::Vector` колись був `Rc<RefCell<Vec<Value>>>`, і вектор можна було
+    # покласти в нього самого — свідок витоку жив у safety_cost_baseline.rs.
+    # Тепер `Value` незмінний, і цикл неможливий за побудовою. Ця перевірка
+    # стежить, щоб `RefCell`/`Cell` не повернулися в жоден варіант.
+    # Одним шаблоном, а не трьома: `Cell<` є підрядком `RefCell<`, і цикл по
+    # окремих назвах давав ту саму знахідку двічі.
+    for match in re.finditer(
+        r"^\s*\w+\([^)]*(?:RefCell|Cell<|UnsafeCell)[^)]*\),", body, re.M
+    ):
+        problems.append(
+            f"внутрішня мутабельність у `Value`: {match.group(0).strip()[:60]} — "
+            "це знову відкриває шлях до циклу"
+        )
+
     if problems:
         print(f"ПОРУШЕНЬ: {len(problems)}")
         for problem in problems:
