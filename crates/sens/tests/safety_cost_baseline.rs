@@ -237,3 +237,35 @@ fn ordinary_decimal_literals_still_parse() {
         );
     }
 }
+
+#[test]
+fn untrusted_session_denies_all_host_boundaries_by_default() {
+    let denied = Environment::untrusted();
+
+    assert!(!denied.is_process_allowed("/bin/sh"));
+    assert!(!denied.is_process_allowed("trusted-helper"));
+    assert!(!denied.is_tcp_connect_allowed("127.0.0.1", 80));
+    assert!(!denied.is_tcp_listen_allowed("127.0.0.1", 8080));
+    assert_eq!(denied.fs_read_roots(), Some(Vec::<PathBuf>::new()));
+    assert_eq!(denied.fs_write_roots(), Some(Vec::<PathBuf>::new()));
+}
+
+#[test]
+fn untrusted_session_grants_only_an_explicit_process_name() {
+    let restricted = Environment::untrusted()
+        .with_process_allowlist(vec!["trusted-helper".to_owned()]);
+
+    assert!(restricted.is_process_allowed("trusted-helper"));
+    assert!(!restricted.is_process_allowed("other-helper"));
+    assert!(!restricted.is_tcp_connect_allowed("127.0.0.1", 4100));
+    assert_eq!(restricted.fs_read_roots(), Some(Vec::<PathBuf>::new()));
+}
+
+#[test]
+fn untrusted_tcp_preserves_its_explicit_process_allowlist() {
+    let restricted = Environment::untrusted_tcp(vec!["trusted-helper".to_owned()]);
+
+    assert!(restricted.is_process_allowed("trusted-helper"));
+    assert!(!restricted.is_process_allowed("other-helper"));
+    assert!(!restricted.is_tcp_listen_allowed("127.0.0.1", 8080));
+}
