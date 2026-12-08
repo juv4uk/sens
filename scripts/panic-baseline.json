@@ -2,13 +2,13 @@
   "schema": "sens-panic-baseline/v1",
   "note": "Базова лінія поверхні паніки. Кожне нове місце мусить бути або прибране, або внесене сюди з обґрунтуванням у повідомленні коміту.",
   "counts": {
-    "total": 223,
+    "total": 232,
     "by_risk": {
-      "documented": 127,
-      "bare-unwrap": 20,
-      "explicit": 9,
-      "assert": 38,
-      "unreachable": 29
+      "documented": 139,
+      "bare-unwrap": 22,
+      "assert": 35,
+      "unreachable": 30,
+      "explicit": 6
     }
   },
   "sites": [
@@ -76,25 +76,165 @@
       "text": "analyze(&output, &host_capabilities).expect(\"rewritten source was just validated\");"
     },
     {
-      "path": "crates/sens-cli/src/bin/sens-wasm.rs",
-      "line": 84,
-      "kind": "panic",
-      "risk": "explicit",
-      "text": ".unwrap_or_else(|error| panic!(\"{name} must compile from physical .sens: {error}\"));"
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 73,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
     },
     {
-      "path": "crates/sens-cli/src/bin/sens-wasm.rs",
-      "line": 85,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!(module.contains(\"\\\"wasi_snapshot_preview1\\\" \\\"proc_exit\\\"\"));"
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 74,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "sibling_sens(bits).unwrap().as_path(),"
     },
     {
-      "path": "crates/sens-cli/src/bin/sens-wasm.rs",
-      "line": 86,
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 77,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 78,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "sibling_sens(legacy).unwrap().as_path(),"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 81,
       "kind": "assert",
       "risk": "assert",
-      "text": "assert!(module.contains(\"(func (export \\\"_start\\\")\"));"
+      "text": "assert!(sibling_sens(Path::new(\"fake.txt\")).is_err());"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 82,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(sibling_sens(Path::new(\"unnamed\")).is_err());"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 158,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "zig_transport::ExactT5MWord::new(width, bits).unwrap()"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 161,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "let physical = zig_transport::encode_t5m_exact_words(&words).unwrap();"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 162,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "let restored = zig_transport::decode_t5m_exact_words(&physical).unwrap();"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 163,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 182,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"Zig відновлює рівно ті самі слова й канонічний перегляд\");"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 188,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(verify_exact_t5m_view(&physical, &changed_bit).is_err());"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 192,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(verify_exact_t5m_view(&physical, &shortened).is_err());"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 193,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(verify_exact_t5m_view(&physical, canonical_view.trim_end().as_bytes()).is_err());"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 194,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 202,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "zig_transport::ExactT5MWord::new(1, vec![0]).unwrap(),"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 203,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "zig_transport::ExactT5MWord::new(3, vec![0, 0, 0]).unwrap(),"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 205,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "let exact_carrier = zig_transport::encode_t5m_exact_words(&distinct_domains).unwrap();"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 206,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 207,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "zig_transport::decode_t5m_exact_words(&exact_carrier).unwrap(),"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 211,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "verify_exact_t5m_view(&exact_carrier, b\"0 000\\n\").unwrap();"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 212,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-trit.rs",
+      "line": 216,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
     },
     {
       "path": "crates/sens-cli/src/bin/wsm-fs-record-consumer.rs",
@@ -237,13 +377,6 @@
       "text": ".expect(\"the checked 64-bit RAPL counter is an exact D64 word\");"
     },
     {
-      "path": "crates/sens-lsp/src/server.rs",
-      "line": 666,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "&& !name.bytes().next().unwrap().is_ascii_digit()"
-    },
-    {
       "path": "crates/sens-wasm/src/lib.rs",
       "line": 145,
       "kind": "unreachable",
@@ -291,6 +424,27 @@
       "kind": "assert_eq",
       "risk": "assert",
       "text": "debug_assert_eq!(borrow, 0, \"sub called with self < other\");"
+    },
+    {
+      "path": "crates/sens/src/bignum.rs",
+      "line": 553,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let (quotient, remainder) = remaining.divmod(&ten_to_nine).expect(\"divisor is nonzero\");"
+    },
+    {
+      "path": "crates/sens/src/bignum.rs",
+      "line": 554,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "chunks.push(remainder.to_u64().expect(\"< 10^9 fits in u64\") as u32);"
+    },
+    {
+      "path": "crates/sens/src/bignum.rs",
+      "line": 828,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let (_, rem) = x.div_rem(&y).expect(\"nonzero divisor\");"
     },
     {
       "path": "crates/sens/src/binary_bootstrap.rs",
@@ -566,6 +720,13 @@
       "text": ".expect(\"embedded lib/macro.lisp must bootstrap a default Session\");"
     },
     {
+      "path": "crates/sens/src/eval/builtins.rs",
+      "line": 198,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "unreachable!(\"string-first accepts only strings\")"
+    },
+    {
       "path": "crates/sens/src/eval/canon.rs",
       "line": 281,
       "kind": "expect",
@@ -648,6 +809,55 @@
       "kind": "assert",
       "risk": "assert",
       "text": "assert!("
+    },
+    {
+      "path": "crates/sens/src/eval/mod.rs",
+      "line": 331,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"exact D9 string-mechanism route was checked above\");"
+    },
+    {
+      "path": "crates/sens/src/eval/mod.rs",
+      "line": 720,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "debug_assert!(is_set || is_setq);"
+    },
+    {
+      "path": "crates/sens/src/eval/mod.rs",
+      "line": 801,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"exact D9 string-mechanism route was checked above\")"
+    },
+    {
+      "path": "crates/sens/src/eval/mod.rs",
+      "line": 854,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"exact selector family was checked above\")"
+    },
+    {
+      "path": "crates/sens/src/eval/mod.rs",
+      "line": 873,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"exact D9 string-mechanism route was checked above\")"
+    },
+    {
+      "path": "crates/sens/src/eval/mod.rs",
+      "line": 970,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"unique ratified D6-D10 selector head\")"
+    },
+    {
+      "path": "crates/sens/src/eval/mod.rs",
+      "line": 1014,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "head_expr.expect(\"a call without a SID head keeps its head expression\"),"
     },
     {
       "path": "crates/sens/src/eval/special_forms/core.rs",
@@ -860,6 +1070,27 @@
       "text": ".expect(\"take_exact(8) yields exactly eight bytes\");"
     },
     {
+      "path": "crates/sens/src/lib.rs",
+      "line": 585,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "crate::Bit8::new(D8_MODULO).expect(\"the D8 MOD resident has eight bits\"),"
+    },
+    {
+      "path": "crates/sens/src/lib.rs",
+      "line": 604,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"the exact D10 monotonic-nanoseconds coordinate is ten bits\"),"
+    },
+    {
+      "path": "crates/sens/src/lib.rs",
+      "line": 639,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "DomainD10::new(ENVIRONMENT_D10).expect(\"the exact D10 environment coordinate is ten bits\"),"
+    },
+    {
       "path": "crates/sens/src/machine_math.rs",
       "line": 238,
       "kind": "unreachable",
@@ -914,6 +1145,27 @@
       "kind": "expect",
       "risk": "documented",
       "text": "out.push(Bit1::new(((value >> shift) & 1) as u8).expect(\"masked bit\"));"
+    },
+    {
+      "path": "crates/sens/src/outer_envelope.rs",
+      "line": 264,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "debug_assert!(bit <= 1);"
+    },
+    {
+      "path": "crates/sens/src/outer_envelope.rs",
+      "line": 271,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"freshly packed exact bits always form a canonical container\")"
+    },
+    {
+      "path": "crates/sens/src/outer_envelope.rs",
+      "line": 307,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "debug_assert!(width <= 8);"
     },
     {
       "path": "crates/sens/src/packed_bits.rs",
@@ -1295,199 +1547,10 @@
     },
     {
       "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 48,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "let width = u32::from_be_bytes(records[offset..header_end].try_into().unwrap()) as usize;"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 223,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!(length > 1, \"invalid Zig {label} T5M record length={length}\");"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 225,
-      "kind": "assert_eq",
-      "risk": "assert",
-      "text": "assert_eq!("
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 230,
-      "kind": "assert_eq",
-      "risk": "assert",
-      "text": "assert_eq!(short, [0xa5u8], \"short {label} buffer was mutated\");"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 231,
+      "line": 54,
       "kind": "expect",
       "risk": "documented",
-      "text": "let first = exact_words(id, label).expect(\"Zig exact T5M words\");"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 232,
-      "kind": "expect",
-      "risk": "documented",
-      "text": "let second = exact_words(id, label).expect(\"Zig repeat T5M words\");"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 233,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!(!first.is_empty(), \"{label} T5M words empty\");"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 234,
-      "kind": "assert_eq",
-      "risk": "assert",
-      "text": "assert_eq!("
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 264,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": ".unwrap();"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 265,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!(result.contains(\"(decision allow)\"));"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 266,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!(result.contains(\"(schema guard-1)\"));"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 279,
-      "kind": "assert_eq",
-      "risk": "assert",
-      "text": "assert_eq!(error, \"policy-result-without-valid-guard-finding\");"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 293,
-      "kind": "assert_eq",
-      "risk": "assert",
-      "text": "assert_eq!(error, \"policy-result-without-valid-guard-finding\");"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 319,
-      "kind": "assert_eq",
-      "risk": "assert",
-      "text": "assert_eq!(error, \"policy-result-without-valid-guard-finding\");"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 328,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": ".unwrap();"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 333,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": ".unwrap();"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 334,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!(allow.contains(\"(decision allow)\"));"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 335,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!(warn.contains(\"(decision warn)\"));"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 340,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "let session = load_session().unwrap();"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 342,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": ".unwrap()"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 344,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!(session.environment.get(&name).is_some());"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 354,
-      "kind": "panic",
-      "risk": "explicit",
-      "text": "let program = program.unwrap_or_else(|error| panic!(\"{label}: {error}\"));"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 355,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!(program.form_count() > 0, \"{label} has no T5M forms\");"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 358,
-      "kind": "expect",
-      "risk": "documented",
-      "text": "let session = load_session().expect(\"T5M Guard bootstrap\");"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 360,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": ".unwrap()"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 362,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!(session.environment.get(&name).is_some());"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 377,
-      "kind": "panic",
-      "risk": "explicit",
-      "text": "Ok(_) => panic!(\"no-Zig Guard T5M unexpectedly loaded\"),"
-    },
-    {
-      "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 379,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!(error.starts_with(\"RUST_ZIG_ONLY:\"), \"{error}\");"
+      "text": ".expect(\"header_end = offset + 4 is bounds-checked above\"),"
     },
     {
       "path": "crates/wsm-kernel-host/src/lib.rs",
