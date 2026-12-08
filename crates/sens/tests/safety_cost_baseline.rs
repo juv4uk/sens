@@ -127,3 +127,46 @@ fn boxed_variants_round_trip_through_display() {
     ));
     assert_eq!(rational.to_string(), "1/2");
 }
+
+// --- Мережева можливість: закріпити обидва краї ---------------------------
+//
+// `is_tcp_connect_allowed` має три стани:
+//   * `None`            → дозволено все (типовий `root()`);
+//   * `Some([])`        → заборонено все;
+//   * `Some(entries)`   → дозволено лише збіги.
+//
+// Другий стан — найважливіший для безпеки: якщо колись `any()` замінити на
+// `all()`, порожній список почне дозволяти ВСЕ. Це тихе послаблення, якого не
+// помітить жоден тест поведінки, бо ніхто не будує порожній allowlist явно.
+
+#[test]
+fn empty_tcp_allowlist_denies_everything() {
+    let denied = Environment::root().with_tcp_connect_allowlist(Vec::new());
+    assert!(
+        !denied.is_tcp_connect_allowed("127.0.0.1", 80),
+        "порожній allowlist мусить забороняти все, а не дозволяти"
+    );
+    assert!(!denied.is_tcp_connect_allowed("0.0.0.0", 0));
+    assert!(!denied.is_tcp_connect_allowed("example.com", 65535));
+
+    let denied_listen = Environment::root().with_tcp_listen_allowlist(Vec::new());
+    assert!(!denied_listen.is_tcp_listen_allowed("127.0.0.1", 8080));
+}
+
+#[test]
+fn root_environment_is_unrestricted_by_default() {
+    // Це ФІКСАЦІЯ ПОТОЧНОЇ ПОВЕДІНКИ, а не схвалення.
+    //
+    // `Environment::root()` лишає `tcp_*_allowlist = None`, що означає «дозволено
+    // все». Тобто типовий стан — **fail-open**: хост, який забув викликати
+    // `with_tcp_connect_allowlist`, отримує повний доступ до мережі.
+    //
+    // Fail-closed шлях існує окремо: `Environment::untrusted_tcp(...)` (див.
+    // `untrusted_tcp_session_denies_network_by_default`).
+    //
+    // Тест стереже саме межу: якщо хтось змінить типовий стан на fail-closed,
+    // цей тест упаде — і це буде видима, навмисна зміна, а не тихий дрейф.
+    let root = Environment::root();
+    assert!(root.is_tcp_connect_allowed("127.0.0.1", 80));
+    assert!(root.is_tcp_listen_allowed("127.0.0.1", 8080));
+}
