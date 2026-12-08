@@ -252,6 +252,7 @@ jobs:
           python3 -m py_compile research/safety-lab-2026-12-09/run_reference_tests.py
           python3 -m py_compile research/safety-lab-2026-12-09/run_miri_tests.py
           python3 -m py_compile benchmarks/safety-reference/run.py
+          python3 research/safety-lab-2026-12-09/check_unsafe_boundary.py
       # Вимірювання на реальному раннері — лише ручний запуск.
       # Тут є /usr/bin/time, cc і rustc, яких немає в пісочниці агента.
       # Обсяг обмежений: 8192 копії, три повтори, один корпус.
