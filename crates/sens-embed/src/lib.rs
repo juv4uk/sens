@@ -314,7 +314,10 @@ pub unsafe extern "C" fn sens_embed_register_unary(
             )
         },
     );
-    (&mut *session)
+    // SAFETY: The pointer was checked for null above. The caller must pass
+    // a live session returned by sens_embed_session_new and use its owner thread.
+    let session = unsafe { &mut *session };
+    session
         .session
         .environment
         .define(surface, sens::Value::host_function(function));
@@ -483,7 +486,11 @@ pub unsafe extern "C" fn sens_embed_eval_binary(
         Ok(source) => source.to_owned(),
         Err(_) => {
             if !out_error.is_null() {
-                *out_error = into_c_string("error: source is not valid UTF-8".to_owned());
+                // SAFETY: out_error was checked for null; the caller contract
+                // requires every non-null output pointer to be writable.
+                unsafe {
+                    *out_error = into_c_string("error: source is not valid UTF-8".to_owned());
+                }
             }
             return 2;
         }
