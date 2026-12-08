@@ -299,8 +299,8 @@ fn quoted_with_macro_syntax(expression: &Expr, macro_syntax: bool) -> Result<Val
         }
         Ok(match &expression.kind {
             ExprKind::Number(number, exactness) => Value::Number(*number, *exactness),
-            ExprKind::Rational(rational) => Value::Rational(rational.clone()),
-            ExprKind::BinaryNumber(number) => Value::BinaryNumber(number.clone()),
+            ExprKind::Rational(rational) => Value::Rational(Box::new(rational.clone())),
+            ExprKind::BinaryNumber(number) => Value::BinaryNumber(Box::new(number.clone())),
             ExprKind::Sid(sid) => Value::Sid(*sid),
             // D3:000 is the language's canonical empty list, not a callable/data
             // identity when quoted. Preserve every other domain identity at data
