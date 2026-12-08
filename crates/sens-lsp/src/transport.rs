@@ -117,6 +117,20 @@ mod tests {
     }
 
     #[test]
+    fn accepts_header_section_exactly_at_byte_limit() {
+        let prefix = "X-Padding: ";
+        let tail = "Content-Length: 2\\r\\n\\r\\n";
+        let padding_len = MAX_HEADER_BYTES - prefix.len() - tail.len();
+        let header = format!("{prefix}{}{tail}", "x".repeat(padding_len));
+        assert_eq!(header.len(), MAX_HEADER_BYTES);
+
+        let mut bytes = header.into_bytes();
+        bytes.extend_from_slice(b"{}");
+        let mut input = Cursor::new(bytes);
+        assert_eq!(read_message(&mut input).unwrap().as_deref(), Some("{}"));
+    }
+
+    #[test]
     fn rejects_unterminated_oversized_header_without_growing_unbounded() {
         let mut input = Cursor::new(vec![b'X'; MAX_HEADER_BYTES + 1]);
         let error = read_message(&mut input).expect_err("oversized header must be rejected");
