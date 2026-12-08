@@ -430,7 +430,7 @@ impl BinaryNumber {
                 borrow = 0;
             }
         }
-        debug_assert_eq!(borrow, 0);
+        assert_eq!(borrow, 0, "checked subtraction must finish without a borrow");
         reversed.reverse();
         Some(Self::normalize(reversed))
     }
