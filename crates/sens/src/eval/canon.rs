@@ -618,16 +618,17 @@ fn invoke_compact_derived_d4(
             Ok(Value::predicate_bit(matches!(args[0], Value::Nil)))
         })()),
         // Ratified D4 LIST: collect evaluated values into a proper list.
-        // Кожен елемент — це пара, тож ліміт мусить зарахувати їх УСІ до
-        // побудування: інакше `список` стає безоплатним замінником `cons`.
-        0b1110 => Some((|| {
-            charge_cons(environment, args.len(), span)?;
-            Ok(Value::list(args.iter().cloned()))
-        })()),
+        // Charge before constructing the list so LIST cannot bypass cons limits.
+        0b1110 => {
+            if let Err(error) = charge_cons(environment, args.len(), span) {
+                return Some(Err(error));
+            }
+            Some(Ok(Value::list(args.iter().cloned())))
+        }
         // Ratified D4 APPEND: combine only proper lists, left to right.
         // Never coerce a D1 predicate, Text7 datum, symbol, or dotted tail
         // into a proper-list carrier. Each pair is observed, not mutated.
-        0b1111 => Some((|| {
+        0b1111 => {
             let mut items = Vec::new();
             for value in args {
                 let mut cursor = value;
@@ -639,20 +640,21 @@ fn invoke_compact_derived_d4(
                             cursor = &node.tail;
                         }
                         _ => {
-                            return Err(LanguageError::new(
+                            return Some(Err(LanguageError::new(
                                 ErrorKind::Type,
                                 "D4:1111 APPEND requires proper lists; no implicit tail or D1 coercion",
                                 span,
-                            ));
+                            )));
                         }
                     }
                 }
             }
-            // `приєднати` КОПІЮЄ входи, тож `x ← (приєднати x x)` подвоює
-            // кількість пар за кілька диспетчерів. Зараховуємо все до побудування.
-            charge_cons(environment, items.len(), span)?;
-            Ok(Value::list(items))
-        })()),
+            // APPEND copies all input pairs; charge the complete result first.
+            if let Err(error) = charge_cons(environment, items.len(), span) {
+                return Some(Err(error));
+            }
+            Some(Ok(Value::list(items)))
+        }
         _ => None,
     }
 }
