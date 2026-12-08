@@ -226,3 +226,93 @@ pub(crate) fn dispatch_sens_capability(
         ))),
     }
 }
+
+
+#[cfg(test)]
+mod safety_regression_tests {
+    use super::*;
+
+    fn must_not_run(
+        _: &[Expr],
+        _: &Environment,
+        _: Span,
+    ) -> Result<Value, LanguageError> {
+        panic!("a capability denied by session policy must never be invoked");
+    }
+
+    fn return_true(
+        _: &[Expr],
+        _: &Environment,
+        _: Span,
+    ) -> Result<Value, LanguageError> {
+        Ok(Value::Bool(true))
+    }
+
+    #[test]
+    fn configured_session_policy_denies_a_registered_capability_before_call() {
+        let source = RwLock::new(BTreeMap::from([(
+            "dangerous-test-capability".to_owned(),
+            HostHandler::Raw(must_not_run),
+        )]));
+        let environment = Environment::root().with_host_capability_allowlist(Vec::new());
+
+        let result = dispatch_capability_from(
+            &source,
+            "dangerous-test-capability",
+            &[],
+            &environment,
+            Span::default(),
+        );
+
+        assert!(
+            matches!(result, Some(Err(_))),
+            "a registered but disallowed host capability must fail closed"
+        );
+    }
+
+    #[test]
+    fn an_explicitly_allowed_capability_remains_available() {
+        let source = RwLock::new(BTreeMap::from([(
+            "approved-test-capability".to_owned(),
+            HostHandler::Raw(return_true),
+        )]));
+        let environment = Environment::root()
+            .with_host_capability_allowlist(vec!["approved-test-capability".to_owned()]);
+
+        let result = dispatch_capability_from(
+            &source,
+            "approved-test-capability",
+            &[],
+            &environment,
+            Span::default(),
+        );
+
+        assert!(
+            matches!(result, Some(Ok(EvalStep::Value(Value::Bool(true))))),
+            "an explicitly allowed capability should still execute"
+        );
+    }
+
+    #[test]
+    fn poisoned_capability_registry_fails_closed() {
+        let source = RwLock::new(BTreeMap::<String, HostHandler>::new());
+        let panic_result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _guard = source.write().expect("test registry starts unpoisoned");
+            panic!("intentionally poison this test-local registry");
+        }));
+        assert!(panic_result.is_err());
+
+        let result = dispatch_capability_from(
+            &source,
+            "missing-capability",
+            &[],
+            &Environment::root(),
+            Span::default(),
+        );
+
+        assert!(
+            matches!(result, Some(Err(_))),
+            "an unreadable registry must not be treated as a readable absence"
+        );
+    }
+}
