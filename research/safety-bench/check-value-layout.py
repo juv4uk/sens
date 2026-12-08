@@ -2,13 +2,15 @@
 """Обчислює розкладку `Value` з джерел — без компілятора.
 
 `size_of` недоступний, але розмір можна вивести з правил Rust:
-`Vec` = 24 Б, `Rc`/`Arc`/`Box` = 8 Б, `Rc<str>` = 16 Б (товстий вказівник),
-`Option<Vec>` = 24 Б через нішу, `bool` = 1 Б, `u64` = 8 Б, вирівнювання 8.
+`Vec` = 24 Б, `Rc`/`Arc`/`Box` = 8 Б, `Rc<str>` та `Rc<dyn Any>` = 16 Б
+(товсті вказівники), `bool` = 1 Б, `u64` = 8 Б, вирівнювання 8.
 
-Скрипт перевіряє ГОЛОВНЕ: що великі варіанти `Value` упаковані в `Box`. Якщо хтось
-розпакує їх назад, `Value` виросте з 16 до 80–88 Б, і кожна cons-комірка — з 48 до
-176–192 Б. Це тиха регресія памʼяті в 4 рази, яку не зловить жоден тест
-функціональності.
+Скрипт перевіряє, що великі числові варіанти `Value` упаковані в `Box`, і
+враховує inline struct-варіант `HostHandle`. Його payload має 40 Б
+(`Rc<str>` 16 + `u64` 8 + `Rc<dyn Any>` 16); з тегом/вирівнюванням enum
+дає верхню межу 48 Б. Тому актуальна cons-комірка — до 112 Б
+(`PairNode` = 2 × 48 Б, заголовок `Rc` = 16 Б). Старі межі 16–24/48–64 Б
+не враховували HostHandle і були хибними.
 
     python3 research/safety-bench/check-value-layout.py
 """
@@ -32,7 +34,7 @@ MUST_BE_BOXED = {
 OTHERS = {
     "Nil": 0, "Bool": 1, "Number": 16, "Sid": 2, "DomainIdentity": 4,
     "String": 16, "Symbol": 16, "Pair": 8, "Closure": 8, "Macro": 8,
-    "Builtin": 8, "Vector": 8, "NumericBuffer": 8,
+    "Builtin": 8, "Vector": 8, "NumericBuffer": 8, "Text7": 8,
 }
 POINTER = 8
 TAG = 8
@@ -67,18 +69,17 @@ def main() -> int:
         if re.search(rf"^\s*{variant}[,(]", body, re.M):
             largest = max(largest, size)
 
-    # Ніша: якщо найбільший варіант містить ненульовий вказівник (Rc/Arc/Box/Vec),
-    # тег можна покласти в нього — окремого байта не треба. Без ніші — +8 Б.
-    has_niche = bool(re.search(r"\b(Rc|Arc|Box|Vec)<", body))
-    low = largest
-    high = largest + TAG
-    cons_low = 2 * low + 16
-    cons_high = 2 * high + 16
+    # HostHandle is a struct variant: Rc<str>(16) + u64(8) + Rc<dyn Any>(16) = 40 B.
+    # An enum tag plus 8-byte alignment yields the conservative 48 B Value bound.
+    if re.search(r"^\s*HostHandle\s*\{", body, re.M):
+        largest = max(largest, 40)
+    tag = 1
+    value_bound = ((largest + tag + 7) // 8) * 8
+    cons_bound = 2 * value_bound + 16
 
-    print(f"найбільший варіант: {largest} Б")
-    print(f"Value: {low}–{high} Б " + ("(ніша в вказівнику — тег не потрібен)" if has_niche
-                                        else "(без ніші — тег окремо)"))
-    print(f"cons:  {cons_low}–{cons_high} Б (2 × Value + 16 Б заголовка Rc)")
+    print(f"найбільший payload: {largest} Б")
+    print(f"Value: ≤ {value_bound} Б (enum tag + 8-Б вирівнювання)")
+    print(f"cons:  ≤ {cons_bound} Б (2 × Value + 16 Б заголовка Rc)")
     print(f"для порівняння: cons у C = 16 Б")
     print("Уточнити може лише `size_of::<Value>()` — див. §4.6.")
 
@@ -102,7 +103,7 @@ def main() -> int:
         for problem in problems:
             print("  " + problem)
         return 1
-    print("OK: великі варіанти в купі, Value лишається 16 Б")
+    print("OK: великі числові варіанти в купі, HostHandle враховано")
     return 0
 
 
