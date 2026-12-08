@@ -153,6 +153,17 @@ impl Ord for Rational {
 /// enough to exercise directly in a test.
 const MAX_DECIMAL_LITERAL_EXPONENT_MAGNITUDE: i32 = 10_000;
 
+/// Скільки бітів може мати число, **записане літералом** у джерелі.
+///
+/// Межа експоненти (10 000) обмежує запис, але не результат: `1e10000` — це
+/// 7 байтів джерела й **~33 220 бітів** значення, тобто посилення ~570×. Сесія
+/// з `with_numeric_bit_limit(4096)` такий літерал не бачила взагалі — ліміт
+/// діяв лише на обчислені результати (`eval/arithmetic.rs:92`).
+///
+/// Тому літерал обмежений тим самим числом бітів, що й типовий ліміт
+/// недовіреного сеансу. Це прибирає посилення, не змінюючи синтаксису.
+const MAX_DECIMAL_LITERAL_BITS: usize = 4096;
+
 /// Private numeric-token separator, using the ASCII SYN control codepoint
 /// (W7 coordinate 0010110) as an unambiguous shared internal marker.
 pub(crate) const NUMERIC_EXPONENT_SEPARATOR: char = '\u{0016}';
@@ -253,12 +264,18 @@ impl Rational {
         let power_of_10 =
             BigInt::from_str(&multiplier_str).map_err(|_| DecimalLiteralError::InvalidSyntax)?;
 
-        if total_exp >= 0 {
+        let built = if total_exp >= 0 {
             Self::from_big(mantissa.mul(&power_of_10), BigInt::from_i64(1))
-                .ok_or(DecimalLiteralError::InvalidSyntax)
+                .ok_or(DecimalLiteralError::InvalidSyntax)?
         } else {
-            Self::from_big(mantissa, power_of_10).ok_or(DecimalLiteralError::InvalidSyntax)
+            Self::from_big(mantissa, power_of_10).ok_or(DecimalLiteralError::InvalidSyntax)?
+        };
+        // Літерал не може бути ширшим за типовий ліміт недовіреного сеансу:
+        // інакше `1e10000` (7 байтів джерела) дає ~33 220 бітів значення.
+        if built.bit_length() > MAX_DECIMAL_LITERAL_BITS {
+            return Err(DecimalLiteralError::ResourceLimitExceeded);
         }
+        Ok(built)
     }
 
     fn from_big(numerator: BigInt, denominator: BigInt) -> Option<Self> {

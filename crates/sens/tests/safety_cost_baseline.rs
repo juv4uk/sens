@@ -208,3 +208,32 @@ fn empty_process_allowlist_denies_everything() {
     assert!(!denied.is_process_allowed("/bin/sh"));
     assert!(!denied.is_process_allowed(""));
 }
+
+// --- Літерал не може бути ширшим за ліміт сеансу -------------------------
+//
+// `MAX_DECIMAL_LITERAL_EXPONENT_MAGNITUDE` обмежує ЗАПИС (10 000), але не
+// РЕЗУЛЬТАТ: `1e10000` — це 7 байтів джерела й ~33 220 бітів значення, тобто
+// посилення ~570×. Сесія з `with_numeric_bit_limit(4096)` такого літерала не
+// бачила взагалі — ліміт діяв лише на обчислені результати.
+
+#[test]
+fn decimal_literal_wider_than_the_session_limit_is_rejected() {
+    // `1e10000` — легальний за синтаксисом і за межею експоненти, але
+    // ~33 220 бітів. Мусить відхилятися, а не будуватися.
+    let outcome = sens::parse("1e10000");
+    assert!(
+        outcome.is_err(),
+        "літерал на 33 220 бітів мусить бути відхилений, а не побудований"
+    );
+}
+
+#[test]
+fn ordinary_decimal_literals_still_parse() {
+    // Межа не має ламати звичайні числа.
+    for source in ["0", "1", "-1", "12345", "3.14159", "1e10", "1e-10", "2.5e3"] {
+        assert!(
+            sens::parse(source).is_ok(),
+            "звичайний літерал {source} мусить розбиратися"
+        );
+    }
+}
