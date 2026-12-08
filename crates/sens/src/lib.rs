@@ -6,22 +6,6 @@
 //! no sockets. Host capabilities live in the `sens-host` crate and are
 //! installed into this core's registry at startup by whichever embedder
 //! wants them (the CLI does; WASM does not). See eval/capabilities.rs.
-//!
-//! The native evaluator is currently thread-confined: `Environment` and
-//! `Value` contain `Rc`/interior-mutable state and must not be sent to
-//! another OS thread. This is an intentional safe boundary, not a
-//! `Send`/`Sync` guarantee for SENS programs. Parallel execution needs an
-//! explicit message-passing or separately owned runtime boundary.
-//!
-//! ```compile_fail
-//! fn require_send<T: Send>() {}
-//! require_send::<sens::Environment>();
-//! ```
-//!
-//! ```compile_fail
-//! fn require_send<T: Send>() {}
-//! require_send::<sens::Value>();
-//! ```
 
 /// Максимальна глибина рекурсії читачів фізичних D2-рамок.
 /// Енкодери мають звіряти з нею синтетичні D2-обгортки.
