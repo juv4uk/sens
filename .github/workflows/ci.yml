@@ -250,6 +250,7 @@ jobs:
           python3 benchmarks/gc-current-rust-trace-census/run.py
           python3 -m py_compile benchmarks/measurement-triad/verdict.py
           python3 -m py_compile research/safety-lab-2026-12-09/run_reference_tests.py
+          python3 -m py_compile research/safety-lab-2026-12-09/run_miri_tests.py
           python3 -m py_compile benchmarks/safety-reference/run.py
       # Вимірювання на реальному раннері — лише ручний запуск.
       # Тут є /usr/bin/time, cc і rustc, яких немає в пісочниці агента.
