@@ -951,3 +951,43 @@ mod safety_cycle_tests {
         assert_eq!(dropped.load(Ordering::SeqCst), 1);
     }
 }
+
+/// Можливості хоста: закрити останню ділянку карти fail-open.
+///
+/// `is_host_capability_allowed` — `pub(crate)`, тож інтеграційні тести в `tests/`
+/// її не бачать. Через це вона була єдиною можливістю без покриття, хоч має ту
+/// саму форму, що й решта: `None` = дозволено все, `Some([])` = заборонено все.
+#[cfg(test)]
+mod host_capability_tests {
+    use super::*;
+
+    #[test]
+    fn default_environment_allows_every_host_capability() {
+        let root = Environment::root();
+        // Фіксація поточної поведінки: типовий стан — fail-open.
+        assert!(root.is_host_capability_allowed("clock.monotonic"));
+        assert!(root.is_host_capability_allowed("network.tcp"));
+        assert!(root.is_host_capability_allowed("будь-що-взагалі"));
+    }
+
+    #[test]
+    fn empty_host_capability_allowlist_denies_everything() {
+        let denied = Environment::root().with_host_capability_allowlist(Vec::new());
+        assert!(
+            !denied.is_host_capability_allowed("clock.monotonic"),
+            "порожній allowlist мусить забороняти все, а не дозволяти"
+        );
+        assert!(!denied.is_host_capability_allowed(""));
+    }
+
+    #[test]
+    fn host_capability_allowlist_matches_exactly() {
+        let restricted =
+            Environment::root().with_host_capability_allowlist(vec!["clock.monotonic".to_owned()]);
+        assert!(restricted.is_host_capability_allowed("clock.monotonic"));
+        // Точний збіг, не префікс і не підрядок.
+        assert!(!restricted.is_host_capability_allowed("clock"));
+        assert!(!restricted.is_host_capability_allowed("clock.monotonic.extra"));
+        assert!(!restricted.is_host_capability_allowed("Clock.Monotonic"));
+    }
+}
