@@ -124,21 +124,22 @@ def main() -> int:
             if "GNU time" not in (probe.stdout + probe.stderr):
                 time_executable = None
 
-        for mode in ("local", "actor"):
+        for mode in ("local", "actor-batch", "actor-step"):
             for _ in range(args.warmups):
                 run_one(binary, mode, args.iterations, time_executable)
 
-        schedule = ["local", "actor"] * args.runs
+        schedule = ["local", "actor-batch", "actor-step"] * args.runs
         random.Random(args.seed).shuffle(schedule)
-        raw: dict[str, list[dict]] = {"local": [], "actor": []}
+        raw: dict[str, list[dict]] = {"local": [], "actor-batch": [], "actor-step": []}
         for mode in schedule:
             raw[mode].append(run_one(binary, mode, args.iterations, time_executable))
 
     local_results = {row["result"] for row in raw["local"]}
-    actor_results = {row["result"] for row in raw["actor"]}
-    parity = len(local_results) == 1 and local_results == actor_results
+    actor_batch_results = {row["result"] for row in raw["actor-batch"]}
+    actor_step_results = {row["result"] for row in raw["actor-step"]}
+    parity = len(local_results) == 1 and local_results == actor_batch_results == actor_step_results
     if not parity:
-        raise RuntimeError(f"observable result mismatch: local={local_results}, actor={actor_results}")
+        raise RuntimeError(f"observable result mismatch: local={local_results}, actor-batch={actor_batch_results}, actor-step={actor_step_results}")
 
     rss_rows = [row for rows in raw.values() for row in rows if row["max_rss_kib"] is not None]
     payload = {
@@ -180,10 +181,13 @@ def main() -> int:
             for mode, rows in raw.items()
         },
         "actor_over_local": {
-            "compute_time_p50_ratio": statistics.median(r["compute_ns"] for r in raw["actor"]) / statistics.median(r["compute_ns"] for r in raw["local"]),
-            "wall_time_p50_ratio": statistics.median(r["wall_ns"] for r in raw["actor"]) / statistics.median(r["wall_ns"] for r in raw["local"]),
-            "interpretation": "single-host actor-isolation microbenchmark only; not a general Swift tax and not comparable to SENS without a matched SENS workload",
+            mode: {
+                "compute_time_p50_ratio": statistics.median(r["compute_ns"] for r in raw[mode]) / statistics.median(r["compute_ns"] for r in raw["local"]),
+                "wall_time_p50_ratio": statistics.median(r["wall_ns"] for r in raw[mode]) / statistics.median(r["wall_ns"] for r in raw["local"]),
+            }
+            for mode in ("actor-batch", "actor-step")
         },
+        "interpretation": "single-host Swift mechanism microbenchmark: actor-batch isolates state with one actor call; actor-step crosses the actor boundary for every update. Not a general Swift tax and not comparable to SENS without a matched SENS workload.",
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
