@@ -268,10 +268,10 @@ pub fn encode_binary_frame(frame: &BinaryFrame) -> Result<Vec<u8>, BinaryFrameEr
 pub fn encode_numeric_value_frame(value: &Value) -> Result<Vec<u8>, BinaryFrameError> {
     match value {
         Value::BinaryNumber(n) if n.numeric_domain_width().is_some() => {
-            encode_binary_frame(&BinaryFrame::BinaryNumber(n.clone()))
+            encode_binary_frame(&BinaryFrame::BinaryNumber(n.as_ref().clone()))
         }
         Value::NumericComposition(c) => {
-            encode_binary_frame(&BinaryFrame::NumericComposition(c.clone()))
+            encode_binary_frame(&BinaryFrame::NumericComposition(c.as_ref().clone()))
         }
         _ => Err(BinaryFrameError::InvalidNumber { index: 0 }),
     }
@@ -514,7 +514,7 @@ fn decode_numeric_composition(
             {
                 return Err(BinaryFrameError::NonCanonicalNumber { index: frame_start });
             }
-            Ok(BinaryFrame::NumericComposition(c.clone()))
+            Ok(BinaryFrame::NumericComposition(c.as_ref().clone()))
         }
         _ => Err(BinaryFrameError::NonCanonicalNumber { index: frame_start }),
     }
