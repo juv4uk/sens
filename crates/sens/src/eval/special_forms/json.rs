@@ -153,6 +153,8 @@ impl<'a> JsonParser<'a> {
         }
         loop {
             self.skip_ws();
+            // Each object entry creates the key/value pair and its outer list cell.
+            self.charge_pairs(2)?;
             let key = self.parse_string()?;
             self.skip_ws();
             self.expect(b':')?;
@@ -166,8 +168,6 @@ impl<'a> JsonParser<'a> {
                 _ => return Err(self.error("expected ',' or '}' in object")),
             }
         }
-        // Дві комірки на пару: (key . value) і зовнішня пара списку.
-        self.charge_pairs(pairs.len().saturating_mul(2))?;
         let mut alist = Value::Nil;
         for (key, value) in pairs.into_iter().rev() {
             alist = Value::Pair(Rc::new(PairNode {
@@ -198,6 +198,8 @@ impl<'a> JsonParser<'a> {
         }
         loop {
             self.skip_ws();
+            // Reserve the next list cell before parsing an attacker-controlled value.
+            self.charge_pairs(1)?;
             items.push(self.parse_value()?);
             self.skip_ws();
             match self.bump() {
@@ -206,7 +208,6 @@ impl<'a> JsonParser<'a> {
                 _ => return Err(self.error("expected ',' or ']' in array")),
             }
         }
-        self.charge_pairs(items.len())?;
         Ok(Value::list(items))
     }
 
@@ -336,7 +337,9 @@ mod budget_tests {
     #[test]
     fn oversized_array_fails_closed_instead_of_allocating() {
         // Масив, довший за бюджет, мусить дати помилку, а не мільйон пар.
-        let huge = format!("[{}]", "0,".repeat(MAX_JSON_PAIRS + 1) + "0");
+        // After exactly MAX_JSON_PAIRS valid values, the next token is invalid.
+        // The budget must reject before parsing that token.
+        let huge = format!("[{}x]", "0,".repeat(MAX_JSON_PAIRS));
         let error = parse_json(&huge).expect_err("перевищення бюджету мусить бути помилкою");
         assert!(
             error.contains("cons-cell budget"),
@@ -347,8 +350,13 @@ mod budget_tests {
     #[test]
     fn oversized_object_fails_closed_instead_of_allocating() {
         // Об'єкт витрачає ДВІ комірки на пару, тож бюджет вичерпується вдвічі швидше.
-        let half = MAX_JSON_PAIRS / 2 + 1;
-        let huge = format!("{{{}}}", (0..half).map(|i| format!(r#""k{i}":0"#)).collect::<Vec<_>>().join(","));
+        let half = MAX_JSON_PAIRS / 2;
+        let mut fields = (0..half)
+            .map(|i| format!(r#""k{i}":0"#))
+            .collect::<Vec<_>>()
+            .join(",");
+        fields.push_str(",x");
+        let huge = format!("{{{fields}}}");
         let error = parse_json(&huge).expect_err("перевищення бюджету мусить бути помилкою");
         assert!(error.contains("cons-cell budget"), "отримали: {error}");
     }
