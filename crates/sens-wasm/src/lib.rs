@@ -1,6 +1,8 @@
 //! WebAssembly bindings exposing the canonical sens engine to the browser.
 //! Persistent session with core.lisp preloaded on first call.
 
+#![deny(unsafe_op_in_unsafe_fn)]
+
 use sens::{
     eval_program, present_system_message, render_error_for_presentation,
     render_value_for_presentation, Environment, PresentationLanguage, Session,
