@@ -107,7 +107,7 @@ def main() -> int:
         binary = Path(temp) / "swift-safety-reference"
         compile_start = time.perf_counter_ns()
         compile_result = subprocess.run(
-            [swiftc, "-O", str(source), "-o", str(binary)],
+            [swiftc, "-O", "-parse-as-library", str(source), "-o", str(binary)],
             capture_output=True,
             text=True,
             check=False,
