@@ -15,7 +15,7 @@ From the repository root:
 ```sh
 cargo test --locked -p sens --test safety_cost_baseline
 python3 research/safety-lab-2026-12-09/run_reference_tests.py --out /tmp/sens-safety-reference.json
-python3 benchmarks/safety-reference/run.py --iterations 50000 --runs 7 --out /tmp/sens-swift-safety.json
+python3 benchmarks/safety-reference/run.py --iterations 50000 --runs 11 --out /tmp/sens-swift-safety.json
 ```
 
 The Rust reference runner also tests whether the current `sens::Environment` and `sens::Value` types satisfy `Send`/ `Sync` when it can find the built `libsens-*.rlib` in `target/debug/deps`. If the library artifact or rustc is absent, it records `NOT_RUN`; it never treats absence as a pass.
@@ -32,3 +32,11 @@ The Rust reference runner also tests whether the current `sens::Environment` and
 ## Non-goals
 
 No edits to Contract 12.0, the current GC reachability contract, evaluator, production `Value`, `Environment`, or collector implementation. No new SENS ownership syntax is introduced here.
+
+## Unsafe pointer negative witnesses
+
+The Miri-only fixtures under `miri/` intentionally contain undefined behavior:
+- use-after-free through a raw pointer after its Box is dropped;
+- double reconstruction/drop of one Box allocation.
+
+**Never run these fixtures as ordinary native Rust binaries.** Use only `cargo miri run`. If Miri is unavailable, the runner records `NOT_RUN`; a compile success or an ordinary process crash is not accepted as evidence.
