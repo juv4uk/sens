@@ -60,6 +60,8 @@ jobs:
       - name: Safety baseline — runtime witnesses
         run: cargo test --locked -p sens --lib --test safety_cost_baseline
       - name: Safety reference corpus — compiler rejections
+        env:
+          SENS_SAFETY_USE_BUILT_RLIB: "1"
         run: python3 research/safety-lab-2026-12-09/run_reference_tests.py --out "$RUNNER_TEMP/sens-safety-reference.json"
       - name: Safety Miri corpus — unsafe-only witnesses
         run: python3 research/safety-lab-2026-12-09/run_miri_tests.py --out "$RUNNER_TEMP/sens-miri-reference.json"
