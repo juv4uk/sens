@@ -14,7 +14,7 @@ pub struct OpaqueHostResource(Rc<dyn Any>);
 /// of `Value` preserves the narrow value/cons-cell layout; cloning a handle
 /// shares this payload and its host resource.
 #[doc(hidden)]
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct OpaqueHostHandle {
     kind: Rc<str>,
     token: u64,
@@ -828,7 +828,7 @@ fn render(value: &Value, quote_strings: bool) -> String {
         Value::HostHandle(handle) => match handle.kind.as_ref() {
             "tcp-connection" => "<tcp-connection>".to_string(),
             "tcp-listener" => "<tcp-listener>".to_string(),
-            _ => format!("#<host-handle {kind}>"),
+            _ => format!("#<host-handle {}>", handle.kind),
         },
         Value::Vector(v) => {
             let items: Vec<String> = v
