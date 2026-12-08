@@ -335,6 +335,9 @@ impl BitPacker {
                 bit_len: 0,
             });
         }
+        // SAFETY: records is an owned, live Vec whose pointer/length pair
+        // describes the staged records. The Zig ABI defines capacity=0 as
+        // a size query that never reads or writes the destination pointer.
         let queried = unsafe {
             sens_zig_bitpack_fields(
                 self.records.as_ptr(),
@@ -348,6 +351,9 @@ impl BitPacker {
             .filter(|&size| size == byte_len_for_bits(self.bit_len))
             .ok_or_else(|| format!("Zig bitpack size query rejected: {queried}"))?;
         let mut bytes = vec![0u8; required];
+        // SAFETY: records remains live and readable for this synchronous call;
+        // bytes is a uniquely borrowed Vec allocation with bytes.len() writable
+        // bytes. The Zig ABI rejects a short destination before writing.
         let written = unsafe {
             sens_zig_bitpack_fields(
                 self.records.as_ptr(),
