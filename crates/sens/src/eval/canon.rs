@@ -279,7 +279,7 @@ fn invoke_domain_primitive(
                             .collect::<Vec<_>>();
                         let numeric = crate::BinaryNumber::from_numeric_domain_bits(24, &word)
                             .expect("one Unicode scalar fits exact D24");
-                        Ok(Value::BinaryNumber(numeric))
+                        Ok(Value::BinaryNumber(Box::new(numeric)))
                     }
                     _ => Err(LanguageError::new(
                         ErrorKind::Type,
