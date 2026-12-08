@@ -1,3 +1,5 @@
+#![deny(unsafe_code)]
+
 //! Canonical visible-binary reader for SENS.
 //!
 //! This path is intentionally separate from the human/compatibility parser.

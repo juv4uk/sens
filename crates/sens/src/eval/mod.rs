@@ -1,3 +1,5 @@
+#![deny(unsafe_code)]
+
 //! Evaluator entry points and the special-form dispatcher.
 //! Tochky vkhodu evaluator i dyspetcher spetsialnykh form.
 //! Einstiegspunkte des Evaluators und der Sonderformen-Dispatcher.
