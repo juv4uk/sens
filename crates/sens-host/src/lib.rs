@@ -46,7 +46,7 @@ fn d24_byte_value(byte: u8) -> Value {
     bits.extend((0..8).rev().map(|shift| (byte >> shift) & 1));
     let number = BinaryNumber::from_numeric_domain_bits(24, &bits)
         .expect("an unsigned byte is representable as a nonnegative D24+ integer");
-    Value::BinaryNumber(number)
+    Value::BinaryNumber(Box::new(number))
 }
 
 fn tcp_connection_value(stream: std::net::TcpStream, span: Span) -> Result<Value, LanguageError> {
@@ -115,7 +115,7 @@ fn observe_monotonic_nanoseconds(
         .collect();
     let exact = sens::BinaryNumber::from_numeric_domain_bits(WIDTH, &bits)
         .expect("the checked 96-bit monotonic observation is an exact D96 word");
-    Ok(Value::BinaryNumber(exact))
+    Ok(Value::BinaryNumber(Box::new(exact)))
 }
 
 /// `читати-енергію-у-мікроджоулях` — RAPL-лічильники через powercap sysfs.
@@ -174,7 +174,7 @@ fn read_energy_microjoules(
             .collect();
         let exact = sens::BinaryNumber::from_numeric_domain_bits(WIDTH, &bits)
             .expect("the checked 64-bit RAPL counter is an exact D64 word");
-        Ok(Value::BinaryNumber(exact))
+        Ok(Value::BinaryNumber(Box::new(exact)))
     }
     // powercap indices are not domain identities: intel-rapl:0:0 can be
     // core/uncore rather than DRAM. Never mislabel that energy as DRAM.
@@ -438,7 +438,7 @@ fn expect_byte_list(value: &Value, span: Span) -> Result<Vec<u8>, LanguageError>
                     {
                         *number as u8
                     }
-                    Value::BinaryNumber(number) if number.numeric_domain_width().is_some() => {
+                    Value::BinaryNumber(Box::new(number)) if number.numeric_domain_width().is_some() => {
                         let bits = number.as_bits();
                         if bits.len() > 8 && bits[..bits.len() - 8].iter().any(|&bit| bit != 0) {
                             return Err(LanguageError::new(
@@ -493,7 +493,7 @@ fn expect_tcp_byte_list(value: &Value, span: Span) -> Result<Vec<u8>, LanguageEr
                     {
                         Some(*number as u8)
                     }
-                    Value::BinaryNumber(number)
+                    Value::BinaryNumber(Box::new(number))
                         if number.numeric_domain_width() == Some(24) =>
                     {
                         number.exact_numeric_domain_bits().and_then(|bits| {
@@ -746,7 +746,7 @@ fn expect_port(expr: &Expr, environment: &Environment) -> Result<u16, LanguageEr
         {
             Some(*port as u16)
         }
-        Value::BinaryNumber(number) if number.numeric_domain_width().is_some() => {
+        Value::BinaryNumber(Box::new(number)) if number.numeric_domain_width().is_some() => {
             number.exact_numeric_domain_bits().and_then(|bits| {
                 if bits[0] != 0 {
                     return None;
