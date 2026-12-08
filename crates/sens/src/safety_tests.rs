@@ -1,6 +1,6 @@
 //! Non-invasive regression tests for existing SENS safety boundaries.
 //!
-//! These tests are compiled only under \`cfg(test)\`; they do not add runtime
+//! These tests are compiled only under `cfg(test)`; they do not add runtime
 //! checks, alter Contract 12.0, or change the GC contract.
 
 use crate::{Environment, PairNode, Value};
