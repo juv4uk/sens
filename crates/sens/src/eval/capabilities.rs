@@ -230,7 +230,7 @@ pub(crate) fn dispatch_sens_capability(
 #[cfg(test)]
 mod untrusted_session_policy_tests {
     use super::{dispatch_capability_from, Environment, HostHandler};
-    use crate::{Expr, LanguageError, Span, Value};
+    use crate::{ErrorKind, Expr, LanguageError, Span, Value};
     use std::collections::BTreeMap;
     use std::sync::RwLock;
 
@@ -260,6 +260,41 @@ mod untrusted_session_policy_tests {
 
         assert!(matches!(result, Some(Err(_))));
         assert!(!environment.is_host_capability_allowed("read-file"));
+    }
+
+
+    fn evaluated_must_not_run(
+        _arguments: &[(Value, Span)],
+        _environment: &Environment,
+        _span: Span,
+    ) -> Result<Value, LanguageError> {
+        panic!("a denied evaluated host handler must never run");
+    }
+
+    #[test]
+    fn untrusted_session_denies_evaluated_handler_before_arity_or_arguments() {
+        let handlers = RwLock::new(BTreeMap::from([(
+            "write-file".to_owned(),
+            HostHandler::Evaluated {
+                arity: 1,
+                handler: evaluated_must_not_run,
+            },
+        )]));
+        let environment = Environment::untrusted();
+
+        // Wrong arity would otherwise return Arity. The session policy must
+        // reject the capability first, without evaluating any source argument.
+        let result = dispatch_capability_from(
+            &handlers,
+            "write-file",
+            &[],
+            &environment,
+            Span::default(),
+        );
+        let Some(Err(error)) = result else {
+            panic!("the untrusted policy must reject the registered capability");
+        };
+        assert_eq!(error.kind, ErrorKind::MechanismUnavailable);
     }
 
     #[test]
