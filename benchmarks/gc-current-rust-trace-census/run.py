@@ -58,12 +58,11 @@ def main() -> None:
     require(pair, r"head:\s*Value", "PairNode -> head Value")
     require(pair, r"tail:\s*Value", "PairNode -> tail Value")
 
-    # Vector is an Rc<RefCell<Vec<Value>>> and therefore may form strong cycles.
-    require(
-        value,
-        r"Vector\(std::rc::Rc<std::cell::RefCell<Vec<Value>>>\)",
-        "Vector contains mutable Value children",
-    )
+    # Vector is immutable Rc<Vec<Value>>: no interior-mutable self-edge is available.
+    vector_match = re.search(r"Vector\(std::rc::Rc<Vec<Value>>\)", value)
+    if vector_match is None:
+        raise AssertionError("missing immutable Vector(Rc<Vec<Value>>) representation")
+    forbid(vector_match.group(0), r"RefCell|Cell|UnsafeCell", "Vector must not regain interior mutability")
 
     # Closure and Macro share Closure storage; closure owns an Environment edge.
     closure = struct_block(value, r"pub struct Closure\s*\{")
@@ -122,7 +121,7 @@ def main() -> None:
     print("CLOSURE=ENVIRONMENT+SYNTAX-HOST-OWNED")
     print("MACRO=RC-CLOSURE")
     print("ENVIRONMENT=FRAME-SLOTS+VALUES+PARENT")
-    print("VECTOR=RC-REFCELL-VEC-VALUE;STRONG-CYCLE-POSSIBLE")
+    print("VECTOR=RC-IMMUTABLE-VEC-VALUE;SELF-CYCLE-EDGE=NOT-EXPRESSIBLE")
     print("TEXT7=HOST-RC-BYTES;VALUE-EDGES=0")
     print("RATIONAL=BIGINT;INLINE-U64-OR-VEC-U32")
     print("NUMERIC-BUFFER=ARC-SCALARS;VALUE-EDGES=0")
