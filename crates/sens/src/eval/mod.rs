@@ -370,6 +370,16 @@ pub(crate) fn invoke_value(
 }
 
 pub fn evaluate(expression: &Expr, environment: &Environment) -> Result<Value, LanguageError> {
+    // Межа нехвостової рекурсії: без неї глибокий `(+ 1 (f))` дає abort
+    // переповнення стеку, а не `LanguageError`. Сторож знімає рівень у `Drop`,
+    // тож вихід через `?` теж його знімає.
+    let _depth_guard = environment.enter_eval_depth().map_err(|()| {
+        LanguageError::new(
+            ErrorKind::OutOfMemory,
+            "evaluator recursion depth limit reached · dosiahnuto mezhi hlybyny",
+            expression.span,
+        )
+    })?;
     let (mut owned_expression, mut owned_environment) =
         match evaluate_step(expression, environment)? {
             EvalStep::Value(value) => return Ok(value),

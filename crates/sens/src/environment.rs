@@ -127,6 +127,13 @@ struct SessionState {
     cons_count: usize,
     /// Remaining evaluator dispatches; None is the trusted local profile.
     eval_steps_remaining: Option<usize>,
+    /// Поточна глибина Rust-рекурсії оцінювача.
+    ///
+    /// Хвостові виклики йдуть циклом і стек не ростуть, але **нехвостова**
+    /// рекурсія (`(+ 1 (f))`) кличе `evaluate` зсередини `evaluate_step` і
+    /// накопичує кадри. Без межі це дає abort переповнення стеку — не
+    /// `LanguageError`, а вбитий процес, ще до вичерпання бюджету кроків.
+    eval_depth: usize,
     /// Опт-ін перемикач арени для `cons`. Коли ввімкнено, єдина точка
     /// алокації `cons_values` виділяє комірку в `arena` і читає значення
     /// назад крізь арену. Вимкнено — подання `Value::Pair(Rc<PairNode>)`
@@ -183,6 +190,7 @@ impl Default for SessionState {
             cons_limit: None,
             cons_count: 0,
             eval_steps_remaining: None,
+            eval_depth: 0,
             // Арена — ТИПОВЕ подання `cons`: кожна сесія народжується з
             // увімкненим швом арени. `Rc`-подання `Value` лишається
             // незмінним; арена стоїть поверх нього.
@@ -430,6 +438,25 @@ impl Environment {
 
     /// Called by `cons` before allocating; `Err(())` means the configured
     /// limit (if any) is already reached. No-op when unbounded.
+    /// Увійти в один рівень нехвостової рекурсії оцінювача.
+    ///
+    /// Повертає сторож, який зменшує лічильник у `Drop` — тож вихід через `?`
+    /// теж його знімає. Межа навмисно нижча за глибину, на якій Rust-стек
+    /// переповнюється: краще названа помилка, ніж убитий процес.
+    pub(crate) fn enter_eval_depth(&self) -> Result<EvalDepthGuard<'_>, ()> {
+        // 1024 — компроміс: достатньо для реальних нехвостових програм, і
+        // помітно нижче за глибину, на якій 8-МіБ стек Rust переповнюється.
+        // Читач обмежує структуру 768, тож ця межа не має ламати наявні дані.
+        const MAX_EVAL_DEPTH: usize = 1024;
+        let mut state = self.2.borrow_mut();
+        if state.eval_depth >= MAX_EVAL_DEPTH {
+            return Err(());
+        }
+        state.eval_depth += 1;
+        drop(state);
+        Ok(EvalDepthGuard { environment: self })
+    }
+
     pub(crate) fn try_alloc_cons(&self) -> Result<(), ()> {
         self.try_alloc_cons_n(1)
     }
@@ -920,6 +947,18 @@ impl Default for Session {
             .expect("embedded lib/macro.lisp must bootstrap a default Session");
         crate::install_default_language_mechanisms(&session.environment);
         session
+    }
+}
+
+/// Знімає рівень глибини оцінювача при виході з області — включно з `?`.
+pub(crate) struct EvalDepthGuard<'a> {
+    environment: &'a Environment,
+}
+
+impl Drop for EvalDepthGuard<'_> {
+    fn drop(&mut self) {
+        let mut state = self.environment.2.borrow_mut();
+        state.eval_depth = state.eval_depth.saturating_sub(1);
     }
 }
 
