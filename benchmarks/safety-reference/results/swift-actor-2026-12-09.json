@@ -16,7 +16,7 @@
     "randomized_order_seed": 20261209,
     "compile_time_ns_one_build": 891140058,
     "binary_bytes": 39544,
-    "observable_result": 16234974310380724000,
+    "observable_result": "16234974310380723560",
     "observable_result_parity": true,
     "energy": "ENERGY_NOT_MEASURED",
     "allocation_count": "NOT_MEASURED",
