@@ -93,16 +93,15 @@ constructor make these valid» був **неточний**: прямі літе�
 ## Стан базової лінії
 
 ```
-усього місць паніки: 206
-  documented:  136
+усього місць паніки: 198
+  documented:  140
   assert:       22
   unreachable:  30
-  bare-unwrap:  12
   explicit:      6
+  bare-unwrap:   0
 ```
 
-Голих `unwrap()` у ядрі `crates/sens/src` — **0**. Решта 12 — у супутніх
-крейтах: `swarm-node` (7), `sens-cli` (4), `xtask` (1).
+Голих `unwrap()` у всьому дереві — **0**.
 
 **У ядрі `crates/sens/src` голих `unwrap()` — 0.** Решта 20 розподілені так:
 
@@ -128,10 +127,27 @@ constructor make these valid» був **неточний**: прямі літе�
 | 6 | `#[cfg(test)] mod x;` (оголошення без тіла) перескакувався, і маскувався **наступний** модуль | зникав `pub mod semantic_registry_export` у `lib.rs` |
 | 7 (чинна) | розрізняє оголошення (`;`) і тіло (`{`) | робочий код більше не зникає |
 
-Тому числа в цьому файлі змінювались: 233 → 223 → 192 → 232 → **206**.
+Тому числа в цьому файлі змінювались: 233 → 223 → 192 → 232 → 206 → **198**.
 
-**206 — правильне.** Кожна попередня цифра була хибною з іншої причини, і
+**198 — правильне.** Кожна попередня цифра була хибною з іншої причини, і
 кожна помилка виявлялась лише прогоном на реальному дереві.
+
+## Голих `unwrap()` у дереві — нуль
+
+Було 45. Тепер **0**. Останні дванадцять:
+
+| Місце | Що зроблено |
+|---|---|
+| `swarm-node/src/main.rs` ×7 | `.lock().unwrap()` → `.lock().unwrap_or_else(\|p\| p.into_inner())` — та сама політика отруєння, що вже діяла в цьому файлі вище й нижче |
+| `guard-reference-schema-check.rs:158` | `expect("entry is non-empty by the guard above")` |
+| `guard-reference-schema-check.rs:316` | ланцюжок `parent()` → `and_then` + `expect` із назвою шляху |
+| `wsm-fs-record-consumer.rs:132` | `unwrap()` → `eprintln!` + `exit(1)`, як у сусідньому bootstrap |
+| `wsm-fs-record-consumer.rs:162` | `expect("one is a valid one-bit word")` |
+| `xtask/src/external_oracle.rs:286` | `expect("chunks(64) yields exactly 64 bytes")` |
+
+`swarm-node` — показовий випадок: файл **уже** застосовував
+`unwrap_or_else(|poisoned| poisoned.into_inner())` у частині місць, а в інших
+панікував. Тобто політика була, але застосована непослідовно. Тепер однорідно.
 
 ## Чого гвардія НЕ робить
 
