@@ -1175,7 +1175,7 @@ fn exact_t5m_result_expression(value: &Value, depth: usize) -> Result<Expr, Stri
             span: Default::default(),
         },
         Value::BinaryNumber(number) => Expr {
-            kind: ExprKind::BinaryNumber(number.clone()),
+            kind: ExprKind::BinaryNumber(number.as_ref().clone()),
             span: Default::default(),
         },
         Value::DomainIdentity(identity) if !matches!(identity, DomainIdentity::D2(_)) => Expr {
@@ -1952,7 +1952,6 @@ fn render_repl_reply(value: &Value, surface: ReplSurface) -> String {
         Value::Pair(_) => render_repl_pair(value, surface),
         Value::Vector(vector) => {
             let items = vector
-                .borrow()
                 .iter()
                 .map(|item| render_repl_reply(item, surface))
                 .collect::<Vec<_>>();
