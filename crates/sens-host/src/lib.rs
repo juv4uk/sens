@@ -6,6 +6,8 @@
 //! Довірені нативні сеанси за замовчуванням мають повний доступ; вбудовувач
 //! може обмежити файлові й мережеві права окремого сеансу через `Environment`.
 
+#![deny(unsafe_op_in_unsafe_fn)]
+
 use sens::{
     eval_expr, exact_arity, register_capability, register_evaluated_capability, BinaryNumber,
     Environment, ErrorKind, Exactness, Expr, LanguageError, Span, Value,
