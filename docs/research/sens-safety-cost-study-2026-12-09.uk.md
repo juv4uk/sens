@@ -110,21 +110,21 @@ Rust, Ada/SPARK, Swift, Cyclone та апаратна CHERI-модель тут 
 
 | Метрика | local | actor-batch | actor-step |
 |---|---:|---:|---:|
-| Compute p50 | 0.135 ms | 0.450 ms | 734.818 ms |
-| Compute p90 | 0.136 ms | 0.550 ms | 783.255 ms |
-| Process wall p50 | 7.219 ms | 8.800 ms | 745.511 ms |
-| Process wall p90 | 8.440 ms | 10.033 ms | 793.540 ms |
-| Peak RSS p50 | 9 864 KiB | 9 864 KiB | 10 248 KiB |
+| Compute p50 | 0.135425 ms | 0.496725 ms | 818.077 ms |
+| Compute p90 | 0.135534 ms | 0.671402 ms | 874.453 ms |
+| Process wall p50 | 9.080 ms | 9.515 ms | 827.207 ms |
+| Process wall p90 | 9.284 ms | 11.017 ms | 886.261 ms |
+| Peak RSS p50 | 9 864 KiB | 9 864 KiB | 10 120 KiB |
 
 Порівняно з local:
 
-- actor-batch: **3.32× compute p50**, тобто приблизно **+232% compute time**; process wall p50 — **1.22×**.
-- actor-step: **5 426× compute p50** та **103.27× process wall p50**.
-- actor-step peak RSS p50 був на 384 KiB вищим за local у цьому процесі. Це не окрема метрика object metadata і не універсальний memory overhead.
+- actor-batch (actor-owned mutable property, один hop на весь batch): **3.67× compute p50**, тобто приблизно **+267% compute time**; process wall p50 — **1.05×**.
+- actor-step (окремий hop на кожне оновлення): **6 041× compute p50** та **91.10× process wall p50**.
+- actor-step peak RSS p50 був на 256 KiB вищим за local у цьому процесі. Це не окрема метрика object metadata і не універсальний memory overhead.
 
-Один оптимізований binary для всіх режимів: compile p50 не вимірювався (один build); single measured build wall time — **891 ms**; file size — **39 544 bytes**.
+Один оптимізований binary для всіх режимів: compile p50 не вимірювався (один build); single measured build wall time — **915 ms**; file size — **39 544 bytes**.
 
-**Інтерпретація:** per-operation actor hop може бути дуже дорогим; batching mutable work всередині actor суттєво знижує кількість hops. Це підтримує архітектуру ізоляції стану з coarse-grained messages, а не передачу кожної дрібної мутації окремим повідомленням. Показники залежать від Swift toolchain, scheduler, host і workload; вони не можуть бути перенесені на SENS чи інші actor implementations.
+**Інтерпретація:** per-operation actor hop може бути дуже дорогим; batching actor-owned mutable work суттєво знижує кількість hops. Це підтримує архітектуру ізоляції стану з coarse-grained messages, а не передачу кожної дрібної мутації окремим повідомленням. Показники залежать від Swift toolchain, scheduler, host і workload; вони не можуть бути перенесені на SENS чи інші actor implementations.
 
 **Raw results:** benchmarks/safety-reference/results/swift-actor-2026-12-09.json — кожен process wall/compute/RSS sample, SHA джерела, toolchain, seed і параметри.
 
