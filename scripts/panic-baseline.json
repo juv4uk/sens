@@ -1,0 +1,1584 @@
+{
+  "schema": "sens-panic-baseline/v1",
+  "note": "Базова лінія поверхні паніки. Кожне нове місце мусить бути або прибране, або внесене сюди з обґрунтуванням у повідомленні коміту.",
+  "counts": {
+    "total": 224,
+    "by_risk": {
+      "documented": 120,
+      "bare-unwrap": 28,
+      "explicit": 9,
+      "assert": 38,
+      "unreachable": 29
+    }
+  },
+  "sites": [
+    {
+      "path": "crates/sens-cli/src/bin/cml-export.rs",
+      "line": 61,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let role = function_role(id).expect(\"exported code must have function-table metadata\");"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/gen-fasl.rs",
+      "line": 14,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let source = fs::read(&args[1]).expect(\"read source\");"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/gen-fasl.rs",
+      "line": 15,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let source_text = std::str::from_utf8(&source).expect(\"utf-8 source\");"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/gen-fasl.rs",
+      "line": 18,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"parse Core4 source with its ratified exact-domain heads\")"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/gen-fasl.rs",
+      "line": 20,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "parse(source_text).expect(\"parse source\")"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/gen-fasl.rs",
+      "line": 24,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "fs::write(&args[2], &encoded).expect(\"write fasl\");"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/guard-reference-schema-check.rs",
+      "line": 158,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "entries.push(current.take().unwrap());"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/guard-reference-schema-check.rs",
+      "line": 316,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "let repo_root = manifest_dir.parent().unwrap().parent().unwrap(); // sens/"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-to-sens.rs",
+      "line": 497,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "analyze(&output, &host_capabilities).expect(\"rewritten source was just validated\");"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-wasm.rs",
+      "line": 84,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": ".unwrap_or_else(|error| panic!(\"{name} must compile from physical .sens: {error}\"));"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-wasm.rs",
+      "line": 85,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(module.contains(\"\\\"wasi_snapshot_preview1\\\" \\\"proc_exit\\\"\"));"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/sens-wasm.rs",
+      "line": 86,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(module.contains(\"(func (export \\\"_start\\\")\"));"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/wsm-fs-record-consumer.rs",
+      "line": 12,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "DomainIdentity::D4(CoreD4::from_word(Bit4::new(bits).expect(\"D4 coordinate\")))"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/wsm-fs-record-consumer.rs",
+      "line": 16,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "DomainIdentity::D9(CoreD9::from_word(Bit9::new(bits).expect(\"D9 coordinate\")))"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/wsm-fs-record-consumer.rs",
+      "line": 20,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "DomainIdentity::D3(Bija3::from_word(Bit3::new(bits).expect(\"D3 coordinate\")))"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/wsm-fs-record-consumer.rs",
+      "line": 62,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(value.is_ascii(), \"F6 protocol marker must be ASCII D7 data\");"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/wsm-fs-record-consumer.rs",
+      "line": 69,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "Bit7::new(byte).expect(\"ASCII byte fits D7\"),"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/wsm-fs-record-consumer.rs",
+      "line": 132,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "load_core_library(&mut session).unwrap();"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/wsm-fs-record-consumer.rs",
+      "line": 162,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "let accepted_bit = sens::PredicateBit::from_word(sens::Bit1::new(1).unwrap());"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/wsm-fs-record-consumer.rs",
+      "line": 201,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "sens::Bit8::new(0b11101010).expect(\"D8 READ identity\"),"
+    },
+    {
+      "path": "crates/sens-cli/src/bin/wsm-fs-record-consumer.rs",
+      "line": 207,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "sens::Bit8::new(0b11110111).expect(\"D8 equal identity\"),"
+    },
+    {
+      "path": "crates/sens-cli/src/repl.rs",
+      "line": 1127,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "sens::Bija3::from_word(sens::Bit3::new(0).expect(\"D3 nil coordinate\")),"
+    },
+    {
+      "path": "crates/sens-cli/src/repl.rs",
+      "line": 1368,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "sens::Bit8::new(packed as u8).expect(\"bounded D8 word\"),"
+    },
+    {
+      "path": "crates/sens-cli/src/repl.rs",
+      "line": 1371,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "sens::Bit9::new(packed).expect(\"bounded D9 word\"),"
+    },
+    {
+      "path": "crates/sens-cli/src/repl.rs",
+      "line": 1373,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "_ => unreachable!(\"the loop is restricted to D8/D9\"),"
+    },
+    {
+      "path": "crates/sens-cli/src/zig_transport.rs",
+      "line": 239,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"four-byte width\"),"
+    },
+    {
+      "path": "crates/sens-embed/src/lib.rs",
+      "line": 80,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "CString::new(\"error: result contains a NUL byte\").expect(\"static C string\")"
+    },
+    {
+      "path": "crates/sens-embed/src/lib.rs",
+      "line": 238,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let callback = callback.expect(\"validated above\");"
+    },
+    {
+      "path": "crates/sens-embed/src/lib.rs",
+      "line": 289,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let callback = callback.expect(\"validated above\");"
+    },
+    {
+      "path": "crates/sens-host/src/lib.rs",
+      "line": 48,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"an unsigned byte is representable as a nonnegative D24+ integer\");"
+    },
+    {
+      "path": "crates/sens-host/src/lib.rs",
+      "line": 117,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"the checked 96-bit monotonic observation is an exact D96 word\");"
+    },
+    {
+      "path": "crates/sens-host/src/lib.rs",
+      "line": 176,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"the checked 64-bit RAPL counter is an exact D64 word\");"
+    },
+    {
+      "path": "crates/sens-lsp/src/server.rs",
+      "line": 666,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "&& !name.bytes().next().unwrap().is_ascii_digit()"
+    },
+    {
+      "path": "crates/sens-wasm/src/lib.rs",
+      "line": 144,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "WebSurface::Core | WebSurface::English => unreachable!(),"
+    },
+    {
+      "path": "crates/sens-wasm/src/lib.rs",
+      "line": 258,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let state = guard.as_mut().expect(\"session set by init_if_needed\");"
+    },
+    {
+      "path": "crates/sens-wasm/src/lib.rs",
+      "line": 352,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let state = guard.as_mut().expect(\"session set by init_if_needed\");"
+    },
+    {
+      "path": "crates/sens/src/bignum.rs",
+      "line": 189,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "unreachable!(\"matched Inline above\")"
+    },
+    {
+      "path": "crates/sens/src/bignum.rs",
+      "line": 250,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "unreachable!(\"matched Inline above\")"
+    },
+    {
+      "path": "crates/sens/src/bignum.rs",
+      "line": 309,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "debug_assert!(*a >= *b, \"sub called with self < other\");"
+    },
+    {
+      "path": "crates/sens/src/bignum.rs",
+      "line": 325,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "debug_assert_eq!(borrow, 0, \"sub called with self < other\");"
+    },
+    {
+      "path": "crates/sens/src/binary_bootstrap.rs",
+      "line": 11,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "DomainD10::new(0b1010111110).expect(\"точна Д10 координата часової бібліотеки\"),"
+    },
+    {
+      "path": "crates/sens/src/binary_bootstrap.rs",
+      "line": 14,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "DomainD10::new(0b0010111011).expect(\"точна Д10 координата бібліотеки кодування\"),"
+    },
+    {
+      "path": "crates/sens/src/binary_execution.rs",
+      "line": 125,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"validated exact binary words remain parseable\");"
+    },
+    {
+      "path": "crates/sens/src/binary_execution.rs",
+      "line": 128,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"validated exact binary forms remain admitted\");"
+    },
+    {
+      "path": "crates/sens/src/binary_execution.rs",
+      "line": 247,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let form = lowered.pop().expect(\"one parsed form lowers to one form\");"
+    },
+    {
+      "path": "crates/sens/src/binary_framing.rs",
+      "line": 115,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "_ => unreachable!(\"binary part contains only sign + 0/1\"),"
+    },
+    {
+      "path": "crates/sens/src/binary_framing.rs",
+      "line": 466,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "_ => unreachable!(\"read_bit returns only 0 or 1\"),"
+    },
+    {
+      "path": "crates/sens/src/binary_framing.rs",
+      "line": 469,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "_ => unreachable!(\"read_bit returns only 0 or 1\"),"
+    },
+    {
+      "path": "crates/sens/src/binary_framing.rs",
+      "line": 627,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "Ok(BinaryFrame::Text(Text7::from_cells(cells).expect("
+    },
+    {
+      "path": "crates/sens/src/binary_framing.rs",
+      "line": 707,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "debug_assert!(width <= 8);"
+    },
+    {
+      "path": "crates/sens/src/binary_framing.rs",
+      "line": 716,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "debug_assert!(width <= 16);"
+    },
+    {
+      "path": "crates/sens/src/binary_framing.rs",
+      "line": 750,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "_ => unreachable!(),"
+    },
+    {
+      "path": "crates/sens/src/binary_number.rs",
+      "line": 433,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "debug_assert_eq!(borrow, 0);"
+    },
+    {
+      "path": "crates/sens/src/binary_number.rs",
+      "line": 472,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let (_, remainder) = a.div_rem(&b).expect(\"nonzero divisor\");"
+    },
+    {
+      "path": "crates/sens/src/binary_number.rs",
+      "line": 524,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let (negative, magnitude) = self.signed_magnitude().expect(\"valid Dn width\");"
+    },
+    {
+      "path": "crates/sens/src/bootstrap_measurement.rs",
+      "line": 24,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "load_macro_library(session).expect(\"macro library must load\");"
+    },
+    {
+      "path": "crates/sens/src/bootstrap_measurement.rs",
+      "line": 29,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "fasl_decode_program(CORE_LIBRARY_FASL).expect(\"embedded Core FASL must decode\");"
+    },
+    {
+      "path": "crates/sens/src/bootstrap_measurement.rs",
+      "line": 30,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens/src/bootstrap_measurement.rs",
+      "line": 40,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"SENS_BOOTSTRAP_MEASURE_LEVEL must select a diagnostic prefix level\");"
+    },
+    {
+      "path": "crates/sens/src/bootstrap_measurement.rs",
+      "line": 42,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens/src/bootstrap_measurement.rs",
+      "line": 48,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens/src/bootstrap_measurement.rs",
+      "line": 64,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let result = load_core_library(&mut session).expect(\"full Core loader must succeed\");"
+    },
+    {
+      "path": "crates/sens/src/bootstrap_measurement.rs",
+      "line": 98,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "eval_parsed_expressions(&expressions, &mut session).expect(\"decoded Core must evaluate\");"
+    },
+    {
+      "path": "crates/sens/src/bootstrap_measurement.rs",
+      "line": 105,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "debug_assert_eq!(level, 5);"
+    },
+    {
+      "path": "crates/sens/src/canonical_reader.rs",
+      "line": 169,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "_ => unreachable!(\"Bit2 exhausts 00/01/10/11\"),"
+    },
+    {
+      "path": "crates/sens/src/canonical_reader.rs",
+      "line": 203,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "debug_assert!(matches!(open.word, BinarySourceWord::W2(_)));"
+    },
+    {
+      "path": "crates/sens/src/canonical_reader.rs",
+      "line": 293,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "D2_SEPARATOR => unreachable!(\"skip_separators consumed D2 00\"),"
+    },
+    {
+      "path": "crates/sens/src/canonical_reader.rs",
+      "line": 295,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "_ => unreachable!(\"Bit2 exhausts 00/01/10/11\"),"
+    },
+    {
+      "path": "crates/sens/src/compiler_bootstrap.rs",
+      "line": 185,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"canonical compiler evidence length is exactly eight bytes\"),"
+    },
+    {
+      "path": "crates/sens/src/compiler_bootstrap.rs",
+      "line": 258,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "_ => unreachable!(\"width checked before reading payload\"),"
+    },
+    {
+      "path": "crates/sens/src/d7_projection.rs",
+      "line": 32,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "Bit7::new(cell).expect(\"D7 table is exactly W7\"),"
+    },
+    {
+      "path": "crates/sens/src/domain_identity.rs",
+      "line": 86,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "Self::D10(crate::DomainD10::new(coordinate.bits()).expect(\"valid D10 coordinate\"))"
+    },
+    {
+      "path": "crates/sens/src/domain_identity.rs",
+      "line": 88,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "1..=9 => Self::from_source_word(coordinate.source_word().expect(\"D1-D9 coordinate\")),"
+    },
+    {
+      "path": "crates/sens/src/domain_identity.rs",
+      "line": 89,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": "_ => panic!(\"unsupported domain identity coordinate\"),"
+    },
+    {
+      "path": "crates/sens/src/domain_identity.rs",
+      "line": 108,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": "Self::D10(_) => panic!(\"D10 has no D1-D9 BinarySourceWord representation\"),"
+    },
+    {
+      "path": "crates/sens/src/domain_numeric.rs",
+      "line": 28,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"admitted domain\")"
+    },
+    {
+      "path": "crates/sens/src/domain_numeric.rs",
+      "line": 37,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "BinaryNumber::from_bits(a.as_bits().to_vec()).expect(\"admitted binary natural\")"
+    },
+    {
+      "path": "crates/sens/src/domain_words.rs",
+      "line": 247,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": "None => panic!(\"validated D10 carrier invariant\"),"
+    },
+    {
+      "path": "crates/sens/src/environment.rs",
+      "line": 902,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"embedded lib/macro.lisp must bootstrap a default Session\");"
+    },
+    {
+      "path": "crates/sens/src/eval/canon.rs",
+      "line": 281,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"one Unicode scalar fits exact D24\");"
+    },
+    {
+      "path": "crates/sens/src/eval/capabilities.rs",
+      "line": 78,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"capability registry poisoned\")"
+    },
+    {
+      "path": "crates/sens/src/eval/capabilities.rs",
+      "line": 89,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"capability registry poisoned\")"
+    },
+    {
+      "path": "crates/sens/src/eval/capabilities.rs",
+      "line": 106,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"SENS capability registry poisoned\")"
+    },
+    {
+      "path": "crates/sens/src/eval/d6_arithmetic.rs",
+      "line": 17,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "Bit5::new(bits).expect(\"D5 arithmetic coordinate\"),"
+    },
+    {
+      "path": "crates/sens/src/eval/d6_arithmetic.rs",
+      "line": 90,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"D12+ domain width from qualified operand\");"
+    },
+    {
+      "path": "crates/sens/src/eval/d6_arithmetic.rs",
+      "line": 100,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "_ => unreachable!(),"
+    },
+    {
+      "path": "crates/sens/src/eval/d6_arithmetic.rs",
+      "line": 105,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"selected D5 arithmetic resident has an admitted mechanism\"),"
+    },
+    {
+      "path": "crates/sens/src/eval/lower.rs",
+      "line": 280,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"admitted D9 string identity keeps its exact core carrier\");"
+    },
+    {
+      "path": "crates/sens/src/eval/macro_substrate.rs",
+      "line": 11,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"ратифікована голова D5 макрос\");"
+    },
+    {
+      "path": "crates/sens/src/eval/macro_substrate.rs",
+      "line": 12,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens/src/eval/macro_substrate.rs",
+      "line": 21,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens/src/eval/special_forms/core.rs",
+      "line": 97,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "Bit4::new(0b0011).expect(\"ратифікована координата D4 DEFINE\"),"
+    },
+    {
+      "path": "crates/sens/src/eval/special_forms/json.rs",
+      "line": 121,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "self.expect(b'{')?;"
+    },
+    {
+      "path": "crates/sens/src/eval/special_forms/json.rs",
+      "line": 132,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "self.expect(b':')?;"
+    },
+    {
+      "path": "crates/sens/src/eval/special_forms/json.rs",
+      "line": 164,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "self.expect(b'[')?;"
+    },
+    {
+      "path": "crates/sens/src/eval/special_forms/json.rs",
+      "line": 185,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "self.expect(b'\"')?;"
+    },
+    {
+      "path": "crates/sens/src/eval/special_forms/json.rs",
+      "line": 246,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "Some(b) if b.is_ascii_hexdigit() => (b as char).to_digit(16).unwrap(),"
+    },
+    {
+      "path": "crates/sens/src/frame3_domain.rs",
+      "line": 166,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "DomainD10::new(0).expect(\"valid ten-bit D10 placeholder\"),"
+    },
+    {
+      "path": "crates/sens/src/frame3_domain.rs",
+      "line": 263,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "Word::D10(_) | Word::Numeric { .. } => BinarySourceWord::W1(Bit1::new(0).unwrap()),"
+    },
+    {
+      "path": "crates/sens/src/frame3_grammar.rs",
+      "line": 65,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "1 => BinarySourceWord::W1(Bit1::new(self.bits as u8).expect(INVARIANT)),"
+    },
+    {
+      "path": "crates/sens/src/frame3_grammar.rs",
+      "line": 66,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "2 => BinarySourceWord::W2(Bit2::new(self.bits as u8).expect(INVARIANT)),"
+    },
+    {
+      "path": "crates/sens/src/frame3_grammar.rs",
+      "line": 67,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "3 => BinarySourceWord::W3(Bit3::new(self.bits as u8).expect(INVARIANT)),"
+    },
+    {
+      "path": "crates/sens/src/frame3_grammar.rs",
+      "line": 68,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "4 => BinarySourceWord::W4(Bit4::new(self.bits as u8).expect(INVARIANT)),"
+    },
+    {
+      "path": "crates/sens/src/frame3_grammar.rs",
+      "line": 69,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "5 => BinarySourceWord::W5(Bit5::new(self.bits as u8).expect(INVARIANT)),"
+    },
+    {
+      "path": "crates/sens/src/frame3_grammar.rs",
+      "line": 70,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "6 => BinarySourceWord::W6(Bit6::new(self.bits as u8).expect(INVARIANT)),"
+    },
+    {
+      "path": "crates/sens/src/frame3_grammar.rs",
+      "line": 71,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "7 => BinarySourceWord::W7(Bit7::new(self.bits as u8).expect(INVARIANT)),"
+    },
+    {
+      "path": "crates/sens/src/frame3_grammar.rs",
+      "line": 72,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "8 => BinarySourceWord::W8(Bit8::new(self.bits as u8).expect(INVARIANT)),"
+    },
+    {
+      "path": "crates/sens/src/frame3_grammar.rs",
+      "line": 73,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "9 => BinarySourceWord::W9(Bit9::new(self.bits).expect(INVARIANT)),"
+    },
+    {
+      "path": "crates/sens/src/frame3_grammar.rs",
+      "line": 74,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": "_ => panic!(\"ExactWord invariant violated: width must be 1..=9, got {}\", self.width),"
+    },
+    {
+      "path": "crates/sens/src/frame3_micro_v5_lambda.rs",
+      "line": 128,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "C.get_or_init(|| build_counts().expect(\"bounded F3M-5λ counts fit u128\"))"
+    },
+    {
+      "path": "crates/sens/src/frame3_micro_v5_lambda.rs",
+      "line": 764,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "PredicateBit::from_word(Bit1::new(u8::from(bit)).expect(\"D1 bit\")),"
+    },
+    {
+      "path": "crates/sens/src/frame3_micro_v5_lambda.rs",
+      "line": 770,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "CoreDomainIdentity::D3(Bija3::from_word(Bit3::new(bits).expect(\"D3 word\"))),"
+    },
+    {
+      "path": "crates/sens/src/frame3_micro_v5_lambda.rs",
+      "line": 779,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "CoreDomainIdentity::D4(CoreD4::from_word(Bit4::new(0b0010).expect(\"D4 LAMBDA\"))),"
+    },
+    {
+      "path": "crates/sens/src/frame3_micro_v5_lambda_app.rs",
+      "line": 138,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "C.get_or_init(|| build_counts().expect(\"bounded F3M-5λA counts fit u128\"))"
+    },
+    {
+      "path": "crates/sens/src/frame3_micro_v5_lambda_app.rs",
+      "line": 841,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "PredicateBit::from_word(Bit1::new(u8::from(bit)).expect(\"D1 bit\")),"
+    },
+    {
+      "path": "crates/sens/src/frame3_micro_v5_lambda_app.rs",
+      "line": 847,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "CoreDomainIdentity::D3(Bija3::from_word(Bit3::new(bits).expect(\"D3 word\"))),"
+    },
+    {
+      "path": "crates/sens/src/frame3_micro_v5_lambda_app.rs",
+      "line": 856,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "CoreDomainIdentity::D4(CoreD4::from_word(Bit4::new(0b0010).expect(\"D4 LAMBDA\"))),"
+    },
+    {
+      "path": "crates/sens/src/frame3_v2.rs",
+      "line": 77,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "debug_assert_eq!(usize::from(rank.inner_bits), inner_bits);"
+    },
+    {
+      "path": "crates/sens/src/gpu_execution_packet.rs",
+      "line": 206,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "compiler_execution_role(self.opcode).expect(\"packet constructor/decoder enforces admission\")"
+    },
+    {
+      "path": "crates/sens/src/gpu_execution_packet.rs",
+      "line": 214,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"admitted GPU opcodes fit their one-byte payload\"),"
+    },
+    {
+      "path": "crates/sens/src/gpu_execution_packet.rs",
+      "line": 283,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "Ok(u64::from_le_bytes(bytes.try_into().unwrap()))"
+    },
+    {
+      "path": "crates/sens/src/machine_math.rs",
+      "line": 236,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "_ => unreachable!(),"
+    },
+    {
+      "path": "crates/sens/src/mixed_source.rs",
+      "line": 195,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let source_word = spelling.expect(\"matched exact D9 string head\");"
+    },
+    {
+      "path": "crates/sens/src/mixed_source.rs",
+      "line": 197,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let word = words.first().expect(\"one static D9 source word\").word;"
+    },
+    {
+      "path": "crates/sens/src/mixed_source.rs",
+      "line": 321,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let word = parse_binary_source_words(spelling.expect(\"D9 spelling\"))?[0].word;"
+    },
+    {
+      "path": "crates/sens/src/mixed_source.rs",
+      "line": 1421,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "debug_assert_eq!(tokens.len(), 1);"
+    },
+    {
+      "path": "crates/sens/src/outer_envelope.rs",
+      "line": 130,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "out.push(Bit1::new(bit).expect(\"BinaryNumber stores only exact bits\"));"
+    },
+    {
+      "path": "crates/sens/src/outer_envelope.rs",
+      "line": 245,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "out.push(Bit1::new(0).expect(\"literal bit\"));"
+    },
+    {
+      "path": "crates/sens/src/outer_envelope.rs",
+      "line": 253,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "out.push(Bit1::new(((value >> shift) & 1) as u8).expect(\"masked bit\"));"
+    },
+    {
+      "path": "crates/sens/src/packed_bits.rs",
+      "line": 287,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!((1..=10).contains(&width), \"unsupported exact-width carrier\");"
+    },
+    {
+      "path": "crates/sens/src/packed_bits.rs",
+      "line": 288,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens/src/packed_bits.rs",
+      "line": 293,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let end = start.checked_add(width).expect(\"packed bit count overflow\");"
+    },
+    {
+      "path": "crates/sens/src/packed_bits.rs",
+      "line": 296,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"reserve Zig field record\");"
+    },
+    {
+      "path": "crates/sens/src/packed_bits.rs",
+      "line": 318,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "debug_assert_eq!(self.bit_len, end);"
+    },
+    {
+      "path": "crates/sens/src/packed_bits.rs",
+      "line": 325,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": ".unwrap_or_else(|error| panic!(\"Zig bitpack failed: {error}\"))"
+    },
+    {
+      "path": "crates/sens/src/parser.rs",
+      "line": 186,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "crate::Bit3::new(0b001).expect(\"ratified D3 QUOTE word\"),"
+    },
+    {
+      "path": "crates/sens/src/parser.rs",
+      "line": 533,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "let number = crate::BinaryNumber::from_numeric_domain_bits(width.unwrap(), &words)"
+    },
+    {
+      "path": "crates/sens/src/semantic_registry.rs",
+      "line": 315,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "let id = DomainIdentity::D9(CoreD9::from_word(Bit9::new(row.bits).unwrap()));"
+    },
+    {
+      "path": "crates/sens/src/semantic_registry.rs",
+      "line": 323,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "let id = DomainIdentity::D10(crate::DomainD10::new(row.bits).unwrap());"
+    },
+    {
+      "path": "crates/sens/src/semantic_registry.rs",
+      "line": 344,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "DomainIdentity::D8(crate::CoreD8::from_word(crate::Bit8::new(bits).unwrap()));"
+    },
+    {
+      "path": "crates/sens/src/semantic_registry.rs",
+      "line": 384,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": ".map(|row| CoreDomainIdentity::D5(CoreD5::from_word(Bit5::new(row.bits).unwrap())))"
+    },
+    {
+      "path": "crates/sens/src/semantic_registry.rs",
+      "line": 401,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "Bit6::new(row.bits).expect(\"generated D6 source word is exactly six bits\"),"
+    },
+    {
+      "path": "crates/sens/src/semantic_registry.rs",
+      "line": 429,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "Bit6::new(row.bits).expect(\"generated D6 binding is exactly six bits\"),"
+    },
+    {
+      "path": "crates/sens/src/semantic_registry.rs",
+      "line": 443,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "Bit9::new(row.bits).expect(\"generated D9 binding is exactly nine bits\"),"
+    },
+    {
+      "path": "crates/sens/src/semantic_registry.rs",
+      "line": 475,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "Bit9::new(row.bits).expect(\"ratified D9 source word has exactly nine bits\"),"
+    },
+    {
+      "path": "crates/sens/src/semantic_registry.rs",
+      "line": 490,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "crate::DomainD10::new(0b0010000001).expect(\"ratified D10 knowledge closure\"),"
+    },
+    {
+      "path": "crates/sens/src/semantic_registry.rs",
+      "line": 498,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "crate::DomainD10::new(row.bits).expect(\"generated D10 binding is exactly ten bits\"),"
+    },
+    {
+      "path": "crates/sens/src/semantic_registry.rs",
+      "line": 656,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": "panic!("
+    },
+    {
+      "path": "crates/sens/src/source_packing.rs",
+      "line": 108,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "debug_assert_eq!(offset, packed.bit_len());"
+    },
+    {
+      "path": "crates/sens/src/source_packing.rs",
+      "line": 119,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"a bounded source fast-path word must fit its exact width\");"
+    },
+    {
+      "path": "crates/sens/src/source_packing.rs",
+      "line": 222,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "debug_assert_eq!(bit_offset, packed.bit_len());"
+    },
+    {
+      "path": "crates/sens/src/source_projection.rs",
+      "line": 305,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "unreachable!(\"is_d5_call requires a list\")"
+    },
+    {
+      "path": "crates/sens/src/source_words.rs",
+      "line": 350,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"перевірені 1–10 бітів утворюють механічну координату\");"
+    },
+    {
+      "path": "crates/sens/src/syntax.rs",
+      "line": 132,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let width = u8::try_from(identity.width()).expect(\"D1–D10 has a u8 width\");"
+    },
+    {
+      "path": "crates/sens/src/syntax.rs",
+      "line": 136,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "1..=8 => out.push(u8::try_from(bits).expect(\"D1–D8 payload must not lose high bits\")),"
+    },
+    {
+      "path": "crates/sens/src/syntax.rs",
+      "line": 139,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "_ => unreachable!(\"unsupported exact domain identity width\"),"
+    },
+    {
+      "path": "crates/sens/src/syntax.rs",
+      "line": 266,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"qualified Number owns exact Dn bits\"),"
+    },
+    {
+      "path": "crates/sens/src/syntax.rs",
+      "line": 479,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "unreachable!()"
+    },
+    {
+      "path": "crates/sens/src/syntax.rs",
+      "line": 489,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "unreachable!()"
+    },
+    {
+      "path": "crates/sens/src/syntax.rs",
+      "line": 656,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"qualified Number owns exact Dn bits\"),"
+    },
+    {
+      "path": "crates/sens/src/syntax.rs",
+      "line": 707,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "unreachable!(\"NumericBuffer is runtime-only, never parsed\")"
+    },
+    {
+      "path": "crates/sens/src/syntax.rs",
+      "line": 758,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "unreachable!()"
+    },
+    {
+      "path": "crates/sens/src/syntax.rs",
+      "line": 768,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "unreachable!()"
+    },
+    {
+      "path": "crates/sens/src/text7.rs",
+      "line": 83,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "token.push(char::from_digit((cell >> 4) as u32, 16).expect(\"nibble is a hex digit\"));"
+    },
+    {
+      "path": "crates/sens/src/text7.rs",
+      "line": 84,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "token.push(char::from_digit((cell & 0x0F) as u32, 16).expect(\"nibble is a hex digit\"));"
+    },
+    {
+      "path": "crates/sens/src/text7.rs",
+      "line": 154,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "packer.push(Bit7::new(cell).expect(\"Text7 already enforces exact seven-bit cells\"));"
+    },
+    {
+      "path": "crates/sens/src/text7.rs",
+      "line": 175,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"validated W7 offset remains inside payload\");"
+    },
+    {
+      "path": "crates/sens/src/text7.rs",
+      "line": 179,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": ".map_err(|_| unreachable!(\"Bit7 read cannot produce a value wider than seven bits\"))"
+    },
+    {
+      "path": "crates/sens/src/text7.rs",
+      "line": 191,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "Bit7::new(cell).expect(\"Text7 already enforces exact seven-bit cells\"),"
+    },
+    {
+      "path": "crates/sens/src/text7.rs",
+      "line": 214,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "unreachable!(\"Bit7 source word cannot contain a value wider than seven bits\")"
+    },
+    {
+      "path": "crates/sens/src/value.rs",
+      "line": 721,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"a host boolean always fits the exact one-bit carrier\");"
+    },
+    {
+      "path": "crates/sens/src/value.rs",
+      "line": 943,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"qualified numeric values retain their exact domain width\");"
+    },
+    {
+      "path": "crates/sens/src/wasm_backend.rs",
+      "line": 342,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"guard admitted an exact D7 Text7 value\");"
+    },
+    {
+      "path": "crates/swarm-node/src/main.rs",
+      "line": 730,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": ".unwrap()"
+    },
+    {
+      "path": "crates/swarm-node/src/main.rs",
+      "line": 757,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "let already = node.caught_up_with.lock().unwrap().contains(&id);"
+    },
+    {
+      "path": "crates/swarm-node/src/main.rs",
+      "line": 1204,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": ".unwrap()"
+    },
+    {
+      "path": "crates/swarm-node/src/main.rs",
+      "line": 1349,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": ".unwrap()"
+    },
+    {
+      "path": "crates/swarm-node/src/main.rs",
+      "line": 1768,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".map(|(id, s)| (id.clone(), s.try_clone().expect(\"peer stream try_clone\")))"
+    },
+    {
+      "path": "crates/swarm-node/src/main.rs",
+      "line": 2724,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "unreachable!(\"target is constructed as a list\")"
+    },
+    {
+      "path": "crates/swarm-node/src/main.rs",
+      "line": 3210,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "let synced_peers = node.caught_up_with.lock().unwrap().len();"
+    },
+    {
+      "path": "crates/swarm-node/src/main.rs",
+      "line": 3211,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "let auto_sync_paths = node.auto_sync_paths.lock().unwrap().len();"
+    },
+    {
+      "path": "crates/swarm-node/src/main.rs",
+      "line": 3212,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "let task_syncs_completed = node.auto_sync_snapshots.lock().unwrap().len();"
+    },
+    {
+      "path": "crates/wsm-clips-kernel/src/lib.rs",
+      "line": 172,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let libm = CString::new(\"libm.so.6\").expect(\"static libm name has no NUL\");"
+    },
+    {
+      "path": "crates/wsm-clips-kernel/src/lib.rs",
+      "line": 602,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let router_name = std::ffi::CString::new(\"sens-eval-capture\").expect(\"static router name\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 48,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "let width = u32::from_be_bytes(records[offset..header_end].try_into().unwrap()) as usize;"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 223,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(length > 1, \"invalid Zig {label} T5M record length={length}\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 225,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 230,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!(short, [0xa5u8], \"short {label} buffer was mutated\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 231,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let first = exact_words(id, label).expect(\"Zig exact T5M words\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 232,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let second = exact_words(id, label).expect(\"Zig repeat T5M words\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 233,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(!first.is_empty(), \"{label} T5M words empty\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 234,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 264,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": ".unwrap();"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 265,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(result.contains(\"(decision allow)\"));"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 266,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(result.contains(\"(schema guard-1)\"));"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 279,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!(error, \"policy-result-without-valid-guard-finding\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 293,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!(error, \"policy-result-without-valid-guard-finding\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 319,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!(error, \"policy-result-without-valid-guard-finding\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 328,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": ".unwrap();"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 333,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": ".unwrap();"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 334,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(allow.contains(\"(decision allow)\"));"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 335,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(warn.contains(\"(decision warn)\"));"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 340,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "let session = load_session().unwrap();"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 342,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": ".unwrap()"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 344,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(session.environment.get(&name).is_some());"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 354,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": "let program = program.unwrap_or_else(|error| panic!(\"{label}: {error}\"));"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 355,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(program.form_count() > 0, \"{label} has no T5M forms\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 358,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let session = load_session().expect(\"T5M Guard bootstrap\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 360,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": ".unwrap()"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 362,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(session.environment.get(&name).is_some());"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 377,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": "Ok(_) => panic!(\"no-Zig Guard T5M unexpectedly loaded\"),"
+    },
+    {
+      "path": "crates/wsm-guard-core/src/lib.rs",
+      "line": 379,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(error.starts_with(\"RUST_ZIG_ONLY:\"), \"{error}\");"
+    },
+    {
+      "path": "crates/wsm-kernel-host/src/lib.rs",
+      "line": 331,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"kernel handle counter exhausted\");"
+    },
+    {
+      "path": "crates/wsm-kernel-host/src/lib.rs",
+      "line": 391,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"checked handle must still exist\")"
+    },
+    {
+      "path": "crates/wsm-kernel-host/src/lib.rs",
+      "line": 440,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"checked handle must still exist\")"
+    },
+    {
+      "path": "crates/wsm-kernel-host/src/lib.rs",
+      "line": 453,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"checked handle must still exist\")"
+    },
+    {
+      "path": "crates/wsm-kernel-host/src/lib.rs",
+      "line": 483,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"checked handle must still exist\")"
+    },
+    {
+      "path": "crates/wsm-native-result-types/src/lib.rs",
+      "line": 299,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "ProducerSlot::Clips | ProducerSlot::Datalog => unreachable!("
+    },
+    {
+      "path": "crates/wsm-native-result-types/src/lib.rs",
+      "line": 315,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "unreachable!(\"capability table admitted RelationCount for a non-Datalog producer\")"
+    },
+    {
+      "path": "crates/wsm-native-result-types/src/lib.rs",
+      "line": 326,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "unreachable!(\"capability table admitted FiringCount for a non-CLIPS producer\")"
+    },
+    {
+      "path": "crates/wsm-native-result-types/src/lib.rs",
+      "line": 340,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "unreachable!("
+    },
+    {
+      "path": "crates/xtask/src/compiler_export.rs",
+      "line": 211,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "_ => unreachable!(\"compiler export corpus admits only current D3/D4\"),"
+    },
+    {
+      "path": "crates/xtask/src/external_oracle.rs",
+      "line": 286,
+      "kind": "unwrap",
+      "risk": "bare-unwrap",
+      "text": "w[i] = u32::from_be_bytes(chunk[i * 4..i * 4 + 4].try_into().unwrap());"
+    },
+    {
+      "path": "crates/xtask/src/main.rs",
+      "line": 90,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let input = input.expect(\"exactly one input mode was checked\");"
+    }
+  ]
+}
