@@ -878,3 +878,61 @@ pub(crate) fn bind_language_definition(name: &str, value: &Value, environment: &
     }
     environment.bind_code_slot_once(sid, value.clone());
 }
+
+#[cfg(test)]
+mod d9_admission_agreement_tests {
+    //! Узгодженість двох незалежних списків D9.
+    //!
+    //! `DomainIdentity::core_operation()` (`domain_identity.rs`) і
+    //! `d9_primitive_kind()` (тут) містять **той самий** набір із семи
+    //! дев'ятибітних кодів, записаний двічі. Ніщо в типах не змушує їх
+    //! збігатися.
+    //!
+    //! Наслідок розбіжності реальний і досяжний з користувацького джерела:
+    //! якщо код додати до `d9_primitive_kind`, але не до `core_operation`,
+    //! то `has_d9_mechanism` поверне `true`, `core_operation()` поверне
+    //! `None`, і `lower.rs` панікує на
+    //! `.expect("admitted D9 string identity keeps its exact core carrier")`.
+    //!
+    //! Тест **вичерпний**: перевіряє всі 512 значень D9, а не вибірку.
+
+    use super::{d9_primitive_kind, has_d9_mechanism};
+    use crate::{Bit9, CoreD9, DomainIdentity};
+
+    #[test]
+    fn every_d9_value_agrees_between_core_operation_and_primitive_kind() {
+        let mut disagreements = Vec::new();
+        for bits in 0..512u16 {
+            let word = Bit9::new(bits).expect("bits < 512 is a valid nine-bit word");
+            let identity = DomainIdentity::D9(CoreD9::from_word(word));
+
+            let has_core_carrier = identity.core_operation().is_some();
+            let has_mechanism = has_d9_mechanism(identity);
+
+            if has_core_carrier != has_mechanism {
+                disagreements.push(format!(
+                    "D9:{bits:09b}: core_operation={has_core_carrier}, d9_primitive_kind={has_mechanism}"
+                ));
+            }
+        }
+        assert!(
+            disagreements.is_empty(),
+            "два списки D9 розійшлися; lower.rs панікуватиме на такій тотожності:\n{}",
+            disagreements.join("\n")
+        );
+    }
+
+    #[test]
+    fn the_admitted_d9_set_has_exactly_seven_members() {
+        // Обидва списки описують «сім ратифікованих D9-механізмів»
+        // (коментар у `has_d9_mechanism`). Якщо число зміниться, це мусить
+        // бути свідомим рішенням, а не побічним ефектом правки.
+        let admitted = (0..512u16)
+            .filter(|bits| {
+                let word = Bit9::new(*bits).expect("valid nine-bit word");
+                has_d9_mechanism(DomainIdentity::D9(CoreD9::from_word(word)))
+            })
+            .count();
+        assert_eq!(admitted, 7, "ратифікований набір D9 мусить містити сім кодів");
+    }
+}
