@@ -621,7 +621,9 @@ fn invoke_compact_derived_d4(
         // Кожен елемент — це пара, тож ліміт мусить зарахувати їх УСІ до
         // побудування: інакше `список` стає безоплатним замінником `cons`.
         0b1110 => Some((|| {
-            charge_cons(environment, args.len(), span)?;
+            if let Err(error) = charge_cons(environment, args.len(), span) {
+                return Err(error);
+            }
             Ok(Value::list(args.iter().cloned()))
         })()),
         // Ratified D4 APPEND: combine only proper lists, left to right.
@@ -650,7 +652,9 @@ fn invoke_compact_derived_d4(
             }
             // `приєднати` КОПІЮЄ входи, тож `x ← (приєднати x x)` подвоює
             // кількість пар за кілька диспетчерів. Зараховуємо все до побудування.
-            charge_cons(environment, items.len(), span)?;
+            if let Err(error) = charge_cons(environment, items.len(), span) {
+                return Err(error);
+            }
             Ok(Value::list(items))
         })()),
         _ => None,
