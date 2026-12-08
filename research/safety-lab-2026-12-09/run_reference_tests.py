@@ -44,7 +44,24 @@ def run_case(case: dict, rustc: str, out_dir: Path, sens_rlib: Path | None) -> d
     command = [rustc, "--edition=2021", str(source), "-o", str(out_dir / case["id"].lower())]
     if needs_sens and sens_rlib is not None:
         command += ["--extern", f"sens={sens_rlib}", "-L", f"dependency={sens_rlib.parent}"]
+    executable = out_dir / case["id"].lower()
     result = subprocess.run(command, capture_output=True, text=True, check=False)
+    if case["expect"] == "runtime-check":
+        if result.returncode != 0:
+            return {**case, "status": "FAIL", "phase": "compile", "exit_code": result.returncode, "diagnostic_tail": (result.stderr or "")[-1200:]}
+        executed = subprocess.run([str(executable)], capture_output=True, text=True, check=False)
+        marker = case.get("marker", "")
+        passed = executed.returncode == 0 and marker in executed.stdout
+        return {
+            **case,
+            "status": "PASS" if passed else "FAIL",
+            "phase": "runtime",
+            "compile_exit_code": result.returncode,
+            "runtime_exit_code": executed.returncode,
+            "observed_marker": marker in executed.stdout,
+            "stdout": executed.stdout[-1000:],
+            "stderr": executed.stderr[-1200:],
+        }
     accepted = result.returncode == 0
     expected_accept = case["expect"] == "accept"
     passed = accepted == expected_accept
