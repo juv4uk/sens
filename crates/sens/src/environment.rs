@@ -904,3 +904,50 @@ impl Default for Session {
         session
     }
 }
+
+#[cfg(test)]
+mod safety_cycle_tests {
+    use super::*;
+    use std::sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    };
+
+    #[test]
+    fn closure_stored_in_its_captured_frame_forms_a_strong_cycle() {
+        struct DropProbe(Arc<AtomicUsize>);
+
+        impl Drop for DropProbe {
+            fn drop(&mut self) {
+                self.0.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+
+        let dropped = Arc::new(AtomicUsize::new(0));
+        let mut session = Session::bare();
+        session.environment.define(
+            "safety-resource",
+            Value::host_resource("safety-test", 99, DropProbe(Arc::clone(&dropped))),
+        );
+
+        crate::eval_program("(визначити self (функція () self))", &mut session)
+            .expect("SENS DEFINE/LAMBDA should create a recursive closure");
+
+        let weak_frame = Rc::downgrade(&session.environment.0);
+        drop(session);
+
+        // Frame owns the recursive binding; Closure captures the same Environment.
+        // This intentionally forms Frame -> Closure -> Environment -> Frame.
+        // The opaque host resource proves the cycle retains the whole frame.
+        assert!(weak_frame.upgrade().is_some());
+        assert_eq!(dropped.load(Ordering::SeqCst), 0);
+
+        // Break the cycle explicitly so this test does not leak.
+        let frame = weak_frame.upgrade().expect("cycle kept the Frame alive");
+        frame.borrow_mut().values.remove("self");
+        drop(frame);
+
+        assert!(weak_frame.upgrade().is_none());
+        assert_eq!(dropped.load(Ordering::SeqCst), 1);
+    }
+}
