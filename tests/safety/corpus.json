@@ -1,0 +1,458 @@
+{
+  "schema": "sens-safety-corpus/1",
+  "audit_date": "2026-12-09",
+  "repository": "juv4uk/sens",
+  "baseline_commit": "96618875aaf1dacabad0d649c5cacdef596a8adc",
+  "authority": [
+    "CURRENT.md",
+    "contracts/language-contract-12.lisp",
+    "GC reachability contract issue #2544",
+    "backend-neutral object/trace contract issue #158"
+  ],
+  "invariants": [
+    "This corpus does not define SENS syntax or semantics.",
+    "No case changes Contract 12.0, the current GC contract, or production runtime.",
+    "A NOT_RUN case is not a pass or a failure.",
+    "A not-yet-implemented language guarantee is a future requirement, not a compiler rejection result.",
+    "Rust reference-runtime observations are not automatically SENS language guarantees."
+  ],
+  "status_legend": {
+    "NOT_RUN": "Executable check has not been run on the pinned baseline.",
+    "NOT_VERIFIED": "The expected guarantee is not established by current evidence.",
+    "FUTURE_REQUIREMENT": "Desired language feature; syntax and compiler implementation do not yet have authority.",
+    "DESIGN_LIMITATION_OBSERVED_IN_SOURCE": "A current source implementation explicitly documents this limitation; runtime reproduction not performed.",
+    "HARNESS_REQUIRED": "A dedicated Rust API or host integration test must be written/run before claiming a result."
+  },
+  "cases": [
+    {
+      "id": "MEM-POS-001",
+      "area": "memory",
+      "polarity": "positive",
+      "layer": "rust-reference-runtime",
+      "scenario": "Construct a deep acyclic Pair chain, clone shared references, drop roots in different orders, then drop the final owner.",
+      "expected": "No crash or stack overflow; shared children remain alive while reachable and are released after the final owner.",
+      "expected_phase": "runtime",
+      "fixture": "Rust API harness; no fabricated .lisp syntax.",
+      "status": "NOT_RUN",
+      "required_tools": [
+        "cargo test",
+        "Miri"
+      ],
+      "related_files": [
+        "crates/sens/src/value.rs"
+      ]
+    },
+    {
+      "id": "MEM-NEG-001",
+      "area": "memory",
+      "polarity": "negative",
+      "layer": "rust-reference-runtime",
+      "scenario": "Create a deliberately cyclic Rc<RefCell<_>> graph in an isolated test-only helper and drop all external roots.",
+      "expected": "Demonstrate whether strong reference counts retain the cycle; report retained allocations as a leak, not as use-after-free or memory unsafety.",
+      "expected_phase": "runtime instrumentation",
+      "fixture": "Test-only Rust helper; current Value::Pair is immutable and cannot directly form arbitrary back edges.",
+      "status": "NOT_RUN",
+      "required_tools": [
+        "Miri",
+        "LeakSanitizer or allocator accounting"
+      ],
+      "related_files": [
+        "crates/sens/src/value.rs",
+        "crates/sens/src/arena.rs"
+      ]
+    },
+    {
+      "id": "MEM-NEG-002",
+      "area": "memory",
+      "polarity": "negative",
+      "layer": "arena-experiment",
+      "scenario": "Allocate two cells; collect the unreachable one; access the old CellRef; allocate again and verify slot reuse does not make an invalid old reference appear valid.",
+      "expected": "Old references must be rejected or generation-checked. Current CellRef is u32 without a generation component, so alias-after-reuse risk must be investigated at each API boundary.",
+      "expected_phase": "runtime",
+      "fixture": "Arena unit-test harness.",
+      "status": "NOT_RUN",
+      "required_tools": [
+        "cargo test",
+        "Miri"
+      ],
+      "related_files": [
+        "crates/sens/src/arena.rs"
+      ]
+    },
+    {
+      "id": "MEM-LIMIT-001",
+      "area": "arena-experiment",
+      "polarity": "negative",
+      "layer": "arena-experiment",
+      "scenario": "Encode a two-node cycle in Arena and convert it back to Value.",
+      "expected": "Current source explicitly documents that the back edge is cut to Nil. Treat this as a known representational limitation; do not count it as cycle-preserving graph roundtrip.",
+      "expected_phase": "runtime",
+      "fixture": "Existing Arena conversion path; no SENS language claim.",
+      "status": "DESIGN_LIMITATION_OBSERVED_IN_SOURCE",
+      "required_tools": [
+        "cargo test"
+      ],
+      "related_files": [
+        "crates/sens/src/arena.rs"
+      ]
+    },
+    {
+      "id": "MEM-NEG-003",
+      "area": "memory",
+      "polarity": "negative",
+      "layer": "unsafe-boundary",
+      "scenario": "Exercise Value::drop across deeply nested and shared Pair graphs, including the Rc::try_unwrap success and failure branches.",
+      "expected": "No UB, double drop, use-after-free, invalid aliasing, or stack overflow.",
+      "expected_phase": "runtime instrumentation",
+      "fixture": "Rust test harness around Value drop; do not add unsafe exploit code to production.",
+      "status": "NOT_RUN",
+      "required_tools": [
+        "Miri",
+        "ASan where supported"
+      ],
+      "related_files": [
+        "crates/sens/src/value.rs"
+      ]
+    },
+    {
+      "id": "MEM-POS-002",
+      "area": "memory",
+      "polarity": "positive",
+      "layer": "rust-reference-runtime",
+      "scenario": "Drop a deeply nested Environment parent chain with and without shared child handles.",
+      "expected": "Iterative Drop completes without recursive stack overflow; shared frames remain alive until last owner.",
+      "expected_phase": "runtime",
+      "fixture": "Environment Rust API harness.",
+      "status": "NOT_RUN",
+      "required_tools": [
+        "cargo test",
+        "Miri"
+      ],
+      "related_files": [
+        "crates/sens/src/environment.rs"
+      ]
+    },
+    {
+      "id": "BORROW-FUTURE-001",
+      "area": "ownership-borrowing",
+      "polarity": "positive",
+      "layer": "future-sens-language",
+      "scenario": "Borrow a resource immutably multiple times while no exclusive mutable borrow exists.",
+      "expected": "Admit the operation if and only if the future SENS ownership law allows shared immutable borrows.",
+      "expected_phase": "compile time",
+      "fixture": null,
+      "status": "FUTURE_REQUIREMENT",
+      "required_tools": [
+        "future SENS compiler diagnostics"
+      ],
+      "related_files": []
+    },
+    {
+      "id": "BORROW-FUTURE-002",
+      "area": "ownership-borrowing",
+      "polarity": "negative",
+      "layer": "future-sens-language",
+      "scenario": "Keep an immutable borrow live while attempting an exclusive mutable borrow of the same resource.",
+      "expected": "Reject the conflicting borrow before execution; no runtime trap should be needed for a statically decidable conflict.",
+      "expected_phase": "compile time",
+      "fixture": null,
+      "status": "FUTURE_REQUIREMENT",
+      "required_tools": [
+        "future SENS compiler diagnostics"
+      ],
+      "related_files": []
+    },
+    {
+      "id": "LIFE-FUTURE-001",
+      "area": "lifetimes",
+      "polarity": "negative",
+      "layer": "future-sens-language",
+      "scenario": "Return or store a borrowed view whose owner is destroyed before the view's last use.",
+      "expected": "Reject the dangling borrow at compile time, or use a separately specified runtime-checked handle model; no silent dangling pointer.",
+      "expected_phase": "compile time or explicit runtime handle check",
+      "fixture": null,
+      "status": "FUTURE_REQUIREMENT",
+      "required_tools": [
+        "future SENS compiler/runtime"
+      ],
+      "related_files": []
+    },
+    {
+      "id": "OWN-FUTURE-001",
+      "area": "ownership",
+      "polarity": "negative",
+      "layer": "future-sens-language",
+      "scenario": "Consume a unique resource and then attempt to consume or close it a second time.",
+      "expected": "Reject use-after-move/double-close statically, or fail closed through a generation-checked runtime handle where static ownership is not expressible.",
+      "expected_phase": "compile time or runtime handle check",
+      "fixture": null,
+      "status": "FUTURE_REQUIREMENT",
+      "required_tools": [
+        "future SENS compiler/runtime"
+      ],
+      "related_files": []
+    },
+    {
+      "id": "CONC-REF-001",
+      "area": "concurrency",
+      "polarity": "positive",
+      "layer": "rust-reference-runtime",
+      "scenario": "Attempt to move current Environment into a second Rust thread and separately inspect which public runtime types implement Send/Sync.",
+      "expected": "Record compiler trait-check outcomes for the Rust API only. Current Rc<RefCell<_>> environment is not expected to be Send/Sync; this is not a SENS language verdict.",
+      "expected_phase": "compile time",
+      "fixture": "Rust compile-pass/compile-fail trait assertions.",
+      "status": "NOT_RUN",
+      "required_tools": [
+        "rustc",
+        "trybuild or static_assertions harness"
+      ],
+      "related_files": [
+        "crates/sens/src/environment.rs",
+        "crates/sens/src/value.rs"
+      ]
+    },
+    {
+      "id": "CONC-FUTURE-001",
+      "area": "concurrency",
+      "polarity": "negative",
+      "layer": "future-sens-language",
+      "scenario": "Share one mutable object between two concurrent tasks without actor isolation, a lock, or an exclusive ownership transfer.",
+      "expected": "Reject the program or require explicit synchronization/ownership transfer; data-race freedom must be a static guarantee for safe SENS code.",
+      "expected_phase": "compile time",
+      "fixture": null,
+      "status": "FUTURE_REQUIREMENT",
+      "required_tools": [
+        "future SENS compiler and concurrency checker"
+      ],
+      "related_files": []
+    },
+    {
+      "id": "CONC-POS-001",
+      "area": "concurrency",
+      "polarity": "positive",
+      "layer": "future-sens-language",
+      "scenario": "Send an immutable, transitively shareable value to two tasks and read it concurrently.",
+      "expected": "Admit only if every captured value satisfies a proven Send/Sync-like rule.",
+      "expected_phase": "compile time",
+      "fixture": null,
+      "status": "FUTURE_REQUIREMENT",
+      "required_tools": [
+        "future SENS compiler and concurrency checker"
+      ],
+      "related_files": []
+    },
+    {
+      "id": "CAP-POS-001",
+      "area": "capabilities",
+      "polarity": "positive",
+      "layer": "current-host-boundary",
+      "scenario": "Create an untrusted session with explicit filesystem and TCP allowlists, then call only permitted operations.",
+      "expected": "Allowed operations complete and denied operations remain inaccessible; verify canonical path and symlink behavior in host adapter.",
+      "expected_phase": "runtime boundary",
+      "fixture": "sens-host integration test.",
+      "status": "NOT_RUN",
+      "required_tools": [
+        "cargo test",
+        "OS-specific integration harness"
+      ],
+      "related_files": [
+        "crates/sens/src/environment.rs",
+        "crates/sens/src/eval/capabilities.rs"
+      ]
+    },
+    {
+      "id": "CAP-NEG-001",
+      "area": "capabilities",
+      "polarity": "negative",
+      "layer": "current-host-boundary",
+      "scenario": "In a session with deny-all/empty allowlists, attempt filesystem read/write, process spawn, TCP connect/listen, and unregistered capability lookup.",
+      "expected": "Fail closed with named mechanism/policy errors; no OS side effect occurs.",
+      "expected_phase": "runtime boundary",
+      "fixture": "sens-host integration test with temporary directory and loopback socket.",
+      "status": "NOT_RUN",
+      "required_tools": [
+        "cargo test",
+        "strace or OS audit where available"
+      ],
+      "related_files": [
+        "crates/sens/src/environment.rs",
+        "crates/sens/src/eval/capabilities.rs"
+      ]
+    },
+    {
+      "id": "CAP-NEG-002",
+      "area": "capabilities",
+      "polarity": "negative",
+      "layer": "current-host-boundary",
+      "scenario": "Attempt to forge or guess a HostHandle token in SENS source, then pass a genuine opaque handle to a mismatched host handler.",
+      "expected": "Source cannot construct host resource tokens; mismatched kind/authority is rejected by host adapter.",
+      "expected_phase": "source boundary + runtime capability check",
+      "fixture": "Rust/host integration harness; no guessed surface syntax.",
+      "status": "NOT_RUN",
+      "required_tools": [
+        "cargo test"
+      ],
+      "related_files": [
+        "crates/sens/src/value.rs",
+        "crates/sens/src/eval/capabilities.rs"
+      ]
+    },
+    {
+      "id": "RES-POS-001",
+      "area": "resource-lifecycle",
+      "polarity": "positive",
+      "layer": "current-host-boundary",
+      "scenario": "Open, use, close and drop a file/socket/process handle through a scoped host resource wrapper.",
+      "expected": "Resource is released exactly once; errors during use/close preserve a documented state; no finalizer-dependent semantics.",
+      "expected_phase": "runtime",
+      "fixture": "sens-host integration harness.",
+      "status": "NOT_RUN",
+      "required_tools": [
+        "cargo test",
+        "OS resource counters"
+      ],
+      "related_files": [
+        "crates/sens/src/value.rs",
+        "crates/sens/src/environment.rs"
+      ]
+    },
+    {
+      "id": "RES-NEG-001",
+      "area": "resource-lifecycle",
+      "polarity": "negative",
+      "layer": "future-sens-language",
+      "scenario": "Use a resource after explicit close, close it twice, or use a borrowed view after its owner ends.",
+      "expected": "Compile-time ownership rejection where statically knowable; otherwise generation/state check returns a named error. Never dereference a stale raw pointer.",
+      "expected_phase": "compile time or runtime handle check",
+      "fixture": null,
+      "status": "FUTURE_REQUIREMENT",
+      "required_tools": [
+        "future SENS compiler/runtime"
+      ],
+      "related_files": []
+    },
+    {
+      "id": "RESOURCE-BOUND-001",
+      "area": "resource-limits",
+      "polarity": "negative",
+      "layer": "current-host-boundary",
+      "scenario": "Exceed cons-count, evaluator-step, numeric-bit, output transcript, and process/capability limits independently, then confirm a session child shares the same policy.",
+      "expected": "Each configured limit is enforced at the owning operation with a stable named error; lexical child sessions do not bypass limits.",
+      "expected_phase": "runtime",
+      "fixture": "Environment API and host integration tests.",
+      "status": "NOT_RUN",
+      "required_tools": [
+        "cargo test"
+      ],
+      "related_files": [
+        "crates/sens/src/environment.rs"
+      ]
+    },
+    {
+      "id": "FORMAL-POS-001",
+      "area": "contracts-proof",
+      "polarity": "positive",
+      "layer": "future-sens-language",
+      "scenario": "Prove a function's precondition implies its postcondition and that all bounded integer operations stay in admitted exact domains.",
+      "expected": "Proof passes with solver/tool versions, proof obligations and replayable certificate/log retained.",
+      "expected_phase": "static proof",
+      "fixture": null,
+      "status": "FUTURE_REQUIREMENT",
+      "required_tools": [
+        "future SENS verifier / SMT backend"
+      ],
+      "related_files": []
+    },
+    {
+      "id": "FORMAL-NEG-001",
+      "area": "contracts-proof",
+      "polarity": "negative",
+      "layer": "future-sens-language",
+      "scenario": "Introduce an off-by-one array bound, an integer overflow, or a postcondition that is false for one reachable input.",
+      "expected": "Verifier produces a concrete counterexample or an explicit unproven obligation; it must not report PASS.",
+      "expected_phase": "static proof",
+      "fixture": null,
+      "status": "FUTURE_REQUIREMENT",
+      "required_tools": [
+        "future SENS verifier / SMT backend"
+      ],
+      "related_files": []
+    },
+    {
+      "id": "GC-POS-001",
+      "area": "gc-reachability",
+      "polarity": "positive",
+      "layer": "current-gc-contract",
+      "scenario": "Retain a reachable shared pair graph and force collection at different legal quiescent points.",
+      "expected": "Every reachable object survives and program-visible result is invariant under collection schedule.",
+      "expected_phase": "runtime",
+      "fixture": "Current root/object representation harness; do not alter collector contract.",
+      "status": "NOT_RUN",
+      "required_tools": [
+        "cargo test",
+        "heap tracing instrumentation"
+      ],
+      "related_files": [
+        "crates/sens/src/arena.rs",
+        "crates/sens/src/value.rs"
+      ]
+    },
+    {
+      "id": "GC-POS-002",
+      "area": "gc-reachability",
+      "polarity": "positive",
+      "layer": "current-gc-contract",
+      "scenario": "Create an unreachable cycle in the managed graph and run the candidate tracing collector.",
+      "expected": "Unreachable cycle becomes reclaimable; no weak/finalizer observation path is introduced.",
+      "expected_phase": "runtime",
+      "fixture": "Object-graph fixture from issue #158 or substrate-specific adapter.",
+      "status": "NOT_RUN",
+      "required_tools": [
+        "cargo test",
+        "allocator counters"
+      ],
+      "related_files": [
+        "crates/sens/src/arena.rs"
+      ]
+    },
+    {
+      "id": "GC-NEG-001",
+      "area": "gc-reachability",
+      "polarity": "negative",
+      "layer": "current-gc-contract",
+      "scenario": "Construct shared subgraphs, reachable closure/environment cycles, stale object ID and reused slot scenarios.",
+      "expected": "Reachable graph remains intact; stale object identity fails closed; object identity is distinct from semantic identity and physical address.",
+      "expected_phase": "runtime",
+      "fixture": "Portable object-graph fixture per issue #158.",
+      "status": "NOT_RUN",
+      "required_tools": [
+        "cargo test",
+        "cross-substrate fixture runner"
+      ],
+      "related_files": [
+        "crates/sens/src/arena.rs",
+        "crates/sens/src/environment.rs"
+      ]
+    },
+    {
+      "id": "EDGE-001",
+      "area": "edge-cases",
+      "polarity": "negative",
+      "layer": "current-reference-runtime",
+      "scenario": "Test empty graph, one-node graph, self-cycle, two-node cycle, shared diamond, very deep list, maximum admitted numeric width and one step above each configured limit.",
+      "expected": "No crash, silent truncation, identity collapse, stale alias or unnamed failure; unsupported input returns a named error.",
+      "expected_phase": "runtime + API boundary",
+      "fixture": "Generated Rust and SENS fixtures only where a canonical syntax exists.",
+      "status": "NOT_RUN",
+      "required_tools": [
+        "cargo test",
+        "Miri"
+      ],
+      "related_files": [
+        "crates/sens/src/value.rs",
+        "crates/sens/src/arena.rs",
+        "crates/sens/src/environment.rs"
+      ]
+    }
+  ]
+}
