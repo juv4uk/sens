@@ -8,7 +8,6 @@ on:
       - "research/safety/**"
       - "tests/research/safety/**"
       - "crates/sens-host/src/resource_cap.rs"
-      - "crates/sens-host/src/lib.rs"
       - ".github/workflows/cheap-safety.yml"
   pull_request:
     branches: [main]
@@ -17,7 +16,6 @@ on:
       - "research/safety/**"
       - "tests/research/safety/**"
       - "crates/sens-host/src/resource_cap.rs"
-      - "crates/sens-host/src/lib.rs"
       - ".github/workflows/cheap-safety.yml"
   workflow_dispatch:
 
@@ -28,7 +26,7 @@ jobs:
   cheap-safety:
     name: P0 lint · P2 capability model
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,33 +47,31 @@ jobs:
       - name: P0 human .lisp static guard (self-test)
         run: python3 scripts/check_human_lisp_safety.py --self-test
 
-      - name: P0 scan tests/research/safety (якщо є)
+      - name: P0 scan positive safety fixtures (якщо є)
         run: |
+          set -euo pipefail
           if [ -d tests/research/safety ]; then
-            python3 scripts/check_human_lisp_safety.py tests/research/safety || {
-              # Негативні fixtures навмисно містять raw heads — скануємо лише positive.
-              shopt -s nullglob
-              files=(tests/research/safety/*positive*.lisp)
-              if [ ${#files[@]} -gt 0 ]; then
-                python3 scripts/check_human_lisp_safety.py "${files[@]}"
-              else
-                echo "NO_POSITIVE_SAFETY_LISP"
-              fi
-            }
+            shopt -s nullglob
+            files=(tests/research/safety/*positive*.lisp)
+            if [ ${#files[@]} -gt 0 ]; then
+              python3 scripts/check_human_lisp_safety.py "${files[@]}"
+            else
+              echo "NO_POSITIVE_SAFETY_LISP"
+            fi
           else
             echo "NO_tests/research/safety_YET"
           fi
 
       - name: P2 Python capability model
         run: |
-          if [ -f research/safety/resource_capability_model.py ]; then
-            python3 research/safety/resource_capability_model.py
-          else
-            echo "P2_PYTHON_MODEL_MISSING"
-            exit 1
-          fi
+          test -f research/safety/resource_capability_model.py
+          python3 research/safety/resource_capability_model.py
 
-      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: dtolnay/rust-toolchain@stable
 
-      - name: P2 Rust capability unit tests
-        run: cargo test --locked -p sens-host resource_cap -- --nocapture
+      - name: P2 Rust capability unit tests (standalone, std-only)
+        run: |
+          set -euo pipefail
+          test -f crates/sens-host/src/resource_cap.rs
+          rustc --test crates/sens-host/src/resource_cap.rs -o "$RUNNER_TEMP/resource_cap_test"
+          "$RUNNER_TEMP/resource_cap_test" --nocapture
