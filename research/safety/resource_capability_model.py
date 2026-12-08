@@ -4,9 +4,9 @@
 НЕ є частиною Contract 12.0 і НЕ admitted SENS API.
 Це виконувана специфікація майбутнього host/runtime шару:
 
-  open  -> capability token
-  use   -> лише живий token
-  close -> гасить token
+  open  -> CapId(slot, generation)
+  use   -> лише живий token з правильною generation
+  close -> гасить token і bump generation (анти-ABA)
   use/close після close -> іменована відмова (не UB)
 
 Без weak/finalizers (узгоджено з GC-контрактом SENS).
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Dict
+from typing import Dict, Tuple
 
 
 class CapError(str, Enum):
@@ -31,41 +31,61 @@ class CapState(str, Enum):
     CLOSED = "closed"
 
 
+# Public token: (slot, generation)
+CapId = Tuple[int, int]
+
+
 @dataclass
 class Capability:
-    id: int
     label: str
     state: CapState = CapState.LIVE
+    generation: int = 1
 
 
 @dataclass
 class CapabilityTable:
     """Унітаблиця capabilities — аналог least-privilege handle table."""
 
-    _next: int = 1
+    _next_slot: int = 1
     _caps: Dict[int, Capability] = field(default_factory=dict)
 
-    def open(self, label: str) -> int:
-        cid = self._next
-        self._next += 1
-        self._caps[cid] = Capability(id=cid, label=label, state=CapState.LIVE)
-        return cid
+    def open(self, label: str) -> CapId:
+        slot = self._next_slot
+        self._next_slot += 1
+        generation = 1
+        self._caps[slot] = Capability(label=label, state=CapState.LIVE, generation=generation)
+        return (slot, generation)
 
-    def use(self, cid: int) -> str:
-        cap = self._caps.get(cid)
+    def use(self, cid: CapId) -> str:
+        slot, generation = cid
+        cap = self._caps.get(slot)
         if cap is None:
             raise RuntimeError(CapError.UNKNOWN.value)
+        if cap.generation != generation:
+            raise RuntimeError(CapError.STALE.value)
         if cap.state is not CapState.LIVE:
             raise RuntimeError(CapError.STALE.value)
         return cap.label
 
-    def close(self, cid: int) -> None:
-        cap = self._caps.get(cid)
+    def close(self, cid: CapId) -> None:
+        slot, generation = cid
+        cap = self._caps.get(slot)
         if cap is None:
             raise RuntimeError(CapError.UNKNOWN.value)
+        if cap.generation != generation:
+            raise RuntimeError(CapError.STALE.value)
         if cap.state is CapState.CLOSED:
             raise RuntimeError(CapError.DOUBLE_CLOSE.value)
         cap.state = CapState.CLOSED
+        cap.generation += 1
+
+    def reopen_slot(self, slot: int, label: str) -> CapId:
+        cap = self._caps.get(slot)
+        if cap is None:
+            raise RuntimeError(CapError.UNKNOWN.value)
+        generation = cap.generation + 1
+        self._caps[slot] = Capability(label=label, state=CapState.LIVE, generation=generation)
+        return (slot, generation)
 
 
 def _expect_error(fn, code: CapError) -> None:
@@ -85,11 +105,19 @@ def self_test() -> None:
     t.close(c)
     _expect_error(lambda: t.use(c), CapError.STALE)
     _expect_error(lambda: t.close(c), CapError.DOUBLE_CLOSE)
-    _expect_error(lambda: t.use(999), CapError.UNKNOWN)
+    _expect_error(lambda: t.use((999, 1)), CapError.UNKNOWN)
 
-    # Least privilege: second table does not see first capability id as ambient.
     t2 = CapabilityTable()
     _expect_error(lambda: t2.use(c), CapError.UNKNOWN)
+
+    # ABA: reopen same slot must not revive old token
+    t3 = CapabilityTable()
+    old = t3.open("first")
+    t3.close(old)
+    new = t3.reopen_slot(old[0], "second")
+    assert old[1] != new[1]
+    _expect_error(lambda: t3.use(old), CapError.STALE)
+    assert t3.use(new) == "second"
 
     print("RESOURCE_CAPABILITY_MODEL_OK")
 
