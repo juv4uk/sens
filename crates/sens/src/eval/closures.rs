@@ -624,6 +624,26 @@ fn check_arity(
     ))
 }
 
+/// Зарахувати cons-комірки для списку решти параметрів.
+///
+/// Хвіст `(a . rest)` будує пари без обліку, тож функція з рештою параметрів
+/// була безоплатним обходом `cons_limit`: один виклик із тисячею аргументів
+/// створював тисячу пар, не зворушивши лічильник.
+fn charge_rest_cons(
+    environment: &Environment,
+    n: usize,
+    span: Span,
+) -> Result<(), LanguageError> {
+    if environment.try_alloc_cons_n(n).is_err() {
+        return Err(LanguageError::new(
+            ErrorKind::OutOfMemory,
+            "rest parameters: resource limit reached · dosiahnuto mezhi resursu",
+            span,
+        ));
+    }
+    Ok(())
+}
+
 pub(super) fn apply(
     function: Value,
     arguments: &[Expr],
@@ -662,6 +682,7 @@ pub(super) fn apply(
                 for argument in &arguments[closure.parameters.len()..] {
                     rest_values.push(evaluate(argument, calling_environment)?);
                 }
+                charge_rest_cons(calling_environment, rest_values.len(), span)?;
                 slots.push(Value::list(rest_values));
             }
             let local_environment = call_frame(closure, slots);
@@ -718,6 +739,8 @@ pub(super) fn apply_values(
     )?;
     let mut slots: Vec<Value> = arguments[..closure.parameters.len()].to_vec();
     if closure.rest.is_some() {
+        let rest_len = arguments.len() - closure.parameters.len();
+        charge_rest_cons(&closure.environment, rest_len, span)?;
         slots.push(Value::list(
             arguments[closure.parameters.len()..].iter().cloned(),
         ));
@@ -787,6 +810,7 @@ pub(super) fn apply_macro(
         for argument in &arguments[closure.parameters.len()..] {
             rest_values.push(quoted_macro_argument(argument)?);
         }
+        charge_rest_cons(&closure.environment, rest_values.len(), span)?;
         slots.push(Value::list(rest_values));
     }
     let local_environment = call_frame(&closure, slots);

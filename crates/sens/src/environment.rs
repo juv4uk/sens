@@ -431,13 +431,31 @@ impl Environment {
     /// Called by `cons` before allocating; `Err(())` means the configured
     /// limit (if any) is already reached. No-op when unbounded.
     pub(crate) fn try_alloc_cons(&self) -> Result<(), ()> {
+        self.try_alloc_cons_n(1)
+    }
+
+    /// Зарахувати `n` cons-комірок одразу.
+    ///
+    /// **Навіщо.** `try_alloc_cons` рахує по одній, і ним користувався лише
+    /// примітив `cons`. Але `список`, `приєднати`, хвіст решти параметрів і
+    /// `quote` будують **багато** пар за один виклик — і жоден із них ліміт не
+    /// бачив. Найгірший випадок: `приєднати` копіює входи, тож `x ← (приєднати x x)`
+    /// подвоює кількість пар за ~3 диспетчери й вичерпує памʼять задовго до
+    /// того, як `cons_count` дійде до ліміту.
+    ///
+    /// Тому зараховуємо одразу стільки, скільки буде створено, і відмовляємо
+    /// **до** побудування — fail-closed, як і решта SENS.
+    pub(crate) fn try_alloc_cons_n(&self, n: usize) -> Result<(), ()> {
+        if n == 0 {
+            return Ok(());
+        }
         let mut limits = self.2.borrow_mut();
         if let Some(limit) = limits.cons_limit {
-            if limits.cons_count >= limit {
+            if limits.cons_count.saturating_add(n) > limit {
                 return Err(());
             }
         }
-        limits.cons_count += 1;
+        limits.cons_count = limits.cons_count.saturating_add(n);
         Ok(())
     }
 
