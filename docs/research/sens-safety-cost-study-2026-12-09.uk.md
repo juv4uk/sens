@@ -1,0 +1,270 @@
+# SENS: дослідження безпеки та фактичної ціни · 2026-12-09
+
+**Статус:** RESEARCH / EVIDENCE-IN-PROGRESS  
+**Межі:** жодної зміни Contract 12.0, чинного GC-контракту або production runtime.  
+**Висновок цього етапу:** SENS ще не має доведеної мовної системи ownership/borrowing/lifetimes; натомість уже має окремі механізми host capabilities, ресурсних обмежень, Rc/RefCell-подання й експериментальну arena-механіку. Найбезпечніший наступний крок — окремий статичний safety-профіль/перевірювач, який не змінює значення SENS та його runtime-представлення.
+
+## 1. Правила доказовості
+
+Кожне твердження належить до одного з рівнів:
+
+- **LANGUAGE GUARANTEE** — властивість, яку гарантує SENS-контракт або майбутній ратифікований мовний закон.
+- **IMPLEMENTATION GUARANTEE** — властивість конкретного Rust host/runtime коду.
+- **TEST WITNESS** — конкретна позитивна чи негативна програма/тест, що перевірив лише описаний шлях.
+- **MEASURED** — показник, реально знятий із названого binary, workload, toolchain та середовища.
+- **NOT_VERIFIED / NOT_MEASURED** — доказу або вимірювання немає. Це не PASS.
+
+Rust, Ada/SPARK, Swift, Cyclone та апаратна CHERI-модель тут є лише джерелами ідей і референсними реалізаціями. Вони не визначають семантику SENS.
+
+## 2. Поточний стан SENS за кодом main
+
+Досліджені джерела (SHA за станом репозиторію під час аудиту):
+
+| Файл | SHA | Що підтверджує |
+|---|---|---|
+| contracts/language-contract-12.lisp | c0732b6403dfaf653415d3b13de94ad35a11202c | Чинний Contract 12.0; не змінювався |
+| docs/gc-reachability-contract.uk.md | cff9ba01b4e7db822ee9d1195befee03b803e00c | GC — механізм; точні roots/edges; заборона мовних weak refs/finalizers/resurrection |
+| docs/gc-current-runtime-audit.md | ce24849931c319227d380a4bdc332ba7fd44e04a | Попередня мапа графа; це історичний audit, не заміна перевірки актуального коду |
+| crates/sens/src/value.rs | 9bb0f9cfcb8020a9629d93614024659bbc897d9e | Актуальні варіанти Value, PairNode, Closure, Vector, HostHandle, власний iterative Drop |
+| crates/sens/src/environment.rs | 59114d4ece2aeed36cd08eaeaf26889a088ff8b | Environment = Rc<RefCell<Frame>>, policy/limits, reparent check, iterative Drop, arena hooks |
+| crates/sens/src/eval/capabilities.rs | 17aac997905cb5443fec6b90a0ab5251bd4c1d32 | Host capability registration/dispatch, окремо від семантики ядра |
+| docs/benchmark-measurement-standard.uk.md | 6b5a1da3b47e905afd81e1050e8e9347ed7d954b | Same SHA/workload, parity-before-timing, p50/p90, raw observations, no invented thresholds |
+
+### 2.1 Що є сьогодні
+
+- **Capability-free core:** ядро sens не має власного файлового, процесного чи socket API. Host adapters реєструють named capabilities окремо; embedding може встановити allowlist. Це реальна архітектурна перевага для least-authority.
+- **Обмеження недовіреної сесії:** Environment::untrusted_tcp задає порожні filesystem/TCP allowlists; є окремі ліміти CONS, evaluation dispatches, numeric bits і transcript.
+- **Opaque resources:** Value::HostHandle містить kind, token та opaque host resource Rc<dyn Any>. Джерельна програма не може сама створити такий токен; використовувати payload може лише відповідний host.
+- **Current Value graph:** Pair(Rc<PairNode>), Closure(Rc<Closure>), Macro(Rc<Closure>), Builtin(Rc<Builtin>), Vector(Rc<RefCell<Vec<Value>>>). PairNode зберігає head/tail як Value.
+- **Environment graph:** Environment володіє Rc<RefCell<Frame>>; frame містить Value bindings/slots та parent Environment. reparent перевіряє, чи не утвориться цикл.
+- **Глибоке звільнення:** Environment::Drop і Value::Drop для Pair використовують ітеративне звільнення, щоб не рекурсувати по довгому графу/ланцюгу. У Value::Drop є вузька unsafe-ділянка з ManuallyDrop та ptr::read; для неї потрібен Miri-targeted run і окремий review.
+- **Arena не тотожна повному GC:** arena_collect приймає явний набір roots; arena зберігає mirrored Pair-edges поряд із чинними Rc Values. Arena::to_value на повторному ребрі циклу повертає Nil — так задокументовано в коді як компроміс поточного read-back. Це не доводить повноту roots або tracing усіх Value-варіантів.
+- **Потенційні цикли:** Vector може мати сильне self-reference ребро через Rc<RefCell<Vec<Value>>>. Для такого циклу звичайний Rc reference count не досягає нуля без явного розриву ребра або cycle collector. Цей етап додає runtime witness, але не змінює collector.
+
+### 2.2 Чого НЕ доведено
+
+| Питання | Статус |
+|---|---|
+| SENS source має мовний ownership/borrow/lifetime checker | **NOT_VERIFIED**; у досліджених чинних entrypoints/contracts такого ратифікованого механізму не знайдено |
+| SENS source не може створити UAF/dangling reference | **NOT_VERIFIED** як мовна гарантія; семантичних borrowed references ще не описано |
+| Поточний Value можна передавати між потоками | **НІ** для поточного Rust типу: Rc/RefCell роблять його !Send/!Sync; compile-fail witness додано, CI ще має його запустити |
+| Поточний Environment можна передавати між потоками | **НІ** для поточного Rust типу з тих самих причин; це host implementation fact, не SENS language rule |
+| Arena roots повністю охоплюють усі тимчасові evaluator roots | **NOT_VERIFIED** |
+| GC safely traces усі активні Value variants | **NOT_VERIFIED**; поточна arena і Rust graph — різні representation layers |
+| Opaque host-resource має повний explicit close/transfer protocol для кожного ресурсу | **NOT_VERIFIED**; last-reference Drop не є доказом коректного OS close |
+| Unsafe Pair Drop не має UB на всіх графах | **NOT_VERIFIED** до Miri/proof/audit; звичайний unit test не доводить відсутність UB |
+| Числова ціна майбутнього SENS borrow-checker | **NOT_MEASURED** — механізм ще не реалізований |
+
+Важлива межа: Rust type system захищає Rust-код, який його використовує. Це не автоматично стає гарантією для програм SENS.
+
+## 3. Порівняння механізмів
+
+| Механізм / референс | Що дає | Чого сам не гарантує | Ціна за принципом реалізації |
+|---|---|---|---|
+| Rust ownership + move | Однозначне володіння значенням; use-after-move і повторне звільнення в safe code відхиляються компілятором | Логічні помилки, витоки через цикли Rc, UB усередині unsafe/FFI | Перевірка статична; runtime borrow metadata для базового move не потрібна |
+| Rust borrowing + lifetimes | Несумісні aliasing access і dangling references відхиляються borrow checker-ом | Логічне використання не того об'єкта; unsafe може обійти інваріанти | Немає runtime lifetime tags за замовчуванням; вартість переноситься у type checking і програмування |
+| Rust Send/Sync | Статична класифікація: що можна перенести у thread і що можна спільно читати; Rc/RefCell не проходять | Deadlock, starvation, логічні race conditions, неправильний протокол | Трейти — статичні; Arc/locks/atomics, коли потрібні, мають реальну runtime-ціну |
+| Ada/SPARK ownership | Move/borrow/observe правила для access types, single mutable owner або shared read-only aliases | Не доводить властивості, для яких немає preconditions/contracts/моделі | Статична перевірка; значний proof/annotation/tooling overhead |
+| Ada contracts + GNATprove | Pre/postconditions, data dependencies, інваріанти; доказ відсутності runtime errors та функціональних властивостей у межах моделі | Неправильні припущення, неповні специфікації, недоведені/виправдані вручну ділянки | Доведені перевірки можуть не потребувати runtime checks; залишені Ada checks можуть мати фактичну runtime-ціну |
+| Swift memory exclusivity + ARC | Initialization, use-after-deallocation та bounds safeguards; exclusivity для конфліктних доступів; автоматичне керування lifetime | Strong reference cycles; unsafe/unchecked escape hatches; логічні помилки | ARC має retain/release та refcount metadata; exclusivity може бути compile-time або runtime |
+| Swift Sendable + actors | Не передає mutable shared state між concurrency domains без захисту; actor ізолює стан | Deadlocks, starvation, неправильний business protocol; надмірно дрібні actor hops | Статична Sendable перевірка плюс runtime scheduler/message/actor hop |
+| Cyclone regions / safe pointers | Safe C-подібна мова з контрольованими pointer/region конструкціями, зберігає явний контроль пам'яті | Не усуває всі логічні помилки; треба дотримуватися region/pointer discipline | Переважно статичні обмеження; region allocation/reclamation має свою runtime-модель |
+| CHERI capability pointers | Hardware-enforced address bounds, permissions, validity tags, sealing/authority attenuation | Самі bounds не вирішують temporal UAF після повторного використання пам'яті | Додаткова capability metadata і перевірки залежать від ISA/ABI; для SENS ціну не виміряно |
+| Tracing GC | Може reclaim cycles, якщо roots і всі child edges повні | Неповний root set/visitor, external raw pointers, resource close semantics | Heap metadata, marking/tracing work, pause/throughput/RAM; для поточного SENS не виміряно |
+| Formal refinement proof (seL4 як приклад) | Доведена відповідність реалізації формальній специфікації у зазначеному trust base | Не доводить властивостей поза специфікацією/assumptions/compiler/hardware boundary | Дуже висока інженерна й proof-інфраструктурна ціна; runtime overhead може бути нульовим, якщо доказ статичний |
+
+### 3.1 Важливі деталі першоджерел
+
+- Rust Book: borrowing не передає ownership; reference залишається валідним протягом lifetime, який перевіряє компілятор; dangling return відхиляється до виконання. [References and Borrowing](https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html)
+- Rustonomicon: Send означає безпечне перенесення між threads, Sync — безпечне спільне використання через &T; Rc і RefCell — принципові винятки через неатомарний shared state / interior mutability. [Send and Sync](https://doc.rust-lang.org/nomicon/send-and-sync.html)
+- SPARK: ownership для access types базується на move; pointer copies transfer ownership, а не створюють вільні mutable aliases. [SPARK pointer ownership](https://docs.adacore.com/R/docs/gnat-25.1/spark2014/html/spark2014_ug/en/source/access.html)
+- AdaCore SPARK User's Guide наводить орієнтир близько 10% для ввімкнених runtime checks, але попереджає, що в гарячих циклах ціна може бути значно більшою. Це документаційний heuristic про runtime checks, а не вимір SENS чи вартості самого GNATprove. [Safe Optimization of Run-Time Checks](https://docs.adacore.com/spark2014-docs/pdf/spark2014_ug.pdf)
+- Swift документує перевірки initialization, deallocation і out-of-bounds та ексклюзивність конфліктних доступів; перевірка може бути compile-time або runtime. [Memory Safety](https://docs.swift.org/latest/documentation/the-swift-programming-language/memorysafety/)
+- Swift Sendable дозволяє value types, immutable reference types або internally synchronized/actor-isolated types; вимоги перевіряються компілятором. [Sendable](https://developer.apple.com/documentation/Swift/Sendable)
+- CHERI capability включає address, bounds, permissions, tag і sealing; джерело окремо попереджає, що bounds не розв'язують temporal safety після free/reuse. [CHERI capabilities](https://cheri-alliance.github.io/build/technology/cheri-capabilities/capabilities/)
+- Cyclone — дослідницький safe dialect of C, спроєктований для уникнення buffer overflows, format-string attacks і memory-management errors зі збереженням низькорівневого контролю. [Cyclone paper](https://www.usenix.org/conference/2002-usenix-annual-technical-conference/cyclone-safe-dialect-c)
+- seL4 paper доводить відповідність C-реалізації абстрактній специфікації за явно названих assumptions щодо compiler/assembler/hardware; описана реалізація мала продуктивність, порівнювану з іншими high-performance L4 kernels. [SOSP 2009 paper](https://doi.org/10.1145/1629575.1629596)
+- Miri та Loom корисні для host implementation: Miri виконує інструментовані тести й виявляє певні види UB на виконаних шляхах; Loom досліджує interleavings concurrency тестів. Це тестові/модельні інструменти, не математичний доказ відсутності всіх дефектів. [Miri](https://github.com/rust-lang/miri) · [Loom](https://github.com/tokio-rs/loom)
+
+## 4. Реальна виміряна ціна: Swift actor-isolation microbenchmark
+
+**Це єдине завершене вимірювання в цьому етапі. Воно не є порівнянням SENS із Swift і не є загальною ціною Swift safety.** Воно вимірює одну вузьку архітектурну вісь: скільки коштує ізоляція mutable state актором при batch mutation проти переходу через actor на кожну операцію.
+
+### Протокол
+
+- Swift 6.2.1, Linux x86_64, AMD EPYC 9V74, kernel 6.18.64.
+- Оптимізована збірка swiftc -O -parse-as-library; compile time одного build і binary size збережені в raw JSON.
+- 50 000 однакових state-transition кроків у кожному процесі.
+- Спільна non-inlined recurrence function захищає local baseline від згортання циклу оптимізатором.
+- Три режими: local mutable state; actor-batch (один actor-виклик на всю послідовність); actor-step (один actor hop на кожен крок).
+- 11 незалежних процесів на режим, 2 warm-up процеси на режим; порядок randomized із seed 20261209.
+- Однаковий підсумковий UInt64 результат: 16234974310380723560 у всіх 33 виміряних запусках.
+- GNU time дає process wall time і peak RSS. Energy, allocation count та metadata bytes не вимірювались.
+
+### Результати
+
+| Метрика | local | actor-batch | actor-step |
+|---|---:|---:|---:|
+| Compute p50 | 0.135 ms | 0.450 ms | 734.818 ms |
+| Compute p90 | 0.136 ms | 0.550 ms | 783.255 ms |
+| Process wall p50 | 7.219 ms | 8.800 ms | 745.511 ms |
+| Process wall p90 | 8.440 ms | 10.033 ms | 793.540 ms |
+| Peak RSS p50 | 9 864 KiB | 9 864 KiB | 10 248 KiB |
+
+Порівняно з local:
+
+- actor-batch: **3.32× compute p50**, тобто приблизно **+232% compute time**; process wall p50 — **1.22×**.
+- actor-step: **5 426× compute p50** та **103.27× process wall p50**.
+- actor-step peak RSS p50 був на 384 KiB вищим за local у цьому процесі. Це не окрема метрика object metadata і не універсальний memory overhead.
+
+Один оптимізований binary для всіх режимів: compile p50 не вимірювався (один build); single measured build wall time — **891 ms**; file size — **39 544 bytes**.
+
+**Інтерпретація:** per-operation actor hop може бути дуже дорогим; batching mutable work всередині actor суттєво знижує кількість hops. Це підтримує архітектуру ізоляції стану з coarse-grained messages, а не передачу кожної дрібної мутації окремим повідомленням. Показники залежать від Swift toolchain, scheduler, host і workload; вони не можуть бути перенесені на SENS чи інші actor implementations.
+
+**Raw results:** benchmarks/safety-reference/results/swift-actor-2026-12-09.json — кожен process wall/compute/RSS sample, SHA джерела, toolchain, seed і параметри.
+
+## 5. Ціна безпеки: що реально можна стверджувати
+
+| Механізм | Помилки, що потенційно усуває | Runtime cost | Compile/proof/programming cost | Рішення для SENS |
+|---|---|---|---|---|
+| Ownership + move | Use-after-move; double ownership/free; частину UAF/dangling | **0 runtime metadata за статичної реалізації** — принципова властивість, не вимір SENS | Borrow checker complexity, типові помилки користувача, API-дизайн | Найкращий перший кандидат у static checker |
+| Borrowing + lifetimes | Dangling references; conflicting mutable aliases; частину iterator invalidation | **0 runtime lifetime tags**, якщо всі borrow обмежені compile time | Lifetimes, variance, region constraints, checker complexity | Впроваджувати лише як source/compiler property, не як нову runtime Value |
+| Affine resource tokens | Double close/use after close/передача ресурсу двом власникам | Може бути 0 для compile-time affine state; host handle/token усе одно має представлення | API має описати transfer, borrow, close, error path | Потрібно для host capabilities/resources |
+| Send/Sync-подібна класифікація | Data races від перенесення/спільного доступу до несумісних типів | Самі compile-time tags — 0; synchronization/actor messages — runtime | Граф типів і правил передачі; deadlock/liveness лишаються | Actor/ownership transfer; поточні Value/Environment не transferable |
+| ARC/reference counting | Автоматичне звільнення після останнього strong reference | Refcount storage + updates; цикли можуть витікати | Порівняно проста модель, але aliasing та cycles | Не переводити всю SENS Value на ARC як єдину гарантію |
+| Tracing GC | Циклічні garbage graphs, автоматичне reclamation | Scan/metadata/heap space/pause; **NOT_MEASURED для SENS** | Root/edge/safe-point proof, collector complexity | Лишити окремим mechanism; не використовувати як заміну borrow checker |
+| Contracts / SPARK-like proof | Range errors, overflow, index, division-by-zero, pre/post violations та властивості алгоритму | 0 для повністю доведених/erased static checks; залишені runtime checks — вимірювана ціна | Висока ціна специфікацій і prover; assumptions мають бути явними | Додати proof obligations та автоматичний AoRTE first |
+| Capability model | Несанкціонований доступ до файлів/процесів/мережі/буферів | Token/check/host operation; CHERI metadata — hardware-specific | Capability distribution, authority analysis | Розвивати вже наявний capability-free core + explicit host authority |
+| CHERI bounds/tags | Spatial out-of-bounds, forged/broadened pointer authority | Hardware/ABI dependent; **NOT_MEASURED** | Hardware/toolchain/ABI constraints | Далека backend option; не базова вимога мови |
+| Unsafe audit + Miri/Loom | Деякі UAF/double-free/aliasing UB та concurrency interleavings у перевірених шляхах | Інструменти не входять у runtime | Інструментовані запуски, corpus, інколи nightly/модельні обмеження | Обов'язковий CI/research gate для unsafe host boundary |
+
+**Що не можна заявляти зараз:** відсоток runtime, RAM, compilation time або code-size penalty для SENS ownership checker, SPARK-like proofs, GC redesign, actor runtime чи resource tokens. Ці числа будуть лише після реалізації і matched benchmark.
+
+## 6. Інші опубліковані вимірювання — не переносити напряму
+
+IEEE Access paper *Rust Without Shortcuts: What Safety Actually Costs* (07.10.2026, DOI 10.1109/ACCESS.2026.3741401) у доступному abstract описує 10 мов, 12 build configurations, 14 workloads та три платформи. У його контрольованому наборі автори повідомляють safe Rust median 0.99–1.03× C runtime і 1.03–1.10× peak memory; runtime-enforced safety profiles — 1.7–2.9× aggregate wall time відносно Rust у застосованій cold-process моделі; Swift мав 5.7× Rust memory у цьому наборі; Zig runtime bounds/overflow checks додали 16–17% на цьому самому source, але не усунули UAF. Це висновки конкретного дослідження/abstract, не універсальні константи і не оцінка SENS. [IEEE Xplore abstract](https://ieeexplore.ieee.org/abstract/document/11723159)
+
+Ці результати підсилюють архітектурний висновок: статично доведена безпека може бути набагато дешевшою в runtime, ніж переведення кожної операції на runtime-checked/GC/actor механізм. Але лише власні вимірювання SENS можуть встановити фактичну ціну.
+
+## 7. Тестовий корпус та поточний статус
+
+### 7.1 Поточний Rust host witnesses
+
+Новий тестовий файл: crates/sens/tests/safety_cost_baseline.rs.
+
+| ID | Позитивний/негативний випадок | Що саме встановлює |
+|---|---|---|
+| ENV-CYCLE-01 | Negative: reparent утворив би self/ancestor cycle | Поточний Environment::reparent повертає помилку |
+| RC-CYCLE-01 | Positive control + retention witness | Сильний self-cycle Vector утримується Rc після drop зовнішнього handle; після явного clear ресурс звільняється |
+| HOST-LIFE-01 | Positive | Opaque resource живе до останнього клонованого Value handle; kind mismatch не відкриває ресурс |
+| CAP-TCP-01 | Negative | untrusted TCP session deny-by-default для connect/listen і порожні FS roots |
+| CAP-TCP-02 | Positive + boundary | TCP allowlist вузька і має inclusive endpoints |
+| ENV-DROP-01 | Stress positive | 30 000 environment frames звільняються через iterative Drop без рекурсивного stack unwind |
+
+Ці тести характеризують host code; вони **не** ратифікують нові SENS semantics.
+
+### 7.2 Compiler reference tests
+
+Директорія research/safety-lab-2026-12-09/rust/ містить позитивні й негативні програми для:
+
+- dangling reference return;
+- двох одночасних mutable borrows;
+- use-after-move / double-drop;
+- valid move + shared read borrows;
+- Rc transfer між threads;
+- compile-time Send/Sync перевірки поточних sens::Environment і sens::Value.
+
+Runner run_reference_tests.py шукає rustc і побудований libsens-*.rlib. Якщо tool/library відсутні, він має записати NOT_RUN, не PASS. Для unsafe UAF/double-free окремо потрібні Miri; звичайний rustc compile success не доводить, що unsafe program безпечна.
+
+### 7.3 Тести, що залишаються NOT_VERIFIED
+
+- Miri для custom unsafe iterative Value::Drop, malformed/stale arena handles та unsafe boundaries.
+- Перевірка всіх live roots під час evaluator temporaries, closures і exception/error unwinding.
+- Complete child-edge inventory для кожного актуального Value representation.
+- Cycle reclamation для Closure ↔ Environment і mutable Vector графів у production path.
+- Реальний ОС lifecycle: close error, double close, cancellation, partial write/read, handle transfer між host sessions.
+- Fuzzing parser/reader, evaluator and arena with address/undefined-behavior sanitizers.
+- Конкурентність: нинішні Value/Environment не Send/Sync; тестувати передачу actor messages можна лише після окремої моделі, не силою unsafe impl Send/Sync.
+
+## 8. Рекомендована архітектура SENS: максимальна доведена безпека за мінімальної ціни
+
+### Layer A — compile-time ownership profile (перший кандидат)
+
+1. Ввести окремий SENS-owned статичний analyzer для ownership/move/borrow/lifetimes.
+2. Описати affine owner: рівно один mutable owner; будь-яка кількість read-only borrows або одна exclusive mutable borrow.
+3. Lifetimes — lexical/region constraints, які не потрапляють у runtime Value і не подовжують lifetime самі по собі.
+4. Відхиляти escaping borrow, use-after-move, double consume, mutable alias overlap та borrow через invalidation point.
+5. Не змінювати exact domain identity: (width, bits, admitted law) лишається окремою мовною тотожністю; safety metadata не створює нових D1–D11 значень.
+
+Це найбільш перспективний шлях до нульової runtime-ціни для класу lifetime/aliasing помилок. Нульова ціна є ціллю за моделлю статичного стирання, а не виміряним результатом.
+
+### Layer B — explicit capabilities і affine resource lifecycle
+
+1. Зберегти capability-free core.
+2. Кожен OS resource отримує non-forgeable host capability з найменшим набором дозволів.
+3. Ввести source-level affine transfer/borrow/close contract для ресурсного handle; close має бути явною операцією з named result/error, не finalizer side effect.
+4. Capability може бути narrowed, але не розширена через копіювання.
+5. Ліміти bytes, handles, execution budget, filesystem roots, TCP host/port ranges залишити в host boundary та доводити негативними tests.
+
+### Layer C — concurrency через ізоляцію, а не shared mutable Value
+
+1. Стартова модель — immutable/owned messages між task/actor domains.
+2. Mutable state живе в одному actor/isolation domain.
+3. Shared references дозволені лише для immutable values або об'єктів із доведеним synchronization law.
+4. Send/Sync-подібний статус обчислює SENS type checker, але не копіює Rust traits буквально.
+5. Не надавати поточним Rc/RefCell Value і Environment довільну міжпотокову передачу; ніяких unsafe impl Send/Sync заради зеленого build.
+
+### Layer D — GC залишається окремим механізмом
+
+1. Зберегти чинний GC reachability contract: reachable objects survive; unreachable may be reclaimed; collection never alters semantic result.
+2. Заборонені мовні weak refs/finalizers/resurrection залишаються забороненими.
+3. Довести root set completeness на кожному safe point.
+4. Для кожного managed representation потрібен exact child-edge visitor та positive/negative witness; stale ObjectId має відхилятися (slot + generation — кандидат, не ratified law).
+5. Normal/stress-GC differential test має давати однакові result/output/errors.
+6. Не робити висновок про повноту GC з існування Arena::collect; explicit roots не доводять повний evaluator root set.
+
+### Layer E — contracts і formal proof
+
+1. Preconditions/postconditions, loop invariants та frame/data-dependency contracts вводити як окремі annotations.
+2. Почати з AoRTE: index bounds, division by zero, overflow/width limits, resource budget, impossible states.
+3. GNATprove/SPARK-подібний proof pass може використовуватися як референс; proof evidence не створює SENS function identity та не розширює callable set.
+4. Верифікація виконується проти авторитетної SENS specification, а не лише проти Rust host behavior.
+5. Неповні/assumed properties мають відображатися як UNPROVEN/NOT_VERIFIED; не допускати мовчазного promotion до PASS.
+
+## 9. План наступних досліджень і release gates
+
+| Етап | Результат | Заборонено до завершення |
+|---|---|---|
+| S0 — baseline | CI-green runtime witnesses, compiler rejection corpus, current trace census | Будь-який production storage change |
+| S1 — unsafe audit | Miri + code review для Value::Drop, parser, arena handles | Не оголошувати unsafe-free до повного path coverage |
+| S2 — safety specification | SENS-native ownership/borrow/lifetime rules, negative examples і explicit non-goals | Не змінювати Contract 12.0 одноосібно |
+| S3 — static checker prototype | Compile-fail tests, zero runtime representation delta | Не вмикати у production CLI до owner review |
+| S4 — resource types | Affine capability transfer/close laws у test-only host adapter | Не переміщати close semantics у GC/finalizers |
+| S5 — concurrency prototype | Isolated actor domains, Send/Share proof, deterministic tests | Не шарити поточні Rc/RefCell values |
+| S6 — performance | Same workload/output across SENS baseline, candidate profiles, Rust/Ada/Swift references; 11+ independent process runs; p50/p90, raw, peak RSS, binary/compile time | Не оголошувати safety tax без paired data |
+| S7 — formal proof | Proof coverage + assumptions + independent falsifiers | Не вважати tool PASS доказом властивостей поза моделлю |
+
+### Числа, які досі NOT_MEASURED для SENS
+
+Compile-time overhead; current SENS runtime delta; cycles/op; peak RSS of current runtime under matched safety profiles; object/header metadata bytes; allocation count; GC pause/throughput; actor/message overhead у SENS; binary size delta; energy/J per task; proving/annotation effort per feature. Для кожного показника потрібен matched workload, same SHA, semantic output parity, independent runs і raw file.
+
+## 10. Джерела
+
+### Official language/tool documentation
+
+- Rust Book — [Ownership](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html), [References and Borrowing](https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html), [Lifetimes](https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html).
+- Rustonomicon — [Send and Sync](https://doc.rust-lang.org/nomicon/send-and-sync.html); [Unsafe Code Guidelines](https://rust-lang.github.io/unsafe-code-guidelines/glossary.html).
+- Miri — [rust-lang/miri](https://github.com/rust-lang/miri); Loom — [tokio-rs/loom](https://github.com/tokio-rs/loom).
+- AdaCore — [SPARK pointer ownership](https://docs.adacore.com/R/docs/gnat-25.1/spark2014/html/spark2014_ug/en/source/access.html), [SPARK User's Guide PDF](https://docs.adacore.com/spark2014-docs/pdf/spark2014_ug.pdf).
+- Swift — [Memory Safety](https://docs.swift.org/latest/documentation/the-swift-programming-language/memorysafety/), [Concurrency](https://docs.swift.org/latest/documentation/the-swift-programming-language/concurrency/), [Sendable](https://developer.apple.com/documentation/Swift/Sendable).
+- CHERI Alliance — [Capabilities](https://cheri-alliance.github.io/build/technology/cheri-capabilities/capabilities/).
+
+### Papers and real implementations
+
+- Cyclone — [A Safe Dialect of C, USENIX 2002](https://www.usenix.org/conference/2002-usenix-annual-technical-conference/cyclone-safe-dialect-c).
+- seL4 — [Formal Verification of an OS Kernel, SOSP 2009](https://doi.org/10.1145/1629575.1629596); [official proof summary](https://sel4.org/Verification/proofs.html).
+- *Rust Without Shortcuts: What Safety Actually Costs*, IEEE Access, 07 Oct 2026, DOI [10.1109/ACCESS.2026.3741401](https://ieeexplore.ieee.org/abstract/document/11723159). У цьому report цитуються лише твердження, доступні в abstract; повний paper не був перевірений рядок-за-рядком.
+
+---
+
+**Рішення цього дослідження:** найкращий потенційний risk/price trade-off для SENS — спершу compiler-only ownership/borrowing/lifetimes та affine capabilities, далі actor-style isolation і доведені contracts; поточний GC лишити незалежним. Це дає шлях до статичних гарантій із нульовим runtime metadata там, де це можливо, і не змушує всю мову платити за runtime checking на кожній операції. Але фінальна архітектура лишається пропозицією до окремого owner review; ця робота не змінює чинний контракт чи runtime.
