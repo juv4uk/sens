@@ -1,10 +1,15 @@
 import Foundation
 
+@inline(never)
+func recurrence(_ state: inout UInt64, _ index: UInt64) {
+    state = (state &* 6_364_136_223_846_793_005 &+ index &+ 1_442_695_040_888_963_407)
+}
+
 actor Counter {
     private var state: UInt64 = 0
 
     func step(_ index: UInt64) {
-        state = (state &* 6_364_136_223_846_793_005 &+ index &+ 1_442_695_040_888_963_407)
+        recurrence(&state, index)
     }
 
     func result() -> UInt64 { state }
@@ -28,7 +33,7 @@ struct SwiftSafetyReference {
         if args[1] == "local" {
             var state: UInt64 = 0
             for index in 0..<iterations {
-                state = (state &* 6_364_136_223_846_793_005 &+ index &+ 1_442_695_040_888_963_407)
+                recurrence(&state, index)
             }
             result = state
         } else {
