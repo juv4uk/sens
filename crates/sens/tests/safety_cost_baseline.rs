@@ -170,3 +170,41 @@ fn root_environment_is_unrestricted_by_default() {
     assert!(root.is_tcp_connect_allowed("127.0.0.1", 80));
     assert!(root.is_tcp_listen_allowed("127.0.0.1", 8080));
 }
+
+// --- Повна карта fail-open типових станів ---------------------------------
+//
+// Усі можливості SENS мають ОДИН і той самий типовий стан: `None` = дозволено
+// все. Це послідовний, але **fail-open** вибір: хост, який забув явно обмежити
+// можливість, отримує її повністю.
+//
+// Цей тест фіксує карту цілком, щоб fail-open поверхня була видима в одному
+// місці. `is_host_capability_allowed` сюди не входить — вона `pub(crate)`.
+
+#[test]
+fn capability_defaults_are_fail_open_across_the_board() {
+    let root = Environment::root();
+
+    // Процеси: None = дозволено будь-яку програму.
+    assert!(
+        root.is_process_allowed("/bin/sh"),
+        "типовий стан дозволяє запуск будь-якої програми"
+    );
+
+    // Мережа: None = дозволено все (див. root_environment_is_unrestricted_by_default).
+    assert!(root.is_tcp_connect_allowed("any.host", 1));
+    assert!(root.is_tcp_listen_allowed("any.host", 1));
+
+    // Файлова система: None = коренів не задано, тлумачення за викликачем.
+    assert_eq!(root.fs_read_roots(), None);
+    assert_eq!(root.fs_write_roots(), None);
+}
+
+#[test]
+fn empty_process_allowlist_denies_everything() {
+    // Дзеркало `empty_tcp_allowlist_denies_everything`: порожній список мусить
+    // забороняти все, а не дозволяти. Якщо `any()` колись стане `all()`,
+    // порожній allowlist почне дозволяти будь-яку програму.
+    let denied = Environment::root().with_process_allowlist(Vec::new());
+    assert!(!denied.is_process_allowed("/bin/sh"));
+    assert!(!denied.is_process_allowed(""));
+}
