@@ -32,7 +32,7 @@ Environment::untrusted_tcp(allowed_processes) зберігається й доз
 роботи GC або перевірок у довірених сесіях. Перевірка відбувається на вже наявній
 межі host capability dispatch.
 
-У crates/sens увімкнено deny(unsafe_op_in_unsafe_fn): unsafe-операції всередині
+У crates/sens та crates/sens-host увімкнено deny(unsafe_op_in_unsafe_fn): unsafe-операції всередині unsafe fn мусять бути в явному unsafe-блоці. Це лише compile-time lint, без runtime overhead; він не доводить коректність самих unsafe-блоків.
 unsafe fn мусять бути в явному unsafe-блоці. Це лише compile-time lint, без
 runtime overhead; він не доводить коректність самих unsafe-блоків.
 
