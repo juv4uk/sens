@@ -146,6 +146,7 @@ fn boxed_variants_round_trip_through_display() {
         sens::Rational::from_literal("1", "2").expect("1/2 is a valid rational"),
     ));
     assert_eq!(rational.to_string(), "1/2");
+}
 
 #[test]
 fn vector_conflicting_mutable_borrows_are_detected_at_runtime() {
