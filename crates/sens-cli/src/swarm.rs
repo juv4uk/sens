@@ -222,8 +222,13 @@ fn error_response_classified(
 
 /// Parse-operation requests use only the SENS D3 QUOTE datum reader.
 /// This operation is deliberately independent of Session and Environment.
-fn parse_operation_response(id: &Value, input: &str, contract_version: &Value) -> Value {
-    match sens::read_single_quoted_datum(input) {
+fn parse_operation_response(
+    id: &Value,
+    input: &str,
+    contract_version: &Value,
+    environment: &Environment,
+) -> Value {
+    match sens::read_single_quoted_datum_with_environment(input, environment) {
         Ok(value) => ok_response(id, value, &[], contract_version),
         Err(error) => error_response_classified(
             id,
@@ -771,7 +776,7 @@ fn handle_sexpr_connection(
             // One SENS datum per TCP frame. The canonical D3 QUOTE
             // conversion is pure: malformed or multiple source forms
             // are rejected before any evaluator or capability can run.
-            let request = match sens::read_single_quoted_datum(trimmed) {
+            let request = match sens::read_single_quoted_datum_with_environment(trimmed, &session.environment) {
                 Ok(value) => value,
                 Err(_) => {
                     let resp = error_response(
@@ -846,7 +851,7 @@ fn handle_sexpr_connection(
                         "op `parse` requires a `source` field",
                         &contract_version,
                     ),
-                    Some(src) => parse_operation_response(&id, src, &contract_version),
+                    Some(src) => parse_operation_response(&id, src, &contract_version, &session.environment),
                 },
                 // Agent-facing syntax preflight. Unlike `oracle-eval`,
                 // this never evaluates the submitted program or invokes
