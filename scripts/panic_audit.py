@@ -91,15 +91,63 @@ class Site:
 
 
 def strip_test_module(source: str) -> str:
-    """Відрізає все від `#[cfg(test)]` до кінця файлу.
+    """Маскує тіла тестових модулів, зберігаючи довжину й номери рядків.
 
-    Це наближення: `#[cfg(test)]` може стояти й на окремому елементі, не на
-    модулі. Для аудиту робочого коду наближення прийнятне — воно радше
-    **пропустить** тестовий код, ніж виключить робочий. Пропущене тестове
-    позначення не створює хибної безпеки: воно лише не потрапляє в базову лінію.
+    Перша версія різала `source[:index]` — відкидала весь код після першого
+    `#[cfg(test)]`. У двадцяти файлах тестовий модуль стоїть посередині, тож
+    робочий код після нього зникав з аудиту й поверхня паніки
+    **недолічувалась**.
+
+    Друга версія вирізала блок і зсувала індекси — і виявилась надто
+    повільною на великих файлах.
+
+    Ця версія нічого не зсуває: замінює символи тестового блоку пробілами,
+    лишаючи переводи рядків. Довжина зберігається, тож номери рядків у
+    повідомленнях лишаються справжніми.
     """
-    index = source.find("#[cfg(test)]")
-    return source if index == -1 else source[:index]
+    chars = list(source)
+    position = 0
+    while True:
+        marker = source.find("#[cfg(", position)
+        if marker == -1:
+            break
+        open_paren = marker + len("#[cfg")
+        close_paren = source.find(")", open_paren)
+        if close_paren == -1:
+            break
+        predicate = source[open_paren + 1 : close_paren]
+        if not re.search(r"\btest\b", predicate):
+            position = close_paren + 1
+            continue
+
+        # Після атрибута — `mod <ім'я> {`. Між ними можуть стояти інші
+        # атрибути, тож шукаємо `mod` у межах наступних 200 символів.
+        mod_match = re.search(r"\bmod\s+\w+\s*\{", source[close_paren : close_paren + 200])
+        if not mod_match:
+            position = close_paren + 1
+            continue
+
+        brace_open = close_paren + mod_match.end() - 1
+        depth = 0
+        brace_close = None
+        for cursor in range(brace_open, len(source)):
+            char = source[cursor]
+            if char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    brace_close = cursor
+                    break
+        if brace_close is None:
+            break
+
+        for cursor in range(marker, brace_close + 1):
+            if chars[cursor] != "\n":
+                chars[cursor] = " "
+        position = brace_close + 1
+
+    return "".join(chars)
 
 
 def strip_comments_and_docs(source: str) -> str:
