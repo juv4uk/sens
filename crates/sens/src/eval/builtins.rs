@@ -115,9 +115,20 @@ pub(super) fn environment_reflection(
     span: Span,
 ) -> Result<Value, crate::LanguageError> {
     exact_args(args, 0, span)?;
-    Ok(Value::list(environment.snapshot().into_iter().map(
-        |(name, value)| Value::list([Value::Symbol(name), value]),
-    )))
+    let bindings = environment.snapshot();
+    // Кожне видиме зв'язування — це ДВІ пари (внутрішня `(імʼя . значення)`
+    // і зовнішня в списку), тож N зв'язувань дають 2N комірок. Без заряду
+    // рефлексія над великим середовищем була безоплатним обходом `cons_limit`.
+    if environment.try_alloc_cons_n(bindings.len().saturating_mul(2)).is_err() {
+        return Err(crate::LanguageError::new(
+            crate::ErrorKind::OutOfMemory,
+            "environment reflection: resource limit reached · dosiahnuto mezhi resursu",
+            span,
+        ));
+    }
+    Ok(Value::list(bindings.into_iter().map(|(name, value)| {
+        Value::list([Value::Symbol(name), value])
+    })))
 }
 
 /// Конвертує рядкове представлення символу в точне числове значення.
