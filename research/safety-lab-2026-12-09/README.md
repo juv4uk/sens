@@ -15,11 +15,12 @@ From the repository root:
 ```sh
 cargo test --locked -p sens --lib --test safety_cost_baseline
 python3 research/safety-lab-2026-12-09/run_reference_tests.py --out /tmp/sens-safety-reference.json
+SENS_SAFETY_USE_BUILT_RLIB=1 python3 research/safety-lab-2026-12-09/run_reference_tests.py --out /tmp/sens-safety-host-types.json
 python3 research/safety-lab-2026-12-09/run_miri_tests.py --out /tmp/sens-miri-reference.json
 python3 benchmarks/safety-reference/run.py --iterations 50000 --runs 11 --out /tmp/sens-swift-safety.json
 ```
 
-The Rust reference runner also tests whether the current `sens::Environment` and `sens::Value` types satisfy `Send`/ `Sync` when it can find the built `libsens-*.rlib` in `target/debug/deps`. If the library artifact or rustc is absent, it records `NOT_RUN`; it never treats absence as a pass.
+The Rust reference runner tests the language examples independently. It will test current `sens::Environment` and `sens::Value` `Send`/`Sync` only when `SENS_SAFETY_USE_BUILT_RLIB=1` is explicitly set after building the current checkout. It will not silently pick up a stale cached `libsens-*.rlib`. If the library artifact or rustc is absent, it records `NOT_RUN`; it never treats absence as a pass.
 
 ## Current expected interpretation
 
