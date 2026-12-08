@@ -228,7 +228,7 @@ pub fn encode_binary_frame(frame: &BinaryFrame) -> Result<Vec<u8>, BinaryFrameEr
                 .ok_or(BinaryFrameError::InvalidNumber { index: 0 })?;
             let canonical =
                 domain_numeric::canonical_parts(negative, numerator, denominator.unwrap_or(&unit));
-            if canonical != Some(Value::NumericComposition(value.clone())) {
+            if canonical != Some(Value::NumericComposition(Box::new(value.clone()))) {
                 return Err(BinaryFrameError::NonCanonicalNumber { index: 0 });
             }
         }
@@ -284,9 +284,9 @@ pub fn decode_numeric_value_frame(bits: &[u8]) -> Result<(Value, usize), BinaryF
     let (frame, consumed) = decode_binary_frame(bits)?;
     let value = match frame {
         BinaryFrame::BinaryNumber(n) if n.numeric_domain_width().is_some() => {
-            Value::BinaryNumber(n)
+            Value::BinaryNumber(Box::new(n))
         }
-        BinaryFrame::NumericComposition(c) => Value::NumericComposition(c),
+        BinaryFrame::NumericComposition(c) => Value::NumericComposition(Box::new(c)),
         _ => return Err(BinaryFrameError::InvalidNumber { index: 0 }),
     };
     Ok((value, consumed))

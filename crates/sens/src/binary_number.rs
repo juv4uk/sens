@@ -236,10 +236,12 @@ impl BinaryNumber {
     fn compute_admitted_integer(&self, other: &Self, operator: &str) -> Option<Self> {
         match crate::domain_numeric::compute(
             operator,
-            &crate::Value::BinaryNumber(self.clone()),
-            &crate::Value::BinaryNumber(other.clone()),
+            &crate::Value::BinaryNumber(Box::new(self.clone())),
+            &crate::Value::BinaryNumber(Box::new(other.clone())),
         )? {
-            crate::Value::BinaryNumber(ref result) => Some(result.clone()),
+            // `result` — це `&Box<BinaryNumber>` після пакування варіанта в купу;
+            // розіменовуємо, бо функція повертає `Option<Self>` = `Option<BinaryNumber>`.
+            crate::Value::BinaryNumber(ref result) => Some(result.as_ref().clone()),
             _ => None,
         }
     }
