@@ -1,3 +1,6 @@
+// Parsing untrusted source remains entirely in safe Rust.
+#![deny(unsafe_code)]
+
 use crate::{ErrorKind, Exactness, Expr, ExprKind, LanguageError, Span};
 use std::rc::Rc;
 
