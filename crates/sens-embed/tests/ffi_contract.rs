@@ -101,10 +101,10 @@ fn invalid_utf8_is_returned_as_an_owned_error_string() {
 #[test]
 fn binary_eval_initializes_outputs_before_rejecting_null_source() {
     let session = OwnedSession::new();
-    let mut bytes = 1_usize as *mut u8;
+    let mut bytes = NonNull::<u8>::dangling().as_ptr();
     let mut byte_len = 77_usize;
     let mut bit_len = 88_usize;
-    let mut error = 1_usize as *mut c_char;
+    let mut error = NonNull::<c_char>::dangling().as_ptr();
 
     // SAFETY: the session and all output pointers are live and writable.
     // A null source is explicitly rejected after output initialization.
