@@ -4,10 +4,10 @@
   "counts": {
     "total": 282,
     "by_risk": {
-      "documented": 174,
+      "documented": 173,
       "assert": 63,
       "unreachable": 30,
-      "explicit": 15
+      "explicit": 16
     }
   },
   "sites": [
@@ -1035,10 +1035,10 @@
     },
     {
       "path": "crates/sens/src/environment.rs",
-      "line": 920,
-      "kind": "expect",
-      "risk": "documented",
-      "text": ".expect(\"embedded lib/macro.lisp must bootstrap a default Session\");"
+      "line": 951,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": "panic!(\"embedded lib/macro.lisp must bootstrap a default Session: {error}\")"
     },
     {
       "path": "crates/sens/src/eval/builtins.rs",
@@ -1133,42 +1133,42 @@
     },
     {
       "path": "crates/sens/src/eval/mod.rs",
-      "line": 720,
+      "line": 730,
       "kind": "assert",
       "risk": "assert",
       "text": "debug_assert!(is_set || is_setq);"
     },
     {
       "path": "crates/sens/src/eval/mod.rs",
-      "line": 801,
+      "line": 811,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"exact D9 string-mechanism route was checked above\")"
     },
     {
       "path": "crates/sens/src/eval/mod.rs",
-      "line": 854,
+      "line": 864,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"exact selector family was checked above\")"
     },
     {
       "path": "crates/sens/src/eval/mod.rs",
-      "line": 873,
+      "line": 883,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"exact D9 string-mechanism route was checked above\")"
     },
     {
       "path": "crates/sens/src/eval/mod.rs",
-      "line": 970,
+      "line": 980,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"unique ratified D6-D10 selector head\")"
     },
     {
       "path": "crates/sens/src/eval/mod.rs",
-      "line": 1014,
+      "line": 1024,
       "kind": "expect",
       "risk": "documented",
       "text": "head_expr.expect(\"a call without a SID head keeps its head expression\"),"
