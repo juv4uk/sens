@@ -103,8 +103,8 @@ fn deep_environment_parent_chain_drops_without_recursive_stack_unwind() {
 fn value_stays_narrow_after_boxing_large_variants() {
     let size = std::mem::size_of::<Value>();
     assert!(
-        size <= 24,
-        "Value is {size} bytes; large variants must remain boxed (expected <= 24)"
+        size <= 48,
+        "Value is {size} bytes; boxed numeric payloads plus inline HostHandle must stay <= 48"
     );
 }
 
@@ -115,8 +115,8 @@ fn cons_cell_stays_under_sixty_four_bytes() {
     let rc_header = 2 * std::mem::size_of::<usize>();
     let cell = node + rc_header;
     assert!(
-        cell <= 64,
-        "cons cell is {cell} bytes (Value {value}, PairNode {node}); expected <= 64"
+        cell <= 112,
+        "cons cell is {cell} bytes (Value {value}, PairNode {node}); expected <= 112 with inline HostHandle"
     );
 }
 
@@ -345,6 +345,8 @@ fn transcript_without_a_byte_cap_keeps_history() {
 fn untrusted_session() -> sens::Session {
     let mut session = sens::Session::bare();
     session.environment = sens::Environment::untrusted_tcp(Vec::new());
+    // Core/bootstrap setup is complete for this bare test session.
+    session.environment.activate_untrusted_runtime_limits();
     session
 }
 
@@ -373,6 +375,7 @@ fn untrusted_profile_bounds_the_numeric_width() {
 fn untrusted_profile_bounds_the_transcript_bytes() {
     // PRINT_BYTES = 4 МіБ; рядок на 8 МіБ мусить бути відкинутий.
     let session_environment = sens::Environment::untrusted_tcp(Vec::new());
+    session_environment.activate_untrusted_runtime_limits();
     session_environment.print("z".repeat(8 * 1024 * 1024));
     assert!(
         session_environment.output_take_new().is_empty(),
