@@ -21,6 +21,8 @@
 | `corpus/c/` | базовий рівень без перевірок (C, `-O2`) |
 | `corpus/zig/` | ті самі алгоритми мовою з перевірками |
 | `corpus/safety/` | 13 випадків: що відхиляє компілятор, що ловить рантайм, що лишається |
+| `corpus/gc/` | цикли (refcount проти tracing), паузи mark-sweep, метадані алокатора |
+| `corpus/resource/` | життєвий цикл файлових дескрипторів на шляхах помилки |
 | `harness/measure.py` | вимір часу, піку RSS, розміру й часу компіляції |
 | `harness/safety_tests.py` | прогін корпусу безпеки з вердиктами |
 | `harness/summary.py` | зведення сирих даних у таблицю |
@@ -37,6 +39,7 @@ python3 harness/measure.py int_arith --runs 20 --builds 3 --out raw/int_arith.js
 python3 harness/measure.py alloc_churn --runs 20 --builds 3 --out raw/alloc_churn.json
 python3 harness/measure.py threads --runs 15 --builds 2 --out raw/threads.json
 python3 harness/safety_tests.py --out raw/safety_tests.json
+python3 harness/extra_tests.py          # цикли, паузи GC, метадані, ресурси, unsafe
 python3 harness/summary.py
 ```
 
@@ -61,3 +64,9 @@ python3 harness/summary.py
    відсутній `@cInclude("unistd.h")`, несумісний тип аргументу `printf`), і
    перший прогін дав `COMPILE-REJECT` там, де очікувався рантайм. Це були
    помилки тестів, а не знахідки. Сирі дані перезаписано після виправлення.
+
+7. **Цикли, паузи GC, метадані й ресурси виміряно на референсних реалізаціях.**
+   Mark-sweep у `corpus/gc/marksweep_scale.c` — написаний для цього виміру, а
+   не колектор SENS. Затримки GC SENS лишаються `NOT_VERIFIED`.
+8. **Енергоспоживання не виміряне.** RAPL у середовищі відсутній, ватметра
+   немає. Жодного числа про енергію в цьому стенді немає.
