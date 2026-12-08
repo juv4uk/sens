@@ -768,3 +768,103 @@ pub(crate) fn admitted_surfaces_with_namespace_for_semantic_id(
     surfaces.sort_unstable();
     surfaces
 }
+
+#[cfg(test)]
+mod generated_table_width_tests {
+    //! Контракт ширини для п'яти ЗГЕНЕРОВАНИХ таблиць.
+    //!
+    //! Кожне місце, що перетворює `row.bits` у тип домену, робить це через
+    //! `BitN::new(..)` / `DomainD10::new(..)` і розгортає результат через
+    //! `expect`/`unwrap`. Тобто перевірка ширини існує лише як **паніка**.
+    //! Генератори ширину перевіряють, але три з п'яти не підключені до
+    //! жодного workflow — дрейф можливий і виявився б лише збоєм у рантаймі.
+    //!
+    //! Ці тести роблять те саме, але як помилку збірки: вони проходять по
+    //! КОЖНОМУ рядку кожної таблиці й стверджують, що значення вкладається у
+    //! ширину свого домену. Дешевше за дев'ять правок у рантаймі й не змінює
+    //! поведінки продукту.
+
+    use super::{
+        D10_DEFINITION_BINDINGS, D5_DEFINITION_BINDINGS, D6_DEFINITION_BINDINGS,
+        D7_DISPLAY_ROWS, D9_DEFINITION_BINDINGS,
+    };
+
+    /// Перевіряє, що кожен рядок таблиці вкладається у `width` біт.
+    fn assert_all_fit(label: &str, width: u32, bits: impl Iterator<Item = (usize, u32)>) {
+        let limit = 1u32 << width;
+        let mut offenders = Vec::new();
+        let mut count = 0usize;
+        for (index, value) in bits {
+            count += 1;
+            if value >= limit {
+                offenders.push(format!("рядок {index}: {value} >= {limit}"));
+            }
+        }
+        assert!(count > 0, "{label}: таблиця порожня");
+        assert!(
+            offenders.is_empty(),
+            "{label}: значення не вкладаються у {width} біт — `BitN::new` панікуватиме:\n{}",
+            offenders.join("\n")
+        );
+    }
+
+    #[test]
+    fn d5_bindings_fit_five_bits() {
+        assert_all_fit(
+            "D5_DEFINITION_BINDINGS",
+            5,
+            D5_DEFINITION_BINDINGS
+                .iter()
+                .enumerate()
+                .map(|(i, row)| (i, u32::from(row.bits))),
+        );
+    }
+
+    #[test]
+    fn d6_bindings_fit_six_bits() {
+        assert_all_fit(
+            "D6_DEFINITION_BINDINGS",
+            6,
+            D6_DEFINITION_BINDINGS
+                .iter()
+                .enumerate()
+                .map(|(i, row)| (i, u32::from(row.bits))),
+        );
+    }
+
+    #[test]
+    fn d7_display_rows_fit_seven_bits() {
+        assert_all_fit(
+            "D7_DISPLAY_ROWS",
+            7,
+            D7_DISPLAY_ROWS
+                .iter()
+                .enumerate()
+                .map(|(i, row)| (i, u32::from(row.bits))),
+        );
+    }
+
+    #[test]
+    fn d9_bindings_fit_nine_bits() {
+        assert_all_fit(
+            "D9_DEFINITION_BINDINGS",
+            9,
+            D9_DEFINITION_BINDINGS
+                .iter()
+                .enumerate()
+                .map(|(i, row)| (i, u32::from(row.bits))),
+        );
+    }
+
+    #[test]
+    fn d10_bindings_fit_ten_bits() {
+        assert_all_fit(
+            "D10_DEFINITION_BINDINGS",
+            10,
+            D10_DEFINITION_BINDINGS
+                .iter()
+                .enumerate()
+                .map(|(i, row)| (i, u32::from(row.bits))),
+        );
+    }
+}

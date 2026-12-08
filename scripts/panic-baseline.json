@@ -2,9 +2,9 @@
   "schema": "sens-panic-baseline/v1",
   "note": "Базова лінія поверхні паніки. Кожне нове місце мусить бути або прибране, або внесене сюди з обґрунтуванням у повідомленні коміту.",
   "counts": {
-    "total": 283,
+    "total": 282,
     "by_risk": {
-      "documented": 175,
+      "documented": 174,
       "assert": 63,
       "unreachable": 30,
       "explicit": 15
@@ -818,42 +818,42 @@
     },
     {
       "path": "crates/sens/src/binary_framing.rs",
-      "line": 466,
+      "line": 468,
       "kind": "unreachable",
       "risk": "unreachable",
       "text": "_ => unreachable!(\"read_bit returns only 0 or 1\"),"
     },
     {
       "path": "crates/sens/src/binary_framing.rs",
-      "line": 469,
+      "line": 471,
       "kind": "unreachable",
       "risk": "unreachable",
       "text": "_ => unreachable!(\"read_bit returns only 0 or 1\"),"
     },
     {
       "path": "crates/sens/src/binary_framing.rs",
-      "line": 627,
+      "line": 629,
       "kind": "expect",
       "risk": "documented",
       "text": "Ok(BinaryFrame::Text(Text7::from_cells(cells).expect("
     },
     {
       "path": "crates/sens/src/binary_framing.rs",
-      "line": 707,
+      "line": 709,
       "kind": "assert",
       "risk": "assert",
       "text": "debug_assert!(width <= 8);"
     },
     {
       "path": "crates/sens/src/binary_framing.rs",
-      "line": 716,
+      "line": 718,
       "kind": "assert",
       "risk": "assert",
       "text": "debug_assert!(width <= 16);"
     },
     {
       "path": "crates/sens/src/binary_framing.rs",
-      "line": 753,
+      "line": 755,
       "kind": "unreachable",
       "risk": "unreachable",
       "text": "other => unreachable!(\"read_bit admitted {other}, but it returns only 0 or 1\"),"
@@ -985,13 +985,6 @@
       "text": "_ => unreachable!(\"width checked before reading payload\"),"
     },
     {
-      "path": "crates/sens/src/d7_projection.rs",
-      "line": 32,
-      "kind": "expect",
-      "risk": "documented",
-      "text": "Bit7::new(cell).expect(\"D7 table is exactly W7\"),"
-    },
-    {
       "path": "crates/sens/src/domain_identity.rs",
       "line": 86,
       "kind": "expect",
@@ -1042,7 +1035,7 @@
     },
     {
       "path": "crates/sens/src/environment.rs",
-      "line": 902,
+      "line": 920,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"embedded lib/macro.lisp must bootstrap a default Session\");"
@@ -1056,7 +1049,7 @@
     },
     {
       "path": "crates/sens/src/eval/canon.rs",
-      "line": 281,
+      "line": 297,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"one Unicode scalar fits exact D24\");"
