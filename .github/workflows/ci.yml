@@ -48,7 +48,7 @@ jobs:
       - name: Зібрати REPL SENS
         run: cargo build --locked -p sens-cli --bin sens
       - name: Safety baseline — runtime witnesses
-        run: cargo test --locked -p sens --test safety_cost_baseline
+        run: cargo test --locked -p sens --lib --test safety_cost_baseline
       - name: Safety reference corpus — compiler rejections
         run: python3 research/safety-lab-2026-12-09/run_reference_tests.py --out "$RUNNER_TEMP/sens-safety-reference.json"
       - name: Safety Miri corpus — unsafe-only witnesses
