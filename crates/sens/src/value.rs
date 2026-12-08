@@ -548,9 +548,10 @@ pub enum Value {
     Bool(bool),
     Number(f64, Exactness),
     /// Точне раціональне число. **У купі навмисно:** `Rational` вбудований за
-    /// значенням робив `Value` завширшки 80 Б, тож кожне значення — навіть
-    /// `Nil` — резервувало місце під два `BigInt`. `Box` дає `Value` = 16 Б
-    /// (див. research/safety-cost-20261209.uk.md §4.6). Точність не змінюється.
+    /// значенням резервував місце під два `BigInt` у кожному `Value`. `Box`
+    /// прибирає цей payload із enum; фактичний розмір Value зараз 48 Б через
+    /// inline HostHandle payload (див. research/safety-cost-20261209.uk.md §4.6).
+    /// Точність і семантика не змінюються.
     Rational(Box<Rational>),
     /// Legacy unqualified Number or explicit exact-width signed D24+ integer.
     /// Те саме, що `Rational`: у купі, щоб не роздувати `Value`.
