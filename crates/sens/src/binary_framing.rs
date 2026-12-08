@@ -516,7 +516,7 @@ fn decode_numeric_composition(
             {
                 return Err(BinaryFrameError::NonCanonicalNumber { index: frame_start });
             }
-            Ok(BinaryFrame::NumericComposition(c.clone()))
+            Ok(BinaryFrame::NumericComposition(c.as_ref().clone()))
         }
         _ => Err(BinaryFrameError::NonCanonicalNumber { index: frame_start }),
     }
