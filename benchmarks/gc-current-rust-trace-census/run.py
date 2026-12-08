@@ -58,11 +58,17 @@ def main() -> None:
     require(pair, r"head:\s*Value", "PairNode -> head Value")
     require(pair, r"tail:\s*Value", "PairNode -> tail Value")
 
-    # Vector is an Rc<Vec<Value>> and therefore may form strong cycles.
+    # Vector is immutable Rc<Vec<Value>> and cannot form a self-cycle via interior mutation.
     require(
         value,
-        r"Vector\(std::rc::Rc<std::cell::RefCell<Vec<Value>>>\)",
+        r"Vector\(std::rc::Rc<Vec<Value>>\)",
         "Vector is immutable Rc<Vec<Value>>",
+    )
+    value_enum = struct_block(value, r"pub enum Value\s*\{")
+    forbid(
+        value_enum,
+        r"(?:RefCell|Cell|UnsafeCell)\s*<",
+        "Value has no interior-mutable child payload",
     )
 
     # Closure and Macro share Closure storage; closure owns an Environment edge.
