@@ -99,7 +99,7 @@ pub fn read_single_quoted_datum(source: &str) -> Result<Value, LanguageError> {
             },
         ));
     }
-    special_forms::quoted(&expressions[0])
+    special_forms::quoted(&expressions[0], &Environment::root())
 }
 
 #[cfg(feature = "benchmark-ast-visits")]
@@ -765,7 +765,7 @@ fn dispatch_domain_call(
 ) -> Result<EvalStep, LanguageError> {
     if is_d3(identity, 0b001) {
         special_forms::exact_arity("D3:001", arguments, 1, span)?;
-        return special_forms::quoted(&arguments[0]).map(EvalStep::Value);
+        return special_forms::quoted(&arguments[0], environment).map(EvalStep::Value);
     }
 
     match necessary_forms::identity_for_domain_identity(identity) {

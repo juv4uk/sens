@@ -267,8 +267,11 @@ pub(crate) fn exact_domain_arity(
     ))
 }
 
-pub(crate) fn quoted(expression: &Expr) -> Result<Value, LanguageError> {
-    quoted_with_macro_syntax(expression, false)
+pub(crate) fn quoted(
+    expression: &Expr,
+    environment: &Environment,
+) -> Result<Value, LanguageError> {
+    quoted_with_macro_syntax(expression, false, environment)
 }
 
 /// Цитування аргументів макроса. Те саме, що `quoted`, але чиста D2/W7-рамка
@@ -284,12 +287,44 @@ pub(crate) fn quoted(expression: &Expr) -> Result<Value, LanguageError> {
 /// Macro-argument quoting: a pure D2/W7 name frame becomes the canonical
 /// `Value::Text7` atom, matching a bare source name. QUOTE and data are
 /// unchanged; `macro_expansion_to_expr` restores the identical frame.
-pub(crate) fn quoted_macro_argument(expression: &Expr) -> Result<Value, LanguageError> {
-    quoted_with_macro_syntax(expression, true)
+pub(crate) fn quoted_macro_argument(
+    expression: &Expr,
+    environment: &Environment,
+) -> Result<Value, LanguageError> {
+    quoted_with_macro_syntax(expression, true, environment)
 }
 
-fn quoted_with_macro_syntax(expression: &Expr, macro_syntax: bool) -> Result<Value, LanguageError> {
-    fn go(expression: &Expr, depth: u32, macro_syntax: bool) -> Result<Value, LanguageError> {
+/// Зарахувати cons-комірки для щойно побудованої структури цитати.
+///
+/// `quote` перетворює ціле дане на пари за **один** диспетчер. Без обліку
+/// один `(quote …)` з великим даним створював мільйон пар, не зворушивши
+/// `cons_count`, — і заодно слугував підсилювачем бюджету кроків.
+fn charge_quote_cons(
+    environment: &Environment,
+    n: usize,
+    expression: &Expr,
+) -> Result<(), LanguageError> {
+    if environment.try_alloc_cons_n(n).is_err() {
+        return Err(LanguageError::new(
+            ErrorKind::OutOfMemory,
+            "quote: resource limit reached · dosiahnuto mezhi resursu",
+            expression.span,
+        ));
+    }
+    Ok(())
+}
+
+fn quoted_with_macro_syntax(
+    expression: &Expr,
+    macro_syntax: bool,
+    environment: &Environment,
+) -> Result<Value, LanguageError> {
+    fn go(
+        expression: &Expr,
+        depth: u32,
+        macro_syntax: bool,
+        environment: &Environment,
+    ) -> Result<Value, LanguageError> {
         if depth > crate::syntax::MAX_STRUCTURE_DEPTH {
             return Err(LanguageError::new(
                 ErrorKind::Parse,
@@ -345,34 +380,40 @@ fn quoted_with_macro_syntax(expression: &Expr, macro_syntax: bool) -> Result<Val
                 }
                 let mut out = Vec::with_capacity(items.len());
                 for item in items.iter() {
-                    out.push(go(item, depth + 1, macro_syntax)?);
+                    out.push(go(item, depth + 1, macro_syntax, environment)?);
                 }
+                charge_quote_cons(environment, out.len(), expression)?;
                 Value::list(out)
             }
-            ExprKind::Pair(head, tail) => Value::Pair(Rc::new(PairNode {
-                head: go(head, depth + 1, macro_syntax)?,
-                tail: go(tail, depth + 1, macro_syntax)?,
-            })),
+            ExprKind::Pair(head, tail) => {
+                charge_quote_cons(environment, 1, expression)?;
+                Value::Pair(Rc::new(PairNode {
+                    head: go(head, depth + 1, macro_syntax, environment)?,
+                    tail: go(tail, depth + 1, macro_syntax, environment)?,
+                }))
+            }
             // Зведений виклик як дані — список із функцією СЕНС у голові.
             ExprKind::Call(sid, arguments) => {
                 let mut out = Vec::with_capacity(arguments.len() + 1);
                 out.push(Value::Sid(*sid));
                 for argument in arguments.iter() {
-                    out.push(go(argument, depth + 1, macro_syntax)?);
+                    out.push(go(argument, depth + 1, macro_syntax, environment)?);
                 }
+                charge_quote_cons(environment, out.len(), expression)?;
                 Value::list(out)
             }
             ExprKind::DomainCall(identity, arguments) => {
                 let mut out = Vec::with_capacity(arguments.len() + 1);
                 out.push(Value::DomainIdentity((*identity).into()));
                 for argument in arguments.iter() {
-                    out.push(go(argument, depth + 1, macro_syntax)?);
+                    out.push(go(argument, depth + 1, macro_syntax, environment)?);
                 }
+                charge_quote_cons(environment, out.len(), expression)?;
                 Value::list(out)
             }
         })
     }
-    go(expression, 0, macro_syntax)
+    go(expression, 0, macro_syntax, environment)
 }
 
 // ── contract 2.1: value-level entry points (first-class builtins) ──

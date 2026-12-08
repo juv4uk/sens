@@ -803,12 +803,12 @@ pub(super) fn apply_macro(
         // frame is restored to its canonical `Text7` atom (like a source
         // symbol), so a name is an atom for the macro body — while QUOTE and
         // ordinary data keep the structural frame.
-        slots.push(quoted_macro_argument(argument)?);
+        slots.push(quoted_macro_argument(argument, &closure.environment)?);
     }
     if closure.rest.is_some() {
         let mut rest_values: Vec<Value> = Vec::with_capacity(arguments.len());
         for argument in &arguments[closure.parameters.len()..] {
-            rest_values.push(quoted_macro_argument(argument)?);
+            rest_values.push(quoted_macro_argument(argument, &closure.environment)?);
         }
         charge_rest_cons(&closure.environment, rest_values.len(), span)?;
         slots.push(Value::list(rest_values));

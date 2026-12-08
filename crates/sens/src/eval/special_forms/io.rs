@@ -41,7 +41,7 @@ pub(crate) fn write_to_string_values(
 
 pub(crate) fn read_values(
     arguments: &[Value],
-    _environment: &Environment,
+    environment: &Environment,
     span: Span,
 ) -> Result<Value, LanguageError> {
     if arguments.len() > 1 {
@@ -72,7 +72,7 @@ pub(crate) fn read_values(
         error
     })?;
     match <[Expr; 1]>::try_from(expressions) {
-        Ok([expression]) => quoted(&expression),
+        Ok([expression]) => quoted(&expression, environment),
         Err(expressions) => Err(LanguageError::new(
             ErrorKind::InvalidForm,
             format!(
