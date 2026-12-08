@@ -88,7 +88,7 @@ pub(crate) fn read_values(
 /// exact D24+ projection selected by the current mixed-domain reader.
 pub(crate) fn read_all_values(
     arguments: &[Value],
-    _environment: &Environment,
+    environment: &Environment,
     span: Span,
 ) -> Result<Value, LanguageError> {
     exact_values("read-all", arguments, 1, span)?;
@@ -103,11 +103,21 @@ pub(crate) fn read_all_values(
         error.span = span;
         error
     })?;
-    expressions
+    let values = expressions
         .iter()
-        .map(quoted)
-        .collect::<Result<Vec<_>, _>>()
-        .map(Value::list)
+        .map(|expression| quoted(expression, environment))
+        .collect::<Result<Vec<_>, _>>()?;
+
+    // read-all додає ще один зовнішній proper-list: цей бюджет не є
+    // частиною цитування окремих виразів і має списуватися окремо.
+    if environment.try_alloc_cons_n(values.len()).is_err() {
+        return Err(LanguageError::new(
+            ErrorKind::OutOfMemory,
+            "read-all: resource limit reached · dosiahnuto mezhi resursu",
+            span,
+        ));
+    }
+    Ok(Value::list(values))
 }
 
 pub(crate) fn eval_values(
