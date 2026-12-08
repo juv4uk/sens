@@ -47,6 +47,18 @@ jobs:
         run: cargo check --locked --workspace
       - name: Зібрати REPL SENS
         run: cargo build --locked -p sens-cli --bin sens
+      - name: Safety baseline — runtime witnesses
+        run: cargo test --locked -p sens --test safety_cost_baseline
+      - name: Safety reference corpus — compiler rejections
+        run: python3 research/safety-lab-2026-12-09/run_reference_tests.py --out "$RUNNER_TEMP/sens-safety-reference.json"
+      - name: Safety reference results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sens-safety-reference-${{ github.run_id }}
+          path: ${{ runner.temp }}/sens-safety-reference.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Перевірити автономне виконання Core1
         run: bash scripts/check-core1-native.sh
       - name: Замикання ядра компілятора в межах D1–D4
@@ -231,7 +243,10 @@ jobs:
           python3 scripts/check_d11_archive_consistency.py
           python3 -m unittest discover -s benchmarks/language-energy-study -p 'test_*.py' -v
           python3 -m unittest discover -s docs/research/energy-study -p 'test_*.py' -v
+          python3 benchmarks/gc-current-rust-trace-census/run.py
           python3 -m py_compile benchmarks/measurement-triad/verdict.py
+          python3 -m py_compile research/safety-lab-2026-12-09/run_reference_tests.py
+          python3 -m py_compile benchmarks/safety-reference/run.py
       # Вимірювання на реальному раннері — лише ручний запуск.
       # Тут є /usr/bin/time, cc і rustc, яких немає в пісочниці агента.
       # Обсяг обмежений: 8192 копії, три повтори, один корпус.
