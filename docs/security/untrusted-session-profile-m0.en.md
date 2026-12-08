@@ -62,3 +62,7 @@ representation is introduced or modified.
 
 These tests establish configured policy predicates. End-to-end host-operation and
 platform OS-sandbox tests remain separate work.
+
+## Unsafe-code boundary
+
+`crates/sens` enables `deny(unsafe_op_in_unsafe_fn)`: unsafe operations inside `unsafe fn` must be wrapped in explicit `unsafe` blocks. This is compile-time only and has no runtime overhead. It neither bans the existing FFI/packed-bit/iterative-Drop blocks nor proves those blocks correct.
