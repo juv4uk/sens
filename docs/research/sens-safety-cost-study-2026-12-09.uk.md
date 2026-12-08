@@ -200,7 +200,40 @@ IEEE Access paper *Rust Without Shortcuts: What Safety Actually Costs* (07.10.20
 
 Runner run_reference_tests.py шукає rustc і побудований libsens-*.rlib. Якщо tool/library відсутні, він має записати NOT_RUN, не PASS. Для unsafe UAF/double-free окремо потрібні Miri; звичайний rustc compile success не доводить, що unsafe program безпечна.
 
-### 7.3 Тести, що залишаються NOT_VERIFIED
+### 7.3 Фактичний прогін compiler reference corpus
+
+**GitHub Actions run 48178651344**, checkout SHA `df89aa82f022746201ad48dd3521f159e93ee0b8`, toolchain `rustc 1.99.0 (b940084d7 2026-09-28)`.
+
+- 7 cases = **PASS**:
+  - dangling local reference — compile reject `E0515`;
+  - simultaneous mutable borrows — compile reject `E0499`;
+  - use-after-move — compile reject `E0382`;
+  - valid immutable shared borrows followed by move — compile accept;
+  - moving `Rc<T>` to a thread — compile reject because `Rc<T>: !Send`;
+  - double-drop / second use after move — compile reject `E0382`;
+  - `RefCell` overlapping mutable borrow — compile accept, then runtime panic `RefCell already borrowed`; the harness catches the panic and reports its expected marker.
+- 4 SENS-specific cases = **NOT_RUN**:
+  - `Environment: Send`;
+  - `Value: Send`;
+  - `Value: Sync`;
+  - attempt to mutate current immutable `Value::Vector(Rc<Vec<Value>>)`.
+  Reason: no `libsens-*.rlib` from a successful build of this checkout was present. The runner was deliberately guarded so it never consumes an arbitrary stale cached library.
+
+**Raw compiler result artifact:** [GitHub Actions run 48178651344](https://github.com/juv4uk/sens/actions/runs/48178651344) → artifact `sens-safety-language-reference-48178651344`. It includes each case, exit code, expected/observed result and compiler diagnostics. The artifact is a 14-day workflow attachment, not a permanent proof archive.
+
+### 7.4 CI result and why SENS runtime tests did not execute
+
+The independent synthetic/research job completed **successfully** on run 48178651344, including the refreshed current-source GC trace census and Python syntax checks. The separate Rust/Zig workspace job failed at `cargo check --locked --workspace`; subsequent SENS runtime baseline, post-build host-type checks and Miri steps were skipped.
+
+The observed compile diagnostics at that run were caused by the concurrent current-main representation migration:
+- `Value::Rational`, `Value::BinaryNumber` and `Value::NumericComposition` now contain `Box<…>`, while multiple constructors, conversions and `BinaryFrame` call sites still pass unboxed values;
+- `crates/sens/src/eval/special_forms/io.rs` still calls `.borrow()` on the now immutable `Rc<Vec<Value>>`.
+
+These are current-main integration failures, not results of the safety test corpus. This research did not change production Value/evaluator code to work around them. Consequently, **all SENS runtime witnesses, fresh SENS Send/Sync checks and Miri checks remain NOT_RUN** until the current workspace builds.
+
+The CI status is not green for this revision. The independent research-tools pass does not override the workspace failure.
+
+### 7.5 Тести, що залишаються NOT_VERIFIED
 
 - Miri для custom unsafe iterative Value::Drop, malformed/stale arena handles та unsafe boundaries.
 - Перевірка всіх live roots під час evaluator temporaries, closures і exception/error unwinding.
