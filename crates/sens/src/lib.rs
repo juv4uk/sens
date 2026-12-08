@@ -7,6 +7,11 @@
 //! installed into this core's registry at startup by whichever embedder
 //! wants them (the CLI does; WASM does not). See eval/capabilities.rs.
 
+// Unsafe Rust is restricted to the three audited implementation boundaries
+// below. New unsafe code elsewhere in the SENS core is a compile-time error.
+#![deny(unsafe_code)]
+#![deny(unsafe_op_in_unsafe_fn)]
+
 /// Максимальна глибина рекурсії читачів фізичних D2-рамок.
 /// Енкодери мають звіряти з нею синтетичні D2-обгортки.
 pub const MAX_EXACT_D2_READER_DEPTH: usize = 128;
@@ -33,6 +38,8 @@ pub mod frame3_semantic;
 // його треба явно opt-in ввімкнути. Production-коридор F3C — Zig.
 #[cfg(feature = "rust-f3-reference")]
 pub mod frame3_small;
+// Audited architecture-specific FFI and intrinsic boundary.
+#[allow(unsafe_code)]
 pub mod machine_math;
 pub mod universal_frame3;
 
@@ -88,6 +95,8 @@ pub mod wasm_backend;
 // sterile Zig corridor.
 #[cfg(test)]
 mod outer_envelope;
+// Audited bit-buffer FFI boundary.
+#[allow(unsafe_code)]
 mod packed_bits;
 mod parser;
 mod presentation;
@@ -231,6 +240,8 @@ pub mod source_projection;
 pub mod syntax;
 mod text7;
 mod text7_projection;
+// Audited iterative destruction boundary (`ManuallyDrop` / `ptr::read`).
+#[allow(unsafe_code)]
 mod value;
 
 pub use binary_number::{BinaryNumber, BinaryNumberError};
