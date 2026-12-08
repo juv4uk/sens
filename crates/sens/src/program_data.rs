@@ -25,7 +25,7 @@ pub fn expr_to_exact_program_data(expr: &Expr) -> Result<Value, LanguageError> {
             ));
         }
         ExprKind::BinaryNumber(value) if value.numeric_domain_width().is_some() => {
-            Value::BinaryNumber(value.clone())
+            Value::BinaryNumber(Box::new(value.clone()))
         }
         ExprKind::BinaryNumber(_) => {
             return Err(invalid_program_data(

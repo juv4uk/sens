@@ -78,25 +78,25 @@ fn canonical(
         width = width.checked_mul(2)?;
     }
     if n.is_zero() {
-        return Some(Value::BinaryNumber(BinaryNumber::from_signed_magnitude(
+        return Some(Value::BinaryNumber(Box::new(BinaryNumber::from_signed_magnitude(
             minimum_width,
             false,
             &n,
-        )?));
+        )?)));
     }
     if denominator_is_one {
         return Some(Value::BinaryNumber(
-            BinaryNumber::from_signed_magnitude_growing(width, negative, &n)?,
+            Box::new(BinaryNumber::from_signed_magnitude_growing(width, negative, &n)?),
         ));
     }
     let n = own_word(n, width)?;
     // Only an actual fraction needs a fully qualified Dn denominator.
     let d = own_word(d, width)?;
-    Some(Value::NumericComposition(DomainNumericComposition {
+    Some(Value::NumericComposition(Box::new(DomainNumericComposition {
         negative,
         numerator: n,
         denominator: Some(d),
-    }))
+    })))
 }
 
 fn ingredients(value: &Value) -> Option<(usize, bool, BinaryNumber, BinaryNumber)> {
@@ -174,11 +174,11 @@ fn widen_to_numeric_domain(value: &Value, target_width: usize) -> Option<Value> 
     match value {
         Value::BinaryNumber(number) => {
             let (negative, magnitude) = number.signed_magnitude()?;
-            Some(Value::BinaryNumber(BinaryNumber::from_signed_magnitude(
+            Some(Value::BinaryNumber(Box::new(BinaryNumber::from_signed_magnitude(
                 target_width,
                 negative,
                 &magnitude,
-            )?))
+            )?)))
         }
         Value::NumericComposition(composition) => {
             let denominator = composition
@@ -231,9 +231,9 @@ fn signed_small_integer_fast(op: &str, lhs: &BinaryNumber, rhs: &BinaryNumber) -
         .rev()
         .map(|shift| ((math >> shift) & 1) as u8)
         .collect::<Vec<_>>();
-    Some(Value::BinaryNumber(BinaryNumber::from_numeric_domain_bits(
+    Some(Value::BinaryNumber(Box::new(BinaryNumber::from_numeric_domain_bits(
         out_width, &bits,
-    )?))
+    )?)))
 }
 
 /// Точний D96 × D96 -> D96 або D192, включно зі знаком і переповненням.
@@ -272,9 +272,9 @@ fn signed_d96_mul_fast(lhs: &BinaryNumber, rhs: &BinaryNumber) -> Option<Value> 
         .rev()
         .map(|shift| ((limbs[shift / 64] >> (shift % 64)) & 1) as u8)
         .collect::<Vec<_>>();
-    Some(Value::BinaryNumber(BinaryNumber::from_numeric_domain_bits(
+    Some(Value::BinaryNumber(Box::new(BinaryNumber::from_numeric_domain_bits(
         width, &bits,
-    )?))
+    )?)))
 }
 
 /// Машинна сума/різниця двох допущених D96 з точним виходом D96/D192.
@@ -310,9 +310,9 @@ fn signed_d96_add_sub_fast(op: &str, lhs: &BinaryNumber, rhs: &BinaryNumber) -> 
             }
         })
         .collect::<Vec<_>>();
-    Some(Value::BinaryNumber(BinaryNumber::from_numeric_domain_bits(
+    Some(Value::BinaryNumber(Box::new(BinaryNumber::from_numeric_domain_bits(
         out_width, &bits,
-    )?))
+    )?)))
 }
 
 /// Точний ASM ADD/SUB для знакових D192 та наступних D(24·2^k).
@@ -368,10 +368,10 @@ fn signed_wide_add_sub_fast(op: &str, lhs: &BinaryNumber, rhs: &BinaryNumber) ->
             bits.push(((word >> shift) & 1) as u8);
         }
     }
-    Some(Value::BinaryNumber(BinaryNumber::from_numeric_domain_bits(
+    Some(Value::BinaryNumber(Box::new(BinaryNumber::from_numeric_domain_bits(
         result_width,
         &bits,
-    )?))
+    )?)))
 }
 
 /// Точне ASM-множення знакових D192/D384/... без семантичного дублювання.
@@ -436,9 +436,9 @@ fn signed_wide_mul_fast(lhs: &BinaryNumber, rhs: &BinaryNumber) -> Option<Value>
             bits.push(((word >> shift) & 1) as u8);
         }
     }
-    Some(Value::BinaryNumber(BinaryNumber::from_numeric_domain_bits(
+    Some(Value::BinaryNumber(Box::new(BinaryNumber::from_numeric_domain_bits(
         out_width, &bits,
-    )?))
+    )?)))
 }
 
 /// Точна цілочисельна частка двох вже допущених знакових D96+.
@@ -483,7 +483,7 @@ fn signed_wide_div_exact_fast(lhs: &BinaryNumber, rhs: &BinaryNumber) -> Option<
     let magnitude = BinaryNumber::from_bits(bits).ok()?;
     let signed =
         BinaryNumber::from_signed_magnitude_growing(width, a_negative != b_negative, &magnitude)?;
-    Some(Value::BinaryNumber(signed))
+    Some(Value::BinaryNumber(Box::new(signed)))
 }
 
 /// Align operands to their widest input Dn, then execute exact arithmetic.
