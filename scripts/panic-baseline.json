@@ -588,7 +588,7 @@
     },
     {
       "path": "crates/sens/src/eval/capabilities.rs",
-      "line": 106,
+      "line": 118,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"SENS capability registry poisoned\")"
