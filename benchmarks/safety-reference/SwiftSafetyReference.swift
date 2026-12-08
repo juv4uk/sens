@@ -13,6 +13,14 @@ actor Counter {
     }
 
     func result() -> UInt64 { state }
+
+    func runBatch(_ iterations: UInt64) -> UInt64 {
+        var batchState: UInt64 = 0
+        for index in 0..<iterations {
+            recurrence(&batchState, index)
+        }
+        return batchState
+    }
 }
 
 @main
@@ -22,8 +30,8 @@ struct SwiftSafetyReference {
         guard args.count == 3,
               let iterations = UInt64(args[2]),
               iterations > 0,
-              args[1] == "local" || args[1] == "actor" else {
-            fputs("usage: SwiftSafetyReference local|actor ITERATIONS\n", stderr)
+              ["local", "actor-batch", "actor-step"].contains(args[1]) else {
+            fputs("usage: SwiftSafetyReference local|actor-batch|actor-step ITERATIONS\n", stderr)
             exit(2)
         }
 
@@ -36,6 +44,9 @@ struct SwiftSafetyReference {
                 recurrence(&state, index)
             }
             result = state
+        } else if args[1] == "actor-batch" {
+            let counter = Counter()
+            result = await counter.runBatch(iterations)
         } else {
             let counter = Counter()
             for index in 0..<iterations {
