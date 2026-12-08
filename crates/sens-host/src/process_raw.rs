@@ -3,8 +3,27 @@ use sens::{
 };
 use std::rc::Rc;
 
-fn bytes_to_value(bytes: &[u8]) -> Value {
-    Value::list(bytes.iter().map(|byte| super::d24_byte_value(*byte)))
+fn bytes_to_value(
+    environment: &Environment,
+    bytes: &[u8],
+) -> Result<Value, LanguageError> {
+    environment.cons_list(bytes.iter().map(|byte| super::d24_byte_value(*byte)))
+}
+
+fn process_result_value(
+    environment: &Environment,
+    exit_code: Value,
+    stdout: &[u8],
+    stderr: &[u8],
+) -> Result<Value, LanguageError> {
+    let stdout = bytes_to_value(environment, stdout)?;
+    let stderr = bytes_to_value(environment, stderr)?;
+    environment.cons_list([
+        Value::Symbol(Rc::from("process-result")),
+        exit_code,
+        stdout,
+        stderr,
+    ])
 }
 
 fn expect_string_list(value: &Value, span: Span) -> Result<Vec<String>, LanguageError> {
@@ -105,10 +124,31 @@ pub(super) fn evaluate_process_run_raw(
         .map(|code| Value::Number(code as f64, Exactness::Exact))
         .unwrap_or(Value::Nil);
 
-    Ok(Value::list([
-        Value::Symbol(Rc::from("process-result")),
-        exit_code,
-        bytes_to_value(&output.stdout),
-        bytes_to_value(&output.stderr),
-    ]))
+    process_result_value(environment, exit_code, &output.stdout, &output.stderr)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::process_result_value;
+    use sens::{Environment, ErrorKind, Exactness, Value};
+
+    #[test]
+    fn process_result_charges_stdout_stderr_and_outer_list() {
+        let environment = Environment::root().with_cons_limit(6);
+        let result = process_result_value(&environment, Value::Number(0.0, Exactness::Exact), &[1], &[2]);
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn process_result_fails_when_budget_is_too_small() {
+        let environment = Environment::root().with_cons_limit(5);
+        let result = process_result_value(&environment, Value::Number(0.0, Exactness::Exact), &[1], &[2]);
+        assert!(matches!(result, Err(error) if error.kind == ErrorKind::OutOfMemory));
+    }
+
+    #[test]
+    fn empty_process_streams_do_not_consume_byte_cells() {
+        let environment = Environment::root().with_cons_limit(4);
+        assert!(process_result_value(&environment, Value::Nil, &[], &[]).is_ok());
+    }
 }
