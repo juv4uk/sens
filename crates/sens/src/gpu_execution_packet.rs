@@ -280,7 +280,14 @@ impl<'a> Reader<'a> {
 
     fn take_u64_le(&mut self) -> Result<u64, GpuExecutionPacketError> {
         let bytes = self.take_exact(8)?;
-        Ok(u64::from_le_bytes(bytes.try_into().unwrap()))
+        // `take_exact(8)` повертає зріз рівно з восьми байтів або помилку —
+        // саме це й перевіряє його власна умова `end > self.bytes.len()`.
+        // Перетворення нижче спирається на цей контракт, тож збій тут означав
+        // би дефект `take_exact`, а не вхідних даних.
+        let array: [u8; 8] = bytes
+            .try_into()
+            .expect("take_exact(8) yields exactly eight bytes");
+        Ok(u64::from_le_bytes(array))
     }
 
     fn take_exact(&mut self, len: usize) -> Result<&'a [u8], GpuExecutionPacketError> {

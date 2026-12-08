@@ -2,10 +2,10 @@
   "schema": "sens-panic-baseline/v1",
   "note": "Базова лінія поверхні паніки. Кожне нове місце мусить бути або прибране, або внесене сюди з обґрунтуванням у повідомленні коміту.",
   "counts": {
-    "total": 224,
+    "total": 223,
     "by_risk": {
-      "documented": 120,
-      "bare-unwrap": 28,
+      "documented": 127,
+      "bare-unwrap": 20,
       "explicit": 9,
       "assert": 38,
       "unreachable": 29
@@ -686,10 +686,10 @@
     },
     {
       "path": "crates/sens/src/eval/special_forms/json.rs",
-      "line": 246,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "Some(b) if b.is_ascii_hexdigit() => (b as char).to_digit(16).unwrap(),"
+      "line": 248,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"is_ascii_hexdigit admits only 0-9a-fA-F\"),"
     },
     {
       "path": "crates/sens/src/frame3_domain.rs",
@@ -700,10 +700,10 @@
     },
     {
       "path": "crates/sens/src/frame3_domain.rs",
-      "line": 263,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "Word::D10(_) | Word::Numeric { .. } => BinarySourceWord::W1(Bit1::new(0).unwrap()),"
+      "line": 264,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "BinarySourceWord::W1(Bit1::new(0).expect(\"zero is a valid one-bit word\"))"
     },
     {
       "path": "crates/sens/src/frame3_grammar.rs",
@@ -854,10 +854,10 @@
     },
     {
       "path": "crates/sens/src/gpu_execution_packet.rs",
-      "line": 283,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "Ok(u64::from_le_bytes(bytes.try_into().unwrap()))"
+      "line": 289,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"take_exact(8) yields exactly eight bytes\");"
     },
     {
       "path": "crates/sens/src/machine_math.rs",
@@ -965,85 +965,78 @@
       "text": "crate::Bit3::new(0b001).expect(\"ratified D3 QUOTE word\"),"
     },
     {
-      "path": "crates/sens/src/parser.rs",
-      "line": 533,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "let number = crate::BinaryNumber::from_numeric_domain_bits(width.unwrap(), &words)"
+      "path": "crates/sens/src/semantic_registry.rs",
+      "line": 316,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "Bit9::new(row.bits).expect(\"generated D9 table admits only nine-bit values\"),"
     },
     {
       "path": "crates/sens/src/semantic_registry.rs",
-      "line": 315,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "let id = DomainIdentity::D9(CoreD9::from_word(Bit9::new(row.bits).unwrap()));"
+      "line": 327,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"generated D10 table admits only ten-bit values\"),"
     },
     {
       "path": "crates/sens/src/semantic_registry.rs",
-      "line": 323,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "let id = DomainIdentity::D10(crate::DomainD10::new(row.bits).unwrap());"
+      "line": 350,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "crate::Bit8::new(bits).expect(\"root in 0b011|0b100 with five-bit suffix is always eight bits\"),"
     },
     {
       "path": "crates/sens/src/semantic_registry.rs",
-      "line": 344,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "DomainIdentity::D8(crate::CoreD8::from_word(crate::Bit8::new(bits).unwrap()));"
+      "line": 393,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "Bit5::new(row.bits).expect(\"generated D5 table admits only five-bit values\"),"
     },
     {
       "path": "crates/sens/src/semantic_registry.rs",
-      "line": 384,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": ".map(|row| CoreDomainIdentity::D5(CoreD5::from_word(Bit5::new(row.bits).unwrap())))"
-    },
-    {
-      "path": "crates/sens/src/semantic_registry.rs",
-      "line": 401,
+      "line": 412,
       "kind": "expect",
       "risk": "documented",
       "text": "Bit6::new(row.bits).expect(\"generated D6 source word is exactly six bits\"),"
     },
     {
       "path": "crates/sens/src/semantic_registry.rs",
-      "line": 429,
+      "line": 440,
       "kind": "expect",
       "risk": "documented",
       "text": "Bit6::new(row.bits).expect(\"generated D6 binding is exactly six bits\"),"
     },
     {
       "path": "crates/sens/src/semantic_registry.rs",
-      "line": 443,
+      "line": 454,
       "kind": "expect",
       "risk": "documented",
       "text": "Bit9::new(row.bits).expect(\"generated D9 binding is exactly nine bits\"),"
     },
     {
       "path": "crates/sens/src/semantic_registry.rs",
-      "line": 475,
+      "line": 486,
       "kind": "expect",
       "risk": "documented",
       "text": "Bit9::new(row.bits).expect(\"ratified D9 source word has exactly nine bits\"),"
     },
     {
       "path": "crates/sens/src/semantic_registry.rs",
-      "line": 490,
+      "line": 501,
       "kind": "expect",
       "risk": "documented",
       "text": "crate::DomainD10::new(0b0010000001).expect(\"ratified D10 knowledge closure\"),"
     },
     {
       "path": "crates/sens/src/semantic_registry.rs",
-      "line": 498,
+      "line": 509,
       "kind": "expect",
       "risk": "documented",
       "text": "crate::DomainD10::new(row.bits).expect(\"generated D10 binding is exactly ten bits\"),"
     },
     {
       "path": "crates/sens/src/semantic_registry.rs",
-      "line": 656,
+      "line": 667,
       "kind": "panic",
       "risk": "explicit",
       "text": "panic!("

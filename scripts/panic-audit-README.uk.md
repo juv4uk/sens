@@ -74,18 +74,44 @@ constructor make these valid» був **неточний**: прямі літе�
 кодова база в цьому відношенні доглянута — проблема була саме в
 `unreachable!()`, де повідомлення просто забули.
 
+**Голі `unwrap()` у ядрі — нуль.** Було 30 у `crates/sens/src`, тепер **0**.
+Кожне замінено або на структурну перевірку, або на `expect` із назвою
+інваріанта:
+
+| Місце | Що зроблено |
+|---|---|
+| `parser.rs:533` | `width.unwrap()` прибрано **структурно**: ширина перевіряється й одразу зв'язується через `let Some(width) = ….filter(…) else`, а не «перевіряється прапорцем, потім дістається через unwrap» |
+| `gpu_execution_packet.rs:283` | `expect("take_exact(8) yields exactly eight bytes")` — контракт названо |
+| `eval/special_forms/json.rs:246` | `expect("is_ascii_hexdigit admits only 0-9a-fA-F")` |
+| `frame3_domain.rs:263` | `expect("zero is a valid one-bit word")` |
+| `semantic_registry.rs` ×4 | `expect` із назвою межі для кожного генерованого домену (D5/D8/D9/D10) |
+
+`parser.rs` — єдине місце, де вдалося прибрати паніку **повністю**, а не лише
+задіагностувати: там `unwrap` тримався на ланцюжку з трьох умов, і будь-яка
+правка ламала його тихо.
+
 ## Стан базової лінії
 
 ```
-усього місць паніки: 224
-  documented:  120
+усього місць паніки: 223
+  documented:  127
   assert:       38
   unreachable:  29
-  bare-unwrap:  28
+  bare-unwrap:  20
   explicit:      9
 ```
 
-Було 233 місця й 45 голих `unwrap()`. Стало 224 і 28.
+Було 233 місця й 45 голих `unwrap()`. Стало 223 і 20.
+
+**У ядрі `crates/sens/src` голих `unwrap()` — 0.** Решта 20 розподілені так:
+
+| Крейт | Голих `unwrap()` |
+|---|---:|
+| `wsm-guard-core` | 7 |
+| `swarm-node` | 7 |
+| `sens-cli` (бінарники) | 4 |
+| `xtask` | 1 |
+| `sens-lsp` | 1 |
 
 ## Чого гвардія НЕ робить
 
