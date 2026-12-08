@@ -1,0 +1,222 @@
+{
+  "schema": "sens-safety-benchmark-matrix/1",
+  "audit_date": "2026-12-09",
+  "repository": "juv4uk/sens",
+  "baseline_commit": "96618875aaf1dacabad0d649c5cacdef596a8adc",
+  "methodology": {
+    "existing_runner": "benchmarks/bench-methodology/paired_effect.py",
+    "minimum_independent_builds": 3,
+    "minimum_paired_rounds_per_build": 10,
+    "pair_orders": [
+      "ABBA",
+      "BAAB"
+    ],
+    "bootstrap_draws_default": 4000,
+    "bootstrap_seed_default": 20261010,
+    "raw_samples_required": true,
+    "p50_p90_required": true,
+    "verify_input_sha256": true,
+    "verify_output_sha256": true,
+    "pin_environment": [
+      "cpu_model",
+      "os_kernel",
+      "rustc",
+      "tool_versions",
+      "profile",
+      "cpu_governor",
+      "turbo_state",
+      "affinity"
+    ],
+    "warning": "The repository runner is a hierarchical paired bootstrap inspired by Kalibera-Jones, not the full random-effects estimator. It does not currently emit p50/p90; calculate and preserve them from raw samples as separate summaries.",
+    "status": "PROTOCOL_ONLY_NOT_RUN"
+  },
+  "common_metrics": [
+    "compile_wall_ns",
+    "compile_cpu_ns",
+    "runtime_wall_ns",
+    "runtime_cpu_ns",
+    "peak_rss_bytes",
+    "allocation_count",
+    "allocated_bytes",
+    "metadata_bytes",
+    "binary_bytes",
+    "gc_pause_ns_distribution",
+    "source_line_count",
+    "annotation_count",
+    "proof_obligation_count",
+    "proof_time_ns",
+    "energy_joules_if_physical_meter_available"
+  ],
+  "comparison_profiles": [
+    {
+      "id": "SENS-BASELINE",
+      "role": "current main baseline",
+      "implementation": "Current SENS 0.42.3 production path; no changes",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SENS-SAFE-CORE",
+      "role": "future profile design",
+      "implementation": "Baseline plus compile-time checks for well-defined bounds/initialization/unsafe-free API subset; no runtime checks assumed",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "id": "SENS-SAFE-RESOURCE",
+      "role": "future profile design",
+      "implementation": "SAFE-CORE plus affine resource ownership, borrow scopes and generation-checked opaque handles",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "id": "SENS-SAFE-CONCURRENT",
+      "role": "future profile design",
+      "implementation": "SAFE-RESOURCE plus Send/Sync-like admissibility and actor/lock isolation",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "id": "SENS-VERIFIED",
+      "role": "future profile design",
+      "implementation": "SAFE-CONCURRENT plus contracts, flow analysis, AoRTE and proof obligations",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "id": "RUST-REFERENCE",
+      "role": "reference implementation",
+      "implementation": "Equivalent workload in pinned stable Rust using safe APIs; Miri/sanitizer runs separate from production timing",
+      "status": "HARNESS_REQUIRED"
+    },
+    {
+      "id": "ADA-SPARK-REFERENCE",
+      "role": "formal verification reference",
+      "implementation": "Equivalent bounded workload and contracts; report proof time separately from optimized runtime",
+      "status": "HARNESS_REQUIRED"
+    },
+    {
+      "id": "SWIFT-REFERENCE",
+      "role": "ARC/concurrency reference",
+      "implementation": "Equivalent graph/resource/concurrency workload; record compiler and Swift runtime version",
+      "status": "HARNESS_REQUIRED"
+    },
+    {
+      "id": "GC-REFERENCE",
+      "role": "managed runtime control",
+      "implementation": "A declared GC runtime (e.g. Go) for graph and resource workloads; not an oracle for SENS semantics",
+      "status": "HARNESS_REQUIRED"
+    }
+  ],
+  "workloads": [
+    {
+      "id": "W1-PAIR-TRAVERSE",
+      "area": "memory",
+      "input": "fixed deterministic acyclic Pair/list corpus; exact input digest and output digest shared by each adapter",
+      "operations": "construct, traverse, read shared tails, drop roots",
+      "metrics": [
+        "compile_wall_ns",
+        "runtime_wall_ns",
+        "runtime_cpu_ns",
+        "peak_rss_bytes",
+        "allocation_count",
+        "allocated_bytes",
+        "metadata_bytes",
+        "binary_bytes"
+      ],
+      "correctness": "byte-for-byte output parity and retained-root liveness",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "W2-CYCLE-GC",
+      "area": "gc-reachability",
+      "input": "fixed graph fixture: shared diamond, reachable cycle, unreachable cycle, closure/environment back-edge",
+      "operations": "build graph, enumerate roots, collect at identical semantic checkpoints, allocate into reclaimed space",
+      "metrics": [
+        "runtime_wall_ns",
+        "peak_rss_bytes",
+        "allocation_count",
+        "metadata_bytes",
+        "gc_pause_ns_distribution",
+        "energy_joules_if_physical_meter_available"
+      ],
+      "correctness": "root reachability and stale-ID checks; collection schedule cannot change result",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "W3-RESOURCE-LIFECYCLE",
+      "area": "resource-safety",
+      "input": "fixed temporary file + loopback stream workload, same byte counts and failure schedule",
+      "operations": "acquire, borrow, mutate under exclusive access, transfer ownership, close, attempt stale/double close",
+      "metrics": [
+        "compile_wall_ns",
+        "runtime_wall_ns",
+        "peak_rss_bytes",
+        "allocation_count",
+        "metadata_bytes",
+        "binary_bytes",
+        "annotation_count"
+      ],
+      "correctness": "zero leaked handles after normal/error/cancellation paths; policy denials create no side effects",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "W4-CONCURRENT-MESSAGES",
+      "area": "concurrency",
+      "input": "fixed deterministic producer/consumer message count and payload digests",
+      "operations": "immutable share, mutable isolation, ownership transfer, actor/lock message passing",
+      "metrics": [
+        "compile_wall_ns",
+        "runtime_wall_ns",
+        "runtime_cpu_ns",
+        "peak_rss_bytes",
+        "allocation_count",
+        "metadata_bytes",
+        "binary_bytes"
+      ],
+      "correctness": "message digest parity, no data races in instrumented runs, no lost/duplicated messages",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "W5-BOUNDS-ARITHMETIC",
+      "area": "bounds-safety",
+      "input": "fixed boundary-heavy exact integer corpus: min/max per admitted width, carry, overflow, one-beyond quota",
+      "operations": "checked arithmetic, indexing, parsing, error paths",
+      "metrics": [
+        "compile_wall_ns",
+        "runtime_wall_ns",
+        "runtime_cpu_ns",
+        "peak_rss_bytes",
+        "allocation_count",
+        "binary_bytes"
+      ],
+      "correctness": "exact result/error parity; no implicit truncation or float conversion",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "W6-DEEP-DROP",
+      "area": "lifetime-safety",
+      "input": "fixed depth ladder and aliasing pattern",
+      "operations": "create nested Pair and Environment chains, drop in independent root orders",
+      "metrics": [
+        "runtime_wall_ns",
+        "peak_rss_bytes",
+        "allocation_count",
+        "metadata_bytes",
+        "gc_pause_ns_distribution"
+      ],
+      "correctness": "complete destruction; no stack overflow, UB or stale object use",
+      "status": "NOT_RUN"
+    }
+  ],
+  "collection_protocol": {
+    "build_mode": "release for production performance; instrumented debug builds reported separately",
+    "randomization": "pre-generate randomized ABBA/BAAB order and preserve RNG seed",
+    "independent_builds": "clean independent compilation outputs; distinct build IDs and binary hashes",
+    "samples": "store every raw nanosecond sample; do not publish only averages",
+    "percentiles": "report p50 and p90 per build/workload plus pooled paired effect only where justified",
+    "memory": "measure peak RSS and allocator allocation count/bytes using the same allocator instrumentation across implementations",
+    "metadata": "count allocator headers, GC cards/bitmaps, generations, object headers and root tables separately",
+    "compile_complexity": "count diagnostics, source annotations, proof obligations, prover time and human intervention",
+    "energy": "only physical energy meter data; never infer joules from CPU time or Cachegrind",
+    "gc": "report pause p50/p90/p99 and max; distinguish concurrent CPU overhead from stop-the-world pause",
+    "reproducibility": "retain exact input corpus, adapters, outputs, source hashes, toolchain versions, OS and raw logs",
+    "no_fake_data": "all workload rows remain NOT_RUN until raw evidence and hashes are committed"
+  },
+  "status": "NOT_RUN"
+}
