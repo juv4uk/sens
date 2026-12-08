@@ -54,6 +54,19 @@
       "path": "rust/double-drop.rs",
       "expect": "reject",
       "scope": "Rust reference"
+    },
+    {
+      "id": "RUST-REFCELL-RT-001",
+      "path": "rust/refcell-runtime-borrow.rs",
+      "expect": "runtime-check",
+      "scope": "Rust reference",
+      "marker": "RUNTIME_BORROW_REJECTED"
+    },
+    {
+      "id": "SENS-VECTOR-IMMUTABLE-001",
+      "path": "rust/sens-vector-is-immutable.rs",
+      "expect": "reject",
+      "scope": "current SENS Rust host type"
     }
   ]
 }
