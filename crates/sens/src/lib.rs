@@ -1,3 +1,5 @@
+#![deny(unsafe_op_in_unsafe_fn)]
+
 //! Independent, capability-free core of the sens language.
 //! Nezalezhne yadro movy sens bez dostupu do mozhlyvostei operatsiinoi systemy.
 //! Unabhängiger Sprachkern von sens ohne Zugriff auf Betriebssystemfunktionen.
