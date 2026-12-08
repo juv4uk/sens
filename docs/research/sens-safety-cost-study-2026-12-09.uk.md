@@ -202,7 +202,7 @@ Runner run_reference_tests.py шукає rustc і побудований libsens
 
 ### 7.3 Фактичний прогін compiler reference corpus
 
-**GitHub Actions run 48178651344**, checkout SHA `df89aa82f022746201ad48dd3521f159e93ee0b8`, toolchain `rustc 1.99.0 (b940084d7 2026-09-28)`.
+**GitHub Actions run 48179079555**, checkout SHA `4447451944067cb3e03b2e65bd0a3c25e5eb7eb3`, toolchain `rustc 1.99.0 (b940084d7 2026-09-28)`.
 
 - 7 cases = **PASS**:
   - dangling local reference — compile reject `E0515`;
@@ -219,13 +219,13 @@ Runner run_reference_tests.py шукає rustc і побудований libsens
   - attempt to mutate current immutable `Value::Vector(Rc<Vec<Value>>)`.
   Reason: no `libsens-*.rlib` from a successful build of this checkout was present. The runner was deliberately guarded so it never consumes an arbitrary stale cached library.
 
-**Raw compiler result artifact:** [GitHub Actions run 48178651344](https://github.com/juv4uk/sens/actions/runs/48178651344) → artifact `sens-safety-language-reference-48178651344`. It includes each case, exit code, expected/observed result and compiler diagnostics. The artifact is a 14-day workflow attachment, not a permanent proof archive.
+**Raw compiler result artifact:** [GitHub Actions run 48179079555](https://github.com/juv4uk/sens/actions/runs/48179079555) → artifact `sens-safety-language-reference-48179079555` (artifact ID `16226203633`). It includes each case, exit code, expected/observed result and compiler diagnostics. The artifact is a 14-day workflow attachment, not a permanent proof archive.
 
 ### 7.4 CI result and why SENS runtime tests did not execute
 
-The independent synthetic/research job completed **successfully** on run 48178651344, including the refreshed current-source GC trace census and Python syntax checks. The separate Rust/Zig workspace job failed at `cargo check --locked --workspace`; subsequent SENS runtime baseline, post-build host-type checks and Miri steps were skipped.
+The independent synthetic/research job completed **successfully** on run 48179079555, including the refreshed current-source GC trace census and Python syntax checks. The separate Rust/Zig workspace job failed at `cargo check --locked --workspace`; subsequent SENS runtime baseline, post-build host-type checks and Miri steps were skipped.
 
-The observed compile diagnostics at that run were caused by the concurrent current-main representation migration:
+The observed compile diagnostics at run 48179079555 were caused by the concurrent current-main representation migration:
 - `Value::Rational`, `Value::BinaryNumber` and `Value::NumericComposition` now contain `Box<…>`, while multiple constructors, conversions and `BinaryFrame` call sites still pass unboxed values;
 - `crates/sens/src/eval/special_forms/io.rs` still calls `.borrow()` on the now immutable `Rc<Vec<Value>>`.
 
