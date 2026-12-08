@@ -24,7 +24,7 @@ fn read_header_line(
             return Ok(None);
         }
 
-        let newline = available.iter().position(|byte| *byte == b'\\n');
+        let newline = available.iter().position(|byte| *byte == b'\n');
         let take = newline.map_or(available.len(), |index| index + 1);
         if take > remaining.saturating_sub(bytes.len()) {
             return Err(io::Error::new(
@@ -85,7 +85,7 @@ pub fn read_message(input: &mut impl BufRead) -> io::Result<Option<String>> {
 }
 
 pub fn write_message(output: &mut impl Write, json: &str) -> io::Result<()> {
-    write!(output, "Content-Length: {}\\r\\n\\r\\n", json.len())?;
+    write!(output, "Content-Length: {}\r\n\r\n", json.len())?;
     output.write_all(json.as_bytes())?;
     output.flush()
 }
@@ -97,13 +97,13 @@ mod tests {
 
     #[test]
     fn reads_a_small_message() {
-        let mut input = Cursor::new(b"Content-Length: 2\\r\\n\\r\\n{}".to_vec());
+        let mut input = Cursor::new(b"Content-Length: 2\r\n\r\n{}".to_vec());
         assert_eq!(read_message(&mut input).unwrap().as_deref(), Some("{}"));
     }
 
     #[test]
     fn rejects_oversized_content_length_before_reading_body() {
-        let header = format!("Content-Length: {}\\r\\n\\r\\n", MAX_MESSAGE_BYTES + 1);
+        let header = format!("Content-Length: {}\r\n\r\n", MAX_MESSAGE_BYTES + 1);
         let mut input = Cursor::new(header.into_bytes());
         let error = read_message(&mut input).expect_err("oversized message must be rejected");
         assert_eq!(error.kind(), io::ErrorKind::InvalidData);
@@ -120,7 +120,7 @@ mod tests {
 
     #[test]
     fn rejects_invalid_content_length() {
-        let mut input = Cursor::new(b"Content-Length: enormous\\r\\n\\r\\n".to_vec());
+        let mut input = Cursor::new(b"Content-Length: enormous\r\n\r\n".to_vec());
         let error = read_message(&mut input).expect_err("invalid length must be rejected");
         assert_eq!(error.kind(), io::ErrorKind::InvalidData);
     }
