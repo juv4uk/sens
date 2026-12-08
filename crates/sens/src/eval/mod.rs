@@ -7,6 +7,9 @@
 //! owns the McCarthy primitives plus compatibility `def`/`cond`,
 //! `necessary_forms` owns the immutable DEFINE/LAMBDA identities, and `closures`
 //! owns lambda construction and function/macro application.
+// Language evaluation and capability dispatch must not contain unsafe code.
+#![deny(unsafe_code)]
+
 pub(crate) use special_forms::digest::sha256 as digest_sha256;
 
 mod arithmetic;
