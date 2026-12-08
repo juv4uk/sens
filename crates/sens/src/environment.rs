@@ -1,3 +1,5 @@
+#![deny(unsafe_code)]
+
 use crate::arena::{Arena, ArenaHandles, CellRef, Edge};
 use crate::clock::{default_monotonic_clock, MonotonicClock};
 use crate::{DomainIdentity, PairNode, Value};
