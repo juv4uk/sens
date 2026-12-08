@@ -100,23 +100,41 @@ fn deep_environment_parent_chain_drops_without_recursive_stack_unwind() {
 // --- Value representation and allocation-cost invariants ------------------
 
 #[test]
-fn value_stays_narrow_after_boxing_large_variants() {
+fn value_stays_under_forty_eight_bytes_after_boxing_large_variants() {
+    // Current inline carriers (notably exact domain identity) make the enum
+    // 48 bytes on the supported 64-bit host. Large Rational/BinaryNumber/
+    // NumericComposition payloads remain boxed and must not raise this bound.
+    const MAX_VALUE_BYTES: usize = 48;
     let size = std::mem::size_of::<Value>();
     assert!(
-        size <= 24,
-        "Value is {size} bytes; large variants must remain boxed (expected <= 24)"
+        size <= MAX_VALUE_BYTES,
+        "Value is {size} bytes; boxed large variants must keep it <= {MAX_VALUE_BYTES}"
     );
 }
 
 #[test]
-fn cons_cell_stays_under_sixty_four_bytes() {
+fn cons_cell_stays_within_two_value_slots_plus_rc_header() {
+    // PairNode owns exactly two Values. Rc contributes its two-word header.
+    // This preserves the one-allocation cons layout without freezing the
+    // obsolete pre-domain-identity 64-byte ceiling.
+    const MAX_VALUE_BYTES: usize = 48;
     let value = std::mem::size_of::<Value>();
     let node = std::mem::size_of::<sens::PairNode>();
     let rc_header = 2 * std::mem::size_of::<usize>();
     let cell = node + rc_header;
+    let max_cell = 2 * MAX_VALUE_BYTES + rc_header;
+
     assert!(
-        cell <= 64,
-        "cons cell is {cell} bytes (Value {value}, PairNode {node}); expected <= 64"
+        value <= MAX_VALUE_BYTES,
+        "Value is {value} bytes; expected <= {MAX_VALUE_BYTES}"
+    );
+    assert!(
+        node <= 2 * value,
+        "PairNode is {node} bytes but holds exactly two {value}-byte Values"
+    );
+    assert!(
+        cell <= max_cell,
+        "cons cell is {cell} bytes (Value {value}, PairNode {node}); expected <= {max_cell}"
     );
 }
 
@@ -337,14 +355,15 @@ fn transcript_without_a_byte_cap_keeps_history() {
 
 // --- Недовірений профіль: усі межі разом, а не по одній ------------------
 //
-// `untrusted_tcp` ставить п'ять меж одразу. Якщо хтось прибере одну з них
-// (наприклад, забуде байтову межу транскрипту, як це вже сталося), окремі
-// тести на кожну межу цього не помітять — вони перевіряють `root()` із
-// явним `with_*`. Ці тести перевіряють саме **профіль**.
-
+// The network profile installs deny-by-default host policy before bootstrap.
+// Finite resource budgets are activated only AFTER trusted Core4 bootstrap,
+// matching the production TCP REPL lifecycle.
 fn untrusted_session() -> sens::Session {
-    let mut session = sens::Session::bare();
-    session.environment = sens::Environment::untrusted_tcp(Vec::new());
+    let mut session = sens::Session {
+        environment: sens::Environment::untrusted_tcp(Vec::new()),
+    };
+    sens::load_core_library(&mut session).expect("load trusted Core4 before client budget");
+    session.environment.activate_untrusted_runtime_limits();
     session
 }
 
@@ -371,11 +390,11 @@ fn untrusted_profile_bounds_the_numeric_width() {
 
 #[test]
 fn untrusted_profile_bounds_the_transcript_bytes() {
-    // PRINT_BYTES = 4 МіБ; рядок на 8 МіБ мусить бути відкинутий.
-    let session_environment = sens::Environment::untrusted_tcp(Vec::new());
-    session_environment.print("z".repeat(8 * 1024 * 1024));
+    // PRINT_BYTES = 4 MiB; an 8 MiB line must be rejected after activation.
+    let session = untrusted_session();
+    session.environment.print("z".repeat(8 * 1024 * 1024));
     assert!(
-        session_environment.output_take_new().is_empty(),
+        session.environment.output_take_new().is_empty(),
         "недовірений профіль мусить обмежувати байти транскрипту"
     );
 }

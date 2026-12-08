@@ -547,10 +547,11 @@ pub enum Value {
     Nil,
     Bool(bool),
     Number(f64, Exactness),
-    /// Точне раціональне число. **У купі навмисно:** `Rational` вбудований за
-    /// значенням робив `Value` завширшки 80 Б, тож кожне значення — навіть
-    /// `Nil` — резервувало місце під два `BigInt`. `Box` дає `Value` = 16 Б
-    /// (див. research/safety-cost-20261209.uk.md §4.6). Точність не змінюється.
+    /// Точне раціональне число. **У купі навмисно:** вбудований `Rational`
+    /// резервував би місце під два `BigInt` у кожному `Value`, навіть для
+    /// `Nil`. `Box` тримає цей payload поза enum; загальний розмір `Value`
+    /// також визначається іншими inline-носіями й окремо перевіряється в
+    /// `safety_cost_baseline.rs`. Точність не змінюється.
     Rational(Box<Rational>),
     /// Legacy unqualified Number or explicit exact-width signed D24+ integer.
     /// Те саме, що `Rational`: у купі, щоб не роздувати `Value`.
@@ -1068,5 +1069,31 @@ impl Drop for Value {
                 }
             }
         }
+    }
+}
+
+
+#[cfg(test)]
+mod value_drop_safety_tests {
+    use super::Value;
+
+    /// Exercise the production iterative Drop path under both ordinary Rust
+    /// tests and Miri. This is an implementation witness, not a SENS language
+    /// guarantee.
+    #[test]
+    fn iterative_drop_walks_both_pair_edges_and_shared_nodes() {
+        // Miri interprets every instruction, so keep its graph small while
+        // retaining the same left/right/shared-strong-reference paths.
+        #[cfg(miri)]
+        const DEPTH: usize = 256;
+        #[cfg(not(miri))]
+        const DEPTH: usize = 10_000;
+
+        let left = Value::list((0..DEPTH).map(|_| Value::Bool(true)));
+        let right = Value::list((0..DEPTH).map(|_| Value::Bool(false)));
+        let shared = Value::list((0..DEPTH).map(|_| Value::Nil));
+
+        let root = Value::list([left, right, shared.clone(), shared]);
+        drop(root);
     }
 }
