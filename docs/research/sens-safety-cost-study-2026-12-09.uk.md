@@ -35,7 +35,8 @@ Rust, Ada/SPARK, Swift, Cyclone та апаратна CHERI-модель тут 
 ### 2.1 Що є сьогодні
 
 - **Capability-free core:** ядро sens не має власного файлового, процесного чи socket API. Host adapters реєструють named capabilities окремо; embedding може встановити allowlist. Це реальна архітектурна перевага для least-authority.
-- **Обмеження недовіреної сесії:** Environment::untrusted_tcp задає порожні filesystem/TCP allowlists; є окремі ліміти CONS, evaluation dispatches, numeric bits і transcript.
+- **Обмеження недовіреної сесії:** Environment::untrusted_tcp задає порожні filesystem/TCP/process/host-capability allowlists, якщо список процесів порожній; є окремі ліміти CONS, evaluation dispatches, numeric bits і transcript.
+- **Fail-open типового root:** Environment::root() залишає process/TCP/host capability allowlists як None, а перевірки трактують None як allow-all; FS roots теж None. Це зручний trusted embedding режим, але небезпечний для неявного запуску недовіреного коду. Fail-open поведінку прямо фіксують два baseline tests; зміну default не робити без окремого погодження.
 - **Opaque resources:** Value::HostHandle містить kind, token та opaque host resource Rc<dyn Any>. Джерельна програма не може сама створити такий токен; використовувати payload може лише відповідний host.
 - **Current Value graph:** Pair(Rc<PairNode>), Closure(Rc<Closure>), Macro(Rc<Closure>), Builtin(Rc<Builtin>), Vector(Rc<Vec<Value>>). PairNode зберігає head/tail як Value. Rational, BinaryNumber і NumericComposition винесені в Box. Це описує main після паралельних змін 2026-12-08; компіляція цього стану ще не пройшла, тож production status = NOT_VERIFIED.
 - **Environment graph:** Environment володіє Rc<RefCell<Frame>>; frame містить Value bindings/slots та parent Environment. reparent перевіряє, чи не утвориться цикл.
@@ -165,6 +166,7 @@ IEEE Access paper *Rust Without Shortcuts: What Safety Actually Costs* (07.10.20
 | HOST-LIFE-01 | Positive | Opaque resource живе до останнього клонованого Value handle; kind mismatch не відкриває ресурс |
 | CAP-TCP-01 | Negative | untrusted TCP session deny-by-default для connect/listen і порожні FS roots |
 | CAP-TCP-02 | Positive + boundary | TCP allowlist вузька і має inclusive endpoints |
+| CAP-ROOT-FAILOPEN-01 | Negative security posture / behavior witness | Root Environment дозволяє довільні process/TCP та має host-capability allowlist None; це чинна trusted-default поведінка, не гарантія sandbox |
 | ENV-DROP-01 | Stress positive | 30 000 environment frames звільняються через iterative Drop без рекурсивного stack unwind |
 
 Ці тести характеризують host code; вони **не** ратифікують нові SENS semantics.
@@ -194,23 +196,24 @@ Runner run_reference_tests.py шукає rustc і побудований libsens
 
 ## 8. Рекомендована архітектура SENS: максимальна доведена безпека за мінімальної ціни
 
-### Layer A — compile-time ownership profile (перший кандидат)
+### Layer A — ownership там, де він дає фактичну гарантію
 
-1. Ввести окремий SENS-owned статичний analyzer для ownership/move/borrow/lifetimes.
-2. Описати affine owner: рівно один mutable owner; будь-яка кількість read-only borrows або одна exclusive mutable borrow.
-3. Lifetimes — lexical/region constraints, які не потрапляють у runtime Value і не подовжують lifetime самі по собі.
-4. Відхиляти escaping borrow, use-after-move, double consume, mutable alias overlap та borrow через invalidation point.
-5. Не змінювати exact domain identity: (width, bits, admitted law) лишається окремою мовною тотожністю; safety metadata не створює нових D1–D11 значень.
+1. Не імпортувати Rust borrow checker для кожного Value автоматично: у перевіреній SENS моделі основні значення є immutable, а source-level raw pointers/borrowed references не підтверджені як чинна публічна конструкція. Повний аудит поверхні типів — **NOT_VERIFIED**.
+2. Спершу застосувати affine/move semantics до ресурсних capability handles, де подвійний close, використання після close та неконтрольована передача справді є проблемою.
+3. Для mutable lexical storage (Frame/Environment) окремо описати ексклюзивний доступ, re-entrancy та помилки динамічного RefCell borrow; не плутати це з ownership семантикою програм SENS.
+4. Якщо SENS пізніше введе явні references/pointers, тоді створити власний статичний analyzer: один mutable borrow або кілька immutable borrows; lifetimes не потрапляють у runtime Value; escaping borrows і alias overlap відхиляються компілятором.
+5. Зберігати точну domain identity: (width, bits, admitted law). Safety metadata не створює нових D1–D11 значень і не змінює Contract 12.0.
 
-Це найбільш перспективний шлях до нульової runtime-ціни для класу lifetime/aliasing помилок. Нульова ціна є ціллю за моделлю статичного стирання, а не виміряним результатом.
+Статичне стирання може дати нульове runtime metadata там, де є повний compile-time доказ. Але повний SENS borrow checker поки що є **дослідницькою гіпотезою, не першим підтвердженим пріоритетом**.
 
-### Layer B — explicit capabilities і affine resource lifecycle
+### Layer B — fail-closed capabilities і affine resource lifecycle
 
-1. Зберегти capability-free core.
-2. Кожен OS resource отримує non-forgeable host capability з найменшим набором дозволів.
-3. Ввести source-level affine transfer/borrow/close contract для ресурсного handle; close має бути явною операцією з named result/error, не finalizer side effect.
-4. Capability може бути narrowed, але не розширена через копіювання.
-5. Ліміти bytes, handles, execution budget, filesystem roots, TCP host/port ranges залишити в host boundary та доводити негативними tests.
+1. Зберегти capability-free core; жоден OS capability не повинен з'являтися в SENS автоматично.
+2. Поточний root Environment є **fail-open**: process allowlist = None дозволяє будь-яку програму; TCP connect/listen allowlist = None дозволяє будь-який host/port; host capability allowlist = None теж дозволяє. FS roots = None означає відсутність заданого обмеження на цьому рівні. Це зафіксовано у `root_environment_is_unrestricted_by_default` та `capability_defaults_are_fail_open_across_the_board`.
+3. `Environment::untrusted_tcp(...)` встановлює явні allowlists; порожні process/TCP/FS/host lists deny all. Це працюючий fail-closed профіль, але embedder має свідомо вибрати його.
+4. Наступна архітектурна пропозиція — trusted root зробити явним opt-in, а sandbox/untrusted профіль — простим і важким для випадкового обходу. Це **не реалізовано** й потребує окремої згоди, бо змінює поведінку embedding.
+5. Кожен OS resource отримує non-forgeable host capability з найменшим набором дозволів. Ресурсні handles мають affine transfer/borrow/close contract; close — явний результат/error, не finalizer side effect.
+6. Capability може бути narrowed, але не розширена через копіювання. Ліміти bytes, handles, execution budget, FS roots, TCP host/port ranges залишаються у host boundary і перевіряються негативними tests.
 
 ### Layer C — concurrency через ізоляцію, а не shared mutable Value
 
