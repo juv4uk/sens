@@ -209,7 +209,7 @@ fn append_t5m_expression_context(
             words.push(ExactDomainWord::Identity(*identity));
         }
         ExprKind::BinaryNumber(number) => {
-            words.push(ExactDomainWord::number(number.clone()).map_err(str::to_owned)?);
+            words.push(ExactDomainWord::number(*number.clone()).map_err(str::to_owned)?);
         }
         ExprKind::List(items) if items.is_empty() => {
             words.push(ExactDomainWord::Identity(t5m_domain_identity(3, 0)?));
@@ -737,7 +737,7 @@ fn project_repl_surface_expression_in_scope(
                     })
             {
                 return Ok(Expr {
-                    kind: ExprKind::BinaryNumber(number.clone()),
+                    kind: ExprKind::BinaryNumber(*number.clone()),
                     span: expression.span,
                 });
             }
@@ -1175,7 +1175,7 @@ fn exact_t5m_result_expression(value: &Value, depth: usize) -> Result<Expr, Stri
             span: Default::default(),
         },
         Value::BinaryNumber(number) => Expr {
-            kind: ExprKind::BinaryNumber(number.clone()),
+            kind: ExprKind::BinaryNumber(*number.clone()),
             span: Default::default(),
         },
         Value::DomainIdentity(identity) if !matches!(identity, DomainIdentity::D2(_)) => Expr {
@@ -1198,7 +1198,7 @@ fn result_t5m_words(value: &Value) -> Result<Vec<ExactDomainWord>, String> {
             Ok(vec![ExactDomainWord::Identity(*identity)])
         }
         Value::BinaryNumber(number) => Ok(vec![
-            ExactDomainWord::number(number.clone()).map_err(str::to_owned)?
+            ExactDomainWord::number(*number.clone()).map_err(str::to_owned)?
         ]),
         Value::String(text) => {
             let expression = string_value_expression(text)?;
@@ -1952,7 +1952,6 @@ fn render_repl_reply(value: &Value, surface: ReplSurface) -> String {
         Value::Pair(_) => render_repl_pair(value, surface),
         Value::Vector(vector) => {
             let items = vector
-                .borrow()
                 .iter()
                 .map(|item| render_repl_reply(item, surface))
                 .collect::<Vec<_>>();
