@@ -99,6 +99,9 @@ fn invoke_nullary(
         ));
     }
     let mut raw_result = SENS_EMBED_NIL;
+    // SAFETY: callback/context validity is guaranteed by the registration
+    // contract until session free. The callback must not re-enter this same
+    // session; its evaluator borrow is active for the entire call.
     let status = unsafe { callback(context, &mut raw_result) };
     if status != 0 {
         return Err(sens::LanguageError::new(
@@ -151,6 +154,9 @@ fn invoke_unary(
     }
 
     let mut raw_result = SENS_EMBED_NIL;
+    // SAFETY: callback/context validity is guaranteed by the registration
+    // contract until session free. The callback must not re-enter this same
+    // session; its evaluator borrow is active for the entire call.
     let status = unsafe { callback(context, token, &mut raw_result) };
     if status != 0 {
         return Err(sens::LanguageError::new(
