@@ -345,6 +345,8 @@ fn transcript_without_a_byte_cap_keeps_history() {
 fn untrusted_session() -> sens::Session {
     let mut session = sens::Session::bare();
     session.environment = sens::Environment::untrusted_tcp(Vec::new());
+    // Preserve trusted Core bootstrap, then activate session quotas.
+    session.environment.activate_untrusted_runtime_limits();
     session
 }
 
@@ -373,6 +375,8 @@ fn untrusted_profile_bounds_the_numeric_width() {
 fn untrusted_profile_bounds_the_transcript_bytes() {
     // PRINT_BYTES = 4 МіБ; рядок на 8 МіБ мусить бути відкинутий.
     let session_environment = sens::Environment::untrusted_tcp(Vec::new());
+    // Resource quotas start only after trusted bootstrap has completed.
+    session_environment.activate_untrusted_runtime_limits();
     session_environment.print("z".repeat(8 * 1024 * 1024));
     assert!(
         session_environment.output_take_new().is_empty(),
