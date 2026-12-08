@@ -205,10 +205,23 @@ def scan_file(path: Path, root: Path) -> list[Site]:
 
 
 def scan_repository(root: Path) -> list[Site]:
+    """Обсяг: `crates/*/src`, `crates/*/build.rs` і `crates/*/build_support/`.
+
+    Раніше сканувався лише `crates/*/src`, і це була **прогалина**: у
+    `crates/sens/build_support/projection_transfer.rs` лишався голий
+    `unwrap()`, а в build-скриптах — десятки `expect`. Вони теж виконуються
+    (на етапі збірки) і теж падають трейсбеком замість зрозумілої помилки.
+
+    `crates/*/tests/` і `examples/` НЕ скануються: це тестовий і демонстраційний
+    код, його паніки не є поверхнею відмови продукту.
+    """
     sites: list[Site] = []
-    for crate in sorted(root.glob("crates/*/src")):
-        for path in sorted(crate.rglob("*.rs")):
+    roots = sorted(root.glob("crates/*/src")) + sorted(root.glob("crates/*/build_support"))
+    for directory in roots:
+        for path in sorted(directory.rglob("*.rs")):
             sites.extend(scan_file(path, root))
+    for path in sorted(root.glob("crates/*/build.rs")):
+        sites.extend(scan_file(path, root))
     # Один рядок може мати кілька видів — прибрати точні дублі, зберегти порядок.
     unique = {(s.path, s.line, s.kind): s for s in sites}
     return sorted(unique.values())
