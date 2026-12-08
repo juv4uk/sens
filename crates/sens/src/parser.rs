@@ -511,9 +511,14 @@ impl Parser<'_> {
             });
         }
 
-        // Числовий D24+ носій: явна кваліфікація домену й точного бітового
-        // слова — "#d<width>:<bits>", де width кратна 24 і є 24*2^k, а bits
-        // рівно width біт. Дзеркалить #d1: і знімає потребу «вгадувати» число.
+        // Числовий D12+ носій: явна кваліфікація домену й точного бітового
+        // слова — "#d<width>:<bits>", де width є 12*2^k (12, 24, 48, 96, …),
+        // а bits рівно width біт. Дзеркалить #d1: і знімає потребу
+        // «вгадувати» число.
+        //
+        // Раніше коментар казав «кратна 24 і є 24*2^k», і це було неточно:
+        // `BinaryNumber::is_numeric_domain_width` приймає `12*2^k`, тобто
+        // ширина 12 теж валідна. Читач коментаря відкинув би 12 помилково.
         // Це і є міст «джерело -> D24-операнд» для математики: жоден
         // некваліфікований літерал не стає операндом.
         if let Some(rest) = token.strip_prefix("#d") {
@@ -815,4 +820,92 @@ fn explicit_radix_payload<'a>(token: &'a str, prefix: &str) -> Option<&'a str> {
         || payload.starts_with('-')
         || payload.chars().next().is_some_and(|ch| ch.is_ascii_digit());
     starts_explicitly.then_some(payload)
+}
+
+#[cfg(test)]
+mod numeric_carrier_tests {
+    //! Тести на гілку `#d<width>:<bits>` — числовий D24+ носій.
+    //!
+    //! Навіщо саме вони: у цій гілці `unwrap()` тримався на ланцюжку з трьох
+    //! умов, і його замінено на структурне зв'язування (`let Some(width) = …
+    //! else`). Поведінка мусить лишитись ІДЕНТИЧНОЮ: ті самі входи
+    //! приймаються, ті самі відхиляються. Без цих тестів така правка — це
+    //! обіцянка, а не доказ.
+
+    use super::parse;
+
+    /// Зібрати `#d<width>:<bits>` із заданою кількістю бітів.
+    fn carrier(width: usize, bits: usize, fill: char) -> String {
+        format!("#d{width}:{}", fill.to_string().repeat(bits))
+    }
+
+    #[test]
+    fn admits_every_numeric_domain_width() {
+        // `is_numeric_domain_width` приймає width >= 12, кратну 12, де
+        // width/12 є степенем двійки: 12, 24, 48, 96, 192, …
+        for k in 0..5 {
+            let width = 12usize << k;
+            let source = carrier(width, width, '0');
+            assert!(
+                parse(&source).is_ok(),
+                "ширина {width} мусить бути допущена: {source}"
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_width_that_is_not_twelve_times_power_of_two() {
+        // 25 не є 12*2^k; біти збігаються з шириною, тож відмова має бути
+        // саме через ширину, а не через кількість бітів.
+        let source = carrier(25, 25, '0');
+        assert!(parse(&source).is_err(), "ширина 25 мусить бути відхилена");
+
+        // 36 кратна 12, але 36/12 = 3 — не степінь двійки.
+        let source = carrier(36, 36, '0');
+        assert!(parse(&source).is_err(), "ширина 36 мусить бути відхилена");
+    }
+
+    #[test]
+    fn admits_width_twelve() {
+        // Межа знизу: 12 є 12*2^0. Коментар у коді раніше казав «24*2^k» і
+        // тим самим виключав цей випадок.
+        let source = carrier(12, 12, '0');
+        assert!(parse(&source).is_ok(), "ширина 12 мусить бути допущена");
+    }
+
+    #[test]
+    fn rejects_bit_count_differing_from_width() {
+        // Ширина валідна (24), але бітів 23.
+        let source = carrier(24, 23, '0');
+        assert!(parse(&source).is_err(), "23 біти при ширині 24 — відмова");
+
+        // І навпаки: бітів більше, ніж ширина.
+        let source = carrier(24, 25, '0');
+        assert!(parse(&source).is_err(), "25 бітів при ширині 24 — відмова");
+    }
+
+    #[test]
+    fn rejects_non_binary_digit() {
+        // Двадцять три нулі й одна двійка: довжина правильна, символ — ні.
+        let source = format!("#d24:{}2", "0".repeat(23));
+        assert!(parse(&source).is_err(), "символ '2' не є бітом");
+    }
+
+    #[test]
+    fn rejects_empty_bit_string() {
+        assert!(parse("#d24:").is_err(), "порожній рядок бітів — відмова");
+    }
+
+    #[test]
+    fn rejects_non_numeric_width_text() {
+        // `parse::<usize>()` мусить відмовити, і саме це раніше прикривав
+        // прапорець `ok`, а тепер — `filter`.
+        let source = carrier(0, 0, '0').replace("#d0:", "#dabc:");
+        assert!(parse(&source).is_err(), "нечислова ширина — відмова");
+    }
+
+    #[test]
+    fn rejects_width_without_colon() {
+        assert!(parse("#d24").is_err(), "носій без ':' не є числовим");
+    }
 }
