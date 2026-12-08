@@ -749,7 +749,10 @@ impl<'a> BitReader<'a> {
                     }
                 }
                 1 => break,
-                _ => unreachable!(),
+                // `read_bit` уже відхилив усе, крім 0 і 1 (NonBit), тож третя
+                // гілка недосяжна. Якщо вона колись спрацює — це дефект
+                // `read_bit`, і повідомлення має назвати саме його.
+                other => unreachable!("read_bit admitted {other}, but it returns only 0 or 1"),
             }
         }
 

@@ -245,21 +245,21 @@
     },
     {
       "path": "crates/sens-wasm/src/lib.rs",
-      "line": 144,
+      "line": 145,
       "kind": "unreachable",
       "risk": "unreachable",
-      "text": "WebSurface::Core | WebSurface::English => unreachable!(),"
+      "text": "unreachable!(\"web surface resolves only Ukrainian or Sanskrit before this match\")"
     },
     {
       "path": "crates/sens-wasm/src/lib.rs",
-      "line": 258,
+      "line": 260,
       "kind": "expect",
       "risk": "documented",
       "text": "let state = guard.as_mut().expect(\"session set by init_if_needed\");"
     },
     {
       "path": "crates/sens-wasm/src/lib.rs",
-      "line": 352,
+      "line": 354,
       "kind": "expect",
       "risk": "documented",
       "text": "let state = guard.as_mut().expect(\"session set by init_if_needed\");"
@@ -371,10 +371,10 @@
     },
     {
       "path": "crates/sens/src/binary_framing.rs",
-      "line": 750,
+      "line": 753,
       "kind": "unreachable",
       "risk": "unreachable",
-      "text": "_ => unreachable!(),"
+      "text": "other => unreachable!(\"read_bit admitted {other}, but it returns only 0 or 1\"),"
     },
     {
       "path": "crates/sens/src/binary_number.rs",
@@ -609,14 +609,14 @@
     },
     {
       "path": "crates/sens/src/eval/d6_arithmetic.rs",
-      "line": 100,
+      "line": 102,
       "kind": "unreachable",
       "risk": "unreachable",
-      "text": "_ => unreachable!(),"
+      "text": "other => unreachable!(\"D6 unary arithmetic admits only ADD1/SUB1/NEG, got {other:#08b}\"),"
     },
     {
       "path": "crates/sens/src/eval/d6_arithmetic.rs",
-      "line": 105,
+      "line": 107,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"selected D5 arithmetic resident has an admitted mechanism\"),"
@@ -861,10 +861,10 @@
     },
     {
       "path": "crates/sens/src/machine_math.rs",
-      "line": 236,
+      "line": 238,
       "kind": "unreachable",
       "risk": "unreachable",
-      "text": "_ => unreachable!(),"
+      "text": "other => unreachable!(\"exact word arithmetic admits only \\\"+\\\" and \\\"-\\\", got {other:?}\"),"
     },
     {
       "path": "crates/sens/src/mixed_source.rs",
@@ -1113,45 +1113,45 @@
     },
     {
       "path": "crates/sens/src/syntax.rs",
-      "line": 479,
+      "line": 483,
       "kind": "unreachable",
       "risk": "unreachable",
-      "text": "unreachable!()"
+      "text": "unreachable!(\"open stack top is not the list being closed\")"
     },
     {
       "path": "crates/sens/src/syntax.rs",
-      "line": 489,
+      "line": 495,
       "kind": "unreachable",
       "risk": "unreachable",
-      "text": "unreachable!()"
+      "text": "unreachable!(\"open stack top is not the pair whose head was just filled\")"
     },
     {
       "path": "crates/sens/src/syntax.rs",
-      "line": 656,
+      "line": 662,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"qualified Number owns exact Dn bits\"),"
     },
     {
       "path": "crates/sens/src/syntax.rs",
-      "line": 707,
+      "line": 713,
       "kind": "unreachable",
       "risk": "unreachable",
       "text": "unreachable!(\"NumericBuffer is runtime-only, never parsed\")"
     },
     {
       "path": "crates/sens/src/syntax.rs",
-      "line": 758,
-      "kind": "unreachable",
-      "risk": "unreachable",
-      "text": "unreachable!()"
-    },
-    {
-      "path": "crates/sens/src/syntax.rs",
       "line": 768,
       "kind": "unreachable",
       "risk": "unreachable",
-      "text": "unreachable!()"
+      "text": "unreachable!(\"open stack top is not the list being closed\")"
+    },
+    {
+      "path": "crates/sens/src/syntax.rs",
+      "line": 780,
+      "kind": "unreachable",
+      "risk": "unreachable",
+      "text": "unreachable!(\"open stack top is not the pair whose head was just filled\")"
     },
     {
       "path": "crates/sens/src/text7.rs",
