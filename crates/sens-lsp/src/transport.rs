@@ -60,9 +60,15 @@ pub fn read_message(input: &mut impl BufRead) -> io::Result<Option<String>> {
             break; // end of headers
         }
         if let Some(value) = line.strip_prefix("Content-Length:") {
-            content_length = Some(value.trim().parse::<usize>().map_err(|error| {
+            let parsed = value.trim().parse::<usize>().map_err(|error| {
                 io::Error::new(io::ErrorKind::InvalidData, error)
-            })?);
+            })?;
+            if content_length.replace(parsed).is_some() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "duplicate Content-Length header",
+                ));
+            }
         }
         // Other headers (Content-Type) are ignored per spec.
     }
@@ -116,6 +122,16 @@ mod tests {
         let error = read_message(&mut input).expect_err("oversized header must be rejected");
         assert_eq!(error.kind(), io::ErrorKind::InvalidData);
         assert!(error.to_string().contains("header exceeds byte limit"));
+    }
+
+    #[test]
+    fn rejects_duplicate_content_length_headers() {
+        let mut input = Cursor::new(
+            b"Content-Length: 2\r\nContent-Length: 3\r\n\r\n{}x".to_vec(),
+        );
+        let error = read_message(&mut input).expect_err("duplicate lengths must be rejected");
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert!(error.to_string().contains("duplicate Content-Length"));
     }
 
     #[test]
