@@ -620,14 +620,17 @@ fn invoke_compact_derived_d4(
         // Ratified D4 LIST: collect evaluated values into a proper list.
         // Кожен елемент — це пара, тож ліміт мусить зарахувати їх УСІ до
         // побудування: інакше `список` стає безоплатним замінником `cons`.
-        0b1110 => Some((|| {
+        // Explicitly return Result so budget exhaustion remains Some(Err(...))
+        // at this Option<Result<...>> dispatch boundary.
+        0b1110 => Some((|| -> Result<Value, LanguageError> {
             charge_cons(environment, args.len(), span)?;
             Ok(Value::list(args.iter().cloned()))
         })()),
         // Ratified D4 APPEND: combine only proper lists, left to right.
         // Never coerce a D1 predicate, Text7 datum, symbol, or dotted tail
         // into a proper-list carrier. Each pair is observed, not mutated.
-        0b1111 => Some((|| {
+        // Keep the resource error in the Result layer; do not erase it into None.
+        0b1111 => Some((|| -> Result<Value, LanguageError> {
             let mut items = Vec::new();
             for value in args {
                 let mut cursor = value;
