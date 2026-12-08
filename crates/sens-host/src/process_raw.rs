@@ -3,6 +3,7 @@ use sens::{
 };
 use std::rc::Rc;
 
+// One combined cap for stdout + stderr, enforced before bytes enter either Vec.
 const MAX_PROCESS_OUTPUT_BYTES: usize = 100_000;
 const PROCESS_RESULT_CONS_CELLS: usize = 4;
 
