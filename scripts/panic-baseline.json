@@ -2,11 +2,11 @@
   "schema": "sens-panic-baseline/v1",
   "note": "Базова лінія поверхні паніки. Кожне нове місце мусить бути або прибране, або внесене сюди з обґрунтуванням у повідомленні коміту.",
   "counts": {
-    "total": 232,
+    "total": 206,
     "by_risk": {
-      "documented": 139,
-      "bare-unwrap": 22,
-      "assert": 35,
+      "documented": 136,
+      "bare-unwrap": 12,
+      "assert": 22,
       "unreachable": 30,
       "explicit": 6
     }
@@ -74,167 +74,6 @@
       "kind": "expect",
       "risk": "documented",
       "text": "analyze(&output, &host_capabilities).expect(\"rewritten source was just validated\");"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 73,
-      "kind": "assert_eq",
-      "risk": "assert",
-      "text": "assert_eq!("
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 74,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "sibling_sens(bits).unwrap().as_path(),"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 77,
-      "kind": "assert_eq",
-      "risk": "assert",
-      "text": "assert_eq!("
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 78,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "sibling_sens(legacy).unwrap().as_path(),"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 81,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!(sibling_sens(Path::new(\"fake.txt\")).is_err());"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 82,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!(sibling_sens(Path::new(\"unnamed\")).is_err());"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 158,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "zig_transport::ExactT5MWord::new(width, bits).unwrap()"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 161,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "let physical = zig_transport::encode_t5m_exact_words(&words).unwrap();"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 162,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "let restored = zig_transport::decode_t5m_exact_words(&physical).unwrap();"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 163,
-      "kind": "assert_eq",
-      "risk": "assert",
-      "text": "assert_eq!("
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 182,
-      "kind": "expect",
-      "risk": "documented",
-      "text": ".expect(\"Zig відновлює рівно ті самі слова й канонічний перегляд\");"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 188,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!(verify_exact_t5m_view(&physical, &changed_bit).is_err());"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 192,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!(verify_exact_t5m_view(&physical, &shortened).is_err());"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 193,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!(verify_exact_t5m_view(&physical, canonical_view.trim_end().as_bytes()).is_err());"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 194,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!("
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 202,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "zig_transport::ExactT5MWord::new(1, vec![0]).unwrap(),"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 203,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "zig_transport::ExactT5MWord::new(3, vec![0, 0, 0]).unwrap(),"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 205,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "let exact_carrier = zig_transport::encode_t5m_exact_words(&distinct_domains).unwrap();"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 206,
-      "kind": "assert_eq",
-      "risk": "assert",
-      "text": "assert_eq!("
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 207,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "zig_transport::decode_t5m_exact_words(&exact_carrier).unwrap(),"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 211,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "verify_exact_t5m_view(&exact_carrier, b\"0 000\\n\").unwrap();"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 212,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!("
-    },
-    {
-      "path": "crates/sens-cli/src/bin/sens-trit.rs",
-      "line": 216,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "assert!("
     },
     {
       "path": "crates/sens-cli/src/bin/wsm-fs-record-consumer.rs",
@@ -812,13 +651,6 @@
     },
     {
       "path": "crates/sens/src/eval/mod.rs",
-      "line": 331,
-      "kind": "expect",
-      "risk": "documented",
-      "text": ".expect(\"exact D9 string-mechanism route was checked above\");"
-    },
-    {
-      "path": "crates/sens/src/eval/mod.rs",
       "line": 720,
       "kind": "assert",
       "risk": "assert",
@@ -1145,20 +977,6 @@
       "kind": "expect",
       "risk": "documented",
       "text": "out.push(Bit1::new(((value >> shift) & 1) as u8).expect(\"masked bit\"));"
-    },
-    {
-      "path": "crates/sens/src/outer_envelope.rs",
-      "line": 264,
-      "kind": "assert",
-      "risk": "assert",
-      "text": "debug_assert!(bit <= 1);"
-    },
-    {
-      "path": "crates/sens/src/outer_envelope.rs",
-      "line": 271,
-      "kind": "expect",
-      "risk": "documented",
-      "text": ".expect(\"freshly packed exact bits always form a canonical container\")"
     },
     {
       "path": "crates/sens/src/outer_envelope.rs",
