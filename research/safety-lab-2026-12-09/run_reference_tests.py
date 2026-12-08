@@ -27,6 +27,11 @@ def version(command: str) -> str | None:
 
 
 def find_sens_rlib() -> Path | None:
+    # Do not consume an arbitrary cached rlib. The CI post-build stage sets this
+    # only after building the current checkout; the pre-build stage runs Rust
+    # language examples only and records SENS host-type cases as NOT_RUN.
+    if os.environ.get("SENS_SAFETY_USE_BUILT_RLIB") != "1":
+        return None
     target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
     deps = target / "debug" / "deps"
     if not deps.is_dir():
