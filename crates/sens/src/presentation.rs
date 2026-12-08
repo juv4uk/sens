@@ -89,7 +89,7 @@ fn render_uk(value: &Value) -> String {
             _ => format!("#<host-об'єкт {kind}>"),
         },
         Value::Vector(vector) => {
-            let items = vector.borrow().iter().map(render_uk).collect::<Vec<_>>();
+            let items = vector.iter().map(render_uk).collect::<Vec<_>>();
             format!("#({})", items.join(" "))
         }
         Value::NumericBuffer(NumericBuffer::I32(values)) => {
@@ -254,7 +254,7 @@ fn render_sa(value: &Value) -> String {
             }
         }
         Value::Vector(vector) => {
-            let items = vector.borrow().iter().map(render_sa).collect::<Vec<_>>();
+            let items = vector.iter().map(render_sa).collect::<Vec<_>>();
             format!("#({})", items.join(" "))
         }
         _ => unchanged_non_domain_presentation(value),
