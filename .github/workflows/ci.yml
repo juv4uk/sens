@@ -43,6 +43,16 @@ jobs:
           echo "CHECKOUT_SHA_VERIFIED=$actual"
       - uses: dtolnay/rust-toolchain@1.99.0
       - uses: ./.github/actions/install-zig
+      - name: Safety language reference corpus — before SENS build
+        run: python3 research/safety-lab-2026-12-09/run_reference_tests.py --out "$RUNNER_TEMP/sens-safety-language-reference.json"
+      - name: Publish language reference evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sens-safety-language-reference-${{ github.run_id }}
+          path: ${{ runner.temp }}/sens-safety-language-reference.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Перевірити компіляцію workspace
         run: cargo check --locked --workspace
       - name: Зібрати REPL SENS
