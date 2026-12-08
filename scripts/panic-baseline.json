@@ -2,10 +2,9 @@
   "schema": "sens-panic-baseline/v1",
   "note": "Базова лінія поверхні паніки. Кожне нове місце мусить бути або прибране, або внесене сюди з обґрунтуванням у повідомленні коміту.",
   "counts": {
-    "total": 206,
+    "total": 198,
     "by_risk": {
-      "documented": 136,
-      "bare-unwrap": 12,
+      "documented": 140,
       "assert": 22,
       "unreachable": 30,
       "explicit": 6
@@ -56,17 +55,17 @@
     },
     {
       "path": "crates/sens-cli/src/bin/guard-reference-schema-check.rs",
-      "line": 158,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "entries.push(current.take().unwrap());"
+      "line": 160,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "entries.push(current.take().expect(\"entry is non-empty by the guard above\"));"
     },
     {
       "path": "crates/sens-cli/src/bin/guard-reference-schema-check.rs",
-      "line": 316,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "let repo_root = manifest_dir.parent().unwrap().parent().unwrap(); // sens/"
+      "line": 323,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"CARGO_MANIFEST_DIR is <repo>/crates/sens-cli\"); // sens/"
     },
     {
       "path": "crates/sens-cli/src/bin/sens-to-sens.rs",
@@ -112,28 +111,21 @@
     },
     {
       "path": "crates/sens-cli/src/bin/wsm-fs-record-consumer.rs",
-      "line": 132,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "load_core_library(&mut session).unwrap();"
+      "line": 168,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "sens::Bit1::new(1).expect(\"one is a valid one-bit word\"),"
     },
     {
       "path": "crates/sens-cli/src/bin/wsm-fs-record-consumer.rs",
-      "line": 162,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "let accepted_bit = sens::PredicateBit::from_word(sens::Bit1::new(1).unwrap());"
-    },
-    {
-      "path": "crates/sens-cli/src/bin/wsm-fs-record-consumer.rs",
-      "line": 201,
+      "line": 208,
       "kind": "expect",
       "risk": "documented",
       "text": "sens::Bit8::new(0b11101010).expect(\"D8 READ identity\"),"
     },
     {
       "path": "crates/sens-cli/src/bin/wsm-fs-record-consumer.rs",
-      "line": 207,
+      "line": 214,
       "kind": "expect",
       "risk": "documented",
       "text": "sens::Bit8::new(0b11110111).expect(\"D8 equal identity\"),"
@@ -1288,34 +1280,6 @@
     },
     {
       "path": "crates/swarm-node/src/main.rs",
-      "line": 730,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": ".unwrap()"
-    },
-    {
-      "path": "crates/swarm-node/src/main.rs",
-      "line": 757,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "let already = node.caught_up_with.lock().unwrap().contains(&id);"
-    },
-    {
-      "path": "crates/swarm-node/src/main.rs",
-      "line": 1204,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": ".unwrap()"
-    },
-    {
-      "path": "crates/swarm-node/src/main.rs",
-      "line": 1349,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": ".unwrap()"
-    },
-    {
-      "path": "crates/swarm-node/src/main.rs",
       "line": 1768,
       "kind": "expect",
       "risk": "documented",
@@ -1327,27 +1291,6 @@
       "kind": "unreachable",
       "risk": "unreachable",
       "text": "unreachable!(\"target is constructed as a list\")"
-    },
-    {
-      "path": "crates/swarm-node/src/main.rs",
-      "line": 3210,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "let synced_peers = node.caught_up_with.lock().unwrap().len();"
-    },
-    {
-      "path": "crates/swarm-node/src/main.rs",
-      "line": 3211,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "let auto_sync_paths = node.auto_sync_paths.lock().unwrap().len();"
-    },
-    {
-      "path": "crates/swarm-node/src/main.rs",
-      "line": 3212,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "let task_syncs_completed = node.auto_sync_snapshots.lock().unwrap().len();"
     },
     {
       "path": "crates/wsm-clips-kernel/src/lib.rs",
@@ -1442,10 +1385,10 @@
     },
     {
       "path": "crates/xtask/src/external_oracle.rs",
-      "line": 286,
-      "kind": "unwrap",
-      "risk": "bare-unwrap",
-      "text": "w[i] = u32::from_be_bytes(chunk[i * 4..i * 4 + 4].try_into().unwrap());"
+      "line": 291,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"chunks(64) yields exactly 64 bytes\"),"
     },
     {
       "path": "crates/xtask/src/main.rs",
