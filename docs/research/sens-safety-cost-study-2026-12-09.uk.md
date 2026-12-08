@@ -2,7 +2,9 @@
 
 **Статус:** RESEARCH / EVIDENCE-IN-PROGRESS  
 **Межі:** жодної зміни Contract 12.0, чинного GC-контракту або production runtime.  
-**Висновок цього етапу:** SENS ще не має доведеної мовної системи ownership/borrowing/lifetimes; натомість уже має окремі механізми host capabilities, ресурсних обмежень, Rc/RefCell-подання й експериментальну arena-механіку. Найбезпечніший наступний крок — окремий статичний safety-профіль/перевірювач, який не змінює значення SENS та його runtime-представлення.
+**Висновок цього етапу:** SENS ще не має доведеної мовної системи ownership/borrowing/lifetimes; натомість уже має окремі механізми host capabilities, ресурсних обмежень, Rc-графи, `Environment = Rc<RefCell<Frame>>`, immutable `Vector(Rc<Vec<Value>>)` та експериментальну arena-механіку. Критичний контрприклад: recursive closure може утворити сильний цикл `Frame → Closure → Environment → Frame`. Тому Vector-immutable fix закрив лише один шлях до циклу, але не всі. Найбезпечніший наступний крок — окремий статичний safety-профіль/перевірювач, який не змінює значення SENS та його runtime-представлення.
+
+> **Критичне уточнення після перевірки актуального main (2026-12-09):** один із паралельних дослідницьких висновків стверджував, що `Value::Closure` не створюється. Це неправильно: активний конструктор є в `crates/sens/src/eval/closures.rs`, а recursive DEFINE записує результат у той самий Frame у `crates/sens/src/eval/special_forms/core.rs`. Тому не можна стверджувати, що SENS загалом не має сильних циклів лише через immutable Vector. Усі подальші висновки тут враховують closure/environment цикл. Контракт 12.0 та GC-контракт не змінювалися цим дослідженням.
 
 ## 1. Правила доказовості
 
@@ -25,8 +27,8 @@ Rust, Ada/SPARK, Swift, Cyclone та апаратна CHERI-модель тут 
 | contracts/language-contract-12.lisp | c0732b6403dfaf653415d3b13de94ad35a11202c | Чинний Contract 12.0; не змінювався |
 | docs/gc-reachability-contract.uk.md | cff9ba01b4e7db822ee9d1195befee03b803e00c | GC — механізм; точні roots/edges; заборона мовних weak refs/finalizers/resurrection |
 | docs/gc-current-runtime-audit.md | ce24849931c319227d380a4bdc332ba7fd44e04a | Попередня мапа графа; це історичний audit, не заміна перевірки актуального коду |
-| crates/sens/src/value.rs | 9bb0f9cfcb8020a9629d93614024659bbc897d9e | Актуальні варіанти Value, PairNode, Closure, Vector, HostHandle, власний iterative Drop |
-| crates/sens/src/environment.rs | 59114d4ece2aeed36cd08eaeaf26889a088ff8b | Environment = Rc<RefCell<Frame>>, policy/limits, reparent check, iterative Drop, arena hooks |
+| crates/sens/src/value.rs | 1c3d77082acd499e0e9de6f070a3803cc08f74c1 | PairNode, Closure, immutable Vector, boxed large numeric variants, HostHandle, custom iterative Drop |
+| crates/sens/src/environment.rs | 431ec7bf9f2d1c57124cb08da704579c8f3901ba | Environment = Rc<RefCell<Frame>>, policy/limits, reparent check, iterative Drop, arena hooks, closure-cycle test witness |
 | crates/sens/src/eval/capabilities.rs | 17aac997905cb5443fec6b90a0ab5251bd4c1d32 | Host capability registration/dispatch, окремо від семантики ядра |
 | docs/benchmark-measurement-standard.uk.md | 6b5a1da3b47e905afd81e1050e8e9347ed7d954b | Same SHA/workload, parity-before-timing, p50/p90, raw observations, no invented thresholds |
 
@@ -35,11 +37,13 @@ Rust, Ada/SPARK, Swift, Cyclone та апаратна CHERI-модель тут 
 - **Capability-free core:** ядро sens не має власного файлового, процесного чи socket API. Host adapters реєструють named capabilities окремо; embedding може встановити allowlist. Це реальна архітектурна перевага для least-authority.
 - **Обмеження недовіреної сесії:** Environment::untrusted_tcp задає порожні filesystem/TCP allowlists; є окремі ліміти CONS, evaluation dispatches, numeric bits і transcript.
 - **Opaque resources:** Value::HostHandle містить kind, token та opaque host resource Rc<dyn Any>. Джерельна програма не може сама створити такий токен; використовувати payload може лише відповідний host.
-- **Current Value graph:** Pair(Rc<PairNode>), Closure(Rc<Closure>), Macro(Rc<Closure>), Builtin(Rc<Builtin>), Vector(Rc<RefCell<Vec<Value>>>). PairNode зберігає head/tail як Value.
+- **Current Value graph:** Pair(Rc<PairNode>), Closure(Rc<Closure>), Macro(Rc<Closure>), Builtin(Rc<Builtin>), Vector(Rc<Vec<Value>>). PairNode зберігає head/tail як Value. Rational, BinaryNumber і NumericComposition винесені в Box. Це описує main після паралельних змін 2026-12-08; компіляція цього стану ще не пройшла, тож production status = NOT_VERIFIED.
 - **Environment graph:** Environment володіє Rc<RefCell<Frame>>; frame містить Value bindings/slots та parent Environment. reparent перевіряє, чи не утвориться цикл.
 - **Глибоке звільнення:** Environment::Drop і Value::Drop для Pair використовують ітеративне звільнення, щоб не рекурсувати по довгому графу/ланцюгу. У Value::Drop є вузька unsafe-ділянка з ManuallyDrop та ptr::read; для неї потрібен Miri-targeted run і окремий review.
 - **Arena не тотожна повному GC:** arena_collect приймає явний набір roots; arena зберігає mirrored Pair-edges поряд із чинними Rc Values. Arena::to_value на повторному ребрі циклу повертає Nil — так задокументовано в коді як компроміс поточного read-back. Це не доводить повноту roots або tracing усіх Value-варіантів.
-- **Потенційні цикли:** Vector може мати сильне self-reference ребро через Rc<RefCell<Vec<Value>>>. Для такого циклу звичайний Rc reference count не досягає нуля без явного розриву ребра або cycle collector. Цей етап додає runtime witness, але не змінює collector.
+- **Vector cycle path закрито структурно:** main змінив Vector з `Rc<RefCell<Vec<Value>>>` на `Rc<Vec<Value>>`. Відсутність interior mutability усуває self-insertion саме для Vector. Це не є загальною гарантією від циклів у всьому Value graph.
+- **Closure cycle path знайдено:** `create_lambda` у `crates/sens/src/eval/closures.rs` створює `Value::Closure(Rc::new(Closure { environment: environment.clone(), ... }))`; `evaluate_definition` у `crates/sens/src/eval/special_forms/core.rs` зберігає closure у тому самому Environment через `environment.define`. Для recursive definition утворюється `Frame.values["self"] → Closure → Closure.environment → Frame`. Обидва зворотні ребра — сильні Rc-власники. Це шлях утримання/витоку, який не закривається immutable Vector.
+- **Runtime witness додано, але ще не пройшов CI:** `safety_cycle_tests::closure_stored_in_its_captured_frame_forms_a_strong_cycle` у `environment.rs` використовує opaque DropProbe, перевіряє утримання Frame після drop Session, а потім явно розриває binding, щоб тест сам не витікав. Статус виконання: NOT_VERIFIED до зеленого CI.
 
 ### 2.2 Чого НЕ доведено
 
@@ -53,6 +57,7 @@ Rust, Ada/SPARK, Swift, Cyclone та апаратна CHERI-модель тут 
 | GC safely traces усі активні Value variants | **NOT_VERIFIED**; поточна arena і Rust graph — різні representation layers |
 | Opaque host-resource має повний explicit close/transfer protocol для кожного ресурсу | **NOT_VERIFIED**; last-reference Drop не є доказом коректного OS close |
 | Unsafe Pair Drop не має UB на всіх графах | **NOT_VERIFIED** до Miri/proof/audit; звичайний unit test не доводить відсутність UB |
+| Recursive Closure → Environment cycle не утримує Frame | **спростовано статично**: active constructor + same-frame definition формують сильний цикл; runtime test ще NOT_VERIFIED |
 | Числова ціна майбутнього SENS borrow-checker | **NOT_MEASURED** — механізм ще не реалізований |
 
 Важлива межа: Rust type system захищає Rust-код, який його використовує. Це не автоматично стає гарантією для програм SENS.
@@ -155,7 +160,8 @@ IEEE Access paper *Rust Without Shortcuts: What Safety Actually Costs* (07.10.20
 | ID | Позитивний/негативний випадок | Що саме встановлює |
 |---|---|---|
 | ENV-CYCLE-01 | Negative: reparent утворив би self/ancestor cycle | Поточний Environment::reparent повертає помилку |
-| RC-CYCLE-01 | Positive control + retention witness | Сильний self-cycle Vector утримується Rc після drop зовнішнього handle; після явного clear ресурс звільняється |
+| RC-CYCLE-01 | Positive control | Immutable Vector звільняється після останнього strong handle; self-cycle через Vector не будується |
+| CLOSURE-CYCLE-01 | Negative memory-lifecycle witness | Recursive closure зберігається у Frame, який вона захоплює; сильний цикл утримує Frame та opaque resource після drop Session; тест розриває цикл наприкінці |
 | HOST-LIFE-01 | Positive | Opaque resource живе до останнього клонованого Value handle; kind mismatch не відкриває ресурс |
 | CAP-TCP-01 | Negative | untrusted TCP session deny-by-default для connect/listen і порожні FS roots |
 | CAP-TCP-02 | Positive + boundary | TCP allowlist вузька і має inclusive endpoints |
@@ -181,7 +187,7 @@ Runner run_reference_tests.py шукає rustc і побудований libsens
 - Miri для custom unsafe iterative Value::Drop, malformed/stale arena handles та unsafe boundaries.
 - Перевірка всіх live roots під час evaluator temporaries, closures і exception/error unwinding.
 - Complete child-edge inventory для кожного актуального Value representation.
-- Cycle reclamation для Closure ↔ Environment і mutable Vector графів у production path.
+- Cycle reclamation / capture redesign для доведеного Closure ↔ Environment strong cycle; immutable Vector вже не має interior-mutable self-edge.
 - Реальний ОС lifecycle: close error, double close, cancellation, partial write/read, handle transfer між host sessions.
 - Fuzzing parser/reader, evaluator and arena with address/undefined-behavior sanitizers.
 - Конкурентність: нинішні Value/Environment не Send/Sync; тестувати передачу actor messages можна лише після окремої моделі, не силою unsafe impl Send/Sync.
@@ -219,7 +225,7 @@ Runner run_reference_tests.py шукає rustc і побудований libsens
 1. Зберегти чинний GC reachability contract: reachable objects survive; unreachable may be reclaimed; collection never alters semantic result.
 2. Заборонені мовні weak refs/finalizers/resurrection залишаються забороненими.
 3. Довести root set completeness на кожному safe point.
-4. Для кожного managed representation потрібен exact child-edge visitor та positive/negative witness; stale ObjectId має відхилятися (slot + generation — кандидат, не ratified law).
+4. Для кожного managed representation потрібен exact child-edge visitor та positive/negative witness. Поточна arena описана як окреме дзеркальне подання CONS/Pair; **не доведено**, що вона простежує `Frame → Closure → Environment` Rc-цикл або може його звільнити. Stale ObjectId має відхилятися (slot + generation — кандидат, не ratified law).
 5. Normal/stress-GC differential test має давати однакові result/output/errors.
 6. Не робити висновок про повноту GC з існування Arena::collect; explicit roots не доводять повний evaluator root set.
 
