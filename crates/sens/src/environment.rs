@@ -246,6 +246,25 @@ impl Environment {
         )
     }
 
+    /// Створити сесію з deny-by-default політикою для host capabilities.
+    ///
+    /// Забороняє запуск процесів, файлову систему, TCP та exact host
+    /// capabilities. Це політика сесії, а не OS sandbox: процес-вбудовувач
+    /// зберігає права свого користувача.
+    ///
+    /// Додаткові бюджети алокацій, обчислень, чисел і transcript активуються
+    /// окремо після завантаження довірених бібліотек Core через
+    /// `activate_untrusted_runtime_limits()`.
+    pub fn untrusted() -> Self {
+        Self::root()
+            .with_process_allowlist(Vec::new())
+            .with_host_capability_allowlist(Vec::new())
+            .with_fs_read_roots(Vec::new())
+            .with_fs_write_roots(Vec::new())
+            .with_tcp_connect_allowlist(Vec::new())
+            .with_tcp_listen_allowlist(Vec::new())
+    }
+
     /// Надати цій сесії явну можливість монотонного годинника.
     ///
     /// Сесії WASI починають без неї. Хост має явно встановити джерело часу;
@@ -345,13 +364,9 @@ impl Environment {
                 "процес-запустити-сирий".to_owned(),
             ]
         };
-        Self::root()
+        Self::untrusted()
             .with_process_allowlist(allowed_processes)
             .with_host_capability_allowlist(allowed_host)
-            .with_fs_read_roots(Vec::new())
-            .with_fs_write_roots(Vec::new())
-            .with_tcp_connect_allowlist(Vec::new())
-            .with_tcp_listen_allowlist(Vec::new())
     }
 
     /// Host-механізм — не значення та не семантика SENS.
