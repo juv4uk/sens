@@ -306,7 +306,7 @@ impl Magnitude {
     /// Assumes `self >= other`; panics otherwise (only called that way from `BigInt`).
     fn sub(&self, other: &Self) -> Self {
         if let (Magnitude::Inline(a), Magnitude::Inline(b)) = (self, other) {
-            debug_assert!(*a >= *b, "sub called with self < other");
+            assert!(*a >= *b, "sub called with self < other");
             return Magnitude::Inline(*a - *b);
         }
         let a = self.limbs();
@@ -322,7 +322,7 @@ impl Magnitude {
                 borrow = 0;
             }
         }
-        debug_assert_eq!(borrow, 0, "sub called with self < other");
+        assert_eq!(borrow, 0, "sub called with self < other");
         Magnitude::from_limbs(result)
     }
 
