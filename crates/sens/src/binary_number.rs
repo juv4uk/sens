@@ -430,7 +430,9 @@ impl BinaryNumber {
                 borrow = 0;
             }
         }
-        debug_assert_eq!(borrow, 0);
+        // Не debug_assert!: у релізі перевірка зникала, і віднімання з
+        // позиченим бітом давало тихо неправильне Dn-число.
+        assert_eq!(borrow, 0, "віднімання Dn вийшло за межу: self < other");
         reversed.reverse();
         Some(Self::normalize(reversed))
     }
