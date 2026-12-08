@@ -49,6 +49,10 @@ jobs:
         run: cargo build --locked -p sens-cli --bin sens
       - name: Safety baseline — runtime witnesses
         run: cargo test --locked -p sens --test safety_cost_baseline
+      - name: Safety profile — untrusted host capability denial
+        run: |
+          cargo test --locked -p sens --test untrusted_session_profile
+          cargo test --locked -p sens --lib untrusted_session_policy_tests
       - name: Safety reference corpus — compiler rejections
         run: python3 research/safety-lab-2026-12-09/run_reference_tests.py --out "$RUNNER_TEMP/sens-safety-reference.json"
       - name: Safety Miri corpus — unsafe-only witnesses
