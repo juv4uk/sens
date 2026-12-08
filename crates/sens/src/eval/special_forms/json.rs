@@ -26,11 +26,20 @@ use std::rc::Rc;
 /// same S3-shaped discipline the reader applies to numeric literals.
 const MAX_NESTING_DEPTH: u32 = 256;
 
+/// Межа кількості cons-комірок, які може створити один розбір JSON.
+///
+/// Глибина обмежена (`MAX_NESTING_DEPTH`), але **кількість** — ні: масив на
+/// мільйон елементів давав мільйон пар, і жодна межа сесії цього не ловила,
+/// бо `try_alloc_cons` живе в `Environment`, а розбирач його не бачить.
+/// Тепер розбір обмежений явно — fail-closed замість необмеженої алокації.
+const MAX_JSON_PAIRS: usize = 1_000_000;
+
 pub fn parse_json(text: &str) -> Result<Value, String> {
     let mut parser = JsonParser {
         bytes: text.as_bytes(),
         pos: 0,
         depth: 0,
+        pairs: 0,
     };
     parser.skip_ws();
     let value = parser.parse_value()?;
@@ -45,6 +54,8 @@ struct JsonParser<'a> {
     bytes: &'a [u8],
     pos: usize,
     depth: u32,
+    /// Скільки cons-комірок уже створено цим розбором.
+    pairs: usize,
 }
 
 impl<'a> JsonParser<'a> {
@@ -76,6 +87,21 @@ impl<'a> JsonParser<'a> {
         } else {
             Err(self.error(&format!("expected '{}'", byte as char)))
         }
+    }
+
+    /// Зарахувати `n` cons-комірок і відмовити, якщо бюджет вичерпано.
+    ///
+    /// Викликається перед кожним побудуванням пари: і в масиві, і в об'єкті
+    /// (де на один елемент припадає ДВІ комірки — ключ і значення).
+    fn charge_pairs(&mut self, n: usize) -> Result<(), String> {
+        self.pairs = self.pairs.saturating_add(n);
+        if self.pairs > MAX_JSON_PAIRS {
+            return Err(format!(
+                "JSON exceeds the {} cons-cell budget (fail-closed)",
+                MAX_JSON_PAIRS
+            ));
+        }
+        Ok(())
     }
 
     fn enter(&mut self) -> Result<(), String> {
@@ -140,6 +166,8 @@ impl<'a> JsonParser<'a> {
                 _ => return Err(self.error("expected ',' or '}' in object")),
             }
         }
+        // Дві комірки на пару: (key . value) і зовнішня пара списку.
+        self.charge_pairs(pairs.len().saturating_mul(2))?;
         let mut alist = Value::Nil;
         for (key, value) in pairs.into_iter().rev() {
             alist = Value::Pair(Rc::new(PairNode {
@@ -178,6 +206,7 @@ impl<'a> JsonParser<'a> {
                 _ => return Err(self.error("expected ',' or ']' in array")),
             }
         }
+        self.charge_pairs(items.len())?;
         Ok(Value::list(items))
     }
 
@@ -287,5 +316,47 @@ impl<'a> JsonParser<'a> {
         text.parse::<f64>()
             .map(|n| Value::Number(n, crate::Exactness::Inexact))
             .map_err(|_| self.error("invalid number"))
+    }
+}
+
+#[cfg(test)]
+mod budget_tests {
+    use super::*;
+
+    #[test]
+    fn small_inputs_still_parse() {
+        // Бюджет не має ламати звичайні дані.
+        assert!(parse_json("[]").is_ok());
+        assert!(parse_json("{}").is_ok());
+        assert!(parse_json(r#"{"a": 1, "b": [1, 2, 3]}"#).is_ok());
+        let nested = format!("{}{}", "[".repeat(200), "]".repeat(200));
+        assert!(parse_json(&nested).is_ok(), "глибина 200 < MAX_NESTING_DEPTH");
+    }
+
+    #[test]
+    fn oversized_array_fails_closed_instead_of_allocating() {
+        // Масив, довший за бюджет, мусить дати помилку, а не мільйон пар.
+        let huge = format!("[{}]", "0,".repeat(MAX_JSON_PAIRS + 1) + "0");
+        let error = parse_json(&huge).expect_err("перевищення бюджету мусить бути помилкою");
+        assert!(
+            error.contains("cons-cell budget"),
+            "очікували згадку бюджету, отримали: {error}"
+        );
+    }
+
+    #[test]
+    fn oversized_object_fails_closed_instead_of_allocating() {
+        // Об'єкт витрачає ДВІ комірки на пару, тож бюджет вичерпується вдвічі швидше.
+        let half = MAX_JSON_PAIRS / 2 + 1;
+        let huge = format!("{{{}}}", (0..half).map(|i| format!(r#""k{i}":0"#)).collect::<Vec<_>>().join(","));
+        let error = parse_json(&huge).expect_err("перевищення бюджету мусить бути помилкою");
+        assert!(error.contains("cons-cell budget"), "отримали: {error}");
+    }
+
+    #[test]
+    fn nesting_depth_is_still_bounded() {
+        // Наявна межа глибини не має зникнути.
+        let deep = format!("{}{}", "[".repeat(MAX_NESTING_DEPTH as usize + 1), "]".repeat(MAX_NESTING_DEPTH as usize + 1));
+        assert!(parse_json(&deep).is_err(), "глибина понад межу мусить відхилятися");
     }
 }
