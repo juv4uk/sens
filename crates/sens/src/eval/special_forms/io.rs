@@ -16,7 +16,7 @@ fn contains_predicate_bit(value: &Value) -> bool {
         Value::Pair(node) => {
             contains_predicate_bit(&node.head) || contains_predicate_bit(&node.tail)
         }
-        Value::Vector(values) => values.borrow().iter().any(contains_predicate_bit),
+        Value::Vector(values) => values.iter().any(contains_predicate_bit),
         _ => false,
     }
 }
