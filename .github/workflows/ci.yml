@@ -47,6 +47,8 @@ jobs:
         run: cargo check --locked --workspace
       - name: Зібрати REPL SENS
         run: cargo build --locked -p sens-cli --bin sens
+      - name: Перевірити safety regression corpus SENS
+        run: cargo test --locked -p sens --test safety_lifecycle
       - name: Перевірити автономне виконання Core1
         run: bash scripts/check-core1-native.sh
       - name: Замикання ядра компілятора в межах D1–D4
