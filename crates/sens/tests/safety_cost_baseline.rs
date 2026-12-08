@@ -104,3 +104,46 @@ fn deep_environment_parent_chain_drops_without_recursive_stack_unwind() {
     }
     drop(environment);
 }
+
+// --- Розкладка `Value`: закріплення дешевої перемоги -----------------------
+//
+// Великі варіанти (`Rational`, `BinaryNumber`, `NumericComposition`) упаковані в
+// `Box`, бо інакше `Value` був завширшки 80–88 Б, а cons-комірка — 176–192 Б
+// (див. research/safety-cost-20261209.uk.md §4.6).
+//
+// Ці тести — не про функціональність, а про те, щоб розпакування не пройшло
+// непоміченим: жоден тест поведінки не помітить, що кожне значення почало
+// займати в 4 рази більше памʼяті.
+
+#[test]
+fn value_stays_narrow_after_boxing_large_variants() {
+    let size = std::mem::size_of::<Value>();
+    // 16 — з нішею у вказівнику; 24 — якщо тег окремо. Обидва прийнятні.
+    // 80+ означає, що великий варіант розпаковано назад.
+    assert!(
+        size <= 24,
+        "Value завширшки {size} Б — великий варіант розпаковано; очікується ≤ 24 Б"
+    );
+}
+
+#[test]
+fn cons_cell_stays_under_sixty_four_bytes() {
+    use sens::Value;
+    let value = std::mem::size_of::<Value>();
+    let node = std::mem::size_of::<sens::PairNode>();
+    let header = 2 * std::mem::size_of::<usize>(); // Rc: strong + weak
+    let cell = node + header;
+    assert!(
+        cell <= 64,
+        "cons-комірка {cell} Б (Value {value}, вузол {node}) — очікується ≤ 64 Б"
+    );
+}
+
+#[test]
+fn boxed_variants_round_trip_through_display() {
+    // Розпакування має бути прозорим: `Box<T>` дереферується, тож показ не змінюється.
+    let rational = sens::Value::Rational(Box::new(
+        sens::Rational::from_literal("1", "2").expect("1/2 is a valid rational"),
+    ));
+    assert_eq!(rational.to_string(), "1/2");
+}
