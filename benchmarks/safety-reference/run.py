@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import platform
 import random
@@ -29,7 +30,7 @@ def percentile(values: list[int], percentile_value: float) -> int:
     ordered = sorted(values)
     if not ordered:
         raise ValueError("empty sample set")
-    index = max(0, min(len(ordered) - 1, int((len(ordered) - 1) * percentile_value + 0.999999)))
+    index = max(0, min(len(ordered) - 1, math.ceil(len(ordered) * percentile_value) - 1))
     return ordered[index]
 
 
@@ -88,7 +89,7 @@ def summarize(rows: list[dict], field: str) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--iterations", type=int, default=50_000)
-    parser.add_argument("--runs", type=int, default=7)
+    parser.add_argument("--runs", type=int, default=11)
     parser.add_argument("--warmups", type=int, default=2)
     parser.add_argument("--seed", type=int, default=20261209)
     parser.add_argument("--out", type=Path, required=True)
@@ -118,8 +119,10 @@ def main() -> int:
         binary_bytes = binary.stat().st_size
 
         time_executable = shutil.which("time")
-        if time_executable and not Path(time_executable).name.startswith("time"):
-            time_executable = None
+        if time_executable is not None:
+            probe = subprocess.run([time_executable, "--version"], capture_output=True, text=True, check=False)
+            if "GNU time" not in (probe.stdout + probe.stderr):
+                time_executable = None
 
         for mode in ("local", "actor"):
             for _ in range(args.warmups):
