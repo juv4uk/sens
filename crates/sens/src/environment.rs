@@ -1017,8 +1017,13 @@ impl Default for Session {
         let mut session = Self {
             environment: Environment::root(),
         };
-        crate::load_macro_library(&mut session)
-            .expect("embedded lib/macro.lisp must bootstrap a default Session");
+        // `Default` не може повернути `Result`, тож відмова тут неминуче стає
+        // панікою. Але повідомлення мусить нести ПРИЧИНУ: без неї збій на
+        // старті виглядає як «щось зламалося» і не дає жодної зачіпки —
+        // а коштує він усього: REPL, WASM і кожен embedder вмирають разом.
+        crate::load_macro_library(&mut session).unwrap_or_else(|error| {
+            panic!("embedded lib/macro.lisp must bootstrap a default Session: {error}")
+        });
         crate::install_default_language_mechanisms(&session.environment);
         session
     }
@@ -1120,5 +1125,39 @@ mod host_capability_tests {
         assert!(!restricted.is_host_capability_allowed("clock"));
         assert!(!restricted.is_host_capability_allowed("clock.monotonic.extra"));
         assert!(!restricted.is_host_capability_allowed("Clock.Monotonic"));
+    }
+}
+
+#[cfg(test)]
+mod session_bootstrap_tests {
+    //! `Session::default()` не може повернути помилку — вона стає панікою.
+    //! Тому єдиний спосіб дізнатися про зламану вбудовану бібліотеку макросів
+    //! ДО релізу — прогнати це в тестах. Без такого тесту зіпсований
+    //! `lib/macro.lisp` валить REPL, WASM і кожен embedder одразу.
+
+    use crate::Session;
+
+    #[test]
+    fn default_session_bootstraps_the_embedded_macro_library() {
+        // Сама побудова — це й є перевірка: `load_macro_library` виконує
+        // вбудовану програму, і будь-яка помилка розбору чи виконання
+        // зробила б цей вираз панікою з причиною в повідомленні.
+        let session = Session::default();
+        // Bootstrap виконує реальний код у сесії, тож арена мусить отримати
+        // хоч одну комірку. Нуль означав би, що програма нічого не зробила.
+        assert!(
+            session.environment.arena_len() > 0,
+            "bootstrap мусить виконати вбудовану програму й виділити комірки"
+        );
+    }
+
+    #[test]
+    fn two_default_sessions_are_independent() {
+        // Bootstrap не мусить мати спільного змінного стану: друга сесія
+        // не повинна залежати від того, чи створювали першу.
+        let first = Session::default();
+        let second = Session::default();
+        assert!(first.environment.arena_len() > 0);
+        assert!(second.environment.arena_len() > 0);
     }
 }
