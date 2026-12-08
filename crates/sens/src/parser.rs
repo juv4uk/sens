@@ -905,7 +905,16 @@ mod numeric_carrier_tests {
     }
 
     #[test]
-    fn rejects_width_without_colon() {
-        assert!(parse("#d24").is_err(), "носій без ':' не є числовим");
+    fn width_without_colon_is_not_a_numeric_carrier() {
+        // `#d24` без двокрапки — не числовий носій, але й не синтаксична
+        // помилка: це звичайний символ. Перша версія цього тесту очікувала
+        // `is_err()` і впала в CI — припущення було хибним.
+        let parsed = parse("#d24").expect("#d24 без ':' лишається символом");
+        assert!(
+            parsed
+                .iter()
+                .all(|expression| !matches!(expression.kind, crate::ExprKind::BinaryNumber(_))),
+            "#d24 без ':' не мусить ставати числовим носієм"
+        );
     }
 }
