@@ -2,15 +2,120 @@
   "schema": "sens-panic-baseline/v1",
   "note": "Базова лінія поверхні паніки. Кожне нове місце мусить бути або прибране, або внесене сюди з обґрунтуванням у повідомленні коміту.",
   "counts": {
-    "total": 198,
+    "total": 283,
     "by_risk": {
-      "documented": 140,
-      "assert": 22,
+      "documented": 175,
+      "assert": 63,
       "unreachable": 30,
-      "explicit": 6
+      "explicit": 15
     }
   },
   "sites": [
+    {
+      "path": "crates/sens-cli/build.rs",
+      "line": 97,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").expect(\"CARGO_MANIFEST_DIR\")).join(\"../..\");"
+    },
+    {
+      "path": "crates/sens-cli/build.rs",
+      "line": 98,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let out = PathBuf::from(env::var_os(\"OUT_DIR\").expect(\"OUT_DIR\"));"
+    },
+    {
+      "path": "crates/sens-cli/build.rs",
+      "line": 101,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let target_arch = env::var(\"CARGO_CFG_TARGET_ARCH\").expect(\"CARGO_CFG_TARGET_ARCH\");"
+    },
+    {
+      "path": "crates/sens-cli/build.rs",
+      "line": 102,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens-cli/build.rs",
+      "line": 119,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"zig-transport requires the pinned Zig compiler\");"
+    },
+    {
+      "path": "crates/sens-cli/build.rs",
+      "line": 120,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens-cli/build.rs",
+      "line": 125,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"zig-transport: Zig version output is not UTF-8\")"
+    },
+    {
+      "path": "crates/sens-cli/build.rs",
+      "line": 127,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens-cli/build.rs",
+      "line": 146,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens-cli/build.rs",
+      "line": 150,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens-cli/build.rs",
+      "line": 154,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens-cli/build.rs",
+      "line": 179,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"zig-transport requested: Zig compiler unavailable\");"
+    },
+    {
+      "path": "crates/sens-cli/build.rs",
+      "line": 180,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens-cli/build.rs",
+      "line": 222,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"zig-transport requested: pinned Zig compiler-rt unavailable\");"
+    },
+    {
+      "path": "crates/sens-cli/build.rs",
+      "line": 223,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
     {
       "path": "crates/sens-cli/src/bin/cml-export.rs",
       "line": 61,
@@ -208,6 +313,83 @@
       "text": ".expect(\"the checked 64-bit RAPL counter is an exact D64 word\");"
     },
     {
+      "path": "crates/sens-wasm/build.rs",
+      "line": 43,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let manifest_dir = PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").expect(\"manifest dir\"));"
+    },
+    {
+      "path": "crates/sens-wasm/build.rs",
+      "line": 45,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let out = PathBuf::from(env::var_os(\"OUT_DIR\").expect(\"output dir\"));"
+    },
+    {
+      "path": "crates/sens-wasm/build.rs",
+      "line": 46,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let target_arch = env::var(\"CARGO_CFG_TARGET_ARCH\").expect(\"target architecture\");"
+    },
+    {
+      "path": "crates/sens-wasm/build.rs",
+      "line": 63,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"sens-wasm source transport requires pinned Zig\");"
+    },
+    {
+      "path": "crates/sens-wasm/build.rs",
+      "line": 64,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(version.status.success(), \"Zig version probe failed\");"
+    },
+    {
+      "path": "crates/sens-wasm/build.rs",
+      "line": 66,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"Zig version output is not UTF-8\")"
+    },
+    {
+      "path": "crates/sens-wasm/build.rs",
+      "line": 68,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens-wasm/build.rs",
+      "line": 103,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"sens-wasm source transport requested: Zig compiler unavailable\");"
+    },
+    {
+      "path": "crates/sens-wasm/build.rs",
+      "line": 104,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens-wasm/build.rs",
+      "line": 138,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"sens-wasm source transport requested: pinned Zig compiler-rt unavailable\");"
+    },
+    {
+      "path": "crates/sens-wasm/build.rs",
+      "line": 139,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
       "path": "crates/sens-wasm/src/lib.rs",
       "line": 145,
       "kind": "unreachable",
@@ -227,6 +409,321 @@
       "kind": "expect",
       "risk": "documented",
       "text": "let state = guard.as_mut().expect(\"session set by init_if_needed\");"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 47,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": ".unwrap_or_else(|| panic!(\"{label}: dangling escape in string\"));"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 59,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(closed, \"{label}: unterminated string\");"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 68,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "atom.push(chars.next().expect(\"peeked character\"));"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 80,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": ".unwrap_or_else(|| panic!(\"{label}: unexpected EOF\"));"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 88,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(*cursor < tokens.len(), \"{label}: unterminated list\");"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 94,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": "Token::Close => panic!(\"{label}: unexpected close parenthesis\"),"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 111,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": "_ => panic!(\"{label}: expected symbol, got {expr:?}\"),"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 135,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": "Expr::List(_) => panic!(\"{label}: nested list is not a projection value: {value:?}\"),"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 152,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"receive domain projection bytes through pinned Zig\");"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 153,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 159,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"Zig returned invalid domain projection frames\");"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 165,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!(forms.len(), 1, \"{relative}: expected one root form\");"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 167,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": "panic!(\"{relative}: expected root list\")"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 169,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 178,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": "panic!(\"{relative}: malformed row {row:?}\")"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 180,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 186,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 191,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 195,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 202,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": "panic!(\"{relative}: malformed projection {field:?}\")"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 204,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 210,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 224,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 232,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 271,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "fs::remove_dir_all(&cache).expect(\"clear stale Zig T5M bootstrap cache\");"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 282,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"run pinned Zig T5M bootstrap decoder\");"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 283,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 288,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 293,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"write Zig-restored exact binary bootstrap words\");"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 317,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"binary bootstrap requires pinned Zig; use ./guix/run dev or set ZIG\");"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 318,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 322,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 324,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"Zig version UTF-8\")"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 402,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let target_arch = env::var(\"CARGO_CFG_TARGET_ARCH\").expect(\"CARGO_CFG_TARGET_ARCH\");"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 431,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 435,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 439,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 461,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"sens core requires the pinned Zig physical packer\");"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 462,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 506,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"sens core requires the pinned Zig compiler-rt\");"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 507,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 520,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").expect(\"manifest dir\")).join(\"../..\");"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 521,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let output = PathBuf::from(env::var_os(\"OUT_DIR\").expect(\"OUT_DIR\"));"
+    },
+    {
+      "path": "crates/sens/build.rs",
+      "line": 529,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "fs::write(destination, generated).expect(\"write generated projection catalog\");"
+    },
+    {
+      "path": "crates/sens/build_support/projection_transfer.rs",
+      "line": 16,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"header is exactly five bytes by the get(..5) above\"),"
     },
     {
       "path": "crates/sens/src/bignum.rs",
@@ -692,35 +1189,35 @@
     },
     {
       "path": "crates/sens/src/eval/special_forms/json.rs",
-      "line": 121,
+      "line": 147,
       "kind": "expect",
       "risk": "documented",
       "text": "self.expect(b'{')?;"
     },
     {
       "path": "crates/sens/src/eval/special_forms/json.rs",
-      "line": 132,
+      "line": 158,
       "kind": "expect",
       "risk": "documented",
       "text": "self.expect(b':')?;"
     },
     {
       "path": "crates/sens/src/eval/special_forms/json.rs",
-      "line": 164,
+      "line": 192,
       "kind": "expect",
       "risk": "documented",
       "text": "self.expect(b'[')?;"
     },
     {
       "path": "crates/sens/src/eval/special_forms/json.rs",
-      "line": 185,
+      "line": 214,
       "kind": "expect",
       "risk": "documented",
       "text": "self.expect(b'\"')?;"
     },
     {
       "path": "crates/sens/src/eval/special_forms/json.rs",
-      "line": 248,
+      "line": 277,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"is_ascii_hexdigit admits only 0-9a-fA-F\"),"
@@ -1259,14 +1756,14 @@
     },
     {
       "path": "crates/sens/src/value.rs",
-      "line": 721,
+      "line": 725,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"a host boolean always fits the exact one-bit carrier\");"
     },
     {
       "path": "crates/sens/src/value.rs",
-      "line": 943,
+      "line": 944,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"qualified numeric values retain their exact domain width\");"
@@ -1305,6 +1802,104 @@
       "kind": "expect",
       "risk": "documented",
       "text": "let router_name = std::ffi::CString::new(\"sens-eval-capture\").expect(\"static router name\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/build.rs",
+      "line": 45,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").expect(\"CARGO_MANIFEST_DIR\")).join(\"../..\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/build.rs",
+      "line": 53,
+      "kind": "panic",
+      "risk": "explicit",
+      "text": "panic!("
+    },
+    {
+      "path": "crates/wsm-guard-core/build.rs",
+      "line": 63,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(probe.status.success(), \"Guard Zig version probe failed\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/build.rs",
+      "line": 65,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"Zig version is not UTF-8\")"
+    },
+    {
+      "path": "crates/wsm-guard-core/build.rs",
+      "line": 67,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/wsm-guard-core/build.rs",
+      "line": 72,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let out = PathBuf::from(env::var_os(\"OUT_DIR\").expect(\"OUT_DIR\"));"
+    },
+    {
+      "path": "crates/wsm-guard-core/build.rs",
+      "line": 75,
+      "kind": "expect",
+      "risk": "documented",
+      "text": "let target_arch = env::var(\"CARGO_CFG_TARGET_ARCH\").expect(\"CARGO_CFG_TARGET_ARCH\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/build.rs",
+      "line": 94,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/wsm-guard-core/build.rs",
+      "line": 98,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/wsm-guard-core/build.rs",
+      "line": 102,
+      "kind": "assert_eq",
+      "risk": "assert",
+      "text": "assert_eq!("
+    },
+    {
+      "path": "crates/wsm-guard-core/build.rs",
+      "line": 122,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"Cannot execute Zig Guard source compiler\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/build.rs",
+      "line": 123,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!(result.success(), \"Zig Guard source compilation failed\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/build.rs",
+      "line": 159,
+      "kind": "expect",
+      "risk": "documented",
+      "text": ".expect(\"Cannot execute pinned Zig compiler-rt compiler\");"
+    },
+    {
+      "path": "crates/wsm-guard-core/build.rs",
+      "line": 160,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "assert!("
     },
     {
       "path": "crates/wsm-guard-core/src/lib.rs",
