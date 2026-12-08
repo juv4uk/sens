@@ -260,7 +260,9 @@ fn valid_structure(words: &[Word]) -> Result<(), Error> {
         .iter()
         .map(|w| match w {
             Word::Core(core) => *core,
-            Word::D10(_) | Word::Numeric { .. } => BinarySourceWord::W1(Bit1::new(0).unwrap()),
+            Word::D10(_) | Word::Numeric { .. } => {
+                BinarySourceWord::W1(Bit1::new(0).expect("zero is a valid one-bit word"))
+            }
         })
         .collect::<Vec<_>>();
     parse_canonical_word_sequence(&surrogate)

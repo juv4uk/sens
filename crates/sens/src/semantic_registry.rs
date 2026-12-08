@@ -312,7 +312,9 @@ fn higher_selector_uk_index() -> &'static HashMap<&'static str, DomainIdentity> 
         let mut names = HashMap::new();
         for row in D9_DEFINITION_BINDINGS {
             if matches!(row.bits >> 6, 0b011 | 0b100) && row.names.len() == 5 {
-                let id = DomainIdentity::D9(CoreD9::from_word(Bit9::new(row.bits).unwrap()));
+                let id = DomainIdentity::D9(CoreD9::from_word(
+                    Bit9::new(row.bits).expect("generated D9 table admits only nine-bit values"),
+                ));
                 for name in &row.names[..2] {
                     names.insert(*name, id);
                 }
@@ -320,7 +322,10 @@ fn higher_selector_uk_index() -> &'static HashMap<&'static str, DomainIdentity> 
         }
         for row in D10_DEFINITION_BINDINGS {
             if matches!(row.bits >> 7, 0b011 | 0b100) && row.names.len() == 5 {
-                let id = DomainIdentity::D10(crate::DomainD10::new(row.bits).unwrap());
+                let id = DomainIdentity::D10(
+                    crate::DomainD10::new(row.bits)
+                        .expect("generated D10 table admits only ten-bit values"),
+                );
                 for name in &row.names[..2] {
                     names.insert(*name, id);
                 }
@@ -341,7 +346,9 @@ fn d8_selector_uk_index() -> &'static HashMap<String, DomainIdentity> {
             for suffix in 0..(1u8 << 5) {
                 let bits = (root << 5) | suffix;
                 let id =
-                    DomainIdentity::D8(crate::CoreD8::from_word(crate::Bit8::new(bits).unwrap()));
+                    DomainIdentity::D8(crate::CoreD8::from_word(
+                        crate::Bit8::new(bits).expect("root in 0b011|0b100 with five-bit suffix is always eight bits"),
+                    ));
                 let mut short = initial.to_owned();
                 let mut long = full.to_owned();
                 for shift in (0..5).rev() {
@@ -381,7 +388,11 @@ pub(crate) fn d5_binding_identity_for_definition(name: &str) -> Option<CoreDomai
     D5_DEFINITION_BINDINGS
         .iter()
         .find(|row| row.name == name)
-        .map(|row| CoreDomainIdentity::D5(CoreD5::from_word(Bit5::new(row.bits).unwrap())))
+        .map(|row| {
+            CoreDomainIdentity::D5(CoreD5::from_word(
+                Bit5::new(row.bits).expect("generated D5 table admits only five-bit values"),
+            ))
+        })
 }
 
 /// Знаходить ратифіковане українське написання визначення D6.

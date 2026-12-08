@@ -518,19 +518,24 @@ impl Parser<'_> {
         // некваліфікований літерал не стає операндом.
         if let Some(rest) = token.strip_prefix("#d") {
             if let Some((width_text, bits)) = rest.split_once(':') {
-                let width = width_text.parse::<usize>().ok();
-                let ok = width.is_some_and(crate::BinaryNumber::is_numeric_domain_width)
-                    && width.is_some_and(|w| w == bits.len())
-                    && bits.bytes().all(|byte| matches!(byte, b'0' | b'1'));
-                if !ok {
+                // Ширина перевіряється й одразу зв'язується, а не «перевіряється
+                // прапорцем, а потім дістається через unwrap». Раніше тут стояв
+                // `width.unwrap()`: він не панікував лише тому, що прапорець `ok`
+                // гарантував `width.is_some()`. Це трималось на ланцюжку з трьох
+                // умов, і будь-яка правка ламала його тихо.
+                let Some(width) = width_text.parse::<usize>().ok().filter(|w| {
+                    crate::BinaryNumber::is_numeric_domain_width(*w)
+                        && *w == bits.len()
+                        && bits.bytes().all(|byte| matches!(byte, b'0' | b'1'))
+                }) else {
                     return Err(self.error(
                         "numeric domain carrier requires #d<24*2^k>:<exactly that many bits>",
                         start,
                         self.cursor,
                     ));
-                }
+                };
                 let words: Vec<u8> = bits.bytes().map(|byte| byte - b'0').collect();
-                let number = crate::BinaryNumber::from_numeric_domain_bits(width.unwrap(), &words)
+                let number = crate::BinaryNumber::from_numeric_domain_bits(width, &words)
                     .ok_or_else(|| {
                         self.error("invalid exact numeric domain word", start, self.cursor)
                     })?;
