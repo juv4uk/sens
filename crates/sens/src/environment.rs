@@ -22,6 +22,14 @@ pub struct Transcript {
     lines: Vec<String>,
     taken: usize,
     cap: Option<usize>,
+    /// Межа на ЗАГАЛЬНУ кількість байтів утримуваного тексту.
+    ///
+    /// `cap` рахує **рядки**, а не байти: одна строка на 100 МБ проходила
+    /// повз нього, не зворушивши лічильник. Для недовіреного сеансу це
+    /// означало необмежене зростання памʼяті через `print` одного довгого рядка.
+    byte_cap: Option<usize>,
+    /// Скільки байтів зараз утримується в `lines`.
+    bytes: usize,
 }
 
 impl Transcript {
@@ -30,15 +38,37 @@ impl Transcript {
             if cap == 0 {
                 return;
             }
-            if self.lines.len() >= cap {
-                // Rotation: the oldest line is evicted and the consumer
-                // cursor shifts with it, so `output_take_new` still returns
-                // exactly the lines the consumer has not seen yet.
-                self.lines.remove(0);
-                self.taken = self.taken.saturating_sub(1);
+        }
+        // Рядкова межа — перед побудуванням, як і байтова.
+        while self.cap.is_some_and(|cap| self.lines.len() >= cap) {
+            // Rotation: the oldest line is evicted and the consumer
+            // cursor shifts with it, so `output_take_new` still returns
+            // exactly the lines the consumer has not seen yet.
+            self.evict_oldest();
+        }
+        let incoming = line.len();
+        if let Some(byte_cap) = self.byte_cap {
+            // Один рядок, довший за весь бюджет, не приймається взагалі:
+            // інакше він витіснить усі попередні й усе одно перевищить межу.
+            if incoming > byte_cap {
+                return;
+            }
+            while self.bytes.saturating_add(incoming) > byte_cap && !self.lines.is_empty() {
+                self.evict_oldest();
             }
         }
+        self.bytes = self.bytes.saturating_add(incoming);
         self.lines.push(line);
+    }
+
+    /// Прибрати найстаріший рядок, узгодивши курсор споживача й лічильник байтів.
+    fn evict_oldest(&mut self) {
+        if self.lines.is_empty() {
+            return;
+        }
+        let removed = self.lines.remove(0);
+        self.bytes = self.bytes.saturating_sub(removed.len());
+        self.taken = self.taken.saturating_sub(1);
     }
 
     fn snapshot(&self) -> Vec<String> {
@@ -46,7 +76,12 @@ impl Transcript {
     }
 
     fn take_new(&mut self) -> Vec<String> {
-        let new = self.lines[self.taken..].to_vec();
+        // `taken.min(len)` — не зайва обережність: індексний зріз `[taken..]`
+        // **панікує**, якщо `taken` випередить `lines`. Інваріант зараз
+        // тримається (витіснення зменшує обидва), але паніка тут означала б
+        // убитий процес замість порожнього результату — ціна `min` нульова.
+        let start = self.taken.min(self.lines.len());
+        let new = self.lines[start..].to_vec();
         self.taken = self.lines.len();
         new
     }
@@ -293,6 +328,17 @@ impl Environment {
         self
     }
 
+    /// Opts this session into a ceiling on retained transcript **bytes**.
+    ///
+    /// `with_transcript_cap` counts lines, not bytes: a single very long line
+    /// passed straight through it. The untrusted profile sets this
+    /// automatically; an embedder keeping the unbounded transcript can leave it
+    /// unset for bit-for-bit historical behaviour.
+    pub fn with_transcript_byte_cap(self, limit: usize) -> Self {
+        self.2.borrow_mut().transcript.byte_cap = Some(limit);
+        self
+    }
+
     /// Opts this session into a maximum bit width for exact arithmetic
     /// results — past it arithmetic returns `ErrorKind::NumericOverflow`.
     pub fn with_numeric_bit_limit(self, limit: usize) -> Self {
@@ -308,6 +354,9 @@ impl Environment {
         const EVAL_DISPATCHES: usize = 500_000;
         const NUMERIC_BITS: usize = 4096;
         const PRINT_LINES: usize = 256;
+        // Рядкова межа не обмежує БАЙТИ: одна строка на 100 МБ проходила
+        // повз неї. 4 МіБ — достатньо для діагностики й мало для зловживання.
+        const PRINT_BYTES: usize = 4 * 1024 * 1024;
 
         let mut state = self.2.borrow_mut();
         // Preserve the already-accounted bootstrap allocations: never reset
@@ -316,6 +365,7 @@ impl Environment {
         state.eval_steps_remaining = Some(EVAL_DISPATCHES);
         state.numeric_bit_limit = Some(NUMERIC_BITS);
         state.transcript.cap = Some(PRINT_LINES);
+        state.transcript.byte_cap = Some(PRINT_BYTES);
     }
 
     /// Mechanism test/embedding hook; no additional SENS function is defined.
