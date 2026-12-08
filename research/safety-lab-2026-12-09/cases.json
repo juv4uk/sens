@@ -1,0 +1,13 @@
+{
+  "schema": "sens-safety-reference-cases/v1",
+  "cases": [
+    {"id":"RUST-LIFETIME-001","path":"rust/dangling-return.rs","expect":"reject","scope":"Rust reference"},
+    {"id":"RUST-ALIAS-001","path":"rust/two-mutable-borrows.rs","expect":"reject","scope":"Rust reference"},
+    {"id":"RUST-MOVE-001","path":"rust/use-after-move.rs","expect":"reject","scope":"Rust reference"},
+    {"id":"RUST-MOVE-002","path":"rust/move-and-borrow-ok.rs","expect":"accept","scope":"Rust reference"},
+    {"id":"RUST-THREAD-001","path":"rust/rc-not-send.rs","expect":"reject","scope":"Rust reference"},
+    {"id":"SENS-HOST-THREAD-001","path":"rust/sens-environment-not-send.rs","expect":"reject","scope":"current SENS Rust host type"},
+    {"id":"SENS-HOST-THREAD-002","path":"rust/sens-value-not-send.rs","expect":"reject","scope":"current SENS Rust host type"},
+    {"id":"SENS-HOST-THREAD-003","path":"rust/sens-value-not-sync.rs","expect":"reject","scope":"current SENS Rust host type"}
+  ]
+}
