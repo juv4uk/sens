@@ -116,10 +116,14 @@ pub(super) fn environment_reflection(
 ) -> Result<Value, crate::LanguageError> {
     exact_args(args, 0, span)?;
     let bindings = environment.snapshot();
-    // Кожне видиме зв'язування — це ДВІ пари (внутрішня `(імʼя . значення)`
-    // і зовнішня в списку), тож N зв'язувань дають 2N комірок. Без заряду
-    // рефлексія над великим середовищем була безоплатним обходом `cons_limit`.
-    if environment.try_alloc_cons_n(bindings.len().saturating_mul(2)).is_err() {
+    // Кожне зв'язування дає ТРИ комірки: внутрішня пара `(імʼя . значення)`
+    // — це ДВІ комірки (імʼя й значення), плюс одна зовнішня в списку.
+    // Спершу я зарядив 2N — недонарахування у 1,5×, не обхід, але межа
+    // спрацьовувала пізніше, ніж мала.
+    if environment
+        .try_alloc_cons_n(bindings.len().saturating_mul(3))
+        .is_err()
+    {
         return Err(crate::LanguageError::new(
             crate::ErrorKind::OutOfMemory,
             "environment reflection: resource limit reached · dosiahnuto mezhi resursu",

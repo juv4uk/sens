@@ -1,6 +1,6 @@
 use crate::arena::{Arena, ArenaHandles, CellRef, Edge};
 use crate::clock::{default_monotonic_clock, MonotonicClock};
-use crate::{DomainIdentity, PairNode, Value};
+use crate::{DomainIdentity, ErrorKind, LanguageError, PairNode, Span, Value};
 use std::{
     cell::RefCell,
     collections::{hash_map::Entry, HashMap},
@@ -507,6 +507,30 @@ impl Environment {
         Ok(EvalDepthGuard { environment: self })
     }
 
+    /// Побудувати список, **зарядивши** кожну його комірку.
+    ///
+    /// **Навіщо окремий метод.** `try_alloc_cons_n` тепер публічний, але його
+    /// легко забути — саме так шість поверхонь усередині крейта й п'ять
+    /// хост-можливостей поза ним обходили ліміт. Цей метод робить
+    /// «побудувати список» і «зарядити ліміт» однією дією, тож обійти межу
+    /// випадково вже не вийде.
+    ///
+    /// Кожен елемент — одна пара, тож заряджається `values.len()`.
+    pub fn cons_list<I>(&self, values: I) -> Result<Value, LanguageError>
+    where
+        I: IntoIterator<Item = Value>,
+    {
+        let items: Vec<Value> = values.into_iter().collect();
+        if self.try_alloc_cons_n(items.len()).is_err() {
+            return Err(LanguageError::new(
+                ErrorKind::OutOfMemory,
+                "list: resource limit reached · dosiahnuto mezhi resursu",
+                Span { start: 0, end: 0 },
+            ));
+        }
+        Ok(Value::list(items))
+    }
+
     pub(crate) fn try_alloc_cons(&self) -> Result<(), ()> {
         self.try_alloc_cons_n(1)
     }
@@ -522,7 +546,7 @@ impl Environment {
     ///
     /// Тому зараховуємо одразу стільки, скільки буде створено, і відмовляємо
     /// **до** побудування — fail-closed, як і решта SENS.
-    pub(crate) fn try_alloc_cons_n(&self, n: usize) -> Result<(), ()> {
+    pub fn try_alloc_cons_n(&self, n: usize) -> Result<(), ()> {
         if n == 0 {
             return Ok(());
         }
