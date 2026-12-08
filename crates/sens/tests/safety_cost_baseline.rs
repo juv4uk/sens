@@ -237,3 +237,62 @@ fn ordinary_decimal_literals_still_parse() {
         );
     }
 }
+
+// --- cons_limit діє на поверхні мови, а не лише на `cons` ----------------
+//
+// До цих змін `try_alloc_cons` викликався лише з примітива `cons`. `список`,
+// `приєднати`, `quote` і хвости параметрів будували пари без обліку — ліміт
+// виглядав робочим, але обходився. Ці тести фіксують, що обхід закрито.
+
+fn session_with_cons_limit(limit: usize) -> sens::Session {
+    let mut session = sens::Session::bare();
+    session.environment = session.environment.with_cons_limit(limit);
+    session
+}
+
+#[test]
+fn list_surface_respects_the_cons_limit() {
+    // `список` з більшою кількістю елементів, ніж дозволяє ліміт.
+    let mut session = session_with_cons_limit(4);
+    let source = format!("(список {})", vec!["1"; 32].join(" "));
+    let outcome = sens::eval_program(&source, &mut session);
+    assert!(
+        outcome.is_err(),
+        "список із 32 елементів мусить перевищити ліміт у 4 комірки"
+    );
+}
+
+#[test]
+fn append_surface_respects_the_cons_limit() {
+    // `приєднати` КОПІЮЄ входи: `x ← (приєднати x x)` подвоює кількість пар.
+    let mut session = session_with_cons_limit(16);
+    let source = "(визначити x (список 1 2 3 4 5 6 7 8)) (приєднати x x)";
+    let outcome = sens::eval_program(source, &mut session);
+    assert!(
+        outcome.is_err(),
+        "приєднати подвоює пари й мусить упиратися в ліміт"
+    );
+}
+
+#[test]
+fn quote_surface_respects_the_cons_limit() {
+    // `quote` будує ціле дане за один диспетчер.
+    let mut session = session_with_cons_limit(4);
+    let quoted = format!("(цитата ({}))", vec!["1"; 32].join(" "));
+    let outcome = sens::eval_program(&quoted, &mut session);
+    assert!(
+        outcome.is_err(),
+        "цитата структури на 32 пари мусить перевищити ліміт у 4"
+    );
+}
+
+#[test]
+fn a_generous_cons_limit_still_allows_ordinary_programs() {
+    // Ліміт не має ламати звичайну роботу.
+    let mut session = session_with_cons_limit(10_000);
+    let source = "(визначити x (список 1 2 3)) (приєднати x x)";
+    assert!(
+        sens::eval_program(source, &mut session).is_ok(),
+        "звичайна програма мусить проходити за щедрого ліміту"
+    );
+}
