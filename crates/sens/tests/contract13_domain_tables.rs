@@ -139,6 +139,43 @@ fn complete_pair_tree(depth: usize, leaf_index: usize) -> String {
     format!("({left} . {right})")
 }
 
+
+#[test]
+fn c13_whole_program_coordinate_route_is_atomic_and_ordered() {
+    let (table, core) = domain_table_and_core(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (координати-програми таблиця (список \"друге\" \"перше-першого\"))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("whole coordinate route failed: {error:?}"));
+    assert_eq!(result.value.to_string(), "(\"ok\" (\"1001\" \"1000\"))");
+}
+
+#[test]
+fn c13_empty_whole_program_has_an_explicit_empty_success_route() {
+    let (table, core) = domain_table_and_core(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (координати-програми таблиця (як-є ()))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("empty coordinate route failed: {error:?}"));
+    assert_eq!(result.value.to_string(), "(\"ok\" ())");
+}
+
+#[test]
+fn c13_unknown_projection_fails_the_entire_route_without_a_partial_prefix() {
+    let (table, core) = domain_table_and_core(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (координати-програми таблиця (список \"друге\" \"невідома-операція\" \"перше-першого\"))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("unknown projection should be a result, not a host error: {error:?}"));
+    assert_eq!(result.value.to_string(), "(\"error\" ())");
+}
+
 #[test]
 fn c13_all_984_derived_cadr_family_definitions_match_their_projection_paths() {
     let domains_and_expected = [(5u32, 8usize), (6, 16), (8, 64), (9, 128), (10, 256), (11, 512)];
