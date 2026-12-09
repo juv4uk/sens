@@ -36,9 +36,10 @@ CADR = re.compile(r"^c([ad]{2,})r$")
 
 # Лісп: `a` — car, `d` — cdr. Порядок букв читається ззовні всередину.
 OPERATOR = {"a": "перше", "d": "решта"}
-# Параметр мусить бути кириличним: D7 не має латинських літер, і `(перше x)`
-# транслятор відкидає з UnknownTextGlyph.
-BINDER = "б"
+# Параметр означення — `x` за контрактом виконавця: саме це ім'я він зв'язує.
+# Кириличний `б` дає `unknown symbol: б` (перевірено CI). Тобто параметр
+# латинський, і мова не може прочитати власне означення — це відома межа.
+BINDER = "x"
 
 
 def definition_for(name: str) -> str | None:
@@ -51,7 +52,7 @@ def definition_for(name: str) -> str | None:
     # Найзовнішня буква — перша; найглибша — остання.
     opens = " ".join(f"({OPERATOR[letter]}" for letter in letters)
     # `opens` уже починається з дужки, тому в `def` дужка не дублюється.
-    return f"(def {opens} б{')' * len(letters)})"
+    return f"(def {opens} x{')' * len(letters)})"
 
 
 def fill(text: str) -> tuple[str, int, int]:
