@@ -203,12 +203,13 @@ fn c13_all_984_derived_cadr_family_definitions_match_their_projection_paths() {
 
         for (key, name) in entries {
             let letters = &name[1..name.len() - 1];
-            let path_index = letters.bytes().fold(0usize, |value, letter| {
+            // The name is written outermost→innermost (e.g. cdaar = cdr(car(car x))).
+            // To walk the tree from x, apply the inner operation first, so reverse the letters.
+            let path_index = letters.bytes().rev().fold(0usize, |value, letter| {
                 (value << 1) | usize::from(letter == b'd')
             });
             let remaining_depth = 9 - letters.len();
-            let first_leaf = path_index << remaining_depth;
-            let expected = complete_pair_tree(remaining_depth, first_leaf);
+            let expected = complete_pair_tree(remaining_depth, path_index);
             let expression = format!(
                 "(обчислити (перше (решта (означення таблиця \"{key}\"))))"
             );
