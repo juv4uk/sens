@@ -593,3 +593,51 @@ fn sens_loads_its_whole_library_with_one_sequencing_form() {
         "після завантаження власної бібліотеки «тотожність» мусить працювати"
     );
 }
+
+#[test]
+fn the_library_source_works_where_the_stale_image_does_not() {
+    // **Гіпотеза, яку цей тест перевіряє.**
+    //
+    // `load_fs_library` вантажить `читати-файл` із T5M-образу (`fs_program()`).
+    // Але поруч лежить джерело `lib/fs.lisp`, де `читати-файл` явно декодує
+    // UTF-8 і повертає РЯДОК. Три тести падають з `read-all expects a source
+    // string` — тобто образ віддає не рядок.
+    //
+    // Якщо джерело працює там, де образ ні — це прямий доказ, що образ
+    // застарілий, і що T5M тримає мову в минулому.
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib");
+    let path_of = |name: &str| {
+        root.join(name)
+            .canonicalize()
+            .expect("шлях мусить існувати")
+            .to_string_lossy()
+            .replace('\\', "/")
+            .replace('"', "\\\"")
+    };
+
+    let program = format!(
+        r#"(обчислити-список (читати-всі (читати-файл "{}")))
+           (обчислити-список (читати-всі (читати-файл "{}")))
+           (рядок? (читати-файл "{}"))"#,
+        path_of("utf8.lisp"),
+        path_of("fs.lisp"),
+        path_of("fs.lisp"),
+    );
+
+    let mut session = Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    // Сирі байти файла дає хост; усе інше — джерело мови.
+    sens::load_fs_library(&mut session).expect("host byte capability must load");
+
+    let result = sens::eval_program(&program, &mut session).unwrap_or_else(|error| {
+        panic!("джерело fs.lisp не дало рядка там, де образ не дає: {error:?}")
+    });
+    assert_eq!(
+        result.value.to_string(),
+        "t",
+        "читати-файл із ДЖЕРЕЛА мусить повертати рядок"
+    );
+}
