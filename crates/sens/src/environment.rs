@@ -202,7 +202,9 @@ struct SessionState {
     /// Filesystem roots are stored as caller-supplied paths. The host layer,
     /// not the language core, owns canonicalization/symlink enforcement.
     fs_read_roots: Option<Vec<PathBuf>>,
-    fs_write_roots: Option<Vec<PathBuf>>,
+    /// Optional maximum file-read size. None preserves the trusted historical profile.
+    fs_read_byte_limit: Option<usize>,
+    fs_write_roots: Option<Vec<PathBuf>>;
     /// (host-or-bind-address, first-port, last-port), inclusive.
     tcp_connect_allowlist: Option<Vec<(String, u16, u16)>>,
     tcp_listen_allowlist: Option<Vec<(String, u16, u16)>>,
@@ -243,6 +245,7 @@ impl Default for SessionState {
             process_allowlist: None,
             host_capability_allowlist: None,
             fs_read_roots: None,
+            fs_read_byte_limit: None,
             fs_write_roots: None,
             tcp_connect_allowlist: None,
             tcp_listen_allowlist: None,
@@ -444,6 +447,16 @@ impl Environment {
         self
     }
 
+    /// Opts this session into a maximum number of bytes returned by one file read.
+    ///
+    /// The host checks the opened file size before reading and enforces the same
+    /// ceiling while streaming, returning OutOfMemory without publishing partial
+    /// bytes if the file is too large. None preserves the trusted historical profile.
+    pub fn with_fs_read_byte_limit(self, limit: usize) -> Self {
+        self.2.borrow_mut().fs_read_byte_limit = Some(limit);
+        self
+    }
+
     /// Restricts host filesystem writes (`write-file`, `write-file-bytes`) to
     /// paths under one of these roots.
     pub fn with_fs_write_roots(self, roots: Vec<PathBuf>) -> Self {
@@ -468,6 +481,11 @@ impl Environment {
     /// exposing data does not give the core any filesystem behavior itself.
     pub fn fs_read_roots(&self) -> Option<Vec<PathBuf>> {
         self.2.borrow().fs_read_roots.clone()
+    }
+
+    /// Configured per-read byte ceiling for host adapters.
+    pub fn fs_read_byte_limit(&self) -> Option<usize> {
+        self.2.borrow().fs_read_byte_limit
     }
 
     pub fn fs_write_roots(&self) -> Option<Vec<PathBuf>> {
