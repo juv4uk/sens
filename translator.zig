@@ -246,7 +246,12 @@ fn bareCell(line: []const u8, marker: []const u8) ?[]const u8 {
 }
 
 
-const domain_lookup_capacity: usize = 4096;
+// Індексуються ВСІ ШІСТЬ людських проєкцій (ук, укр, san, en, LISP, sym).
+// Раніше — лише дві українські, тому програму можна було писати тільки
+// українською. Тепер мова не залежить від однієї проєкції.
+// ~890 поверхонь × 6 ≈ 5340; 16384 дає завантаження 0.33, безпечне для
+// лінійного зондування.
+const domain_lookup_capacity: usize = 16384;
 
 const DomainIndexEntry = struct {
     occupied: bool = false,
@@ -289,13 +294,14 @@ fn buildDomainIndex() [domain_lookup_capacity]DomainIndexEntry {
                 .bits = bits,
             };
 
-            // ОБИДВІ українські проєкції. «ук» — коротка назва, «укр» — повна,
-            // і в таблиці вони часто РІЗНІ (порожнє? / порожній?). Раніше
-            // індексувалась лише «укр», тому короткі назви мовчки не
-            // розв'язувались: (порожнє? 1) не перекладалось, хоч D4:0101 має
-            // саме таку поверхню.
-            if (bareCell(line, "(ук ")) |short| insertSurface(&entries, short, candidate);
-            if (bareCell(line, "(укр ")) |full| insertSurface(&entries, full, candidate);
+            // УСІ ШІСТЬ проєкцій. Мова не має залежати від того, якою
+            // людською мовою її записано: координата та сама.
+            // Зіткнення (одна поверхня в двох доменів) позначається як
+            // ambiguous і далі відхиляється — fail-closed, а не «перша
+            // переможе».
+            inline for (.{ "(ук ", "(укр ", "(san ", "(en ", "(LISP ", "(sym " }) |marker| {
+                if (bareCell(line, marker)) |surface| insertSurface(&entries, surface, candidate);
+            }
         }
     }
     return entries;
