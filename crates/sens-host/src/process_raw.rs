@@ -47,7 +47,7 @@ fn process_result_value(
     let cells = output_bytes.checked_add(PROCESS_RESULT_CONS_CELLS).ok_or_else(|| {
         process_resource_error("process-run-raw: cons-cell count overflow", span)
     })?;
-    environment.try_alloc_cons_n(cells).map_err(|()| {
+    environment.try_alloc_cons_n(cells).map_err(|_| {
         process_resource_error("process-run-raw: session cons-cell budget exceeded", span)
     })?;
 
