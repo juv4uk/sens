@@ -128,6 +128,14 @@ test "10 ASSOC із таблиці: (знайти-за-ключем 2 ...) да�
     try check("10-assoc.sens");
 }
 
+test "11 REVERSE із таблиці: перший елемент звороту (1 2 3) це 3" {
+    try check("11-reverse.sens");
+}
+
+test "12 GREATERP із таблиці: (більше? 5 3) дає 1" {
+    try check("12-greaterp.sens");
+}
+
 test "негативний контроль: невідомий гліф не вгадується" {
     var trits: [256]translator.Trit = undefined;
     try std.testing.expectError(
