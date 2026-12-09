@@ -149,7 +149,7 @@ fn c13_whole_program_coordinate_route_is_atomic_and_ordered() {
     let mut session = Session::bare();
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("whole coordinate route failed: {error:?}"));
-    assert_eq!(result.value.to_string(), "(\"ok\" (\"1001\" \"1000\"))");
+    assert_eq!(result.value.to_string(), "(\"ok\" ((\"1001\") (\"1000\")))");
 }
 
 #[test]
