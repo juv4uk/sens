@@ -1,29 +1,12 @@
 use sens::{Environment, Session, Value};
-use std::path::{Path, PathBuf};
+use std::path::Path;
+
+#[path = "support/text_io.rs"]
+mod text_io;
+use text_io::load_sens_text_io;
 
 fn source_path(path: &Path) -> String {
-    path.to_string_lossy()
-        .replace('\\', "/")
-        .replace('"', "\\\"")
-}
-
-fn load_sens_text_io(session: &mut Session) {
-    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
-    INSTALL_HOST.call_once(sens_host::install);
-
-    let library = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../lib");
-    let utf8_source = std::fs::read_to_string(library.join("utf8.lisp"))
-        .expect("SENS UTF-8 source must be readable");
-    let fs_source = std::fs::read_to_string(library.join("fs.lisp"))
-        .expect("SENS filesystem source must be readable");
-
-    sens::load_core_library(session).expect("SENS core bootstrap must load");
-    sens::eval_program(&utf8_source, session)
-        .unwrap_or_else(|error| panic!("SENS UTF-8 library failed: {error:?}"));
-    sens::eval_program(&fs_source, session)
-        .unwrap_or_else(|error| panic!("SENS filesystem library failed: {error:?}"));
-}
-
+    path.to_string_los
 #[test]
 fn c13_file_text_io_uses_sens_utf8_decoder_and_preserves_rejections() {
     let root = std::env::temp_dir().join(format!("sens-c13-file-utf8-{}", std::process::id()));
