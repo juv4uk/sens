@@ -55,6 +55,8 @@ fn existing_source_binding_takes_precedence_over_same_named_capability() {
     install_host_once();
 
     let mut session = sens::Session::bare();
+    sens::load_core_library(&mut session)
+        .expect("the SENS core library must provide the function form");
     let result = sens::eval_program(
         "(визначити читати-сирий-текст-файла (функція (шлях) 73)) \
          (читати-сирий-текст-файла \"unused\")",
