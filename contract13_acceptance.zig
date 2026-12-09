@@ -109,6 +109,14 @@ test "08 рекурсія з двома параметрами: (член 2 (1 2
     try check("08-member.sens");
 }
 
+test "09 APPEND із таблиці: (приєднати (1 2) (3 4)) містить 4" {
+    try check("09-append.sens");
+}
+
+test "10 ASSOC із таблиці: (знайти-за-ключем 2 ...) дає 20" {
+    try check("10-assoc.sens");
+}
+
 test "негативний контроль: невідомий гліф не вгадується" {
     var trits: [256]translator.Trit = undefined;
     try std.testing.expectError(
