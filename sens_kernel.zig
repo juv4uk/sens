@@ -15,6 +15,25 @@
 const std = @import("std");
 const capsule = @import("ladder_capsule.zig");
 
+pub const Word = struct { domain: u8, bits: u16 };
+
+/// Прочитати наступне слово потоку. Домен = ширина.
+pub fn nextWord(program: []const @import("translator.zig").Trit, cursor: *usize) Error!Word {
+    if (cursor.* >= program.len) return error.NotAList;
+    var width: u8 = 0;
+    var value: u16 = 0;
+    var index = cursor.*;
+    while (index < program.len and program[index] != .separator) : (index += 1) {
+        if (width >= 16) return error.TypeMismatch;
+        value = value * 2 + (if (program[index] == .one) @as(u16, 1) else 0);
+        width += 1;
+    }
+    if (index >= program.len) return error.NotAList;
+    cursor.* = index + 1;
+    if (width == 0) return error.NotAList;
+    return .{ .domain = width, .bits = value };
+}
+
 pub const Error = error{
     OutOfMemory,
     NotCallable,
@@ -165,11 +184,46 @@ pub const Kernel = struct {
         return self.cons(head, tail);
     }
 
+    /// Прочитати одну форму з потоку тритів.
+    ///
+    /// Домен слова = його ширина — саме тому потік самодостатній і не
+    /// потребує обрамлення. Дужки вже стали словами домену D2.
+    pub fn read(self: *Kernel, program: []const @import("translator.zig").Trit, cursor: *usize) Error!*Value {
+        const word = try nextWord(program, cursor);
+        // D2:10 — відкрити список.
+        if (word.domain == 2 and word.bits == 0b10) {
+            const head = try self.nil();
+            var tail = head;
+            while (true) {
+                const save = cursor.*;
+                const peek = try nextWord(program, cursor);
+                if (peek.domain == 2 and peek.bits == 0b01) return head;
+                cursor.* = save;
+                const element = try self.read(program, cursor);
+                const cell = try self.cons(element, try self.nil());
+                tail.* = cell.*;
+                tail = switch (cell.*) { .pair => |pair| pair.tail, else => return error.NotAList };
+            }
+        }
+        if (word.domain == 2 and word.bits == 0b01) return error.NotAList;
+        if (word.domain == 2 and word.bits == 0b00) return self.nil();
+        if (word.domain == 12) return self.alloc(.{ .number = @intCast(word.bits) });
+        return self.alloc(.{ .coordinate = word.bits | (@as(u16, word.domain) << 12) });
+    }
+
     /// Обчислити форму.
     pub fn eval(self: *Kernel, form: *Value, env: ?*Binding) Error!*Value {
         switch (form.*) {
             .nil, .number, .closure => return form,
             .coordinate => |key| {
+                // Д1 — булеві сталі: «так» (1) і «ні» (0). Вони не функції,
+                // тому обчислюються в значення, а не шукаються в капсулі.
+                const domain1: u8 = @intCast(key >> 12);
+                if (domain1 == 1) {
+                    const bit = key & 0x0fff;
+                    if (bit == 1) return self.alloc(.{ .number = 1 });
+                    return self.nil();
+                }
                 // Спершу капсула: якщо там є визначення, це вбудована функція.
                 var scratch: [8]capsule.Coordinate = undefined;
                 const definition = self.definitionOf(key, &scratch);
@@ -216,8 +270,21 @@ pub const Kernel = struct {
                 const body = try car(try cdr(args));
                 return self.alloc(.{ .closure = .{ .body = body, .params = params, .env = env } });
             }
-            // Д5:11010 «менше?» використовується як умова: (менше? a b) -> 1 або ()
-            // Д4:0100 «хибне?» — для розгалуження.
+            // Д3:110 «за-умовою» — COND. Гілки не обчислюються наперед:
+            // перевіряємо умови по черзі й обчислюємо лише першу істинну.
+            // Істина — усе, крім порожнього списку (як у Ліспі).
+            if (domain == 3 and bits == 0b110) {
+                var clauses = args;
+                while (!isNil(clauses)) {
+                    const clause = try car(clauses);
+                    const test_form = try car(clause);
+                    const result_form = try car(try cdr(clause));
+                    const test_value = try self.eval(test_form, env);
+                    if (!isNil(test_value)) return self.eval(result_form, env);
+                    clauses = try cdr(clauses);
+                }
+                return self.nil();
+            }
         }
 
         // Голова-символ: ім'я користувацької функції.
@@ -273,9 +340,13 @@ pub const Kernel = struct {
         var a = args;
         while (!isNil(p)) {
             const name = try car(p);
-            if (name.* != .coordinate) return error.TypeMismatch;
+            // Параметр може бути координатою або символом (списком літер D7).
+            const param_key = switch (name.*) {
+                .coordinate => |k| k,
+                else => symbolKey(name) orelse return error.TypeMismatch,
+            };
             if (isNil(a)) return error.ArityMismatch;
-            env = try self.bind(name.coordinate, try car(a), env);
+            env = try self.bind(param_key, try car(a), env);
             p = try cdr(p);
             a = try cdr(a);
         }
@@ -410,3 +481,17 @@ test "визначити ім'я, потім викликати його" {
     const result = try kernel.eval(again, null);
     try std.testing.expectEqual(@as(i64, 42), try Kernel.asNumber(result));
 }
+
+// ВІДОМА ПРОГАЛИНА (2026-12-09, не прихована):
+//
+//   (визначити факт (функція (н) (за-умовою ((менше? н 2) 1)
+//                                            (так (помножити н (факт (відняти н 1)))))))
+//   (факт 5)
+//
+// Перекладається (393 трити), але ядро падає з TypeMismatch. Локалізовано до
+// виклику тіла замикання; точне місце не ізольовано. Поки не виправлено,
+// рекурсія з параметром-символом НЕ працює — попри те, що окремі частини
+// (символи, лямбда, cond, рекурсія за вільною координатою) перевірені.
+//
+// Тест не додано навмисно: зелений тест на непрацюючому ланцюзі гірший за
+// його відсутність.
