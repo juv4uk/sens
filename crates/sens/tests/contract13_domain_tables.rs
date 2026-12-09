@@ -467,3 +467,33 @@ fn c13_sens_read_all_preserves_core4_top_level_definitions() {
     );
 }
 
+#[test]
+fn c13_sens_loads_and_executes_a_core4_definition_via_its_reader() {
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/core4.lisp")
+        .canonicalize()
+        .expect("Core4 source path must exist")
+        .to_string_lossy()
+        .replace('\\\\', "/")
+        .replace('"', "\\\"");
+
+    let program = format!(
+        r#"(обчислити (перше (читати-всі (читати-файл "{}")))) (тотожність 42)"#,
+        path
+    );
+    let mut session = Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("SENS could not load and execute Core4's first definition: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "42",
+        "the definition read from Core4 must be installed and callable in the same session"
+    );
+}
+
