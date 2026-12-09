@@ -18,6 +18,7 @@
 //! ЧОГО ТУТ НЕМАЄ. Повної семантики SENS. Це перевірний крок, а не компілятор.
 
 const std = @import("std");
+const capsule_module = @import("ladder_capsule.zig");
 
 pub const Trit = enum(u2) {
     zero = 0,
@@ -262,18 +263,15 @@ fn asNumber(value: *Value) Error!i64 {
         };
     }
 
-    /// Обчислити значення. Реалізовано рівно ті операції, які перевіряються.
+    /// Обчислити значення.
+    ///
+    /// ВИЗНАЧЕННЯ БЕРЕТЬСЯ З КАПСУЛИ, а не з коду. Машина не знає, що таке
+    /// «друге» — вона читає з таблиці, що це композиція [решта, перше], і
+    /// застосовує її. Це і є «таблиці стали основою мови»: додати нову
+    /// похідну функцію означає дописати рядок у таблицю, а не в код.
     pub fn eval(self: *Machine, form: *Value) Error!*Value {
         if (form.* == .number) return form;
-        if (form.* == .builtin) {
-            const word = form.builtin;
-            const domain = word >> 12;
-            const bits = word & 0x0fff;
-            // D3:001 — «як-є»: цитата. Аргумент не обчислюється, але в цій
-            // моделі він уже прочитаний як дані, тому повертаємо як є.
-            if (domain == 3 and bits == 0b001) return car(form);
-            return error.NotCallable;
-        }
+        if (form.* == .builtin) return error.NotCallable;
         if (isNil(form)) return form;
 
         const head = try car(form);
@@ -281,45 +279,125 @@ fn asNumber(value: *Value) Error!i64 {
 
         if (head.* == .builtin) {
             const word = head.builtin;
-            const domain = word >> 12;
-            const bits = word & 0x0fff;
+            const domain: u8 = @intCast(word >> 12);
+            const bits: u16 = word & 0x0fff;
 
-            // D3:100 «перше», D3:011 «решта», D3:111 «сполучити».
-            if (domain == 3 and bits == 0b100) {
-                const arg = try self.eval(try car(args));
-                return car(arg);
-            }
-            if (domain == 3 and bits == 0b011) {
-                const arg = try self.eval(try car(args));
-                return cdr(arg);
-            }
-            if (domain == 3 and bits == 0b111) {
-                const first = try self.eval(try car(args));
-                const rest = try self.eval(try car(try cdr(args)));
-                return self.cons(first, rest);
-            }
-            // D5:01010 «додати», D5:01011 «відняти», D5:10110 «помножити».
-            if (domain == 5 and (bits == 0b01010 or bits == 0b01011 or bits == 0b10110)) {
-                const left = try asNumber(try self.eval(try car(args)));
-                const right = try asNumber(try self.eval(try car(try cdr(args))));
-                const result: i64 = switch (bits) {
-                    0b01010 => left + right,
-                    0b01011 => left - right,
-                    else => left * right,
-                };
-                return self.alloc(.{ .number = result });
-            }
-            // D5:11010 «менше?».
-            if (domain == 5 and bits == 0b11010) {
-                const left = try asNumber(try self.eval(try car(args)));
-                const right = try asNumber(try self.eval(try car(try cdr(args))));
-                if (left < right) {
-                    return self.alloc(.{ .number = 1 });
-                }
-                return self.alloc(.nil);
+            var scratch: [8]capsule_module.Coordinate = undefined;
+            const found = self.lookup(domain, bits, &scratch) orelse return error.NotCallable;
+
+            switch (found.definition) {
+                .primitive => |opcode| {
+                    // Аргументи обчислюються РІВНО ОДИН раз, і примітив
+                    // отримує вже значення. Інакше значення, обчислене
+                    // всередині композиції, обчислювалося б удруге як форма.
+                    const values = try self.evalArgs(args);
+                    return self.applyPrimitive(opcode, values);
+                },
+                .composition => |ops| {
+                    // Композиція застосовується до першого аргументу зліва
+                    // направо: [решта, перше] означає «перше(решта(x))».
+                    //
+                    // Кожен крок застосовується до ВЖЕ ОБЧИСЛЕНОГО значення.
+                    // Перебудова виклику й повторне обчислення тут дали б
+                    // NotCallable: значення — це не форма.
+                    var current = try self.eval(try car(args));
+                    for (ops) |op| {
+                        var inner: [8]capsule_module.Coordinate = undefined;
+                        const step = self.lookup(op.width, op.bits, &inner) orelse return error.NotCallable;
+                        switch (step.definition) {
+                            .primitive => |opcode| current = try self.applyUnary(opcode, current),
+                            else => return error.NotCallable,
+                        }
+                    }
+                    return current;
+                },
+                .none => return error.NotCallable,
             }
         }
         return error.NotCallable;
+    }
+
+    /// Знайти координату в капсулі за (домен, біти).
+    fn lookup(self: *Machine, domain: u8, bits: u16, scratch: []capsule_module.Coordinate) ?capsule_module.Found {
+        _ = self;
+        var cursor = capsule_module.begin(capsule_module.capsule) catch return null;
+        while (true) {
+            const width = cursor.byte() catch return null;
+            const value = cursor.u16le() catch return null;
+            const count = cursor.byte() catch return null;
+            var index: u8 = 0;
+            while (index < count) : (index += 1) {
+                _ = cursor.byte() catch return null;
+                const length = cursor.byte() catch return null;
+                _ = cursor.slice(length) catch return null;
+            }
+            const kind = cursor.byte() catch return null;
+            var definition: capsule_module.Definition = .none;
+            if (kind == 1) {
+                definition = .{ .primitive = cursor.byte() catch return null };
+            } else if (kind == 2) {
+                const arity = cursor.byte() catch return null;
+                if (arity > scratch.len) return null;
+                var op: u8 = 0;
+                while (op < arity) : (op += 1) {
+                    const op_width = cursor.byte() catch return null;
+                    const op_bits = cursor.u16le() catch return null;
+                    scratch[op] = .{ .width = op_width, .bits = op_bits };
+                }
+                definition = .{ .composition = scratch[0..arity] };
+            }
+            if (width == domain and value == bits) {
+                return .{ .coordinate = .{ .width = width, .bits = value }, .definition = definition };
+            }
+        }
+    }
+
+    /// Застосувати одномісний примітив до готового значення.
+    fn applyUnary(self: *Machine, opcode: u8, value: *Value) Error!*Value {
+        _ = self;
+        return switch (opcode) {
+            1 => car(value),
+            2 => cdr(value),
+            else => error.ArityMismatch,
+        };
+    }
+
+    /// Обчислити всі елементи списку аргументів.
+    fn evalArgs(self: *Machine, args: *Value) Error!*Value {
+        if (isNil(args)) return args;
+        const head = try self.eval(try car(args));
+        const tail = try self.evalArgs(try cdr(args));
+        return self.cons(head, tail);
+    }
+
+    /// Виконати примітив за опкодом із капсули.
+    fn applyPrimitive(self: *Machine, opcode: u8, args: *Value) Error!*Value {
+        switch (opcode) {
+            1 => return car(try car(args)),                          // перше
+            2 => return cdr(try car(args)),                          // решта
+            3 => {                                                   // сполучити
+                const first = try car(args);
+                const rest = try car(try cdr(args));
+                return self.cons(first, rest);
+            },
+            4, 5, 6 => {                                             // додати, відняти, помножити
+                const left = try asNumber(try car(args));
+                const right = try asNumber(try car(try cdr(args)));
+                const result: i64 = switch (opcode) {
+                    4 => left + right,
+                    5 => left - right,
+                    else => left * right,
+                };
+                return self.alloc(.{ .number = result });
+            },
+            7 => {                                                   // менше?
+                const left = try asNumber(try car(args));
+                const right = try asNumber(try car(try cdr(args)));
+                if (left < right) return self.alloc(.{ .number = 1 });
+                return self.alloc(.nil);
+            },
+            else => return error.NotCallable,
+        }
     }
 };
 
@@ -372,6 +450,27 @@ test "вкладені вирази: (помножити (додати 2 3) 4) �
     const form = try machine.read(trits[0..length], &cursor);
     const result = try machine.eval(form);
     try std.testing.expectEqual(@as(i64, 20), try Machine.asNumber(result));
+}
+
+test "машина вчиться похідної функції З ТАБЛИЦІ, а не з коду" {
+    var entries: [512]Entry = undefined;
+    const count = buildIndex(&entries, &domain_tables);
+
+    // «друге» — це D4:1001. У коді машини НЕМАЄ жодної згадки про cadr:
+    // вона читає з капсули, що це композиція [решта, перше].
+    // (друге (сполучити 1 (сполучити 2 ()))) -> 2
+    var trits: [2048]Trit = undefined;
+    const length = try translate(
+        "(друге (сполучити 1 (сполучити 2 ())))",
+        entries[0..count],
+        &trits,
+    );
+
+    var machine = Machine{};
+    var cursor: usize = 0;
+    const form = try machine.read(trits[0..length], &cursor);
+    const result = try machine.eval(form);
+    try std.testing.expectEqual(@as(i64, 2), try Machine.asNumber(result));
 }
 
 test "невідома поверхня відхиляється, а не вгадується" {
