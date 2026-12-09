@@ -157,6 +157,14 @@ def main() -> int:
             failures.append(
                 f"кількість unsafe-блоків зросла: {base['unsafe_blocks']} → {now['unsafe_blocks']}"
             )
+        if now["unsafe_fns"] > base.get("unsafe_fns", 0):
+            failures.append(
+                f"кількість unsafe fn зросла: {base.get('unsafe_fns', 0)} → {now['unsafe_fns']}"
+            )
+        if now["unsafe_impls"] > base.get("unsafe_impls", 0):
+            failures.append(
+                f"кількість unsafe impl зросла: {base.get('unsafe_impls', 0)} → {now['unsafe_impls']}"
+            )
         if now["asm_sites"] > base.get("asm_sites", 0):
             failures.append(
                 f"нові асемблерні вставки (невидимі для пошуку по слову unsafe): "
