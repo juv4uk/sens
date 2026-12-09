@@ -843,7 +843,25 @@ impl Value {
 /// false`, syryi vyvid — semantyka `princ`/`display`). Odyn rekursyvnyi
 /// obkhid, odyn praporets, tozh dva rezhymy vyvodu ne mozhut movchky roziitys
 /// u chomus, krim obrobky riadkiv.
+/// Межа глибини відображення.
+///
+/// Спина списку обходиться циклом, але **голова** кожного елемента входить
+/// рекурсивно, тож вартість росте з **глибиною вкладеності**, а не з довжиною.
+/// `x ← (list x)` × 17 дає глибину 131 072 за 17 кроків оцінювача — і друк
+/// такого значення переповнює стек, бо `render` повертає `String`, а не `Result`.
+///
+/// Тому замість abort — видимий маркер. 4096 збігається з межами декодера
+/// канонічного артефакту й структури читача: легітимні дані друкуються повністю.
+const MAX_RENDER_DEPTH: usize = 4096;
+
 fn render(value: &Value, quote_strings: bool) -> String {
+    render_at(value, quote_strings, 0)
+}
+
+fn render_at(value: &Value, quote_strings: bool, depth: usize) -> String {
+    if depth > MAX_RENDER_DEPTH {
+        return "#<depth-limit>".to_string();
+    }
     match value {
         Value::Builtin(builtin) => format!("#<builtin {}>", builtin.name),
         Value::HostHandle { kind, .. } => match kind.as_ref() {
@@ -854,7 +872,7 @@ fn render(value: &Value, quote_strings: bool) -> String {
         Value::Vector(v) => {
             let items: Vec<String> = v
                 .iter()
-                .map(|x| render(x, quote_strings))
+                .map(|x| render_at(x, quote_strings, depth + 1))
                 .collect();
             format!("#({})", items.join(" "))
         }
@@ -935,7 +953,7 @@ fn render(value: &Value, quote_strings: bool) -> String {
         // exact cells rather than inventing a Unicode spelling.
         Value::Text7(text) => text.to_canonical_wire_token(),
         Value::Symbol(symbol) => symbol.to_string(),
-        Value::Pair(_) => render_pair(value, quote_strings),
+        Value::Pair(_) => render_pair_at(value, quote_strings, depth),
         Value::Closure(_) => "<lambda>".to_string(),
         Value::Macro(_) => "<macro>".to_string(),
     }
@@ -1011,7 +1029,10 @@ fn render_pair_canonical_wire(value: &Value) -> String {
     }
 }
 
-fn render_pair(value: &Value, quote_strings: bool) -> String {
+fn render_pair_at(value: &Value, quote_strings: bool, depth: usize) -> String {
+    if depth > MAX_RENDER_DEPTH {
+        return "#<depth-limit>".to_string();
+    }
     let mut out = String::from("(");
     let mut current = value;
     let mut first = true;
@@ -1021,7 +1042,7 @@ fn render_pair(value: &Value, quote_strings: bool) -> String {
                 if !first {
                     out.push(' ');
                 }
-                out.push_str(&render(&node.head, quote_strings));
+                out.push_str(&render_at(&node.head, quote_strings, depth + 1));
                 current = &node.tail;
                 first = false;
             }
@@ -1031,7 +1052,7 @@ fn render_pair(value: &Value, quote_strings: bool) -> String {
             }
             tail => {
                 out.push_str(" . ");
-                out.push_str(&render(tail, quote_strings));
+                out.push_str(&render_at(tail, quote_strings, depth + 1));
                 out.push(')');
                 return out;
             }
