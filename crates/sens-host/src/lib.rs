@@ -1060,7 +1060,7 @@ mod bounded_host_input_materialization_tests {
         let directory = unique_path("read-dir-budget");
         std::fs::create_dir(&directory).expect("create test directory");
         for index in 0..6 {
-            std::fs::write(directory.join(format!("entry-{index}")), []).expect("create entry");
+            std::fs::write(directory.join(format!("entry-{index}")), b"").expect("create entry");
         }
         let arguments = path_argument(&directory);
 
