@@ -33,6 +33,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lisp_scan import LispScan, iter_code_chars  # noqa: E402
+
 try:
     import yaml
 except ImportError:
@@ -279,6 +282,44 @@ def write_devanagari() -> int:
     return added
 
 
+def _decode_rust_char(token: str) -> str:
+    """Розкодувати один символьний літерал Rust (`'\\u{1f600}'`, `'\\\\'`)."""
+    if token.startswith("\\u{"):
+        return chr(int(token[3:-1], 16))
+    if token == "\\\\":
+        return "\\"
+    if token == "\\'":
+        return "'"
+    return token
+
+
+def _compare_keyboard_array(array: str, field: str, text: str, rows: dict) -> int:
+    """Звірити один Rust-масив із полем таблиці. Повертає кількість розбіжностей."""
+    block = re.search(rf"pub const {array}: \[char; 128\] = \[(.*?)\];", text, re.S)
+    if not block:
+        return 0
+    tokens = re.findall(r"'(\\u\{[0-9a-f]+\}|\\\\|\\'|.)'", block.group(1))
+    drift = []
+    for index, token in enumerate(tokens):
+        # КОНВЕНЦІЯ НЕДРУКОВАНИХ. Для клітинок 0..31 і 127 таблиця містить
+        # порожньо, а Rust тримає сам керівний символ. Це не розбіжність,
+        # а домовленість: «порожньо» означає «глифа немає», і відновлення
+        # йде за номером клітинки.
+        unprintable = index < 32 or index == 127
+        bits = f"{index:07b}"
+        expected = "" if unprintable else _decode_rust_char(token)
+        got = "" if unprintable else (rows.get(bits, {}).get(field) or "")
+        if expected != got:
+            drift.append((bits, expected, got))
+    if not drift:
+        print(f"  [OK] {array}: таблиця відтворює Rust ({len(tokens)}/{len(tokens)})")
+        return 0
+    print(f"  [FAIL] {array}: {len(drift)} клітинок не відтворюються з таблиці")
+    for bits, expected, got in drift[:3]:
+        print(f"         {bits}: Rust {expected!r} / таблиця {got!r}")
+    return len(drift)
+
+
 def verify_devanagari() -> int:
     """Таблиця мусить відтворювати ОБИДВА Rust-масиви: UK і SAN.
 
@@ -297,52 +338,8 @@ def verify_devanagari() -> int:
 
     text = source.read_text(encoding="utf-8")
     rows = yaml.safe_load(path.read_text(encoding="utf-8"))["rows"]
-    problems = 0
-
-    def decode(token: str) -> str:
-        if token.startswith("\\u{"):
-            return chr(int(token[3:-1], 16))
-        if token == "\\\\":
-            return "\\"
-        if token == "\\'":
-            return "'"
-        return token
-
-    for array, field in (("UK", "uk"), ("SAN", "devanagari")):
-        block = re.search(rf"pub const {array}: \[char; 128\] = \[(.*?)\];", text, re.S)
-        if not block:
-            continue
-        tokens = re.findall(r"'(\\u\{[0-9a-f]+\}|\\\\|\\'|.)'", block.group(1))
-        drift = []
-        for index, token in enumerate(tokens):
-            # КОНВЕНЦІЯ НЕДРУКОВАНИХ. Для клітинок 0..31 і 127 таблиця містить
-            # порожньо, а Rust тримає сам керівний символ. Це не розбіжність,
-            # а домовленість: «порожньо» означає «глифа немає», і відновлення
-            # йде за номером клітинки. Той самий правило вживає й наявний
-            # охоронець check-d7-keyboard-v2-table.py (`unprintable = index < 32
-            # or index == 127`).
-            unprintable = index < 32 or index == 127
-            bits = f"{index:07b}"
-            expected = "" if unprintable else decode(token)
-            got = "" if unprintable else (rows.get(bits, {}).get(field) or "")
-            if expected != got:
-                drift.append((bits, expected, got))
-        if drift:
-            print(f"  [FAIL] {array}: {len(drift)} клітинок не відтворюються з таблиці")
-            for bits, expected, got in drift[:3]:
-                print(f"         {bits}: Rust {expected!r} / таблиця {got!r}")
-            problems += len(drift)
-        else:
-            print(f"  [OK] {array}: таблиця відтворює Rust ({len(tokens)}/{len(tokens)})")
-
-    return problems
-
-
-def _skip_comment(text: str, index: int) -> int:
-    """Перескочити `;`-коментар до кінця РЯДКА. Повертає новий індекс."""
-    while index < len(text) and text[index] != "\n":
-        index += 1
-    return index
+    return sum(_compare_keyboard_array(array, field, text, rows)
+               for array, field in (("UK", "uk"), ("SAN", "devanagari")))
 
 
 def _body_parse_error(text: str) -> str | None:
@@ -352,28 +349,17 @@ def _body_parse_error(text: str) -> str | None:
     закритість рядкових літералів і відсутність зайвої `)`.
     """
     stack = 0
-    in_string = False
-    escaped = False
-    index = 0
-    while index < len(text):
-        char = text[index]
-        if escaped:
-            escaped = False
-        elif char == "\\" and in_string:
-            escaped = True
-        elif char == '"':
-            in_string = not in_string
-        elif char == ";" and not in_string:
-            index = _skip_comment(text, index)
-            continue
-        elif not in_string and char == "(":
+    for _index, char in iter_code_chars(text):
+        if char == "(":
             stack += 1
-        elif not in_string and char == ")":
-            stack -= 1
-            if stack < 0:
+        elif char == ")":
+            if stack == 0:
                 return "зайва ')'"
-        index += 1
-    if in_string:
+            stack -= 1
+    scan = LispScan()
+    for char in text:
+        scan.feed(char)
+    if scan.in_string:
         return "незакритий рядковий літерал"
     if stack:
         return f"незакритих '(': {stack}"
