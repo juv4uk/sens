@@ -66,22 +66,31 @@ def requote_lisp_string(value: str) -> str:
     return f'"{escaped}"'
 
 
-def parse_table(text: str) -> tuple[int, dict[str, dict[str, str]], dict[str, str], list[str]]:
-    """Повертає (домен, рядки, типи клітинок, сирі рядки)."""
-    domain = None
+def _detect_domain(text: str) -> int:
+    """Номер домену: з заголовка `домен N` / `ДN:` або з ширини першого ключа."""
     for line in text.split("\n"):
         match = re.search(r"домен[уа]?\s+(\d+)|Д(\d+):", line, re.IGNORECASE)
         if match:
-            domain = int(match.group(1) or match.group(2))
-            break
-    if domain is None:
-        for line in text.split("\n"):
-            match = ROW_KEY.match(line)
-            if match:
-                domain = len(match.group(1))
-                break
-    if domain is None:
-        raise ValueError("не вдалось визначити номер домену")
+            return int(match.group(1) or match.group(2))
+    for line in text.split("\n"):
+        match = ROW_KEY.match(line)
+        if match:
+            return len(match.group(1))
+    raise ValueError("не вдалось визначити номер домену")
+
+
+def _classify_value(value: str) -> tuple[str, str]:
+    """Значення -> (текст для YAML, тип клітинки S/A/E)."""
+    if value == "()":
+        return "", "E"
+    if value.startswith('"'):
+        return unquote_lisp_string(value), "S"
+    return value, "A"
+
+
+def parse_table(text: str) -> tuple[int, dict[str, dict[str, str]], dict[str, str], list[str]]:
+    """Повертає (домен, рядки, типи клітинок, сирі рядки)."""
+    domain = _detect_domain(text)
 
     rows: dict[str, dict[str, str]] = {}
     kinds: dict[str, str] = {}
@@ -99,15 +108,8 @@ def parse_table(text: str) -> tuple[int, dict[str, dict[str, str]], dict[str, st
         for field_match in FIELD.finditer(line, match.end()):
             name, value = field_match.group(1), field_match.group(2)
             mapped = FIELD_NAMES.get(name, name.lower())
-            if value == "()":
-                fields[mapped] = ""
-                row_kind.append("E")
-            elif value.startswith('"'):
-                fields[mapped] = unquote_lisp_string(value)
-                row_kind.append("S")
-            else:
-                fields[mapped] = value
-                row_kind.append("A")
+            fields[mapped], kind = _classify_value(value)
+            row_kind.append(kind)
         rows[key] = fields
         # типи в сталому порядку полів
         by_field = {FIELD_NAMES.get(m.group(1), m.group(1).lower()): kind
