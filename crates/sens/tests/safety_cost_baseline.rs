@@ -580,7 +580,20 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
         "(визначити байт (перше (читати-байти-файла \"{}\"))) (список байт (кодова-одиниця-кодування-юнікод-8-у-допустимому-діапазоні? байт кодування-число-нуль кодування-число-двісті-п'ятдесят-п'ять) (це-допустимий-байт-кодування-юнікод-8? байт) (кодування-юнікод-8-ціла-остача байт кодування-число-один))",
         table_path
     );
-    let byte_probe_result = sens::eval_program(&byte_probe, &mut session)
+    // The UTF-8 module has a path-pinned source reader: it lifts these D10
+    // call heads and all integer projections to exact D24 before evaluation.
+    // Parse the real module plus this one probe, then execute only the final
+    // form so the already-loaded UTF8 bootstrap is not redefined.
+    let utf8_source = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/utf8.lisp")
+    ).expect("SENS UTF-8 source must be readable");
+    let pinned_probe_source = format!("{utf8_source}\n{byte_probe}");
+    let mut pinned_forms = sens::parse_mixed_exact_domain_utf8_source(
+        "lib/utf8.lisp",
+        &pinned_probe_source
+    ).unwrap_or_else(|error| panic!("UTF-8 pinned reader rejected D24 probe: {error:?}"));
+    let probe_form = pinned_forms.pop().expect("D24 probe form must be present");
+    let byte_probe_result = sens::eval_parsed_expressions(&[probe_form], &mut session)
         .unwrap_or_else(|error| panic!("D24 byte probe failed: {error:?}"));
     eprintln!(
         "C13 UTF8 byte probe (expected first byte 59): {:#?} / {}",
