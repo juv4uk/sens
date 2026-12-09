@@ -18,6 +18,7 @@
 | D4 definition overlay | Чотири композиційні тіла повернуто в `semantics/d4.yaml`, потім у `d4.yaml` і `d4.sx` | Після повернення треба отримати exact-head CI PASS; до нього — NOT_VERIFIED |
 | `scripts/check_domain_tables_selfsufficient.py` | Структурний gate: ключ, проєкція, явне `def`, без доменних ключів у core, кількість рядків | Перевіряє форму, не повноту законів/доказів/допусків і не виконання кожного `def` |
 | `docs/test-archive-plan.uk.md` | План evidence-preserving історизації додано та пов’язано з пропозицією | Жоден старий тест ще не архівовано і жоден C12 gate не вимкнено |
+| `crates/sens/tests/contract13_domain_tables.rs` | Окремий C13 integration suite: виконання двох різних D4 definitions, інертність клітинки та parser-compatibility всіх 11 `.sx` | Ще не має exact-head CI receipt; Rust harness надає fixtures/Session, виконання тіла робить SENS |
 
 Поточні кількості: D1=2, D2=4, D3=8, D4=16, D5=32, D6=64, D7=128, D8=256, D9=512, D10=1024, D11=512. D11 навмисно неповний; це не помилка генерації, але його не можна називати повним кубом.
 
@@ -75,10 +76,12 @@ CML може тимчасово виконувати target lowering/backend л�
 Ключові exact-head результати:
 - CI на main@`b4e4fedb` (run `48213566141`): `cargo check`/build пройшли, 35/40 у `safety_cost_baseline` пройшли; 5 провалів. Чотири були наслідком порожніх D4 `def` після генерації; п’ятий — `read-all expects a source string` у file-reader witness.
 - D4 definitions повернуті комітами `8955febc` (migration overlay), `c9935b43` (generated authoring view), `d2cc043c` (SENS-readable SX). Exact-head run [48214439009](https://github.com/juv4uk/sens/actions/runs/48214439009) на `d2cc043c`: workspace check і REPL build PASS; `safety_cost_baseline` — **39/40 PASS, 1 FAIL** (`sens_file_reader_loads_domain_table_and_executes_its_definition`, `read-all expects a source string`). Synthetic checks PASS; Miri ще виконується; додаткові платформи/дослідницькі jobs SKIPPED. Отже D4 definition witnesses пройшли, але exact-head workflow лишився RED через FS bootstrap.
-- Preflight `48210762804` на старішому SHA: Linux ABI job PASS, SENS laws PASS, але focused preflight впав на Clippy. Це не exact-head доказ поточного main.
+- Preflight `48210762804` на старішому SHA: Linux ABI job PASS, SENS laws PASS, але focused preflight впав на Clippy. У відповідь внесено механічні правки `96cb9af1`, `1052a2b1`, `ece7ebf1`, `c024eef4`, `096163cc`: іменований `ConsAllocationError`, `?` замість `if let Err`, прибрані redundant locals і оновлено `map_err`. Вони ще не мають підтвердженого exact-head Clippy receipt.
 - Коміти `150e039` і `e65f13f` повернули чотири domain-table witnesses в окремий `crates/sens/tests/contract13_domain_tables.rs`: два виконують D4 definitions через SENS evaluator і перевіряють результати 20/7; один перевіряє, що визначення лишається інертними даними до явного обчислення; четвертий перевіряє лише parser compatibility всіх 11 .sx і прямо не претендує на public SENS self-reader proof. Exact-head CI [48215489252](https://github.com/juv4uk/sens/actions/runs/48215489252) на `e65f13f` queued на момент цього запису.
 
 Старі Contract 12 тести не видаляти й не вимикати. Використовувати `docs/test-archive-plan.uk.md`: snapshot → migration-map.tsv → C13 replacement positive/negative witness → exact-head PASS → лише тоді HISTORICAL. Зараз архівний cutover не проводився.
+
+PR #6633 прибрав кілька C13 table witnesses із `safety_cost_baseline.rs`; їх відновлено окремим `crates/sens/tests/contract13_domain_tables.rs`, а `ci.yml` має окремий крок `cargo test --locked -p sens --test contract13_domain_tables`. Цей крок додано після запусків 48215155056/48215177423, тому вони його не покривають. Новий exact-head CI для `487454b4`/`e65f13f1` ще не підтверджено. Це C13 witnesses, не архівні C12 tests.
 
 ## 8. Координація і ownership
 
