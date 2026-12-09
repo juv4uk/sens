@@ -158,6 +158,43 @@ def write_routes() -> int:
     return len(routes)
 
 
+def _read_d8_spellings(source: Path) -> dict[str, str]:
+    """Витягти з Rust-коду пари «написання -> біти» з admitted_d8_uk_callable_bits."""
+    text = source.read_text(encoding="utf-8")
+    block = re.search(r"fn admitted_d8_uk_callable_bits.*?\n}\n", text, re.S)
+    if not block:
+        return {}
+    spellings = re.findall(r'"([^"]+)"(?:\s*\|\s*"([^"]+)")?\s*=>\s*Some\("([01]+)"\)',
+                           block.group(0))
+    listed: dict[str, str] = {}
+    for first, second, bits in spellings:
+        listed[first] = bits
+        if second:
+            listed[second] = bits
+    return listed
+
+
+def _report_spelling_drift(listed: dict[str, str], rows: dict) -> int:
+    """Кожне написання мусить відповідати клітинці в таблиці — `uk` або `sym`.
+
+    Синоніми (`/`, `:`) живуть у колонці `sym`, і вимагати їх у `uk` означало б
+    хибне спрацювання.
+    """
+    drift = []
+    for name, bits in listed.items():
+        row = rows.get(bits, {})
+        known = {(row.get("uk") or "").strip(), (row.get("sym") or "").strip()}
+        if name not in known:
+            drift.append((name, bits, (row.get("uk") or "")))
+    if not drift:
+        print(f"  [OK] D8: усі {len(listed)} написань збігаються з таблицею")
+        return 0
+    print(f"  [FAIL] D8: {len(drift)} написань розійшлися з таблицею")
+    for name, bits, table in drift[:3]:
+        print(f"         {bits}: Rust {name!r} / таблиця {table!r}")
+    return len(drift)
+
+
 def verify_rust_comment_claims() -> int:
     """Перевірити твердження, які Rust-коментарі роблять про таблиці.
 
@@ -170,47 +207,22 @@ def verify_rust_comment_claims() -> int:
     примітка, а перевірка: якщо твердження колись стане правдивим — або
     навпаки, розійдеться ще більше — це буде видно.
     """
-    problems = 0
     path = YAML_DIR / "d8.yaml"
     source = ROOT / "crates" / "sens" / "src" / "semantic_registry.rs"
     if not path.exists() or not source.exists():
         return 0
 
-    text = source.read_text(encoding="utf-8")
-    block = re.search(r"fn admitted_d8_uk_callable_bits.*?\n}\n", text, re.S)
-    if not block:
+    listed = _read_d8_spellings(source)
+    if not listed:
         return 0
-
-    spellings = re.findall(r'"([^"]+)"(?:\s*\|\s*"([^"]+)")?\s*=>\s*Some\("([01]+)"\)',
-                           block.group(0))
-    listed: dict[str, str] = {}
-    for first, second, bits in spellings:
-        listed[first] = bits
-        if second:
-            listed[second] = bits
 
     document = yaml.safe_load(path.read_text(encoding="utf-8"))
     mechanisms = set((document.get("mechanisms") or {}).keys())
     rows = document["rows"]
 
-    # 1. Кожне написання мусить відповідати клітинці в таблиці — або `uk`,
-    #    або `sym`. Синоніми (`/`, `:`) живуть у колонці `sym`, і вимагати їх
-    #    у `uk` означало б хибне спрацювання.
-    drift = []
-    for name, bits in listed.items():
-        row = rows.get(bits, {})
-        known = {(row.get("uk") or "").strip(), (row.get("sym") or "").strip()}
-        if name not in known:
-            drift.append((name, bits, (row.get("uk") or "")))
-    if drift:
-        print(f"  [FAIL] D8: {len(drift)} написань розійшлися з таблицею")
-        for name, bits, table in drift[:3]:
-            print(f"         {bits}: Rust {name!r} / таблиця {table!r}")
-        problems += len(drift)
-    else:
-        print(f"  [OK] D8: усі {len(listed)} написань збігаються з таблицею")
+    problems = _report_spelling_drift(listed, rows)
 
-    # 2. Твердження коментаря: кожна координата мусить мати механізм.
+    # Твердження коментаря: кожна координата мусить мати механізм.
     without = sorted({bits for bits in listed.values() if bits not in mechanisms})
     if without:
         print(f"  [WARN] D8: {len(without)} координат у списку БЕЗ механізму "
