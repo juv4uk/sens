@@ -1,0 +1,16 @@
+name: Current exact-domain corpus
+
+on:
+  workflow_dispatch:
+concurrency:
+  group: current-exact-domain-corpus-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  projection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify current D1-D7 projection
+        run: python3 benchmarks/current-exact-domain-corpus/run.py --check

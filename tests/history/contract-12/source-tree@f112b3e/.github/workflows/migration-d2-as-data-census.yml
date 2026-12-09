@@ -1,0 +1,15 @@
+name: Migration D2-as-data census
+
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify exact D2-as-data blocked cohort
+        run: python3 -m unittest tests.test_migration_d2_as_data_census -v

@@ -1,0 +1,11 @@
+name: H-NIL corpus witness
+
+on:
+  workflow_dispatch:
+jobs:
+  witness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: H-NIL current-corpus kill test
+        run: python3 experiments/research-2019-h-nil-corpus.py
