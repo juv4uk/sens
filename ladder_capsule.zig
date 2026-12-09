@@ -48,29 +48,33 @@ pub const Coordinate = struct {
     bits: u16,
 };
 
-const Cursor = struct {
+pub const Cursor = struct {
     data: []const u8,
     at: usize = 0,
 
-    fn byte(self: *Cursor) Error!u8 {
+    pub fn byte(self: *Cursor) Error!u8 {
         if (self.at >= self.data.len) return error.Truncated;
         const value = self.data[self.at];
         self.at += 1;
         return value;
     }
 
-    fn u16le(self: *Cursor) Error!u16 {
+    pub fn u16le(self: *Cursor) Error!u16 {
         const low = try self.byte();
         return @as(u16, low) | (@as(u16, try self.byte()) << 8);
     }
 
-    fn slice(self: *Cursor, length: usize) Error![]const u8 {
+    pub fn slice(self: *Cursor, length: usize) Error![]const u8 {
         if (self.at + length > self.data.len) return error.Truncated;
         const part = self.data[self.at .. self.at + length];
         self.at += length;
         return part;
     }
 };
+
+pub fn begin(data: []const u8) Error!Cursor {
+    return header(data);
+}
 
 fn header(data: []const u8) Error!Cursor {
     if (data.len < 6) return error.Truncated;
