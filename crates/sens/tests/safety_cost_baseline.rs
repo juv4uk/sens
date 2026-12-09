@@ -585,8 +585,8 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
     let read_probe = format!("(читати-файл \"{}\")", table_path);
     let read_result = sens::eval_program(&read_probe, &mut session)
         .unwrap_or_else(|error| panic!("SENS читати-файл failed: {error:?}"));
-    let sens_file_text = match read_result.value {
-        sens::Value::String(text) => text,
+    let sens_file_text = match &read_result.value {
+        sens::Value::String(text) => text.as_ref(),
         other => panic!("SENS читати-файл повернув не текст: {other:#?}"),
     };
     assert!(
