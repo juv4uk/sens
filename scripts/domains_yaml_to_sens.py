@@ -64,8 +64,10 @@ def to_sens(domain: int, rows: list[list[str]]) -> str:
         # Саме тому таблиця самодостатня: SENS читає її й може виконати.
         definition_part = f" (def {definition})" if definition else " (def ())"
         out.append(
+            # Ключ — РЯДОК, а не голий символ: `0000` як символ і `"0000"` як
+            # рядок не тотожні, і пошук за ключем мовчки не знаходив рядка.
             "  (%s (ук %s) (укр %s) (san %s) (en %s) (lisp %s) (sym %s) (semantics %s)%s)"
-            % (bits, quote(uk), quote(ukr), quote(san), quote(en), quote(lisp),
+            % (quote(bits), quote(uk), quote(ukr), quote(san), quote(en), quote(lisp),
                quote(sym), quote(semantics), definition_part)
         )
     out.append(")")
