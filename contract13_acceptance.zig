@@ -66,10 +66,9 @@ test "02 факторіал 5 = 120" { try check("02-factorial.sens"); }
 test "03 факторіал 7 = 5040" { try check("03-factorial-large.sens"); }
 test "04 cond бере першу істинну гілку" { try check("04-cond-first-true.sens"); }
 test "05 cons/car/cdr" {
-    // ВІДКРИТИЙ ДЕФЕКТ: той самий Unbound, що й на «третє». Програма й
-    // очікування лежать у tests/contract-13/programs/05-cons-car-cdr.sens;
-    // увімкнути, коли дефект буде закрито.
-    return error.SkipZigTest;
+    // Дефект закрито: `()` тепер читається як nil, а не як координата D3:000
+    // (див. sens_kernel.zig, гілка D3:000 у read).
+    try check("05-cons-car-cdr.sens");
 }
 
 test "негативний контроль: невідомий гліф не вгадується" {
