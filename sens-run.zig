@@ -40,11 +40,22 @@ pub fn main(init: std.process.Init) !void {
     };
 
     // Переклад: уся програма зразу, в один буфер тритів.
-    const trits = try allocator.alloc(translator.Trit, capacity);
-    const length = translator.Translator.translate(source, trits) catch |err| {
+    // Переклад дає тип перекладача; ядро має власний, щоб не тягнути
+    // перекладач у свій образ. Конвертуємо тут, в одному місці.
+    const translated = try allocator.alloc(translator.Trit, capacity);
+    const length = translator.Translator.translate(source, translated) catch |err| {
         std.debug.print("переклад не вдався: {s}\n", .{@errorName(err)});
         std.process.exit(1);
     };
+
+    const trits = try allocator.alloc(kernel.Trit, length);
+    for (translated[0..length], 0..) |trit, index| {
+        trits[index] = switch (trit) {
+            .zero => .zero,
+            .one => .one,
+            .separator => .separator,
+        };
+    }
 
     // Виконання.
     var machine = kernel.Kernel{};
