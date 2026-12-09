@@ -65,3 +65,34 @@ fn c13_definition_rows_are_present_as_inert_data_until_evaluated() {
         .unwrap_or_else(|error| panic!("SENS could not inspect the D4 definition cell: {error:?}"));
     assert!(matches!(result.value, Value::Pair(_)), "definition cell should remain inert data");
 }
+
+
+#[test]
+fn c13_sens_reads_the_d4_file_and_executes_the_table_definition() {
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let table_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/domains/d4.sx")
+        .canonicalize()
+        .expect("D4 table path must exist")
+        .to_string_lossy()
+        .replace('\\', "/")
+        .replace('"', "\\\"");
+
+    let core = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains/core.sx")
+    ).expect("SENS core source must be readable");
+
+    let program = format!(
+        "(визначити таблиця (перше (читати-всі (читати-файл \"{}\")))) {core} (визначити x (список 10 20 30)) (обчислити (перше (решта (означення таблиця \"1001\"))))",
+        table_path
+    );
+
+    let mut session = Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("SENS file-reader/table execution failed: {error:?}"));
+    assert_eq!(result.value.to_string(), "20");
+}
