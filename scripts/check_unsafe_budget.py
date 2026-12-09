@@ -51,9 +51,8 @@ def rust_files() -> list[Path]:
     return sorted(p for p in CRATES.rglob("*.rs") if p.is_file())
 
 
-def scan(path: Path) -> dict:
-    text = path.read_text(encoding="utf-8", errors="replace")
-    lines = text.splitlines()
+def scan_source(path_label: str, source: str) -> dict:
+    lines = source.splitlines()
     blocks = 0
     unjustified: list[int] = []
     for number, line in enumerate(lines, start=1):
@@ -64,16 +63,19 @@ def scan(path: Path) -> dict:
         if not any(JUSTIFICATION.search(prev) for prev in window):
             unjustified.append(number)
     return {
-        "path": str(path.relative_to(ROOT)),
+        "path": path_label,
         "lines": len(lines),
-        "unsafe_mentions": len(UNSAFE_WORD.findall(text)),
+        "unsafe_mentions": len(UNSAFE_WORD.findall(source)),
         "unsafe_blocks": blocks,
-        "unsafe_fns": len(UNSAFE_FN.findall(text)),
-        "unsafe_impls": len(UNSAFE_IMPL.findall(text)),
-        "asm_sites": len(ASM_SITE.findall(text)),
+        "unsafe_fns": len(UNSAFE_FN.findall(source)),
+        "unsafe_impls": len(UNSAFE_IMPL.findall(source)),
+        "asm_sites": len(ASM_SITE.findall(source)),
         "unjustified_blocks": unjustified,
     }
 
+
+def scan(path: Path) -> dict:
+    return scan_source(str(path.relative_to(ROOT)), path.read_text(encoding="utf-8", errors="replace"))
 
 def totals(rows: list[dict]) -> dict:
     lines = sum(r["lines"] for r in rows)
@@ -96,11 +98,68 @@ def totals(rows: list[dict]) -> dict:
     }
 
 
+
+def budget_failures(now: dict, base: dict) -> list[str]:
+    failures: list[str] = []
+    checks = (
+        ("unsafe_per_kloc", "щільність unsafe зросла", " на 1000 рядків"),
+        ("unsafe_blocks", "кількість unsafe-блоків зросла", ""),
+        ("unsafe_fns", "кількість unsafe fn зросла", ""),
+        ("unsafe_impls", "кількість unsafe impl зросла", ""),
+        ("asm_sites", "кількість асемблерних вставок зросла", ""),
+        ("unjustified_blocks", "кількість unsafe-блоків без SAFETY зросла", ""),
+    )
+    for field, label, suffix in checks:
+        before = base.get(field, 0)
+        after = now.get(field, 0)
+        if after > before:
+            failures.append(f"{label}: {before} → {after}{suffix}")
+    return failures
+
+
+def self_test() -> None:
+    fixture = '''pub unsafe extern "C" fn ffi_entry() {}
+unsafe fn helper() {}
+unsafe impl Send for ReviewedType {}
+core::arch::global_asm!("nop");
+core::arch::asm!("nop");
+fn missing_safety(pointer: *const u8) {
+    unsafe { core::ptr::read(pointer); }
+}
+// SAFETY: fixture's test pointer is valid for one read.
+fn documented_safety(pointer: *const u8) {
+    unsafe { core::ptr::read(pointer); }
+}
+'''
+    row = scan_source("fixture.rs", fixture)
+    measured = totals([row])
+    assert measured["unsafe_fns"] == 2, measured
+    assert measured["unsafe_impls"] == 1, measured
+    assert measured["asm_sites"] == 2, measured
+    assert measured["unsafe_blocks"] == 2, measured
+    assert measured["unjustified_blocks"] == 1, measured
+
+    assert budget_failures(measured, measured) == []
+    for field in ("unsafe_blocks", "unsafe_fns", "unsafe_impls", "asm_sites", "unjustified_blocks"):
+        mutated = dict(measured)
+        mutated[field] += 1
+        assert budget_failures(mutated, measured), f"ratchet accepted an increase in {field}"
+    density = dict(measured)
+    density["unsafe_per_kloc"] += 0.01
+    assert budget_failures(density, measured), "ratchet accepted increased unsafe density"
+    print("UNSAFE-BUDGET-SELF-TEST=PASS positive=1 negative=6")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--update", action="store_true", help="записати новий базис")
     parser.add_argument("--report", action="store_true", help="лише показати числа")
+    parser.add_argument("--self-test", action="store_true", help="перевірити позитивні/негативні мутації гейту")
     args = parser.parse_args()
+
+    if args.self_test:
+        self_test()
+        return 0
 
     if not CRATES.exists():
         print(f"UNSAFE-BUDGET: каталогу {CRATES} немає — перевірка не має сенсу")
@@ -149,32 +208,7 @@ def main() -> int:
     failures: list[str] = []
     if BUDGET.exists():
         base = json.loads(BUDGET.read_text(encoding="utf-8"))
-        if now["unsafe_per_kloc"] > base["unsafe_per_kloc"]:
-            failures.append(
-                f"щільність unsafe зросла: {base['unsafe_per_kloc']} → {now['unsafe_per_kloc']} на 1000 рядків"
-            )
-        if now["unsafe_blocks"] > base["unsafe_blocks"]:
-            failures.append(
-                f"кількість unsafe-блоків зросла: {base['unsafe_blocks']} → {now['unsafe_blocks']}"
-            )
-        if now["unsafe_fns"] > base.get("unsafe_fns", 0):
-            failures.append(
-                f"кількість unsafe fn зросла: {base.get('unsafe_fns', 0)} → {now['unsafe_fns']}"
-            )
-        if now["unsafe_impls"] > base.get("unsafe_impls", 0):
-            failures.append(
-                f"кількість unsafe impl зросла: {base.get('unsafe_impls', 0)} → {now['unsafe_impls']}"
-            )
-        if now["asm_sites"] > base.get("asm_sites", 0):
-            failures.append(
-                f"нові асемблерні вставки (невидимі для пошуку по слову unsafe): "
-                f"{base.get('asm_sites', 0)} → {now['asm_sites']}"
-            )
-        if now["unjustified_blocks"] > base["unjustified_blocks"]:
-            failures.append(
-                "нові unsafe-блоки без // SAFETY: "
-                f"{base['unjustified_blocks']} → {now['unjustified_blocks']}"
-            )
+        failures.extend(budget_failures(now, base))
     else:
         failures.append(
             f"базису {BUDGET.relative_to(ROOT)} немає; створити: "
