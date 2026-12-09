@@ -1028,6 +1028,15 @@ const Parser = struct {
         // одногліфний символ у ній кодується голим словом D7 (mint repl.rs:327-333).
         if (role != .quoted and std.mem.eql(u8, head_text, "як-є")) item_role = .quoted;
 
+        // `(як-є X)` — цитата: аргумент є ДАНИМИ, а не викликом. Без цього
+        // голова всередині цитати отримує роль call_head і падає з
+        // UnresolvedCallHead, тобто таблицю драбини прочитати неможливо:
+        // `(як-є (список (domain-table-11 …)))` відмовляв, бо `domain-table-11`
+        // не є поверхнею мови.
+        if (role != .quoted and std.mem.eql(u8, head_text, "як-є")) {
+            item_role = .quoted;
+        }
+
         // `(визначити ім'я значення)` зв'язує ім'я для наступних форм.
         // Без цього виклик власної функції падає fail-closed як
         // UnresolvedCallHead, і жодна програма з визначеннями не транслюється.
@@ -1820,4 +1829,34 @@ test "щільне пакування: реальна програма паку�
 
     const naive_bytes = (count + 3) / 4;
     try std.testing.expect(written <= naive_bytes);
+}
+
+test "як-є цитує аргумент: голова всередині не розв'язується" {
+    // Без цього `(як-є (список (domain-table-11 …)))` падав з
+    // UnresolvedCallHead, і таблицю драбини прочитати було неможливо.
+    var output: [2048]Trit = undefined;
+    const quoted_table = try Translator.translate(
+        "(як-є (список (довільна-голова 1 2)))",
+        output[0..],
+    );
+    try std.testing.expect(quoted_table > 0);
+
+    // Поза цитатою та сама голова мусить відмовити: fail-closed зберігається.
+    try std.testing.expectError(
+        error.UnresolvedCallHead,
+        Translator.translate("(довільна-голова 1 2)", output[0..]),
+    );
+}
+
+test "як-є не робить латиницю читабельною — і це окреме обмеження" {
+    // Цитата приглушує розв'язування голів, але не гліфи: D7 не має
+    // латинських літер, тож `(en "cadr")` відмовляє навіть у цитаті.
+    var output: [2048]Trit = undefined;
+    try std.testing.expectError(
+        error.UnknownTextGlyph,
+        Translator.translate("(як-є (список (en \"cadr\")))", output[0..]),
+    );
+    // Українська проєкція тієї самої таблиці проходить.
+    const ukrainian = try Translator.translate("(як-є (список (ук \"друге\")))", output[0..]);
+    try std.testing.expect(ukrainian > 0);
 }

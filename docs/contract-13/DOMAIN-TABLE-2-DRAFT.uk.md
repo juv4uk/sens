@@ -74,6 +74,26 @@
 
 Це логічна структура, не остаточне рішення про кількість фізичних файлів. На диску або у Flash образ може бути одним файлом чи набором файлів, але manifest повинен однозначно збирати їх у **той самий** перевірений Language Image.
 
+### 2.1. Межа читабельності тексту та проєкцій · пропозиція
+
+PR #6643 підтвердив на реальних таблицях, що поточний Translator після виправлення quote/data-role падає на латинських значеннях колонок `en`, `lisp`, `semantics`: чинна D7 не містить латинських літер. Це не можна виправляти мовчазним розширенням D7 або прихованим host-side Unicode registry.
+
+**Рекомендований поділ:**
+
+| Шар | Що містить | Правило |
+|---|---|---|
+| Канонічний runtime Language Image | exact identity, одна канонічна SENS source projection, role/kind/signature, SENS-native definition, law/proof, exact dependencies, admission states, capabilities/resources, trusted digests | Усі значення й маркери мають бути читабельними чинною SENS-мовою. Жодного неявного fallback на D7 або host registry |
+| Похідний human crosswalk | English names, історичні Lisp spellings, Romanized Sanskrit, natural-language descriptions, source-path captions | Довідкове подання для людей; не є runtime dependency, не визначає callability/admission і не є другою semantic authority |
+| Platform/build manifest | transport locations, file offsets, toolchain/build settings, raw artifact provenance | YAML допускається лише як конфігурація з фіксованою схемою; не містить визначень або законів мови |
+
+Для runtime-образу пропонується одна канонічна українська source projection; альтернативні `en`/`lisp`/`san` проєкції можна генерувати для документації з того самого перевіреного identity map. Такий crosswalk не може самостійно додати alias, виконавчість або допуск.
+
+**Умова self-reader:** не лише значення рядків, а й schema tags, root forms та стани мають бути SENS-readable. Тому латинські імена полів (`identity`, `definition`, `semantics`, `NOT_VERIFIED`), якщо вони подаються як звичайний source text, також не можуть залишатися в канонічному runtime образі без окремо доведеного raw-metadata механізму. Пропонується використовувати admitted SENS vocabulary/структурні позиції та явні доменні ідентичності; точний serializer і representation для digest/provenance лишаються відкритими пунктами ратифікації.
+
+**Заборона:** не пропускати нечитабельне поле мовчки, не переписувати його через Python/Rust/Zig у runtime і не змінювати D7 як обхід. Reader має або перевірити канонічне поле SENS-native шляхом, або відхилити образ із точним `NOT_VERIFIED`/schema error. Відсутній optional documentation projection не робить сам runtime образ неповним.
+
+Цей підрозділ — design proposal після PR #6643, не ратифікація нової текстової семантики.
+
 ## 3. Обов'язковий запис доменної координати
 
 Кожен рядок має явну повну ідентичність. Не виводимо домен із ширини, не відкидаємо початкові нулі та не зливаємо однакові payload різних доменів.
