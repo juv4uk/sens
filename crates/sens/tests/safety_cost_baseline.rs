@@ -661,3 +661,38 @@ fn an_unknown_human_name_yields_nothing() {
     sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("невідома назва дала помилку: {error:?}"));
 }
+
+#[test]
+fn the_translator_first_stage_maps_a_human_name_to_its_coordinate() {
+    // Перша стадія транслятора Contract 13: людська проєкція → доменна
+    // координата. Координата — те, з чого будуються трити; жодного Rust-коду,
+    // усе з таблиці.
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (координата-за-назвою таблиця \"друге\")"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("координата не знайдена: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "\"1001\"",
+        "«друге» живе за координатою Д4:1001"
+    );
+}
+
+#[test]
+fn every_projection_of_an_operation_yields_one_coordinate() {
+    // «друге», "cadr", "CADR" — одна координата. Це і є сенс таблиці:
+    // проєкцій багато, точка драбини одна.
+    let (table, core) = domain_core_and_table(4);
+    for name in ["друге", "cadr", "CADR"] {
+        let program = format!(
+            "(визначити таблиця (як-є {table})) {core} (координата-за-назвою таблиця \"{name}\")"
+        );
+        let mut session = sens::Session::bare();
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("{name}: координата не знайдена: {error:?}"));
+        assert_eq!(result.value.to_string(), "\"1001\"", "{name} мусить дати 1001");
+    }
+}
