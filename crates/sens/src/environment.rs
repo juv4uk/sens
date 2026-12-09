@@ -204,6 +204,7 @@ struct SessionState {
     fs_read_roots: Option<Vec<PathBuf>>,
     /// Optional maximum file-read size. None preserves the trusted historical profile.
     fs_read_byte_limit: Option<usize>,
+    fs_write_byte_limit: Option<usize>,
     fs_write_roots: Option<Vec<PathBuf>>,
     /// (host-or-bind-address, first-port, last-port), inclusive.
     tcp_connect_allowlist: Option<Vec<(String, u16, u16)>>,
@@ -246,6 +247,7 @@ impl Default for SessionState {
             host_capability_allowlist: None,
             fs_read_roots: None,
             fs_read_byte_limit: None,
+            fs_write_byte_limit: None,
             fs_write_roots: None,
             tcp_connect_allowlist: None,
             tcp_listen_allowlist: None,
@@ -457,6 +459,15 @@ impl Environment {
         self
     }
 
+    /// Opts this session into a maximum number of bytes accepted by one file write.
+    ///
+    /// The host stops converting a SENS byte list before copying byte max+1
+    /// into its transport buffer. None preserves the trusted historical profile.
+    pub fn with_fs_write_byte_limit(self, limit: usize) -> Self {
+        self.2.borrow_mut().fs_write_byte_limit = Some(limit);
+        self
+    }
+
     /// Restricts host filesystem writes (`write-file`, `write-file-bytes`) to
     /// paths under one of these roots.
     pub fn with_fs_write_roots(self, roots: Vec<PathBuf>) -> Self {
@@ -486,6 +497,11 @@ impl Environment {
     /// Configured per-read byte ceiling for host adapters.
     pub fn fs_read_byte_limit(&self) -> Option<usize> {
         self.2.borrow().fs_read_byte_limit
+    }
+
+    /// Configured per-write byte ceiling for host adapters.
+    pub fn fs_write_byte_limit(&self) -> Option<usize> {
+        self.2.borrow().fs_write_byte_limit
     }
 
     pub fn fs_write_roots(&self) -> Option<Vec<PathBuf>> {
