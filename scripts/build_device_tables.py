@@ -144,6 +144,36 @@ def build_pool(names: list[str]) -> tuple[bytes, list[int], dict[str, int]]:
     return bytes(out), index, offsets
 
 
+def _build_bodies(definitions: list[tuple[int, str, str]], start: int):
+    """Тіла як один блок + зсуви кожного. Окремо — щоб `build` лишався читаним."""
+    blob = bytearray()
+    offsets: list[int] = []
+    for _domain, _key, body in definitions:
+        offsets.append(start + len(blob))
+        blob.extend(body.encode("utf-8"))
+        blob.append(0)
+    return bytes(blob), offsets
+
+
+def _build_arrays(tables: dict[int, dict[str, str]], name_index: dict[str, int],
+                  start: int) -> tuple[list[bytes], list[int]]:
+    """Масиви доменів + їхні зсуви. Кожна комірка — індекс назви."""
+    blobs: list[bytes] = []
+    offsets: list[int] = []
+    cursor = start
+    for domain in sorted(tables):
+        table = tables[domain]
+        array = [EMPTY] * (1 << domain)
+        for key, name in table.items():
+            if name:
+                array[int(key, 2)] = name_index[name]
+        offsets.append(cursor)
+        blob = b"".join(struct.pack("<H", value) for value in array)
+        blobs.append(blob)
+        cursor += len(blob)
+    return blobs, offsets
+
+
 def build(tables: dict[int, dict[str, str]],
           mechanisms: list[tuple[int, str, str]] | None = None,
           routes: list[tuple[int, str, str]] | None = None,
@@ -152,7 +182,7 @@ def build(tables: dict[int, dict[str, str]],
 
     ПОРЯДОК СЕКЦІЙ ВАЖЛИВИЙ і зафіксований явно, щоб зсуви не «плавали»:
 
-        [0]  фіксований заголовок  15 Б
+        [0]  фіксований заголовок  19 Б
         [1]  заголовки доменів     11 × 7 Б
         [2]  пул назв
         [3]  таблиця зсувів        N × 4 Б
@@ -178,40 +208,19 @@ def build(tables: dict[int, dict[str, str]],
                    | {kind for _, _, kind in routes})
     pool, index, _offsets = build_pool(names)
     name_index = {name: position for position, name in enumerate(names)}
-
     domains = sorted(tables)
+
     fixed = 19   # 15 базових + 4 на зсув даних тіл
-    headers_size = len(domains) * 7
-    pool_start = fixed + headers_size
-    index_start = pool_start + len(pool)
+    index_start = fixed + len(domains) * 7 + len(pool)
     mech_start = index_start + len(index) * 4
     route_start = mech_start + len(mechanisms) * ENTRY_SIZE
     bodies_table_start = route_start + len(routes) * ENTRY_SIZE
     bodies_data_start = bodies_table_start + (len(definitions) * 7 if with_bodies else 0)
 
-    bodies_blob = bytearray()
-    body_offsets: list[int] = []
-    for domain, key, body in definitions:
-        body_offsets.append(bodies_data_start + len(bodies_blob))
-        bodies_blob.extend(body.encode("utf-8"))
-        bodies_blob.append(0)
+    bodies_blob, body_offsets = _build_bodies(definitions, bodies_data_start)
     arrays_start = bodies_data_start + len(bodies_blob)
-
-    # масиви
-    array_blobs: list[bytes] = []
-    array_offsets: list[int] = []
-    cursor = arrays_start
-    for domain in domains:
-        table = tables[domain]
-        cells = 1 << domain
-        array = [EMPTY] * cells
-        for key, name in table.items():
-            if name:
-                array[int(key, 2)] = name_index[name]
-        array_offsets.append(cursor)
-        blob = b"".join(struct.pack("<H", value) for value in array)
-        array_blobs.append(blob)
-        cursor += len(blob)
+    array_blobs, array_offsets = _build_arrays(tables, name_index, arrays_start)
+    cursor = arrays_start + sum(len(blob) for blob in array_blobs)
 
     out = bytearray()
     out.extend(MAGIC)
@@ -266,7 +275,9 @@ def read(blob: bytes) -> dict[int, dict[str, str]]:
     pool_size = struct.unpack("<I", blob[9:13])[0]
     mechanism_count = blob[13]
     route_count = blob[14]
-    bodies_data_start = struct.unpack("<I", blob[15:19])[0]
+    # [15..19] — зсув даних тіл. `read()` читає ЛИШЕ таблиці, тож він тут
+    # не потрібен. Тіла перевіряються окремо: verify_bodies_parse у конвеєрі
+    # і C-читач sens_core.h на реальних блобах.
 
     # [1] заголовки доменів — одразу після фіксованого заголовка
     headers = []

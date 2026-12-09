@@ -115,7 +115,45 @@ def encode_width(width: int) -> list[int]:
     raise ValueError(f"ширина {width} не кодується")
 
 
+def _decode_table_code(trits: list[int], position: int) -> tuple[int, int]:
+    """Код `21 ab`: індекс у таблиці [1,4,5,6,8,9,10,11]."""
+    if position + 3 >= len(trits):
+        raise ValueError("обірваний код 21")
+    index = trits[position + 2] * 3 + trits[position + 3]
+    if index >= len(TABLE_WIDTHS):
+        raise ValueError(f"зарезервований індекс ширини: {index}")
+    return TABLE_WIDTHS[index], 4
+
+
+def _decode_wide_code(trits: list[int], position: int) -> tuple[int, int]:
+    """Код `22 vvvvv`: ширина 12 + v."""
+    if position + 6 >= len(trits):
+        raise ValueError("обірваний код 22")
+    value = 0
+    for offset in range(5):
+        value = value * 3 + trits[position + 2 + offset]
+    width = 12 + value
+    if width > 254:
+        raise ValueError(f"ширина {width} поза межами")
+    return width, 7
+
+
+def _decode_three(trits: list[int], position: int) -> tuple[int, int]:
+    """Коди, що починаються з трита 2."""
+    if position + 1 >= len(trits):
+        raise ValueError("обірваний код ширини")
+    second = trits[position + 1]
+    if second == 0:
+        return 3, 2
+    if second == 1:
+        return _decode_table_code(trits, position)
+    if second == 2:
+        return _decode_wide_code(trits, position)
+    raise ValueError(f"трит {second} поза 0..2")
+
+
 def decode_widths(trits: list[int], count: int) -> list[int]:
+    """Прочитати `count` ширин із префіксного тернарного коду."""
     widths: list[int] = []
     position = 0
     while len(widths) < count:
@@ -129,33 +167,9 @@ def decode_widths(trits: list[int], count: int) -> list[int]:
             widths.append(7)
             position += 1
         elif first == 2:
-            if position + 1 >= len(trits):
-                raise ValueError("обірваний код ширини")
-            second = trits[position + 1]
-            if second == 0:
-                widths.append(3)
-                position += 2
-            elif second == 1:
-                if position + 3 >= len(trits):
-                    raise ValueError("обірваний код 21")
-                index = trits[position + 2] * 3 + trits[position + 3]
-                if index >= len(TABLE_WIDTHS):
-                    raise ValueError(f"зарезервований індекс ширини: {index}")
-                widths.append(TABLE_WIDTHS[index])
-                position += 4
-            elif second == 2:
-                if position + 6 >= len(trits):
-                    raise ValueError("обірваний код 22")
-                value = 0
-                for offset in range(5):
-                    value = value * 3 + trits[position + 2 + offset]
-                width = 12 + value
-                if width > 254:
-                    raise ValueError(f"ширина {width} поза межами")
-                widths.append(width)
-                position += 7
-            else:
-                raise ValueError(f"трит {second} поза 0..2")
+            width, consumed = _decode_three(trits, position)
+            widths.append(width)
+            position += consumed
         else:
             raise ValueError(f"трит {first} поза 0..2")
     return widths
