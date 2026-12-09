@@ -248,6 +248,7 @@ Rust/Zig можуть бути bootstrap harness для запуску тест�
 
 Domain Table 2 не нав'язує фізичне кодування тритів. Він задає перевірений resolver input.
 
+- Quoted metadata values such as `en`, `lisp`, `semantics`, and provenance strings are inert typed string data. Their presence in a table must not automatically route their characters through D7's glyph resolver. D7 applies only when the value's declared source role/type is genuinely a D7 text value; metadata text remains data for the SENS reader and must not require adding Latin glyphs to a ratified domain.
 - Translator приймає цілу людську проєкцію, читає її SENS reader-ом, робить один top-level definition/import prepass і один role-aware structural traversal.
 - Всі виклики, binder-и, lexical references, quote/data, D2 structure, D7 text і numeric roles розв'язуються через один перевірений Language Image.
 - Translator зберігає exact identity, role, source span, law/proof, dependencies, admission, capability та resource bounds.
