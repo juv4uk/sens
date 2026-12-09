@@ -22,6 +22,7 @@ S-вираз SENS розбирає вже сьогодні, наявним чи�
 from __future__ import annotations
 
 import sys
+import re
 from pathlib import Path
 
 
@@ -49,7 +50,27 @@ def quote(text: str) -> str:
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def to_sens(domain: int, rows: list[list[str]]) -> str:
+def existing_definitions(path: Path) -> dict[str, str]:
+    """Бере `def` із наявного `.sx`, щоб генерація їх не знищила.
+
+    Одного разу генерація `.sx` із джерела, де означень не було, знищила всі
+    виконувані `def` у драбині (див. docs/contract-13/LADDER-REGRESSION.uk.md).
+    Тепер означення, додані в `.sx`, переживають перегенерацію.
+    """
+    if not path.exists():
+        return {}
+    found: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        match = re.match(r'\s*\("([01]+)"', line)
+        if not match:
+            continue
+        definition = re.search(r"\(def (\(.*\)|\(\))\)\s*\)\s*$", line)
+        if definition and definition.group(1) != "()":
+            found[match.group(1)] = definition.group(1)
+    return found
+
+
+def to_sens(domain: int, rows: list[list[str]], keep: dict[str, str] | None = None) -> str:
     out = [
         f"; Самодостатня таблиця драбини доменів · Д{domain}",
         "; ЗГЕНЕРОВАНО з lib/domains/d%d.yaml — не редагувати вручну." % domain,
@@ -62,6 +83,10 @@ def to_sens(domain: int, rows: list[list[str]]) -> str:
         bits, uk, ukr, san, en, lisp, sym, semantics, definition = fields[:9]
         # `def` — НЕ рядок, а виконуваний SENS-вираз: його не екрануємо в лапки.
         # Саме тому таблиця самодостатня: SENS читає її й може виконати.
+        # Порожнє означення в YAML не означає «знищити наявне»: якщо в
+        # поточному `.sx` для цього ключа вже є виконуване `def`, лишаємо його.
+        if not definition and keep:
+            definition = keep.get(bits, "")
         definition_part = f" (def {definition})" if definition else " (def ())"
         out.append(
             # Ключ — РЯДОК, а не голий символ: `0000` як символ і `"0000"` як
@@ -81,7 +106,7 @@ def main(argv: list[str]) -> int:
     source = Path(argv[1])
     domain, rows = parse_yaml(source)
     target = source.with_suffix(".sx")
-    target.write_text(to_sens(domain, rows), encoding="utf-8")
+    target.write_text(to_sens(domain, rows, existing_definitions(target)), encoding="utf-8")
     print(f"{source} → {target}: {len(rows)} рядків, домен {domain}")
     return 0
 
