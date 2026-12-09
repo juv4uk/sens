@@ -284,6 +284,8 @@ jobs:
         run: python3 scripts/check_push_workflow_retention.py
       - uses: dtolnay/rust-toolchain@1.99.0
       - uses: ./.github/actions/install-zig
+      - name: D10 concrete bindings include UTF-8 helper definitions
+        run: python3 scripts/check-d10-definition-bindings.py
       - name: Виконати ізольований Contract 13 witness slice
         run: bash scripts/check-contract13-language.sh
 
