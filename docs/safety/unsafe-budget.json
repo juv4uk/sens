@@ -1,0 +1,12 @@
+{
+  "schema": "sens-unsafe-budget/v1",
+  "note": "Базис для scripts/check_unsafe_budget.py. Зменшувати можна вільно; збільшення потребує окремого рішення й правки цього файлу.",
+  "rust_lines": 75300,
+  "unsafe_mentions": 245,
+  "unsafe_blocks": 172,
+  "unsafe_fns": 60,
+  "unsafe_impls": 0,
+  "asm_sites": 2,
+  "unjustified_blocks": 163,
+  "unsafe_per_kloc": 3.25
+}
