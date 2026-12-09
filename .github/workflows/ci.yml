@@ -60,7 +60,7 @@ jobs:
       - name: Safety baseline — runtime witnesses
         run: cargo test --locked -p sens --lib --test safety_cost_baseline
       - name: Contract 13 — domain table witnesses (proposal)
-        run: cargo test --locked -p sens --test contract13_domain_tables
+        run: cargo test --locked -p sens --test contract13_domain_tables --test contract13_trit_accumulator
       - name: Перевірити, що поверхня паніки не зросла
         run: python3 scripts/panic_audit.py
       - name: Перевірити LSP framing bounds
