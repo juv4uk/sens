@@ -337,14 +337,15 @@ fn transcript_without_a_byte_cap_keeps_history() {
 
 // --- Недовірений профіль: усі межі разом, а не по одній ------------------
 //
-// `untrusted_tcp` ставить п'ять меж одразу. Якщо хтось прибере одну з них
-// (наприклад, забуде байтову межу транскрипту, як це вже сталося), окремі
-// тести на кожну межу цього не помітять — вони перевіряють `root()` із
-// явним `with_*`. Ці тести перевіряють саме **профіль**.
+// `untrusted_tcp` обмежує host-можливості. Після завантаження довіреного
+// Core4 хост окремо активує runtime-бюджети; тут відтворюємо саме цей порядок.
+// Це важливо, бо завантаження bootstrap-ліб не повинно споживати бюджет
+// недовіреного коду до його активації.
 
 fn untrusted_session() -> sens::Session {
     let mut session = sens::Session::bare();
     session.environment = sens::Environment::untrusted_tcp(Vec::new());
+    session.environment.activate_untrusted_runtime_limits();
     session
 }
 
@@ -373,6 +374,7 @@ fn untrusted_profile_bounds_the_numeric_width() {
 fn untrusted_profile_bounds_the_transcript_bytes() {
     // PRINT_BYTES = 4 МіБ; рядок на 8 МіБ мусить бути відкинутий.
     let session_environment = sens::Environment::untrusted_tcp(Vec::new());
+    session_environment.activate_untrusted_runtime_limits();
     session_environment.print("z".repeat(8 * 1024 * 1024));
     assert!(
         session_environment.output_take_new().is_empty(),
