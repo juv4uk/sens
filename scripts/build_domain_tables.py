@@ -326,6 +326,42 @@ def verify_devanagari() -> int:
     return problems
 
 
+def _body_parse_error(text: str) -> str | None:
+    """Повертає текст помилки або None, якщо тіло розбирається.
+
+    Перевіряються рівно три речі: баланс дужок поза рядками й коментарями,
+    закритість рядкових літералів і відсутність зайвої `)`.
+    """
+    stack = 0
+    in_string = False
+    escaped = False
+    index = 0
+    while index < len(text):
+        char = text[index]
+        if escaped:
+            escaped = False
+        elif char == "\\" and in_string:
+            escaped = True
+        elif char == '"':
+            in_string = not in_string
+        elif char == ";" and not in_string:
+            while index < len(text) and text[index] != "\n":
+                index += 1
+            continue
+        elif char == "(" and not in_string:
+            stack += 1
+        elif char == ")" and not in_string:
+            stack -= 1
+            if stack < 0:
+                return "зайва ')'"
+        index += 1
+    if in_string:
+        return "незакритий рядковий літерал"
+    if stack:
+        return f"незакритих '(': {stack}"
+    return None
+
+
 def verify_bodies_parse() -> int:
     """Кожне тіло в таблицях мусить розбиратися як S-вираз.
 
@@ -340,37 +376,6 @@ def verify_bodies_parse() -> int:
     Тому тут не порівняння з джерелом, а спроба СПОЖИТИ тіло так, як це
     робитиме пристрій: розібрати його.
     """
-    def parses(text: str) -> str | None:
-        """Повертає текст помилки або None, якщо розбір успішний."""
-        stack = 0
-        in_string = False
-        escaped = False
-        index = 0
-        while index < len(text):
-            char = text[index]
-            if escaped:
-                escaped = False
-            elif char == "\\" and in_string:
-                escaped = True
-            elif char == '"':
-                in_string = not in_string
-            elif char == ";" and not in_string:
-                while index < len(text) and text[index] != "\n":
-                    index += 1
-                continue
-            elif char == "(" and not in_string:
-                stack += 1
-            elif char == ")" and not in_string:
-                stack -= 1
-                if stack < 0:
-                    return "зайва ')'"
-            index += 1
-        if in_string:
-            return "незакритий рядковий літерал"
-        if stack:
-            return f"незакритих '(': {stack}"
-        return None
-
     problems = 0
     checked = 0
     for path in sorted(YAML_DIR.glob("d*.yaml")):
@@ -380,7 +385,7 @@ def verify_bodies_parse() -> int:
             if not body:
                 continue
             checked += 1
-            error = parses(body)
+            error = _body_parse_error(body)
             if error:
                 problems += 1
                 if problems <= 5:
