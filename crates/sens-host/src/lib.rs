@@ -1120,7 +1120,14 @@ mod bounded_host_input_materialization_tests {
             Ok(Value::Pair(_))
         ));
 
-        // A trusted root remains unbounded when no cons limit is configured.
+        let byte_limited = Environment::root()
+            .with_cons_limit(10)
+            .with_host_input_byte_limit(5);
+        let error = evaluate_read_file_bytes(&arguments, &byte_limited, Span::default())
+            .expect_err("the separate host-input byte budget must also be enforced");
+        assert_eq!(error.kind, ErrorKind::OutOfMemory);
+
+        // A trusted root remains unbounded when no session limits are configured.
         let trusted = Environment::root();
         assert!(matches!(
             evaluate_read_file_bytes(&arguments, &trusted, Span::default()),
@@ -1149,6 +1156,45 @@ mod bounded_host_input_materialization_tests {
             Ok(Value::Pair(_))
         ));
 
+        let byte_limited = Environment::root()
+            .with_cons_limit(100)
+            .with_host_input_byte_limit(20);
+        let error = evaluate_read_dir(&arguments, &byte_limited, Span::default())
+            .expect_err("the directory entry name bytes must respect the input cap");
+        assert_eq!(error.kind, ErrorKind::OutOfMemory);
+
         let _ = std::fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn raw_utf8_reader_and_load_enforce_per_operation_input_limit() {
+        let text_path = unique_path("utf8-input-budget");
+        std::fs::write(&text_path, b"abcdef").expect("create UTF-8 file");
+        let arguments = path_argument(&text_path);
+
+        let limited = Environment::root().with_host_input_byte_limit(5);
+        let error = evaluate_read_file_utf8_raw(&arguments, &limited, Span::default())
+            .expect_err("raw UTF-8 read must stop above five bytes");
+        assert_eq!(error.kind, ErrorKind::OutOfMemory);
+
+        let exact = Environment::root().with_host_input_byte_limit(6);
+        assert!(matches!(
+            evaluate_read_file_utf8_raw(&arguments, &exact, Span::default()),
+            Ok(Value::Pair(_))
+        ));
+
+        let load_path = unique_path("load-input-budget");
+        std::fs::write(&load_path, b"()").expect("create load file");
+        let load_arguments = path_argument(&load_path);
+        let load_limited = Environment::root().with_host_input_byte_limit(1);
+        let error = evaluate_load(&load_arguments, &load_limited, Span::default())
+            .expect_err("LOAD must stop above its one-byte input budget");
+        assert_eq!(error.kind, ErrorKind::OutOfMemory);
+
+        let load_exact = Environment::root().with_host_input_byte_limit(2);
+        assert!(evaluate_load(&load_arguments, &load_exact, Span::default()).is_ok());
+
+        let _ = std::fs::remove_file(text_path);
+        let _ = std::fs::remove_file(load_path);
     }
 }
