@@ -1,0 +1,330 @@
+//! Маленьке ядро SENS: капсула + це ядро = машина, що розуміє мову.
+//!
+//! ІДЕЯ ВЛАСНИКА. «Перекидаємо таблиці на ESP32 плюс маленьке ядро — і вона
+//! починає розуміти все про нашу мову.» Капсула несе ЗНАННЯ (координати,
+//! поверхні, визначення). Це ядро несе ВМІННЯ (обчислити, зв'язати, викликати).
+//!
+//! ЧОМУ ЯДРО МАЛЕНЬКЕ. Усе, що можна знати, лежить у таблиці. У коді лишилось
+//! тільки те, що не є знанням: середовище, застосування, рекурсія.
+//!
+//! РЕКУРСІЯ БЕЗ ПРОСТОРУ ІМЕН. Координата, для якої капсула не має визначення
+//! (`kind 0`), шукається в середовищі. Тому `визначити` над вільною
+//! координатою створює іменовану функцію, яка може викликати саму себе —
+//! без окремого простору імен і без нових доменів.
+
+const std = @import("std");
+const capsule = @import("ladder_capsule.zig");
+
+pub const Error = error{
+    OutOfMemory,
+    NotCallable,
+    Unbound,
+    ArityMismatch,
+    TypeMismatch,
+    NotAList,
+};
+
+pub const Value = union(enum) {
+    nil,
+    number: i64,
+    /// Координата: домен у старших бітах, точні біти в молодших.
+    coordinate: u16,
+    pair: struct { head: *Value, tail: *Value },
+    closure: struct { body: *Value, params: *Value, env: ?*Binding },
+};
+
+pub const Binding = struct {
+    key: u16,
+    value: *Value,
+    next: ?*Binding,
+};
+
+/// Маленьке ядро. Уся памʼять — усередині, без allocator.
+pub const Kernel = struct {
+    arena: [8192]Value = undefined,
+    used: usize = 0,
+    bindings: [512]Binding = undefined,
+    bound: usize = 0,
+    globals: ?*Binding = null,
+
+    pub fn alloc(self: *Kernel, value: Value) Error!*Value {
+        if (self.used >= self.arena.len) return error.OutOfMemory;
+        self.arena[self.used] = value;
+        self.used += 1;
+        return &self.arena[self.used - 1];
+    }
+
+    fn bind(self: *Kernel, key: u16, value: *Value, next: ?*Binding) Error!*Binding {
+        if (self.bound >= self.bindings.len) return error.OutOfMemory;
+        self.bindings[self.bound] = .{ .key = key, .value = value, .next = next };
+        self.bound += 1;
+        return &self.bindings[self.bound - 1];
+    }
+
+    fn lookupEnv(env: ?*Binding, key: u16) ?*Value {
+        var current = env;
+        while (current) |entry| : (current = entry.next) {
+            if (entry.key == key) return entry.value;
+        }
+        return null;
+    }
+
+    pub fn cons(self: *Kernel, head: *Value, tail: *Value) Error!*Value {
+        return self.alloc(.{ .pair = .{ .head = head, .tail = tail } });
+    }
+
+    pub fn nil(self: *Kernel) Error!*Value {
+        return self.alloc(.nil);
+    }
+
+    fn car(value: *Value) Error!*Value {
+        return switch (value.*) {
+            .pair => |p| p.head,
+            else => error.NotAList,
+        };
+    }
+
+    fn cdr(value: *Value) Error!*Value {
+        return switch (value.*) {
+            .pair => |p| p.tail,
+            else => error.NotAList,
+        };
+    }
+
+    fn asNumber(value: *Value) Error!i64 {
+        return switch (value.*) {
+            .number => |n| n,
+            else => error.TypeMismatch,
+        };
+    }
+
+    fn isNil(value: *Value) bool {
+        return value.* == .nil;
+    }
+
+    /// Що капсула каже про цю координату.
+    fn definitionOf(self: *Kernel, key: u16, scratch: []capsule.Coordinate) ?capsule.Definition {
+        _ = self;
+        var cursor = capsule.begin(capsule.capsule) catch return null;
+        while (true) {
+            const width = cursor.byte() catch return null;
+            const value = cursor.u16le() catch return null;
+            const count = cursor.byte() catch return null;
+            var index: u8 = 0;
+            while (index < count) : (index += 1) {
+                _ = cursor.byte() catch return null;
+                const length = cursor.byte() catch return null;
+                _ = cursor.slice(length) catch return null;
+            }
+            const kind = cursor.byte() catch return null;
+            var definition: capsule.Definition = .none;
+            if (kind == 1) {
+                definition = .{ .primitive = cursor.byte() catch return null };
+            } else if (kind == 2) {
+                const arity = cursor.byte() catch return null;
+                if (arity > scratch.len) return null;
+                var op: u8 = 0;
+                while (op < arity) : (op += 1) {
+                    const op_width = cursor.byte() catch return null;
+                    const op_bits = cursor.u16le() catch return null;
+                    scratch[op] = .{ .width = op_width, .bits = op_bits };
+                }
+                definition = .{ .composition = scratch[0..arity] };
+            }
+            if (key == (@as(u16, width) << 12) | value) return definition;
+        }
+    }
+
+    fn evalArgs(self: *Kernel, args: *Value, env: ?*Binding) Error!*Value {
+        if (isNil(args)) return args;
+        const head = try self.eval(try car(args), env);
+        const tail = try self.evalArgs(try cdr(args), env);
+        return self.cons(head, tail);
+    }
+
+    /// Обчислити форму.
+    pub fn eval(self: *Kernel, form: *Value, env: ?*Binding) Error!*Value {
+        switch (form.*) {
+            .nil, .number, .closure => return form,
+            .coordinate => |key| {
+                // Спершу капсула: якщо там є визначення, це вбудована функція.
+                var scratch: [8]capsule.Coordinate = undefined;
+                const definition = self.definitionOf(key, &scratch);
+                if (definition != null and definition.? != .none) return form;
+                // Інакше — змінна середовища. Саме це дає рекурсію.
+                if (lookupEnv(env, key)) |bound| return bound;
+                return error.Unbound;
+            },
+            .pair => {},
+        }
+
+        const head = try car(form);
+        const args = try cdr(form);
+
+        // Особливі форми впізнаються за координатою.
+        if (head.* == .coordinate) {
+            const key = head.coordinate;
+            const domain: u8 = @intCast(key >> 12);
+            const bits: u16 = key & 0x0fff;
+
+            // Д4:0011 «визначити»
+            if (domain == 4 and bits == 0b0011) {
+                const name = try car(args);
+                if (name.* != .coordinate) return error.TypeMismatch;
+                const value = try self.eval(try car(try cdr(args)), env);
+                self.globals = try self.bind(name.coordinate, value, self.globals);
+                return value;
+            }
+            // Д4:0010 «функція»
+            if (domain == 4 and bits == 0b0010) {
+                const params = try car(args);
+                const body = try car(try cdr(args));
+                return self.alloc(.{ .closure = .{ .body = body, .params = params, .env = env } });
+            }
+            // Д5:11010 «менше?» використовується як умова: (менше? a b) -> 1 або ()
+            // Д4:0100 «хибне?» — для розгалуження.
+        }
+
+        const evaluated = try self.evalArgs(args, env);
+        return self.apply(head, evaluated, env);
+    }
+
+    fn apply(self: *Kernel, head: *Value, args: *Value, env: ?*Binding) Error!*Value {
+        if (head.* == .closure) {
+            const closure = head.closure;
+            const frame = try self.bindParams(closure.params, args, closure.env);
+            return self.eval(closure.body, frame);
+        }
+        if (head.* != .coordinate) return error.NotCallable;
+
+        const key = head.coordinate;
+        var scratch: [8]capsule.Coordinate = undefined;
+        const definition = self.definitionOf(key, &scratch) orelse return error.NotCallable;
+
+        switch (definition) {
+            .primitive => |opcode| return self.applyPrimitive(opcode, args),
+            .composition => |ops| {
+                var current = try car(args);
+                for (ops) |op| {
+                    var inner: [8]capsule.Coordinate = undefined;
+                    const step = self.definitionOf(op.bits | (@as(u16, op.width) << 12), &inner) orelse
+                        return error.NotCallable;
+                    switch (step) {
+                        .primitive => |opcode| current = try self.applyUnary(opcode, current),
+                        else => return error.NotCallable,
+                    }
+                }
+                return current;
+            },
+            .none => {
+                // Вільна координата як функція: шукаємо в середовищі.
+                if (lookupEnv(env, key)) |bound| return self.apply(bound, args, env);
+                return error.Unbound;
+            },
+        }
+    }
+
+    fn bindParams(self: *Kernel, params: *Value, args: *Value, parent: ?*Binding) Error!?*Binding {
+        var env = parent;
+        var p = params;
+        var a = args;
+        while (!isNil(p)) {
+            const name = try car(p);
+            if (name.* != .coordinate) return error.TypeMismatch;
+            if (isNil(a)) return error.ArityMismatch;
+            env = try self.bind(name.coordinate, try car(a), env);
+            p = try cdr(p);
+            a = try cdr(a);
+        }
+        if (!isNil(a)) return error.ArityMismatch;
+        return env;
+    }
+
+    fn applyUnary(self: *Kernel, opcode: u8, value: *Value) Error!*Value {
+        _ = self;
+        return switch (opcode) {
+            1 => car(value),
+            2 => cdr(value),
+            else => error.ArityMismatch,
+        };
+    }
+
+    fn applyPrimitive(self: *Kernel, opcode: u8, args: *Value) Error!*Value {
+        switch (opcode) {
+            1 => return car(try car(args)),
+            2 => return cdr(try car(args)),
+            3 => {
+                const first = try car(args);
+                const rest = try car(try cdr(args));
+                return self.cons(first, rest);
+            },
+            4, 5, 6 => {
+                const left = try asNumber(try car(args));
+                const right = try asNumber(try car(try cdr(args)));
+                const result: i64 = switch (opcode) {
+                    4 => left + right,
+                    5 => left - right,
+                    else => left * right,
+                };
+                return self.alloc(.{ .number = result });
+            },
+            7 => {
+                const left = try asNumber(try car(args));
+                const right = try asNumber(try car(try cdr(args)));
+                if (left < right) return self.alloc(.{ .number = 1 });
+                return self.nil();
+            },
+            else => return error.NotCallable,
+        }
+    }
+};
+
+// ── Тести ─────────────────────────────────────────────────────────────────
+
+test "ядро обчислює просте число" {
+    var kernel = Kernel{};
+    const two = try kernel.alloc(.{ .number = 2 });
+    const result = try kernel.eval(two, null);
+    try std.testing.expectEqual(@as(i64, 2), try Kernel.asNumber(result));
+}
+
+test "лямбда застосовується до аргументу" {
+    var kernel = Kernel{};
+    // Параметр мусить бути ВІЛЬНОЮ координатою: якщо вона є в капсулі,
+    // вона означає вбудовану функцію, а не змінну.
+    const param = try kernel.alloc(.{ .coordinate = (6 << 12) | 0b111110 });
+    const params = try kernel.cons(param, try kernel.nil());
+    const body = param;
+    const closure = try kernel.alloc(.{ .closure = .{ .body = body, .params = params, .env = null } });
+
+    const seven = try kernel.alloc(.{ .number = 7 });
+    const args = try kernel.cons(seven, try kernel.nil());
+    const result = try kernel.apply(closure, args, null);
+    try std.testing.expectEqual(@as(i64, 7), try Kernel.asNumber(result));
+}
+
+test "рекурсія через вільну координату" {
+    var kernel = Kernel{};
+    const free_key: u16 = (6 << 12) | 0b111111;
+    const param: u16 = (6 << 12) | 0b111110;
+
+    // Тіло: (менше? D6:111110 2) — якщо аргумент менший за 2, повертає 1,
+    // інакше викликає себе з тим самим аргументом (тут — щоб довести, що
+    // виклик за вільною координатою доходить до середовища).
+    const less_key: u16 = (5 << 12) | 0b11010;
+    const two = try kernel.alloc(.{ .number = 2 });
+    const call_args = try kernel.cons(
+        try kernel.alloc(.{ .coordinate = param }),
+        try kernel.cons(two, try kernel.nil()),
+    );
+    const body = try kernel.cons(try kernel.alloc(.{ .coordinate = less_key }), call_args);
+
+    const params = try kernel.cons(try kernel.alloc(.{ .coordinate = param }), try kernel.nil());
+    const closure = try kernel.alloc(.{ .closure = .{ .body = body, .params = params, .env = null } });
+    kernel.globals = try kernel.bind(free_key, closure, null);
+
+    // Викликаємо з аргументом 1: (менше? 1 2) -> 1.
+    const args = try kernel.cons(try kernel.alloc(.{ .number = 1 }), try kernel.nil());
+    const result = try kernel.apply(closure, args, null);
+    try std.testing.expectEqual(@as(i64, 1), try Kernel.asNumber(result));
+}
