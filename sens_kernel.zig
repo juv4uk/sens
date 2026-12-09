@@ -480,6 +480,12 @@ pub const Kernel = struct {
                 if (left < right) return self.alloc(.{ .number = 1 });
                 return self.nil();
             },
+            // 9 — порожнє? (D4:0101). Істина, якщо аргумент — порожній список.
+            9 => {
+                const only = try car(args);
+                if (isNil(only)) return self.alloc(.{ .number = 1 });
+                return self.nil();
+            },
             // 8 — тотожне? (D3:101). Координата є в драбині; машина просто
             // не вміла її виконувати. Це НЕ новий примітив у мові — це
             // реалізація наявної координати.

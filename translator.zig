@@ -246,7 +246,7 @@ fn bareCell(line: []const u8, marker: []const u8) ?[]const u8 {
 }
 
 
-const domain_lookup_capacity: usize = 2048;
+const domain_lookup_capacity: usize = 4096;
 
 const DomainIndexEntry = struct {
     occupied: bool = false,
@@ -283,42 +283,51 @@ fn buildDomainIndex() [domain_lookup_capacity]DomainIndexEntry {
             line_start = if (line_end < table.len) line_end + 1 else table.len;
 
             const bits = lineBits(line) orelse continue;
-            const surface = bareCell(line, "(укр ") orelse continue;
-            const hash = surfaceHash(surface);
             const candidate = ResolvedWord{
                 .domain = @intCast(domain_index + 1),
                 .width = bits.len,
                 .bits = bits,
             };
 
-            var slot: usize = @intCast(hash % @as(u64, @intCast(domain_lookup_capacity)));
-            var probes: usize = 0;
-            while (probes < domain_lookup_capacity) : (probes += 1) {
-                const entry = &entries[slot];
-                if (!entry.occupied) {
-                    entry.* = .{
-                        .occupied = true,
-                        .hash = hash,
-                        .surface = surface,
-                        .value = candidate,
-                    };
-                    break;
-                }
-                if (entry.hash == hash and std.mem.eql(u8, entry.surface, surface)) {
-                    const previous = entry.value;
-                    if (previous.domain != candidate.domain or previous.width != candidate.width or
-                        !std.mem.eql(u8, previous.bits, candidate.bits))
-                    {
-                        entry.ambiguous = true;
-                    }
-                    break;
-                }
-                slot = (slot + 1) & (domain_lookup_capacity - 1);
-            }
-            if (probes == domain_lookup_capacity) @compileError("SENS domain lookup index is full");
+            // ОБИДВІ українські проєкції. «ук» — коротка назва, «укр» — повна,
+            // і в таблиці вони часто РІЗНІ (порожнє? / порожній?). Раніше
+            // індексувалась лише «укр», тому короткі назви мовчки не
+            // розв'язувались: (порожнє? 1) не перекладалось, хоч D4:0101 має
+            // саме таку поверхню.
+            if (bareCell(line, "(ук ")) |short| insertSurface(&entries, short, candidate);
+            if (bareCell(line, "(укр ")) |full| insertSurface(&entries, full, candidate);
         }
     }
     return entries;
+}
+
+fn insertSurface(entries: *[domain_lookup_capacity]DomainIndexEntry, surface: []const u8, candidate: ResolvedWord) void {
+    const hash = surfaceHash(surface);
+    var slot: usize = @intCast(hash % @as(u64, @intCast(domain_lookup_capacity)));
+    var probes: usize = 0;
+    while (probes < domain_lookup_capacity) : (probes += 1) {
+        const entry = &entries[slot];
+        if (!entry.occupied) {
+            entry.* = .{
+                .occupied = true,
+                .hash = hash,
+                .surface = surface,
+                .value = candidate,
+            };
+            return;
+        }
+        if (entry.hash == hash and std.mem.eql(u8, entry.surface, surface)) {
+            const previous = entry.value;
+            if (previous.domain != candidate.domain or previous.width != candidate.width or
+                !std.mem.eql(u8, previous.bits, candidate.bits))
+            {
+                entry.ambiguous = true;
+            }
+            return;
+        }
+        slot = (slot + 1) & (domain_lookup_capacity - 1);
+    }
+    @compileError("SENS domain lookup index is full");
 }
 
 const domain_lookup = buildDomainIndex();
