@@ -43,10 +43,17 @@ const domain_tables = [_][]const u8{
 // а не дефект. Для нього перевіряються пункти 1–3.
 fn assertDomainTablesAreExact() void {
     @setEvalBranchQuota(2_000_000);
+    var included: usize = 0;
     for (domain_tables, 1..) |table, domain| {
+        // Порожня таблиця означає «домен не входить у ЦЕ збирання»: саме так
+        // будуються підмножини (scripts/translator_subset_check.py кладе ""
+        // замість невибраних доменів). Тому порожнечу пропускаємо, а не
+        // вважаємо дефектом — інакше підмножинне збирання ламалося б.
         if (table.len == 0) {
-            @compileError("таблиця домену порожня");
+            // Порожня таблиця = домен не входить у це збирання (підмножина).
+            continue;
         }
+        included += 1;
         var seen = [_]bool{false} ** 2048;
         var rows: usize = 0;
         var lines = std.mem.splitScalar(u8, table, '\n');
@@ -82,6 +89,12 @@ fn assertDomainTablesAreExact() void {
                 @compileError("таблиця домену неповна: рядків не 2^ширина");
             }
         }
+    }
+
+    // Хоч один домен мусить бути вбудований: інакше це не підмножина,
+    // а порожнє збирання, і перекладач не зможе нічого розв'язати.
+    if (included == 0) {
+        @compileError("жодна таблиця домену не вбудована");
     }
 }
 
