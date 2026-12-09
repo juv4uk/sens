@@ -295,6 +295,7 @@ mod untrusted_session_policy_tests {
         let environment = Environment::untrusted();
 
         assert!(!environment.are_exact_host_capabilities_allowed());
+        assert!(environment.monotonic_nanoseconds().is_none());
         assert!(!environment.is_process_allowed("/bin/sh"));
         assert!(!environment.is_tcp_connect_allowed("127.0.0.1", 80));
         assert!(!environment.is_tcp_listen_allowed("127.0.0.1", 8080));
