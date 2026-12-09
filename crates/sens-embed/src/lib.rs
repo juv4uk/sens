@@ -234,6 +234,8 @@ pub unsafe extern "C" fn sens_embed_bind_host_handle(
 /// `surface` must be null or a valid NUL-terminated string for this call. When
 /// present, `callback` and `context` must remain valid for later invocations from
 /// this session. Calls using one session must remain on its owning host thread.
+/// A callback must not re-enter any sens_embed_* function for the same session,
+/// and no other thread may call that session concurrently.
 #[no_mangle]
 pub unsafe extern "C" fn sens_embed_register_nullary(
     session: *mut SensEmbedSession,
@@ -283,6 +285,8 @@ pub unsafe extern "C" fn sens_embed_register_nullary(
 /// `surface` and `kind` must be null or valid NUL-terminated strings for this call.
 /// When present, `callback` and `context` must remain valid for later invocations
 /// from this session. Calls using one session must remain on its owning host thread.
+/// A callback must not re-enter any sens_embed_* function for the same session,
+/// and no other thread may call that session concurrently.
 #[no_mangle]
 pub unsafe extern "C" fn sens_embed_register_unary(
     session: *mut SensEmbedSession,
