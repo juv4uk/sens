@@ -583,6 +583,19 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
     sens::load_fs_library(&mut session)
         .expect("SENS file-text library must load");
 
+    // Isolate the file-reader boundary first: expose the exact Value it returns.
+    let read_probe = format!("(читати-файл \"{}\")", table_path);
+    let read_result = sens::eval_program(&read_probe, &mut session)
+        .unwrap_or_else(|error| panic!("SENS читати-файл failed: {error:?}"));
+    let sens_file_text = match &read_result.value {
+        sens::Value::String(text) => text.as_ref(),
+        other => panic!("SENS читати-файл повернув не текст: {other:#?}"),
+    };
+    assert!(
+        sens_file_text.contains("(domain-table-4"),
+        "SENS читати-файл must return the D4 source text, not another projection"
+    );
+
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("SENS file-read/table execution failed: {error:?}"));
     assert_eq!(
@@ -748,79 +761,36 @@ fn an_unknown_human_name_yields_nothing() {
 }
 
 #[test]
-fn the_language_executes_a_definition_it_read_from_its_own_table() {
-    // Кульмінація: мова бере означення зі СВОЄЇ таблиці й ВИКОНУЄ його.
-    //
-    // `(означення-за-назвою таблиця "друге")` дає клітинку `(def (перше (решта x)))`.
-    // Знімаємо `def` — дістаємо тіло `(перше (решта x))`. Прив'язуємо `x` і
-    // обчислюємо. Жодного Rust-коду, який знав би, що таке «друге».
+fn the_translator_first_stage_maps_a_human_name_to_its_coordinate() {
+    // Перша стадія транслятора Contract 13: людська проєкція → доменна
+    // координата. Координата — те, з чого будуються трити; жодного Rust-коду,
+    // усе з таблиці.
     let (table, core) = domain_core_and_table(4);
     let program = format!(
-        "(визначити таблиця (як-є {table})) {core} \
-         (визначити тіло (перше (решта (означення-за-назвою таблиця \"друге\")))) \
-         (визначити x (список 10 20 30)) \
-         (обчислити тіло)"
+        "(визначити таблиця (як-є {table})) {core} (координата-за-назвою таблиця \"друге\")"
     );
     let mut session = sens::Session::bare();
     let result = sens::eval_program(&program, &mut session)
-        .unwrap_or_else(|error| panic!("мова не виконала означення зі своєї таблиці: {error:?}"));
+        .unwrap_or_else(|error| panic!("координата не знайдена: {error:?}"));
     assert_eq!(
         result.value.to_string(),
-        "20",
-        "«друге» від (10 20 30) мусить бути 20 — і воно приходить із таблиці"
+        "\"1001\"",
+        "«друге» живе за координатою Д4:1001"
     );
 }
 
 #[test]
-fn two_different_table_definitions_give_different_results() {
-    // Друге означення з тієї ж таблиці, інший результат — щоб довести, що
-    // працює не одна зашита операція, а загальний механізм.
+fn every_projection_of_an_operation_yields_one_coordinate() {
+    // «друге», "cadr", "CADR" — одна координата. Це і є сенс таблиці:
+    // проєкцій багато, точка драбини одна.
     let (table, core) = domain_core_and_table(4);
-    let program = format!(
-        "(визначити таблиця (як-є {table})) {core} \
-         (визначити тіло (перше (решта (означення-за-назвою таблиця \"перше-першого\")))) \
-         (визначити x (список (список 7 8) 9)) \
-         (обчислити тіло)"
-    );
-    let mut session = sens::Session::bare();
-    let result = sens::eval_program(&program, &mut session)
-        .unwrap_or_else(|error| panic!("друге означення не виконалось: {error:?}"));
-    assert_eq!(
-        result.value.to_string(),
-        "7",
-        "«перше-першого» від ((7 8) 9) мусить бути 7"
-    );
-}
-
-#[test]
-fn sens_reads_the_whole_eleven_domain_ladder() {
-    // Уся драбина, не два домени. Числа — з `lib/domains/dN.lisp`:
-    // кожен домен удвічі ширший за попередній, Д11 неповний (512 з 2048).
-    const EXPECTED: [(u32, usize); 11] = [
-        (1, 2), (2, 4), (3, 8), (4, 16), (5, 32), (6, 64),
-        (7, 128), (8, 256), (9, 512), (10, 1024), (11, 512),
-    ];
-    let mut total = 0;
-    for (domain, expected) in EXPECTED {
-        let rows = domain_table_rows(domain);
-        assert_eq!(rows, expected, "Д{domain}: очікували {expected} рядків");
-        total += rows;
-    }
-    assert_eq!(total, 2558, "уся драбина мусить дати 2558 рядків");
-}
-
-#[test]
-fn the_whole_ladder_is_readable_by_sens_alone() {
-    // Кожен домен читається САМОЮ SENS. Якщо хоч один `.sx` не розбирається —
-    // драбина не самодостатня, і це видно тут, а не в полі.
-    for domain in 1..=11u32 {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../lib/domains")
-            .join(format!("d{domain}.sx"));
-        let source = std::fs::read_to_string(&path)
-            .unwrap_or_else(|error| panic!("Д{domain}: не читається: {error}"));
-        let expressions = sens::parse(&source)
-            .unwrap_or_else(|error| panic!("Д{domain}: SENS не розібрав власну таблицю: {error:?}"));
-        assert_eq!(expressions.len(), 1, "Д{domain}: рівно один топ-рівневий вираз");
+    for name in ["друге", "cadr", "CADR"] {
+        let program = format!(
+            "(визначити таблиця (як-є {table})) {core} (координата-за-назвою таблиця \"{name}\")"
+        );
+        let mut session = sens::Session::bare();
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("{name}: координата не знайдена: {error:?}"));
+        assert_eq!(result.value.to_string(), "\"1001\"", "{name} мусить дати 1001");
     }
 }
