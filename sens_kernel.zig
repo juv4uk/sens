@@ -61,6 +61,29 @@ pub const Kernel = struct {
         return &self.bindings[self.bound - 1];
     }
 
+    /// Символ — це список координат домену D7 (по одній на літеру).
+    ///
+    /// Так зроблено в історії Ліспа: символ і список літер — те саме подання.
+    /// Тому для імен не потрібен окремий простір імен: ключ обчислюється з
+    /// літер і лежить у зарезервованому діапазоні 0xF000..0xFFFF, який не
+    /// перетинається з координатами (домени 1..11 займають 0x1000..0xBFFF).
+    fn symbolKey(value: *Value) ?u16 {
+        var hash: u16 = 0x811c; // FNV-1a, 16-бітна варіація
+        var cursor = value;
+        var letters: usize = 0;
+        while (!isNil(cursor)) {
+            const element = car(cursor) catch return null;
+            if (element.* != .coordinate) return null;
+            const key = element.coordinate;
+            if ((key >> 12) != 7) return null; // не D7 — це не символ
+            hash = (hash ^ (key & 0x0fff)) *% 0x0101;
+            letters += 1;
+            cursor = cdr(cursor) catch return null;
+        }
+        if (letters == 0) return null;
+        return 0xf000 | (hash & 0x0fff);
+    }
+
     fn lookupEnv(env: ?*Binding, key: u16) ?*Value {
         var current = env;
         while (current) |entry| : (current = entry.next) {
@@ -153,9 +176,18 @@ pub const Kernel = struct {
                 if (definition != null and definition.? != .none) return form;
                 // Інакше — змінна середовища. Саме це дає рекурсію.
                 if (lookupEnv(env, key)) |bound| return bound;
+                if (lookupEnv(self.globals, key)) |bound| return bound;
                 return error.Unbound;
             },
-            .pair => {},
+            .pair => {
+                // Символ — це список літер D7. Обчислення символу = пошук
+                // у середовищі, а не виклик. Саме так робить Лісп.
+                if (symbolKey(form)) |key| {
+                    if (lookupEnv(env, key)) |bound| return bound;
+                    if (lookupEnv(self.globals, key)) |bound| return bound;
+                    return error.Unbound;
+                }
+            },
         }
 
         const head = try car(form);
@@ -170,9 +202,12 @@ pub const Kernel = struct {
             // Д4:0011 «визначити»
             if (domain == 4 and bits == 0b0011) {
                 const name = try car(args);
-                if (name.* != .coordinate) return error.TypeMismatch;
+                const name_key = switch (name.*) {
+                    .coordinate => |k| k,
+                    else => symbolKey(name) orelse return error.TypeMismatch,
+                };
                 const value = try self.eval(try car(try cdr(args)), env);
-                self.globals = try self.bind(name.coordinate, value, self.globals);
+                self.globals = try self.bind(name_key, value, self.globals);
                 return value;
             }
             // Д4:0010 «функція»
@@ -183,6 +218,14 @@ pub const Kernel = struct {
             }
             // Д5:11010 «менше?» використовується як умова: (менше? a b) -> 1 або ()
             // Д4:0100 «хибне?» — для розгалуження.
+        }
+
+        // Голова-символ: ім'я користувацької функції.
+        if (symbolKey(head)) |key| {
+            const bound = lookupEnv(env, key) orelse lookupEnv(self.globals, key) orelse
+                return error.Unbound;
+            const evaluated = try self.evalArgs(args, env);
+            return self.apply(bound, evaluated, env);
         }
 
         const evaluated = try self.evalArgs(args, env);
@@ -327,4 +370,43 @@ test "рекурсія через вільну координату" {
     const args = try kernel.cons(try kernel.alloc(.{ .number = 1 }), try kernel.nil());
     const result = try kernel.apply(closure, args, null);
     try std.testing.expectEqual(@as(i64, 1), try Kernel.asNumber(result));
+}
+
+test "ім'я користувацької функції — це список літер D7, і воно знаходиться" {
+    var kernel = Kernel{};
+    // Символ «н» = D7:121 (літера н у d7.lisp).
+    const letter = try kernel.alloc(.{ .coordinate = (7 << 12) | 121 });
+    const name = try kernel.cons(letter, try kernel.nil());
+
+    const key = Kernel.symbolKey(name) orelse return error.TestUnexpectedResult;
+    // Ключ мусить бути в зарезервованому діапазоні й не збігатися з координатою.
+    try std.testing.expect(key >= 0xf000);
+
+    // Те саме ім'я з іншої побудови дає той самий ключ.
+    const letter2 = try kernel.alloc(.{ .coordinate = (7 << 12) | 121 });
+    const name2 = try kernel.cons(letter2, try kernel.nil());
+    try std.testing.expectEqual(key, Kernel.symbolKey(name2).?);
+
+    // Різні літери дають різні ключі.
+    const other = try kernel.alloc(.{ .coordinate = (7 << 12) | 97 });
+    const other_name = try kernel.cons(other, try kernel.nil());
+    try std.testing.expect(key != Kernel.symbolKey(other_name).?);
+}
+
+test "визначити ім'я, потім викликати його" {
+    var kernel = Kernel{};
+    // (визначити н 42) — ім'я з однієї літери D7:121
+    const letter = try kernel.alloc(.{ .coordinate = (7 << 12) | 121 });
+    const name = try kernel.cons(letter, try kernel.nil());
+    const define_key: u16 = (4 << 12) | 0b0011;
+    const value = try kernel.alloc(.{ .number = 42 });
+
+    const define_args = try kernel.cons(name, try kernel.cons(value, try kernel.nil()));
+    const define_form = try kernel.cons(try kernel.alloc(.{ .coordinate = define_key }), define_args);
+    _ = try kernel.eval(define_form, null);
+
+    // Тепер саме ім'я як форма дає 42.
+    const again = try kernel.cons(letter, try kernel.nil());
+    const result = try kernel.eval(again, null);
+    try std.testing.expectEqual(@as(i64, 42), try Kernel.asNumber(result));
 }
