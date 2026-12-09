@@ -1,4 +1,4 @@
-use sens::{Session, Value};
+use sens::{Environment, Session, Value};
 use std::path::{Path, PathBuf};
 
 fn source_path(path: &Path) -> String {
@@ -89,9 +89,10 @@ fn c13_file_text_io_uses_sens_utf8_decoder_and_preserves_rejections() {
         .len() as usize;
     let mut bounded_session = Session::bare();
     load_sens_text_io(&mut bounded_session);
-    bounded_session.environment = bounded_session
-        .environment
-        .with_fs_read_byte_limit(valid_size);
+    // `Environment` реалізує `Drop`, тож винести поле зі `Session` не можна
+    // (E0509). Забираємо через `mem::replace` і повертаємо назад.
+    let environment = std::mem::replace(&mut bounded_session.environment, Environment::root());
+    bounded_session.environment = environment.with_fs_read_byte_limit(valid_size);
     let bounded_valid = sens::eval_program(&valid_program, &mut bounded_session)
         .unwrap_or_else(|error| panic!("file exactly at the byte limit must pass: {error:?}"));
     match &bounded_valid.value {
@@ -99,9 +100,9 @@ fn c13_file_text_io_uses_sens_utf8_decoder_and_preserves_rejections() {
         other => panic!("bounded valid UTF-8 must produce a SENS string, got {other:#?}"),
     }
 
-    bounded_session.environment = bounded_session
-        .environment
-        .with_fs_read_byte_limit(valid_size.saturating_sub(1));
+    let environment = std::mem::replace(&mut bounded_session.environment, Environment::root());
+    bounded_session.environment =
+        environment.with_fs_read_byte_limit(valid_size.saturating_sub(1));
     let over_limit = sens::eval_program(&valid_program, &mut bounded_session)
         .expect_err("a file one byte over the configured limit must fail");
     assert!(
