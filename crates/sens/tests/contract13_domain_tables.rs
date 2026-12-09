@@ -286,3 +286,31 @@ fn c13_sens_reads_the_d4_file_and_executes_the_table_definition() {
         .unwrap_or_else(|error| panic!("SENS file-reader/table execution failed: {error:?}"));
     assert_eq!(result.value.to_string(), "20");
 }
+
+#[test]
+fn c13_coordinate_route_emits_one_status_checked_trit_stream() {
+    let (table, core) = domain_table_and_core(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (трити-програми таблиця (список \"друге\" \"перше-першого\"))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("whole coordinate route failed: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "(\"ok\" (\"1\" \"0\" \"0\" \"1\" \"2\" \"1\" \"0\" \"0\" \"0\" \"2\"))"
+    );
+}
+
+#[test]
+fn c13_unknown_coordinate_fails_without_publishing_partial_trits() {
+    let (table, core) = domain_table_and_core(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (трити-програми таблиця (список \"друге\" \"невідома-операція\" \"перше-першого\"))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("unknown coordinate should be a result: {error:?}"));
+    assert_eq!(result.value.to_string(), "(\"error\" ())");
+}
+
