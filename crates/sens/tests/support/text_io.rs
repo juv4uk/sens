@@ -7,9 +7,13 @@
 
 use sens::Session;
 
-pub fn load_sens_text_io(session: &mut Session) {
+pub fn install_sens_host() {
     static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
     INSTALL_HOST.call_once(sens_host::install);
+}
+
+pub fn load_sens_text_io(session: &mut Session) {
+    install_sens_host();
 
     let library = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib");
     let utf8_source = std::fs::read_to_string(library.join("utf8.lisp"))
