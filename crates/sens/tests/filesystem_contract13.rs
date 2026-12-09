@@ -96,5 +96,48 @@ fn c13_file_text_io_uses_sens_utf8_decoder_and_preserves_rejections() {
         "the over-limit error must identify the violated byte budget: {over_limit:?}"
     );
 
+    // File writes use the symmetric byte budget. The exact limit is accepted;
+    // one byte below it rejects before the host creates or truncates a file.
+    let write_path = root.join("written.txt");
+    let write_text = "Привіт, SENS!";
+    let write_size = write_text.as_bytes().len();
+    let mut write_session = Session::bare();
+    load_sens_text_io(&mut write_session);
+    write_session.environment = write_session
+        .environment
+        .with_fs_write_byte_limit(write_size);
+    let write_program = format!(
+        "(записати-файл \"{}\" \"{}\")",
+        source_path(&write_path),
+        write_text
+    );
+    sens::eval_program(&write_program, &mut write_session)
+        .unwrap_or_else(|error| panic!("write exactly at the byte limit must pass: {error:?}"));
+    assert_eq!(
+        std::fs::read(&write_path).expect("bounded write must create the file"),
+        write_text.as_bytes(),
+        "SENS owns UTF-8 encoding; host writes the resulting exact bytes"
+    );
+
+    let over_write_path = root.join("over-limit.txt");
+    write_session.environment = write_session
+        .environment
+        .with_fs_write_byte_limit(write_size.saturating_sub(1));
+    let over_write_program = format!(
+        "(записати-файл \"{}\" \"{}\")",
+        source_path(&over_write_path),
+        write_text
+    );
+    let over_write = sens::eval_program(&over_write_program, &mut write_session)
+        .expect_err("a write one byte over the configured limit must fail");
+    assert!(
+        format!("{over_write:?}").contains("configured byte limit exceeded"),
+        "the write limit error must identify the violated budget: {over_write:?}"
+    );
+    assert!(
+        !over_write_path.exists(),
+        "over-limit write must not publish a partial file"
+    );
+
     std::fs::remove_dir_all(&root).expect("temporary filesystem fixtures must be removed");
 }
