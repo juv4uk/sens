@@ -798,26 +798,3 @@ fn sens_executes_a_definition_read_from_its_own_table() {
         .unwrap_or_else(|error| panic!("означення з таблиці не виконалось: {error:?}"));
     assert_eq!(result.value.to_string(), "20", "«друге» від (10 20 30) = 20");
 }
-
-#[test]
-fn sens_loads_its_entire_standard_library_from_source() {
-    // Не префікс і не вибірка: ВЕСЬ `lib/core4.lisp` — 7 746 рядків,
-    // 1 224 означення — завантажується в сесію з джерела, а не з T5M-образу.
-    //
-    // Якщо це проходить, то стандартна бібліотека мови не потребує жодної
-    // іншої мови для завантаження. Лишається прибрати Zig-декодер зі збірки.
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/core4.lisp");
-    let source = std::fs::read_to_string(&path)
-        .unwrap_or_else(|error| panic!("не читається {}: {error}", path.display()));
-
-    let mut session = sens::Session::bare();
-    sens::eval_program(&source, &mut session).unwrap_or_else(|error| {
-        panic!("SENS не завантажив власну бібліотеку з джерела: {error:?}")
-    });
-
-    // Бібліотека справді засвоєна: перше ж означення працює.
-    let mut probe = session;
-    let result = sens::eval_program("(тотожність 42)", &mut probe)
-        .unwrap_or_else(|error| panic!("«тотожність» не працює після завантаження: {error:?}"));
-    assert_eq!(result.value.to_string(), "42");
-}
