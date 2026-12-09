@@ -59,6 +59,8 @@ jobs:
         run: cargo check --locked --workspace
       - name: Документація unsafe-блоків ядра та C ABI
         run: cargo clippy --locked -p sens-embed --lib -- -D clippy::undocumented_unsafe_blocks
+      - name: FFI ownership and null-pointer contract
+        run: cargo test --locked -p sens-embed
       - name: Зібрати REPL SENS
         run: cargo build --locked -p sens-cli --bin sens
       - name: Safety baseline — runtime witnesses
