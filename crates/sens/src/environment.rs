@@ -189,6 +189,9 @@ struct SessionState {
     /// `arena_handles`, щоб карта не росла назавжди.
     arena_handles_hwm: usize,
     numeric_bit_limit: Option<usize>,
+    /// Per-operation byte ceiling for host inputs such as file reads and LOAD.
+    /// None keeps trusted embedding behavior unbounded.
+    host_input_byte_limit: Option<usize>,
     /// Exact program-name policy. `None` = unrestricted, `Some([])` = deny all.
     process_allowlist: Option<Vec<String>>,
     /// None for trusted CLI; Some([]) denies every host mechanism.
@@ -234,6 +237,7 @@ impl Default for SessionState {
             arena_handles: ArenaHandles::new(),
             arena_handles_hwm: ARENA_HANDLES_HWM_FLOOR,
             numeric_bit_limit: None,
+            host_input_byte_limit: None,
             process_allowlist: None,
             host_capability_allowlist: None,
             fs_read_roots: None,
@@ -346,6 +350,18 @@ impl Environment {
         self
     }
 
+    /// Opts this session into a maximum byte count for one host input read.
+    /// Trusted roots leave it unset; untrusted profiles activate a finite cap.
+    pub fn with_host_input_byte_limit(self, limit: usize) -> Self {
+        self.2.borrow_mut().host_input_byte_limit = Some(limit);
+        self
+    }
+
+    /// Maximum bytes admitted by one host input read, or None for trusted roots.
+    pub fn host_input_byte_limit(&self) -> Option<usize> {
+        self.2.borrow().host_input_byte_limit
+    }
+
     /// Mechanical resource budget for untrusted network sessions.
     /// Activate only AFTER Core4 and other trusted bootstrap libraries load.
     /// Counts include nested and tail-position evaluator dispatches.
@@ -353,6 +369,7 @@ impl Environment {
         const CONS_ADDITIONAL: usize = 100_000;
         const EVAL_DISPATCHES: usize = 500_000;
         const NUMERIC_BITS: usize = 4096;
+        const HOST_INPUT_BYTES: usize = 4 * 1024 * 1024;
         const PRINT_LINES: usize = 256;
         // Рядкова межа не обмежує БАЙТИ: одна строка на 100 МБ проходила
         // повз неї. 4 МіБ — достатньо для діагностики й мало для зловживання.
@@ -364,6 +381,7 @@ impl Environment {
         state.cons_limit = Some(state.cons_count.saturating_add(CONS_ADDITIONAL));
         state.eval_steps_remaining = Some(EVAL_DISPATCHES);
         state.numeric_bit_limit = Some(NUMERIC_BITS);
+        state.host_input_byte_limit = Some(HOST_INPUT_BYTES);
         state.transcript.cap = Some(PRINT_LINES);
         state.transcript.byte_cap = Some(PRINT_BYTES);
     }
@@ -518,14 +536,9 @@ impl Environment {
             .map(|limit| limit.saturating_sub(state.cons_count))
     }
 
-    /// Build a list from a fallible iterator, reserving cons cells before
-    /// transferring each bounded batch into the final Value buffer.
-    ///
-    /// A finite budget bounds host-side materialization too: each batch is at
-    /// most the remaining budget (capped at 256), and after the budget reaches
-    /// zero at most one additional item is pulled before the operation fails.
-    /// Trusted sessions without a limit retain their historical unbounded
-    /// behavior. Iterator errors are propagated without constructing a list.
+    /// Build a list from a fallible iterator without draining an untrusted
+    /// source beyond its remaining cons budget. Exactly one overflow witness
+    /// may be pulled; successful lists reserve all cells before Value creation.
     #[doc(hidden)]
     pub fn try_cons_list<I>(
         &self,
@@ -535,46 +548,38 @@ impl Environment {
     where
         I: IntoIterator<Item = Result<Value, LanguageError>>,
     {
-        const MAX_BATCH: usize = 256;
         let mut values = values.into_iter();
         let mut items = Vec::new();
 
-        loop {
-            let batch_limit = self
-                .remaining_cons_budget()
-                .map(|remaining| remaining.min(MAX_BATCH).max(1))
-                .unwrap_or(MAX_BATCH);
-            let mut batch = Vec::with_capacity(batch_limit);
-            let mut exhausted = false;
-
-            for _ in 0..batch_limit {
+        if let Some(remaining) = self.remaining_cons_budget() {
+            for _ in 0..=remaining {
                 match values.next() {
-                    Some(Ok(value)) => batch.push(value),
-                    Some(Err(error)) => return Err(error),
-                    None => {
-                        exhausted = true;
-                        break;
+                    Some(Ok(_)) if items.len() == remaining => {
+                        return Err(LanguageError::new(
+                            ErrorKind::OutOfMemory,
+                            "list: resource limit reached · dosiahnuto mezhi resursu",
+                            span,
+                        ));
                     }
+                    Some(Ok(value)) => items.push(value),
+                    Some(Err(error)) => return Err(error),
+                    None => break,
                 }
             }
-
-            if batch.is_empty() {
-                return Ok(Value::list(items));
-            }
-
-            self.try_alloc_cons_n(batch.len()).map_err(|()| {
-                LanguageError::new(
-                    ErrorKind::OutOfMemory,
-                    "list: resource limit reached · dosiahnuto mezhi resursu",
-                    span,
-                )
-            })?;
-            items.append(&mut batch);
-
-            if exhausted {
-                return Ok(Value::list(items));
+        } else {
+            for value in values {
+                items.push(value?);
             }
         }
+
+        self.try_alloc_cons_n(items.len()).map_err(|()| {
+            LanguageError::new(
+                ErrorKind::OutOfMemory,
+                "list: resource limit reached · dosiahnuto mezhi resursu",
+                span,
+            )
+        })?;
+        Ok(Value::list(items))
     }
 
     /// Build a list, charging every cell before its values enter the final
