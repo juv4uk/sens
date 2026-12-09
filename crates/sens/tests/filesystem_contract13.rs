@@ -68,5 +68,33 @@ fn c13_file_text_io_uses_sens_utf8_decoder_and_preserves_rejections() {
         "a missing file must remain an explicit host capability error"
     );
 
+    // The optional Environment budget is checked before the byte list is
+    // materialized. Exact-size reads pass; one byte below the file size fails
+    // with a named resource error and publishes no text value.
+    let valid_size = std::fs::metadata(&valid_path)
+        .expect("valid file metadata must be available")
+        .len() as usize;
+    let mut bounded_session = Session::bare();
+    load_sens_text_io(&mut bounded_session);
+    bounded_session.environment = bounded_session
+        .environment
+        .with_fs_read_byte_limit(valid_size);
+    let bounded_valid = sens::eval_program(&valid_program, &mut bounded_session)
+        .unwrap_or_else(|error| panic!("file exactly at the byte limit must pass: {error:?}"));
+    match bounded_valid.value {
+        Value::String(text) => assert_eq!(&*text, "Привіт, SENS!"),
+        other => panic!("bounded valid UTF-8 must produce a SENS string, got {other:#?}"),
+    }
+
+    bounded_session.environment = bounded_session
+        .environment
+        .with_fs_read_byte_limit(valid_size.saturating_sub(1));
+    let over_limit = sens::eval_program(&valid_program, &mut bounded_session)
+        .expect_err("a file one byte over the configured limit must fail");
+    assert!(
+        format!("{over_limit:?}").contains("configured byte limit exceeded"),
+        "the over-limit error must identify the violated byte budget: {over_limit:?}"
+    );
+
     std::fs::remove_dir_all(&root).expect("temporary filesystem fixtures must be removed");
 }
