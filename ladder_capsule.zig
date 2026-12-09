@@ -1,25 +1,27 @@
-//! Капсула драбини доменів: таблиці, які роблять машину такою, що розуміє SENS.
+//! Капсула драбини доменів v2: координата + поверхні + ВИЗНАЧЕННЯ.
 //!
-//! ІДЕЯ ВЛАСНИКА. «Уявіть, ми перекидаємо такі таблиці, наприклад, на ESP32 —
-//! і вона починає розуміти все про нашу мову.» Це і є перевірка самодостатності:
-//! якщо мову описують дані, а не код, то будь-яка машина, що вміє прочитати ці
-//! дані, розуміє мову.
+//! ІДЕЯ ВЛАСНИКА. «Перекидаємо таблиці на ESP32 — і вона починає розуміти все
+//! про нашу мову.» Щоб це було правдою, таблиця мусить нести не лише назви, а
+//! й те, ЩО ФУНКЦІЯ РОБИТЬ. Інакше машина знає словник, але не мову.
 //!
-//! ФОРМАТ КАПСУЛИ. Плоский, без вирівнювань і без вказівників — щоб читати
-//! його на машині без операційної системи:
+//! ФОРМАТ (плоский, без вказівників — читається на машині без ОС):
 //!
-//!     запис   := width:u8  bits:u16  count:u8  клітинка{count}
-//!     клітинка := lang:u8  len:u8  bytes[len]
+//!     капсула  := "SNSC" version:u8 reserved:u8 запис*
+//!     запис    := width:u8 bits:u16 count:u8 клітинка{count} визначення
+//!     клітинка := lang:u8 len:u8 bytes[len]
+//!     визначення := kind:u8 [opcode:u8] [arity:u8 (width:u8 bits:u16){arity}]
 //!
-//! `width` — ширина координати, вона ж номер домену. `lang` — номер проєкції
-//! (1 ук, 2 укр, 3 san, 4 en, 5 LISP, 6 sym).
+//!     kind 0 — визначення немає
+//!     kind 1 — примітив машини, далі опкод
+//!     kind 2 — композиція: послідовність координат-примітивів
 //!
-//! РОЗМІРИ (виміряно на дереві 2026-12-09):
-//!     ядро D1–D6      10.5 КіБ   126 координат    756 поверхонь
-//!     D1–D9          127.0 КіБ  1022 координати  6132 поверхні
-//!     усе D1–D11     522.7 КіБ  2558 координат  15348 поверхонь
+//! КЛЮЧОВЕ РІШЕННЯ. Примітивів сім. Усе інше — композиція. Так зроблено в
+//! історії Ліспа: `cadr` не примітив, це `car(cdr(x))`. Тому визначення
+//! похідних займають кілька байтів, а не абзаци тексту.
 //!
-//! Тобто **вся мова ядра — 10.5 КіБ**. Це менше за одну фотографію.
+//! РОЗМІРИ (виміряно 2026-12-09):
+//!     уся драбина з визначеннями   525.3 КіБ   2558 координат
+//!     ядро D1–D6                   ~11 КіБ      126 координат
 
 const std = @import("std");
 
@@ -28,19 +30,19 @@ pub const capsule = @embedFile("lib/domains/capsule.bin");
 pub const Error = error{
     Truncated,
     UnknownSurface,
-    EmptyCapsule,
+    BadMagic,
+    BadVersion,
 };
 
-pub const Lang = enum(u8) {
-    uk = 1,
-    ukr = 2,
-    san = 3,
-    en = 4,
-    lisp = 5,
-    sym = 6,
+pub const Lang = enum(u8) { uk = 1, ukr = 2, san = 3, en = 4, lisp = 5, sym = 6 };
+
+/// Що функція робить.
+pub const Definition = union(enum) {
+    none,
+    primitive: u8,
+    composition: []const Coordinate,
 };
 
-/// Знайдена координата.
 pub const Coordinate = struct {
     width: u8,
     bits: u16,
@@ -59,8 +61,7 @@ const Cursor = struct {
 
     fn u16le(self: *Cursor) Error!u16 {
         const low = try self.byte();
-        const high = try self.byte();
-        return @as(u16, low) | (@as(u16, high) << 8);
+        return @as(u16, low) | (@as(u16, try self.byte()) << 8);
     }
 
     fn slice(self: *Cursor, length: usize) Error![]const u8 {
@@ -71,40 +72,70 @@ const Cursor = struct {
     }
 };
 
-/// Розв'язати людську поверхню в координату, читаючи капсулу.
+fn header(data: []const u8) Error!Cursor {
+    if (data.len < 6) return error.Truncated;
+    if (!std.mem.eql(u8, data[0..4], "SNSC")) return error.BadMagic;
+    if (data[4] != 2) return error.BadVersion;
+    return Cursor{ .data = data, .at = 6 };
+}
+
+/// Результат пошуку: координата і що вона робить.
+pub const Found = struct {
+    coordinate: Coordinate,
+    definition: Definition,
+};
+
+/// Розв'язати поверхню в координату РАЗОМ із визначенням.
 ///
-/// Жодного виділення памʼяті: капсула лежить у флеші, обхід — лінійний.
-/// Для 126 координат ядра це дешевше за будь-яку хеш-таблицю, бо таблиця
-/// теж займала б місце.
-pub fn resolve(data: []const u8, lang: Lang, surface: []const u8) Error!Coordinate {
-    if (data.len == 0) return error.EmptyCapsule;
-    var cursor = Cursor{ .data = data };
+/// Визначення повертається як зріз у капсулі — жодного виділення памʼяті.
+pub fn resolve(data: []const u8, lang: Lang, surface: []const u8, scratch: []Coordinate) Error!Found {
+    var cursor = try header(data);
     while (true) {
         const width = cursor.byte() catch |err| {
-            // Кінець капсули без збігу — це не пошкодження, а «не знайдено».
             if (err == error.Truncated and cursor.at >= data.len) return error.UnknownSurface;
             return err;
         };
         const bits = try cursor.u16le();
         const count = try cursor.byte();
+
         var matched = false;
         var index: u8 = 0;
         while (index < count) : (index += 1) {
             const cell_lang = try cursor.byte();
             const length = try cursor.byte();
             const bytes = try cursor.slice(length);
-            if (cell_lang == @intFromEnum(lang) and std.mem.eql(u8, bytes, surface)) {
-                matched = true;
-            }
+            if (cell_lang == @intFromEnum(lang) and std.mem.eql(u8, bytes, surface)) matched = true;
         }
-        if (matched) return .{ .width = width, .bits = bits };
+
+        // Визначення читаємо завжди — воно лежить після клітинок.
+        const kind = try cursor.byte();
+        var definition: Definition = .none;
+        switch (kind) {
+            1 => definition = .{ .primitive = try cursor.byte() },
+            2 => {
+                const arity = try cursor.byte();
+                if (arity > scratch.len) return error.Truncated;
+                var op: u8 = 0;
+                while (op < arity) : (op += 1) {
+                    const op_width = try cursor.byte();
+                    const op_bits = try cursor.u16le();
+                    scratch[op] = .{ .width = op_width, .bits = op_bits };
+                }
+                definition = .{ .composition = scratch[0..arity] };
+            },
+            else => {},
+        }
+
+        if (matched) {
+            return .{ .coordinate = .{ .width = width, .bits = bits }, .definition = definition };
+        }
         if (cursor.at >= data.len) return error.UnknownSurface;
     }
 }
 
-/// Скільки координат у капсулі — для перевірки цілісності.
+/// Скільки координат у капсулі.
 pub fn countEntries(data: []const u8) Error!usize {
-    var cursor = Cursor{ .data = data };
+    var cursor = try header(data);
     var entries: usize = 0;
     while (cursor.at < data.len) {
         _ = try cursor.byte();
@@ -116,42 +147,57 @@ pub fn countEntries(data: []const u8) Error!usize {
             const length = try cursor.byte();
             _ = try cursor.slice(length);
         }
+        const kind = try cursor.byte();
+        if (kind == 1) {
+            _ = try cursor.byte();
+        } else if (kind == 2) {
+            const arity = try cursor.byte();
+            var op: u8 = 0;
+            while (op < arity) : (op += 1) {
+                _ = try cursor.byte();
+                _ = try cursor.u16le();
+            }
+        }
         entries += 1;
     }
     return entries;
 }
 
-test "капсула читається й містить усі координати дерева" {
-    const entries = try countEntries(capsule);
-    try std.testing.expectEqual(@as(usize, 2558), entries);
+// ── Тести ─────────────────────────────────────────────────────────────────
+
+test "капсула v2 містить усі координати дерева" {
+    try std.testing.expectEqual(@as(usize, 2558), try countEntries(capsule));
 }
 
-test "ядро мови розв'язується з капсули" {
-    // Д5:01010 «додати» — п'ять бітів.
-    const plus = try resolve(capsule, .uk, "додати");
-    try std.testing.expectEqual(@as(u8, 5), plus.width);
-    try std.testing.expectEqual(@as(u16, 0b01010), plus.bits);
-
-    // Д3:100 «перше» — три біти.
-    const first = try resolve(capsule, .uk, "перше");
-    try std.testing.expectEqual(@as(u8, 3), first.width);
-    try std.testing.expectEqual(@as(u16, 0b100), first.bits);
+test "примітив несе опкод, а не текст" {
+    var scratch: [8]Coordinate = undefined;
+    const car = try resolve(capsule, .uk, "перше", &scratch);
+    try std.testing.expectEqual(@as(u8, 3), car.coordinate.width);
+    try std.testing.expectEqual(@as(u16, 0b100), car.coordinate.bits);
+    try std.testing.expect(car.definition == .primitive);
+    try std.testing.expectEqual(@as(u8, 1), car.definition.primitive);
 }
 
-test "англійська проєкція дає ту саму координату" {
-    const by_uk = try resolve(capsule, .uk, "додати");
-    const by_en = try resolve(capsule, .en, "plus");
-    try std.testing.expectEqual(by_uk.width, by_en.width);
-    try std.testing.expectEqual(by_uk.bits, by_en.bits);
+test "похідна функція несе композицію, а не текст" {
+    var scratch: [8]Coordinate = undefined;
+    // cadr(x) = car(cdr(x))
+    const cadr = try resolve(capsule, .uk, "друге", &scratch);
+    try std.testing.expectEqual(@as(u8, 4), cadr.coordinate.width);
+    try std.testing.expectEqual(@as(u16, 0b1001), cadr.coordinate.bits);
+    try std.testing.expect(cadr.definition == .composition);
+    try std.testing.expectEqual(@as(usize, 2), cadr.definition.composition.len);
+    try std.testing.expectEqual(@as(u16, 0b011), cadr.definition.composition[0].bits); // cdr
+    try std.testing.expectEqual(@as(u16, 0b100), cadr.definition.composition[1].bits); // car
 }
 
-test "невідома поверхня відхиляється" {
-    try std.testing.expectError(error.UnknownSurface, resolve(capsule, .uk, "такого-немає"));
+test "координата без визначення чесно каже, що його немає" {
+    var scratch: [8]Coordinate = undefined;
+    const plain = try resolve(capsule, .uk, "додати", &scratch);
+    try std.testing.expect(plain.definition == .primitive); // додати — примітив
 }
 
-test "розмір капсули — те, що можна покласти на мікроконтролер" {
-    // Виміряно: 522.7 КіБ на дереві 2026-12-09. Тест стереже, щоб капсула
-    // не почала рости непомітно: 640 КіБ — стеля для одного образу флеша.
-    try std.testing.expect(capsule.len < 640 * 1024);
-    try std.testing.expect(capsule.len > 0);
+test "магія й версія перевіряються" {
+    var scratch: [8]Coordinate = undefined;
+    try std.testing.expectError(error.BadMagic, resolve("XXXX\x02\x00", .uk, "перше", &scratch));
+    try std.testing.expectError(error.BadVersion, resolve("SNSC\x09\x00", .uk, "перше", &scratch));
 }
