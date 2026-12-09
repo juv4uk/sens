@@ -49,7 +49,7 @@
       (result (bytes byte-sequence) (errors (io-error permission-denied)))
       (effect filesystem-read)
       (permissions profile-defined-read-scope)
-      (resources (max-bytes profile-defined))
+      (resources (max-bytes profile-defined) (max-cons-cells profile-defined))
       (adapters
         ((target host) (binding "sens-host") (state implemented-bootstrap))
         ((target esp32) (binding not-verified) (state NOT_VERIFIED)))
@@ -62,7 +62,7 @@
       (result (status written-or-error) (errors (io-error permission-denied)))
       (effect filesystem-write)
       (permissions profile-defined-write-scope)
-      (resources (max-bytes profile-defined))
+      (resources (max-bytes profile-defined) (max-cons-cells profile-defined))
       (adapters
         ((target host) (binding "sens-host") (state implemented-bootstrap))
         ((target esp32) (binding not-verified) (state NOT_VERIFIED)))
@@ -169,6 +169,16 @@
 
 Таким чином один і той самий Language Image може працювати на host та ESP32. Платформи відрізняються лише наявними адаптерами й дозволами, а не мовним значенням операцій. Профіль ESP32 може чесно не підтримувати частину capability, не змінюючи значення SENS-програми.
 
+### 4.1.1. Межа пам'яті для byte capability
+
+Поточний bootstrap `sens-host` повертає файл як список точних чисел і створює одну cons-комірку на кожен байт. Це зручний перехідний witness для малих файлів, але не остаточний компактний ABI: великий файл створює непропорційно великий heap/cons working set. Не вважати цей список фізичним форматом Language Image або ProgramTritStream.
+
+- Кожен read/write capability має оголошені `max-bytes`, `max-cons-cells` і загальні step/stack limits для конкретного профілю.
+- Host/device adapter мусить відхилити запит до публікації результату, якщо розмір перевищує профільний budget. Помилка — цілісна; частковий байтовий список/текст не повертається.
+- Для ESP32 слід окремо виміряти Flash, peak RAM, stack і latency. Переважний майбутній варіант — перевірений bounded `ByteSequence` view або chunked read/write API, а не мільйони cons-комірок.
+- Тип `ByteSequence`, cursor/chunk protocol, UTF-8 sequences crossing chunk boundaries та їхній resource accounting залишаються відкритими рішеннями до окремого ADR і ratified witness.
+- Ці байти належать виключно зовнішньому file-I/O transport. Це **не** дозволяє byte-per-token/per-word carrier або байтове пакування логічного ProgramTritStream.
+
 ## 5. Manifest, digest та довіра
 
 Кандидатна перевірка образу:
@@ -235,5 +245,6 @@ Bootstrap kernel повинен мати обмежені RAM/stack/depth/step b
 4. Значення source roles, signature type algebra, binary byte-sequence representation та capability/resource schema.
 5. Логічний TritStream framing/EOF, значення трита 2 та спосіб збереження domain identity.
 6. Які profiles є обов'язковими для desktop, host-neutral ядра та ESP32.
+7. Компактний byte-sequence або chunked I/O ABI, включно з UTF-8 межами chunk та memory accounting.
 
 **Рекомендований перший merge:** лише цей дизайн-документ і узгоджений sample; після review — схема та SENS public reader D1–D3. Не змінювати чинні production semantics на цьому кроці.
