@@ -100,6 +100,90 @@ fn c13_unknown_key_and_human_name_return_exact_d1_no() {
     assert_eq!(name_result.value, expected_no, "unknown name must produce exact D1 yes");
 }
 
+
+fn selector_rows(source: &str) -> Vec<(String, String)> {
+    let mut result = Vec::new();
+    for line in source.lines() {
+        let Some(key_start) = line.find("(\"").map(|index| index + 2) else {
+            continue;
+        };
+        let Some(key_len) = line[key_start..].find('"') else {
+            continue;
+        };
+        let key = line[key_start..key_start + key_len].to_string();
+
+        let Some(en_start) = line.find("(en \"").map(|index| index + 5) else {
+            continue;
+        };
+        let Some(en_len) = line[en_start..].find('"') else {
+            continue;
+        };
+        let name = &line[en_start..en_start + en_len];
+        if !name.starts_with('c') || !name.ends_with('r') || name.len() < 4 {
+            continue;
+        }
+        let path = &name[1..name.len() - 1];
+        if path.bytes().all(|byte| byte == b'a' || byte == b'd') {
+            result.push((key, name.to_string()));
+        }
+    }
+    result
+}
+
+fn complete_pair_tree(depth: usize, leaf_index: usize) -> String {
+    if depth == 0 {
+        return (1000 + leaf_index).to_string();
+    }
+    let left = complete_pair_tree(depth - 1, leaf_index * 2);
+    let right = complete_pair_tree(depth - 1, leaf_index * 2 + 1);
+    format!("({left} . {right})")
+}
+
+#[test]
+fn c13_all_984_derived_cadr_family_definitions_match_their_projection_paths() {
+    let domains_and_expected = [(5u32, 8usize), (6, 16), (8, 64), (9, 128), (10, 256), (11, 512)];
+    let tree = complete_pair_tree(9, 0);
+    let mut verified = 0usize;
+
+    for (domain, expected_count) in domains_and_expected {
+        let (table, core) = domain_table_and_core(domain);
+        let entries = selector_rows(&table);
+        assert_eq!(
+            entries.len(),
+            expected_count,
+            "D{domain}: generated c[ad]+r entry count drifted"
+        );
+
+        let setup = format!(
+            "(визначити таблиця (як-є {table})) {core} (визначити x {tree})"
+        );
+        let mut session = Session::bare();
+        sens::eval_program(&setup, &mut session)
+            .unwrap_or_else(|error| panic!("D{domain}: table/core/tree setup failed: {error:?}"));
+
+        for (key, name) in entries {
+            let letters = &name[1..name.len() - 1];
+            let path_index = letters.bytes().fold(0usize, |value, letter| {
+                (value << 1) | usize::from(letter == b'd')
+            });
+            let expected = (1000 + path_index).to_string();
+            let expression = format!(
+                "(обчислити (перше (решта (означення таблиця \"{key}\"))))"
+            );
+            let result = sens::eval_program(&expression, &mut session)
+                .unwrap_or_else(|error| panic!("D{domain}:{key} {name} did not execute: {error:?}"));
+            assert_eq!(
+                result.value.to_string(),
+                expected,
+                "D{domain}:{key} {name} must follow selector path {letters}"
+            );
+            verified += 1;
+        }
+    }
+
+    assert_eq!(verified, 984, "all generated selector definitions must be exercised");
+}
+
 #[test]
 fn c13_each_serialized_domain_table_is_one_parseable_sens_expression() {
     // Parser compatibility only: this does not claim public SENS file-reader closure.
