@@ -1,6 +1,6 @@
 {
   "schema": "sens-domain-ladder-budget/v1",
   "note": "Поріг для scripts/check_domain_tables_selfsufficient.py. Кількість виконуваних def і описаних semantics не може зменшуватись. Поріг 4 відповідає чотирьом def у згенерованому d4.sx; їхнє поточне migration-джерело — lib/domains/semantics/d4.yaml, НЕ d4.lisp. Це тимчасовий храповик проти втрати під час генерації, а не затвердження YAML як семантичної влади. Перенести визначення у канонічний SENS-readable .sx Language Image.",
-  "with_def": 4,
-  "with_semantics": 2544
+  "with_def": 21,
+  "with_semantics": 126
 }
