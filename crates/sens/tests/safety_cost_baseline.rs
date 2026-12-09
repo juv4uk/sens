@@ -764,3 +764,28 @@ fn the_whole_program_becomes_one_trit_stream() {
         "два слова: 1001 і 1000, кожне закрите розділювачем 2"
     );
 }
+
+// --- Насіння self-hosting: SENS читає ВЛАСНУ стандартну бібліотеку -------
+//
+// `lib/core4.lisp` — 7 746 рядків, 1 224 топ-рівневі форми. Це не приклад і не
+// фікстура: це код, на якому мова стоїть.
+//
+// Якщо SENS розбирає його своїм читачем — значить, джерело мови вже не
+// потребує жодної іншої мови для ЧИТАННЯ. Лишається виконання, і це окремий
+// шар. Саме тому цей тест — насіння self-hosting, а не ще одна перевірка.
+
+#[test]
+fn sens_reads_its_own_standard_library_source() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/core4.lisp");
+    let source = std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("не читається {}: {error}", path.display()));
+
+    let expressions = sens::parse(&source)
+        .unwrap_or_else(|error| panic!("SENS не розібрав власну бібліотеку: {error:?}"));
+
+    assert!(
+        expressions.len() > 1000,
+        "core4.lisp мусить дати понад 1000 топ-рівневих форм, отримали {}",
+        expressions.len()
+    );
+}
