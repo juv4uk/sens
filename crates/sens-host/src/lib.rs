@@ -333,11 +333,13 @@ fn evaluate_read_dir(
     };
     ensure_fs_read_allowed(environment, "read-dir", path, span)?;
     let entries = read_dir(path, span)?;
-    Ok(Value::list(
+    // Один запис каталогу — одна cons-комірка. Без заряду каталог на 100 000
+    // записів вичерпував бюджет сеансу за один диспетчер.
+    environment.cons_list(
         entries
             .into_iter()
             .map(|name| Value::String(Rc::from(name))),
-    ))
+    )
 }
 
 fn evaluate_write_file_bytes(
@@ -376,11 +378,13 @@ fn evaluate_read_file_bytes(
     };
     ensure_fs_read_allowed(environment, "read-file-bytes", path, span)?;
     let bytes = read_file_bytes(path, span)?;
-    Ok(Value::list(
+    // Один байт файлу — одна cons-комірка: 1 МіБ давав 1 048 576 комірок
+    // за один диспетчер, тобто у 10× більше за весь бюджет недовіреного сеансу.
+    environment.cons_list(
         bytes
             .into_iter()
             .map(|byte| Value::Number(byte as f64, Exactness::Exact)),
-    ))
+    )
 }
 
 /// Raw host mechanism only: reads a file and validates it as UTF-8 in one
@@ -667,7 +671,7 @@ fn evaluate_tcp_accept(
 
 fn evaluate_tcp_read_raw(
     arguments: &[(Value, Span)],
-    _environment: &Environment,
+    environment: &Environment,
     span: Span,
 ) -> Result<Value, LanguageError> {
     let (connection_value, connection_span) = &arguments[0];
@@ -683,7 +687,8 @@ fn evaluate_tcp_read_raw(
     let bytes = tcp_read_raw(connection, span)?;
     // The Lisp UTF-8 decoder performs D24+ arithmetic. Qualify each physical
     // byte explicitly as its nonnegative mathematical value at this boundary.
-    Ok(Value::list(bytes.into_iter().map(d24_byte_value)))
+    // Один байт — одна комірка: 64-КіБ буфер давав 65 536 комірок за диспетчер.
+    environment.cons_list(bytes.into_iter().map(d24_byte_value))
 }
 
 fn evaluate_tcp_write_raw(
