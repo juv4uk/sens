@@ -744,14 +744,14 @@
       "line": 309,
       "kind": "assert",
       "risk": "assert",
-      "text": "debug_assert!(*a >= *b, \"sub called with self < other\");"
+      "text": "assert!(*a >= *b, \"sub called with self < other\");"
     },
     {
       "path": "crates/sens/src/bignum.rs",
       "line": 325,
       "kind": "assert_eq",
       "risk": "assert",
-      "text": "debug_assert_eq!(borrow, 0, \"sub called with self < other\");"
+      "text": "assert_eq!(borrow, 0, \"sub called with self < other\");"
     },
     {
       "path": "crates/sens/src/bignum.rs",
@@ -863,7 +863,7 @@
       "line": 433,
       "kind": "assert_eq",
       "risk": "assert",
-      "text": "debug_assert_eq!(borrow, 0);"
+      "text": "assert_eq!(borrow, 0, \"checked subtraction must finish without a borrow\");"
     },
     {
       "path": "crates/sens/src/binary_number.rs",
@@ -1035,14 +1035,14 @@
     },
     {
       "path": "crates/sens/src/environment.rs",
-      "line": 951,
+      "line": 1025,
       "kind": "panic",
       "risk": "explicit",
       "text": "panic!(\"embedded lib/macro.lisp must bootstrap a default Session: {error}\")"
     },
     {
       "path": "crates/sens/src/eval/builtins.rs",
-      "line": 198,
+      "line": 213,
       "kind": "unreachable",
       "risk": "unreachable",
       "text": "unreachable!(\"string-first accepts only strings\")"
@@ -1189,7 +1189,7 @@
     },
     {
       "path": "crates/sens/src/eval/special_forms/json.rs",
-      "line": 158,
+      "line": 160,
       "kind": "expect",
       "risk": "documented",
       "text": "self.expect(b':')?;"
@@ -1203,14 +1203,14 @@
     },
     {
       "path": "crates/sens/src/eval/special_forms/json.rs",
-      "line": 214,
+      "line": 215,
       "kind": "expect",
       "risk": "documented",
       "text": "self.expect(b'\"')?;"
     },
     {
       "path": "crates/sens/src/eval/special_forms/json.rs",
-      "line": 277,
+      "line": 278,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"is_ascii_hexdigit admits only 0-9a-fA-F\"),"
@@ -1749,14 +1749,14 @@
     },
     {
       "path": "crates/sens/src/value.rs",
-      "line": 725,
+      "line": 743,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"a host boolean always fits the exact one-bit carrier\");"
     },
     {
       "path": "crates/sens/src/value.rs",
-      "line": 944,
+      "line": 962,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"qualified numeric values retain their exact domain width\");"
