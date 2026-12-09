@@ -66,6 +66,40 @@
        (yaml-build-manifest . allowed)
        (bootstrap-trust-root . external-to-untrusted-image)))
 
+  ; K13.2a — зовнішні можливості не є координатами доменної драбини.
+  ; Каталог capability є частиною того самого Language Image.
+  (capabilities
+    . ((catalog . same-canonical-language-image)
+       (identity . stable-versioned-capability-id)
+       (domain-coordinate-for-capability . forbidden)
+       (required-fields
+        . (id surfaces arity request result effect errors permissions
+            resource-bounds target-adapters independent-states provenance))
+       (independent-states
+        . (declared implemented available admitted authorized))
+       (domain-entry-reference . exact-capability-id-only)
+       (translator-role . capability-call)
+       (resolution . capability-catalog-only)
+       (host-language-registry-as-semantic-authority . forbidden)
+       (adapter-binding . target-specific-transport-only)
+       (authorization-source . trusted-runtime-environment)
+       (program-self-grants-capability . forbidden)
+       (unknown-id . NOT_VERIFIED)
+       (missing-target-adapter . NOT_SUPPORTED)
+       (denied-request . CAPABILITY_DENIED)
+       (raw-file-bytes . platform-adapter-only)
+       (UTF8-validation-encode-decode . SENS-owned)
+       (initial-file-capabilities
+        . (((id "filesystem.read-bytes/1")
+            (uk "читати-байти-файла")
+            (effect filesystem-read)
+            (host-binding "sens-host"))
+           ((id "filesystem.write-bytes/1")
+            (uk "записати-байти-файла")
+            (effect filesystem-write)
+            (host-binding "sens-host"))))
+       (esp32-adapters . NOT_VERIFIED)))
+
   ; K13.3 — SENS читає власні таблиці через публічний reader.
   (self-reader
     . ((implementation-owner . SENS)
@@ -87,10 +121,12 @@
        (reader . SENS-public-reader)
        (global-definition-prepass . one-bounded-pass)
        (source-role-resolution
-        . (call-head global-import binder lexical-reference
+        . (call-head capability-call global-import binder lexical-reference
             quote-data D2-structure D7-text numeric-composition))
        (domain-resolution . canonical-language-image-only)
+       (capability-resolution . top-level-capability-catalog-only)
        (identity-preservation . (domain width bits law))
+       (capability-identity-preservation . stable-versioned-capability-id)
        (dependency-and-admission-validation . whole-program)
        (output . one-logical-ProgramTritStream)
        (failure . one-structured-error-with-source-span)
@@ -219,6 +255,7 @@
        law-and-proof-system
        signature-and-source-role-algebra
        capability-and-resource-schema
+       capability-id-and-byte-sequence-type-algebra
        logical-trit-values-framing-and-EOF
        physical-language-image-layout))
 
