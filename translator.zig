@@ -345,12 +345,12 @@ const D7Glyph = struct {
     bits: []const u8 = "",
 };
 
-fn d7GlyphRow(line: []const u8) ?D7Glyph {
+fn d7GlyphRow(line: []const u8, marker: []const u8) ?D7Glyph {
     const bits = lineBits(line) orelse return null;
     if (bits.len != 7) return null;
 
-    const marker_start = findBytes(line, "(укр ") orelse return null;
-    var position = marker_start + "(укр ".len;
+    const marker_start = findBytes(line, marker) orelse return null;
+    var position = marker_start + marker.len;
     while (position < line.len and std.ascii.isWhitespace(line[position])) : (position += 1) {}
     if (position >= line.len or line[position] == '(') return null;
 
@@ -400,7 +400,7 @@ const GlyphMatch = struct {
     length: usize,
 };
 
-fn findD7Glyph(source: []const u8) Error!GlyphMatch {
+fn findD7GlyphIn(source: []const u8, marker: []const u8) Error!GlyphMatch {
     const table = domain_tables[6];
     var best: ?GlyphMatch = null;
 
@@ -411,7 +411,7 @@ fn findD7Glyph(source: []const u8) Error!GlyphMatch {
         const line = table[line_start..line_end];
         line_start = if (line_end < table.len) line_end + 1 else table.len;
 
-        const glyph = d7GlyphRow(line) orelse continue;
+        const glyph = d7GlyphRow(line, marker) orelse continue;
         const surface = glyph.surface[0..glyph.length];
         if (!std.mem.startsWith(u8, source, surface)) continue;
 
@@ -427,6 +427,20 @@ fn findD7Glyph(source: []const u8) Error!GlyphMatch {
     }
 
     return best orelse error.UnknownTextGlyph;
+}
+
+fn findD7Glyph(source: []const u8) Error!GlyphMatch {
+    return findD7GlyphIn(source, "(укр ");
+}
+
+/// Цитатний шлях: спочатку українська колонка D7, за відсутності збігу —
+/// латинська (en) колонка тих самих ратифікованих координат (mint En-layout).
+/// Нецитована латиниця лишається відмовою, як раніше.
+fn findD7GlyphQuoted(source: []const u8) Error!GlyphMatch {
+    return findD7GlyphIn(source, "(укр ") catch |err| {
+        if (err != error.UnknownTextGlyph) return err;
+        return findD7GlyphIn(source, "(en ");
+    };
 }
 
 fn numericCandidate(token: []const u8) bool {
@@ -1078,7 +1092,7 @@ const Parser = struct {
                 const escaped = self.source[self.cursor];
                 if (escaped != '"' and escaped != '\\') return error.UnsupportedEscape;
                 if (glyph_count != 0) try self.sink.word(separator);
-                const match = try findD7Glyph(self.source[self.cursor..][0..1]);
+                const match = try findD7GlyphQuoted(self.source[self.cursor..][0..1]);
                 try self.sink.word(match.bits);
                 glyph_count += 1;
                 self.cursor += 1;
@@ -1086,7 +1100,7 @@ const Parser = struct {
             }
 
             if (glyph_count != 0) try self.sink.word(separator);
-            const match = try findD7Glyph(self.source[self.cursor..]);
+            const match = try findD7GlyphQuoted(self.source[self.cursor..]);
             try self.sink.word(match.bits);
             glyph_count += 1;
             self.cursor += match.length;
@@ -1161,7 +1175,7 @@ const Parser = struct {
     // в цитаті лишається кадрованим Text7, як раніше.
     fn quotedDatum(self: *Parser, text: []const u8) Error!void {
         if (!numericCandidate(text)) {
-            const glyph = try findD7Glyph(text);
+            const glyph = try findD7GlyphQuoted(text);
             if (glyph.length == text.len) {
                 if (try domainSurface(text)) |word_value| {
                     try self.sink.resolvedWord(word_value);
@@ -1171,10 +1185,14 @@ const Parser = struct {
                 return;
             }
         }
-        try self.text7(text);
+        try self.text7Mode(text, true);
     }
 
     fn text7(self: *Parser, text: []const u8) Error!void {
+        return self.text7Mode(text, false);
+    }
+
+    fn text7Mode(self: *Parser, text: []const u8, quoted: bool) Error!void {
         if (text.len == 0) return error.EmptyText7;
         const open = try d2Word("відкрити");
         const separator = try d2Word("пропуск");
@@ -1185,7 +1203,7 @@ const Parser = struct {
         var glyph_count: usize = 0;
         while (position < text.len) {
             if (glyph_count != 0) try self.sink.word(separator);
-            const glyph = try findD7Glyph(text[position..]);
+            const glyph = if (quoted) try findD7GlyphQuoted(text[position..]) else try findD7Glyph(text[position..]);
             try self.sink.word(glyph.bits);
             position += glyph.length;
             glyph_count += 1;
@@ -1622,6 +1640,13 @@ test "F3: цитований одногліфний символ кодуєть�
     try expectTranslation("(як-є а)", "10200120021100110201");
     // Багатогліфна цитата лишається кадрованою рамкою Text7.
     try expectTranslation("'аб", "1020012002102110011020020101100201201");
+}
+
+test "F3-EN: латинська цитата бере EN-координату D7, нецитована лишається відмовою" {
+    // a = EN-координата 1100001 (lib/domains/d7.lisp), слова як вище.
+    try expectTranslation("(як-є a)", "10200120021100001201");
+    var output: [64]Trit = undefined;
+    try std.testing.expectError(error.UnknownTextGlyph, Translator.translate("a", output[0..]));
 }
 
 test "F7: раціонал тримає незалежні ширини чисельника і знаменника" {
