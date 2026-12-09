@@ -9,7 +9,7 @@ Verwenden Sie `Environment::untrusted()` für nicht vertrauenswürdige Quellen. 
 
 Berechtigungen werden nur über explizite Allowlist-Builder erteilt. Eine leere Allowlist verweigert alles. `Environment::root()` behält sein bisheriges vertrauenswürdiges Verhalten.
 
-`Environment::untrusted_tcp(allowed_processes)` bleibt als Kompatibilitätsprofil erhalten: Es erlaubt nur die exakt übergebenen Prozessnamen und gewährt keine Datei- oder TCP-Rechte.
+`Environment::untrusted_tcp(allowed_processes)` bleibt als Kompatibilitätsprofil erhalten: Es erlaubt nur die exakt übergebenen Prozessnamen und gewährt keine Datei- oder TCP-Rechte und übernimmt keine monotone Uhr.
 
 Dies ist eine Sitzungsrichtlinie, keine OS-Sandbox: Der einbettende Prozess behält die Rechte seines Benutzers. Feindlicher Code benötigt zusätzlich OS-Isolation und systemweite CPU/RAM-Grenzen.
 
