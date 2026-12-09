@@ -696,3 +696,34 @@ fn every_projection_of_an_operation_yields_one_coordinate() {
         assert_eq!(result.value.to_string(), "\"1001\"", "{name} мусить дати 1001");
     }
 }
+
+#[test]
+fn the_whole_program_translates_in_one_pass() {
+    // Contract 13: пакувати програму ЗРАЗУ, а не по байту. Ось перша форма:
+    // список людських назв → список доменних координат за один виклик.
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (координати-програми таблиця (список \"друге\" \"перше-першого\"))"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("ціла програма не переклалась: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "(\"1001\" \"1000\")",
+        "маршрут програми мусить бути (1001 1000)"
+    );
+}
+
+#[test]
+fn an_empty_program_translates_to_nothing() {
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (порожнє? (координати-програми таблиця (як-є ())))"
+    );
+    let mut session = sens::Session::bare();
+    sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("порожня програма дала помилку: {error:?}"));
+}
