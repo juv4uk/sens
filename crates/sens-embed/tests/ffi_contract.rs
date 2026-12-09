@@ -127,6 +127,34 @@ fn binary_eval_initializes_outputs_before_rejecting_null_source() {
 }
 
 #[test]
+fn binary_eval_allows_null_optional_error_output_pointer() {
+    let session = OwnedSession::new();
+    let invalid_utf8 = [0xff_u8 as c_char, 0];
+    let mut bytes = NonNull::<u8>::dangling().as_ptr();
+    let mut byte_len = 77_usize;
+    let mut bit_len = 88_usize;
+
+    // SAFETY: the session and three required output pointers are live and
+    // writable. source is NUL-terminated but intentionally invalid UTF-8.
+    // out_error is explicitly optional and is therefore null.
+    let status = unsafe {
+        sens_embed_eval_binary(
+            session.as_ptr(),
+            invalid_utf8.as_ptr(),
+            &mut bytes,
+            &mut byte_len,
+            &mut bit_len,
+            ptr::null_mut(),
+        )
+    };
+
+    assert_eq!(status, 2);
+    assert!(bytes.is_null());
+    assert_eq!(byte_len, 0);
+    assert_eq!(bit_len, 0);
+}
+
+#[test]
 fn binary_eval_rejects_missing_required_output_pointer_without_writing_through_it() {
     let session = OwnedSession::new();
     let source = CString::new("portable-proof").unwrap();
