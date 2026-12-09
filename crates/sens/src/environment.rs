@@ -410,6 +410,7 @@ impl Environment {
             .with_fs_write_roots(Vec::new())
             .with_tcp_connect_allowlist(Vec::new())
             .with_tcp_listen_allowlist(Vec::new())
+            .without_monotonic_clock()
     }
 
     /// Недовірений TCP-сеанс: лише явно названі процеси можуть отримати
