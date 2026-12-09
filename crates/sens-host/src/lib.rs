@@ -357,7 +357,7 @@ fn evaluate_write_file_bytes(
         ));
     };
     let bytes_value = eval_expr(&arguments[1], environment)?;
-    let bytes = expect_byte_list(&bytes_value, arguments[1].span)?;
+    let bytes = expect_byte_list(&bytes_value, environment.fs_write_byte_limit(), arguments[1].span)?;
     ensure_fs_write_allowed(environment, "записати-байти-файла", path, span)?;
     write_file_bytes(path, &bytes, span)?;
     Ok(bytes_value)
@@ -377,14 +377,10 @@ fn evaluate_read_file_bytes(
         ));
     };
     ensure_fs_read_allowed(environment, "read-file-bytes", path, span)?;
-    let bytes = read_file_bytes(path, span)?;
+    let bytes = read_file_bytes(path, environment, span)?;
     // Один байт файлу — одна cons-комірка: 1 МіБ давав 1 048 576 комірок
     // за один диспетчер, тобто у 10× більше за весь бюджет недовіреного сеансу.
-    environment.cons_list(
-        bytes
-            .into_iter()
-            .map(|byte| Value::Number(byte as f64, Exactness::Exact)),
-    )
+    environment.cons_list(bytes.into_iter().map(d24_byte_value))
 }
 
 /// Raw host mechanism only: reads a file and validates it as UTF-8 in one
@@ -410,7 +406,7 @@ fn evaluate_read_file_utf8_raw(
         ));
     };
     ensure_fs_read_allowed(environment, "читати-сирий-текст-файла", path, span)?;
-    let bytes = read_file_bytes(path, span)?;
+    let bytes = read_file_bytes(path, environment, span)?;
     match std::str::from_utf8(&bytes) {
         Ok(text) => Ok(Value::list([
             Value::String(Rc::from("decoded")),
@@ -423,13 +419,22 @@ fn evaluate_read_file_utf8_raw(
     }
 }
 
-fn expect_byte_list(value: &Value, span: Span) -> Result<Vec<u8>, LanguageError> {
+fn expect_byte_list(value: &Value, limit: Option<usize>, span: Span) -> Result<Vec<u8>, LanguageError> {
     let mut bytes = Vec::new();
     let mut current = value;
     loop {
         match current {
             Value::Nil => return Ok(bytes),
             Value::Pair(node) => {
+                if let Some(maximum) = limit {
+                    if bytes.len() >= maximum {
+                        return Err(LanguageError::new(
+                            ErrorKind::OutOfMemory,
+                            format!("записати-байти-файла: configured byte limit exceeded ({maximum})"),
+                            span,
+                        ));
+                    }
+                }
                 // SENS arithmetic now returns exactly qualified D24+ numbers.
                 // The FS host transports raw bytes only: decode 0..255 at
                 // this I/O boundary, never turn decimal host values into the
@@ -568,18 +573,70 @@ fn read_dir(_path: &str, span: Span) -> Result<Vec<String>, LanguageError> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn read_file_bytes(path: &str, span: Span) -> Result<Vec<u8>, LanguageError> {
-    std::fs::read(path).map_err(|error| {
+fn read_file_bytes(
+    path: &str,
+    environment: &Environment,
+    span: Span,
+) -> Result<Vec<u8>, LanguageError> {
+    let Some(limit) = environment.fs_read_byte_limit() else {
+        // Trusted historical sessions remain unbounded unless the embedder
+        // selects an explicit filesystem budget.
+        return std::fs::read(path).map_err(|error| {
+            LanguageError::new(
+                ErrorKind::InvalidForm,
+                format!("read-file-bytes: failed to read file {path}: {error}"),
+                span,
+            )
+        });
+    };
+
+    let file = std::fs::File::open(path).map_err(|error| {
         LanguageError::new(
             ErrorKind::InvalidForm,
-            format!("read-file-bytes: failed to read file {path}: {error}"),
+            format!("read-file-bytes: failed to open file {path}: {error}"),
             span,
         )
-    })
+    })?;
+    let file_size = file.metadata().map_err(|error| {
+        LanguageError::new(
+            ErrorKind::InvalidForm,
+            format!("read-file-bytes: failed to inspect file {path}: {error}"),
+            span,
+        )
+    })?.len();
+
+    let limit_u64 = limit as u64;
+    if file_size > limit_u64 {
+        return Err(LanguageError::new(
+            ErrorKind::OutOfMemory,
+            format!("read-file-bytes: configured byte limit exceeded ({file_size} > {limit})"),
+            span,
+        ));
+    }
+
+    // Metadata may become stale if another process grows the file after the
+    // preflight. Read at most limit+1 and reject before publishing any bytes.
+    let mut reader = std::io::Read::take(file, limit_u64.saturating_add(1));
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut reader, &mut bytes).map_err(|error| {
+        LanguageError::new(
+            ErrorKind::InvalidForm,
+            format!("read-file-bytes: failed while reading file {path}: {error}"),
+            span,
+        )
+    })?;
+    if bytes.len() > limit {
+        return Err(LanguageError::new(
+            ErrorKind::OutOfMemory,
+            format!("read-file-bytes: configured byte limit exceeded while reading ({})", bytes.len()),
+            span,
+        ));
+    }
+    Ok(bytes)
 }
 
 #[cfg(target_arch = "wasm32")]
-fn read_file_bytes(_path: &str, span: Span) -> Result<Vec<u8>, LanguageError> {
+fn read_file_bytes(_path: &str, _environment: &Environment, span: Span) -> Result<Vec<u8>, LanguageError> {
     Err(LanguageError::new(
         ErrorKind::InvalidForm,
         "read-file-bytes: file system access is not available in this build",
