@@ -93,3 +93,51 @@ D7 не має латинських гліфів (0 із 92), і трансля�
    слово, або маркер не порівнюється взагалі (я обрав друге для `fs.lisp`).
 3. **Чи входить I/O у межі Contract 13** — бо якщо ні, то «мова на ESP32» — це
    мова без I/O, і це варто сказати прямо.
+
+## Оновлення після переходу на raw-byte capability · main@c84ed15 · 2026-12-09
+
+Попередній діагноз залишається правильним за суттю (зовнішні capability не можна маскувати під доменні функції), але приклад `читати-сирий-текст-файла` більше не є цільовим шляхом `lib/fs.lisp`.
+
+### Що змінилося
+
+- `lib/fs.lisp` тепер викликає `читати-байти-файла`, а отримані байти декодує через SENS `кодування-юнікод-8-декодувати-рядок` із `lib/utf8.lisp`.
+- Для запису SENS спершу виконує `кодування-юнікод-8-кодувати-рядок`, а host capability `записати-байти-файла` зберігає саме байти.
+- Отже host не повертає готовий `String` і не вирішує валідність UTF-8. Помилка UTF-8 належить SENS; host відповідає лише за I/O transport, sandbox/permissions і фізичні помилки.
+- `crates/sens-host/src/lib.rs` досі містить низькорівневі registrations `читати-байти-файла` та `записати-байти-файла`; legacy `читати-сирий-текст-файла` ще присутній для сумісності, але його не слід використовувати як C13 text path.
+- `crates/sens/tests/filesystem_contract13.rs` додає позитивний/негативний witness: валідний український UTF-8 рядок, пошкоджені байти → явний `rejected invalid-utf8`, відсутній файл → явна host capability error.
+
+### Нова точна діра
+
+Перенесення декодування в SENS усунуло приховану host-семантику UTF-8, але **не** завершило capability sovereignty. `читати-байти-файла` та `записати-байти-файла` все ще реєструються в Rust host і поки не розв'язуються через перевірений верхньорівневий capability catalog Language Image.
+
+Потрібен окремий namespace, не доменні координати:
+
+```lisp
+(capabilities
+  (capability
+    (id "filesystem.read-bytes/1")
+    (surfaces (ук "читати-байти-файла"))
+    (request (arity 1) (path utf8-path))
+    (result (bytes byte-sequence) (errors (io-error permission-denied)))
+    (effect filesystem-read)
+    (permissions profile-defined)
+    (target-adapters (host sens-host) (esp32 not-verified)))
+  (capability
+    (id "filesystem.write-bytes/1")
+    (surfaces (ук "записати-байти-файла"))
+    (request (arity 2) (path utf8-path) (bytes byte-sequence))
+    (result (status written-or-error))
+    (effect filesystem-write)
+    (permissions profile-defined)
+    (target-adapters (host sens-host) (esp32 not-verified))))
+```
+
+Це candidate schema, не реалізований runtime. `filesystem.read-bytes/1` і `filesystem.write-bytes/1` не отримують фальшивих D1–D11 identity. Translator має окремо розпізнавати source role `capability-call`, шукати ID тільки в каталозі capabilities і зберігати його окремо від `(domain,width,bits)`. Профіль дає дозвіл; SENS-програма не може видати дозвіл сама собі.
+
+### Стан доказу на c84ed15
+
+- `filesystem_contract13` включено в обов'язковий C13 CI command разом із domain-table, trit accumulator та contract-data reader targets.
+- Exact-head run [48226339231](https://github.com/juv4uk/sens/actions/runs/48226339231) ще виконується; на останньому знімку workspace compile та Miri були `in_progress`, synthetic checks `success`, а C13 test step ще не завершився. Жодного PASS для filesystem test поки не заявлено.
+- Runtime catalog resolution, permission enforcement через SENS metadata, ESP32 byte adapter і desktop/ESP32 parity залишаються `NOT_VERIFIED`.
+
+Таким чином C13 повинен зберегти три чіткі межі: **доменні операції** — у драбині; **зовнішні capability contracts** — у верхньорівневому SENS-readable каталозі; **фізичний transport** — у мінімальному платформному adapter. Жоден adapter не стає прихованою семантикою мови.
