@@ -322,6 +322,9 @@ fn asNumber(value: *Value) Error!i64 {
                     // читати запис, щоб не збити курсор капсули.
                     return error.NotCallable;
                 },
+                // Визначення-текст ця машина не виконує: вона — доказ
+                // ланцюга, а не повний обчислювач. Виконавець — sens_kernel.
+                .source => return error.NotCallable,
                 .none => return error.NotCallable,
             }
         }
@@ -372,6 +375,13 @@ fn asNumber(value: *Value) Error!i64 {
                     steps[op] = .{ .arg = arg, .width = op_width, .bits = op_bits };
                 }
                 definition = .{ .applied = steps[0..arity] };
+            } else if (kind == 4) {
+                // Визначення ТЕКСТОМ (kind 4). Читати ОБОВ'ЯЗКОВО навіть
+                // якщо ця машина його не виконує: курсор іде послідовно по
+                // всіх записах, і пропущені байти зсунули б читання.
+                const length = cursor.u16le() catch return null;
+                _ = cursor.slice(length) catch return null;
+                definition = .none;
             }
             if (width == domain and value == bits) {
                 return .{ .coordinate = .{ .width = width, .bits = value }, .definition = definition };
