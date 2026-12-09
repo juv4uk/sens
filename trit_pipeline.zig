@@ -316,6 +316,12 @@ fn asNumber(value: *Value) Error!i64 {
                     }
                     return current;
                 },
+                .applied => {
+                    // Виконання двомісних композицій — у sens_kernel.zig
+                    // (там є акумулятор і cons). Ця машина вміє лише
+                    // читати запис, щоб не збити курсор капсули.
+                    return error.NotCallable;
+                },
                 .none => return error.NotCallable,
             }
         }
@@ -350,6 +356,22 @@ fn asNumber(value: *Value) Error!i64 {
                     scratch[op] = .{ .width = op_width, .bits = op_bits };
                 }
                 definition = .{ .composition = scratch[0..arity] };
+            } else if (kind == 3) {
+                // Двомісна композиція (kind 3). Читати ЇЇ ОБОВ'ЯЗКОВО навіть
+                // тоді, коли ця машина її не виконує: курсор іде послідовно
+                // по всіх записах, і пропущені байти кроку зсунули б читання.
+                const arity = cursor.byte() catch return null;
+                if (arity > scratch.len) return null;
+                const steps = capsule_module.stepsOf(scratch);
+                var op: u8 = 0;
+                while (op < arity) : (op += 1) {
+                    const arg = cursor.byte() catch return null;
+                    const op_width = cursor.byte() catch return null;
+                    const op_bits = cursor.u16le() catch return null;
+                    if (arg > 1) return null;
+                    steps[op] = .{ .arg = arg, .width = op_width, .bits = op_bits };
+                }
+                definition = .{ .applied = steps[0..arity] };
             }
             if (width == domain and value == bits) {
                 return .{ .coordinate = .{ .width = width, .bits = value }, .definition = definition };

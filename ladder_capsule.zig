@@ -9,18 +9,30 @@
 //!     капсула  := "SNSC" version:u8 reserved:u8 запис*
 //!     запис    := width:u8 bits:u16 count:u8 клітинка{count} визначення
 //!     клітинка := lang:u8 len:u8 bytes[len]
-//!     визначення := kind:u8 [opcode:u8] [arity:u8 (width:u8 bits:u16){arity}]
+//!     визначення := kind:u8 [opcode:u8]
+//!                 | kind:u8 arity:u8 (width:u8 bits:u16){arity}
+//!                 | kind:u8 arity:u8 (arg:u8 width:u8 bits:u16){arity}
 //!
 //!     kind 0 — визначення немає
 //!     kind 1 — примітив машини, далі опкод
-//!     kind 2 — композиція: послідовність координат-примітивів
+//!     kind 2 — композиція: послідовність координат-примітивів (одномісна)
+//!     kind 3 — композиція з явними аргументами: крок несе ІНДЕКС АРГУМЕНТА
+//!              (0 або 1), до якого він застосовується
 //!
 //! КЛЮЧОВЕ РІШЕННЯ. Примітивів сім. Усе інше — композиція. Так зроблено в
 //! історії Ліспа: `cadr` не примітив, це `car(cdr(x))`. Тому визначення
 //! похідних займають кілька байтів, а не абзаци тексту.
 //!
+//! ДВОМІСНІ ПОХІДНІ (kind 3). Одномісної композиції мало для `list`:
+//! `cons(a, cons(b, nil))` мусить згадати ОБИДВА аргументи. Тому крок kind 3
+//! несе індекс аргумента, а обчислення йде з акумулятором, що починається з
+//! порожнього списку (єдиний термінатор списку в ядрі):
+//!     acc := ();  для кожного кроку: acc := примітив(аргумент[i], acc)
+//! Кроки записані ЗСЕРЕДИНИ НАЗОВНІ — саме так, як розкривається вкладений
+//! виклик: `list(a, b)` = кроки [cons b, cons a] = cons(a, cons(b, ())).
+//!
 //! РОЗМІРИ (виміряно 2026-12-09):
-//!     уся драбина з визначеннями   525.3 КіБ   2558 координат
+//!     уся драбина з визначеннями   549.7 КіБ   2558 координат
 //!     ядро D1–D6                   ~11 КіБ      126 координат
 
 const std = @import("std");
@@ -32,6 +44,8 @@ pub const Error = error{
     UnknownSurface,
     BadMagic,
     BadVersion,
+    /// Крок двомісної композиції посилається на аргумент, якого немає.
+    BadStep,
 };
 
 pub const Lang = enum(u8) { uk = 1, ukr = 2, san = 3, en = 4, lisp = 5, sym = 6 };
@@ -41,12 +55,33 @@ pub const Definition = union(enum) {
     none,
     primitive: u8,
     composition: []const Coordinate,
+    /// kind 3: двомісна композиція. Кожен крок знає, до ЯКОГО аргумента
+    /// він застосовується.
+    applied: []const Step,
 };
 
 pub const Coordinate = struct {
     width: u8,
     bits: u16,
 };
+
+/// Крок двомісної композиції: аргумент + координата примітива.
+pub const Step = struct {
+    arg: u8,
+    width: u8,
+    bits: u16,
+};
+
+/// Той самий буфер, прочитаний як кроки.
+///
+/// Розкладка `Step` і `Coordinate` однакова (u8,u8,u16 = 4 байти, вирівнювання
+/// 2), тому окремий буфер не потрібен: виклик передає `[8]Coordinate`, а
+/// kind 3 пише в нього кроки. Це не збіг — обидва формати навмисне плоскі.
+pub fn stepsOf(scratch: []Coordinate) []Step {
+    comptime std.debug.assert(@sizeOf(Step) == @sizeOf(Coordinate));
+    comptime std.debug.assert(@alignOf(Step) == @alignOf(Coordinate));
+    return @as([*]Step, @ptrCast(scratch.ptr))[0..scratch.len];
+}
 
 pub const Cursor = struct {
     data: []const u8,
@@ -127,6 +162,20 @@ pub fn resolve(data: []const u8, lang: Lang, surface: []const u8, scratch: []Coo
                 }
                 definition = .{ .composition = scratch[0..arity] };
             },
+            3 => {
+                const arity = try cursor.byte();
+                if (arity > scratch.len) return error.Truncated;
+                const steps = stepsOf(scratch);
+                var op: u8 = 0;
+                while (op < arity) : (op += 1) {
+                    const arg = try cursor.byte();
+                    const op_width = try cursor.byte();
+                    const op_bits = try cursor.u16le();
+                    if (arg > 1) return error.BadStep;
+                    steps[op] = .{ .arg = arg, .width = op_width, .bits = op_bits };
+                }
+                definition = .{ .applied = steps[0..arity] };
+            },
             else => {},
         }
 
@@ -158,6 +207,14 @@ pub fn countEntries(data: []const u8) Error!usize {
             const arity = try cursor.byte();
             var op: u8 = 0;
             while (op < arity) : (op += 1) {
+                _ = try cursor.byte();
+                _ = try cursor.u16le();
+            }
+        } else if (kind == 3) {
+            const arity = try cursor.byte();
+            var op: u8 = 0;
+            while (op < arity) : (op += 1) {
+                _ = try cursor.byte(); // індекс аргумента
                 _ = try cursor.byte();
                 _ = try cursor.u16le();
             }
@@ -204,4 +261,33 @@ test "магія й версія перевіряються" {
     var scratch: [8]Coordinate = undefined;
     try std.testing.expectError(error.BadMagic, resolve("XXXX\x02\x00", .uk, "перше", &scratch));
     try std.testing.expectError(error.BadVersion, resolve("SNSC\x09\x00", .uk, "перше", &scratch));
+}
+
+test "двомісна композиція несе індекс аргумента (kind 3)" {
+    var scratch: [8]Coordinate = undefined;
+    // список(a, b) = cons(a, cons(b, ())) — кроки записані зсередини назовні.
+    const list = try resolve(capsule, .uk, "список", &scratch);
+    try std.testing.expectEqual(@as(u8, 4), list.coordinate.width);
+    try std.testing.expectEqual(@as(u16, 0b1110), list.coordinate.bits);
+    try std.testing.expect(list.definition == .applied);
+
+    const steps = list.definition.applied;
+    try std.testing.expectEqual(@as(usize, 2), steps.len);
+    // Спершу другий аргумент, потім перший: так вкладений cons дає (a b).
+    try std.testing.expectEqual(@as(u8, 1), steps[0].arg);
+    try std.testing.expectEqual(@as(u8, 3), steps[0].width);
+    try std.testing.expectEqual(@as(u16, 0b111), steps[0].bits); // cons
+    try std.testing.expectEqual(@as(u8, 0), steps[1].arg);
+    try std.testing.expectEqual(@as(u16, 0b111), steps[1].bits); // cons
+}
+
+test "те, що примітивами не виражається, лишається kind 0" {
+    var scratch: [8]Coordinate = undefined;
+    // APPEND, MEMBER, ASSOC вимагають рекурсії та розгалуження — у капсулі
+    // для них чесно немає визначення, а не вигадане.
+    const surfaces = [_][]const u8{ "приєднати", "значення-у-списку?", "знайти-за-ключем" };
+    for (surfaces) |surface| {
+        const found = try resolve(capsule, .uk, surface, &scratch);
+        try std.testing.expect(found.definition == .none);
+    }
 }
