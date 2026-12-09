@@ -1,7 +1,7 @@
 # Самодостатня таблиця драбини доменів · Д1
 # Джерело: lib/domains/d1.lisp (лишається джерелом істини).
 # Колонки: bits | ук | укр | san | en | lisp | sym | semantics | def
-# semantics — що операція ЗНАЧИТЬ; def — виконуване SENS-визначення (де є).
+# semantics — що операція ЗНАЧИТЬ; def — виконуване SENS-означення (де є).
 domain: 1
 width: 1
 columns: bits | ук | укр | san | en | lisp | sym | semantics | def

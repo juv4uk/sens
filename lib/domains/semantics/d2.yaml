@@ -1,0 +1,10 @@
+# Hand-authored semantics overlay for D2.
+# Merged into lib/domains/d2.yaml by scripts/domains_to_yaml.py.
+# One line per coordinate; the text is the meaning of the op, not its name.
+schema: sens.domain-semantics/1
+domain: D2
+ops:
+  "00": "display separator emitted between fields of a printed form"
+  "01": "display token that closes a form"
+  "10": "display token that opens a form"
+  "11": "display dot separating the head of a pair from its tail"

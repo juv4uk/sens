@@ -1,0 +1,30 @@
+# Hand-authored semantics overlay for D4.
+# Merged into lib/domains/d4.yaml by scripts/domains_to_yaml.py.
+# One line per coordinate; the text is the meaning of the op, not its name.
+schema: sens.domain-semantics/1
+domain: D4
+ops:
+  "0000": "call a function with an already-evaluated list of arguments"
+  "0001": "evaluate an expression in the current environment"
+  "0010": "build a function from a parameter list and a body"
+  "0011": "bind a name to a value in the current environment"
+  "0100": "true when the argument is NIL"
+  "0101": "true when the argument is the empty list"
+  "0110": "tail of the head of a cons"
+  "0111": "tail of the tail of a cons"
+  "1000": "head of the head of a cons"
+  "1001": "head of the tail of a cons, i.e. its second element"
+  "1010": "find the value bound to a name in an association list"
+  "1011": "add or replace a name-value binding in an association list"
+  "1100": "evaluate a conditional: the first clause whose test holds"
+  "1101": "evaluate every element of a list, left to right"
+  "1110": "build a proper list from evaluated arguments"
+  "1111": "concatenate lists into one proper list"
+
+# Verified SENS-native definition overlay. Bodies remain inert table data
+# until the exact identity and admission checks pass.
+definitions:
+  1000: (перше (перше x))
+  1001: (перше (решта x))
+  0110: (решта (перше x))
+  0111: (решта (решта x))

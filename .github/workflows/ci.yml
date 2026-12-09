@@ -116,6 +116,12 @@ jobs:
         run: python3 scripts/check_unsafe_budget.py --self-test
       - name: Бюджет unsafe і обґрунтування кожного блоку
         run: python3 scripts/check_unsafe_budget.py
+      # Contract 13: таблиця + маленьке ядро = уся мова. Гейт перевіряє, що
+      # таблиці замкнені (кожен рядок має ключ, проєкцію й явне def), що ядро
+      # не містить жодного ключа домену, і що .sx не розійшовся з .yaml.
+      # Нуль у час виконання: лексична перевірка.
+      - name: Таблиці драбини самодостатні, ядро без знання операцій
+        run: python3 scripts/check_domain_tables_selfsufficient.py
       # Крок 1 доктрини CML: SENS-owned exact-domain export мусить відтворюватися
       # з ратифікованих таблиць. D10/D11 навмисно без чинної ратифікації, тому
       # --allow-unratified: їхня відсутність відома й задокументована, а дрейф
