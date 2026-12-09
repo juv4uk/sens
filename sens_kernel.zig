@@ -146,7 +146,7 @@ pub const Kernel = struct {
     }
 
     /// Що капсула каже про цю координату.
-    fn definitionOf(self: *Kernel, key: u16, scratch: []capsule.Coordinate) ?capsule.Definition {
+    pub fn definitionOf(self: *Kernel, key: u16, scratch: []capsule.Coordinate) ?capsule.Definition {
         _ = self;
         var cursor = capsule.begin(capsule.capsule) catch return null;
         while (true) {
