@@ -1,0 +1,195 @@
+# Domain Table 2 — проєкт канонічного SENS Language Image
+
+*9 грудня 2026 року · DESIGN PROPOSAL · не ратифіковано · чинна production-влада — Contract 12.0*
+
+Цей документ задає **кандидатну схему**, а не нову мовну семантику. Його мета — дати #6602 стабільний контракт для першого SENS-native reader, після якого #6603 може переносити означення без вигадування власного формату. До прямої ратифікації власником Contract 12.0 та чинні ратифіковані таблиці залишаються нормативними.
+
+## 1. Архітектурний принцип
+
+**Один Language Image — одне джерело семантичної істини — одне мале bootstrap-ядро.**
+
+- Канонічний образ зберігається як SENS-readable S-expression. Для першої реалізації не потрібен новий парсерний формат.
+- Один образ містить таблиці доменів, записи законів і докази, необхідні для заявленого профілю, а також manifest і provenance.
+- YAML дозволено тільки для короткої CI/build-конфігурації. YAML-таблиці та overlay-файли залишаються тимчасовими migration inputs, а не другим semantic source of truth.
+- Ядро не має власного переліку операцій і не визначає, що означає назва. Воно читає образ, перевіряє його та виконує тільки допущені записи.
+- Запис таблиці сам не може підтвердити власну довіру. Очікуваний schema/contract/root digest приходить із довіреної bootstrap-межі або перевіреного підпису.
+- Logical ProgramTritStream і фізичний спосіб зберігання/передавання — різні шари. Domain Table 2 не визначає байтове пакування програми.
+
+## 2. Зовнішня структура образу
+
+Кандидатна форма використовує лише звичайні S-expression, списки та рядки. Відсутнє поле не означає порожнє значення: кожне поле зі схеми мусить бути присутнє явно.
+
+```lisp
+(sens-language-image
+  (schema "sens.domain-table/2")
+  (contract (version "13-proposal") (authority "12.0"))
+  (profile "full")
+  (manifest
+    (domain-tables
+      ((domain D1) (width 1) (digest "…"))
+      ((domain D2) (width 2) (digest "…"))
+      ((domain D3) (width 3) (digest "…")))
+    (laws (digest "…"))
+    (proofs (digest "…"))
+    (root-digest "…"))
+  (domains
+    (domain-table D1 1
+      (entry …)
+      (entry …))
+    (domain-table D2 2
+      (entry …))
+    (domain-table D3 3
+      (entry …)))
+  (laws …)
+  (proofs …))
+```
+
+Це логічна структура, не остаточне рішення про кількість фізичних файлів. На диску або у Flash образ може бути одним файлом чи набором файлів, але manifest повинен однозначно збирати їх у **той самий** перевірений Language Image.
+
+## 3. Обов'язковий запис доменної координати
+
+Кожен рядок має явну повну ідентичність. Не виводимо домен із ширини, не відкидаємо початкові нулі та не зливаємо однакові payload різних доменів.
+
+```lisp
+(entry
+  (identity (domain D4) (width 4) (bits "1001"))
+  (surfaces
+    (ук "друге")
+    (укр "друге")
+    (san "ādi-śeṣa")
+    (en "cadr")
+    (lisp "CADR")
+    (sym ":пр"))
+  (role (call-head))
+  (kind derived-function)
+  (signature not-verified)
+  (definition (body (перше (решта x))))
+  (law not-verified)
+  (proof not-verified)
+  (dependencies
+    ((domain D3) (width 3) (bits "100"))
+    ((domain D3) (width 3) (bits "011")))
+  (state
+    (resident yes)
+    (callable not-verified)
+    (implemented not-verified)
+    (executable not-verified)
+    (admitted not-verified))
+  (capabilities not-verified)
+  (resources not-verified)
+  (provenance
+    (classification migration-overlay)
+    (source "lib/domains/semantics/d4.yaml")
+    (generated-view "lib/domains/d4.sx")))
+```
+
+Приклад показує лише форму запису. Він **не** підтверджує закон, proof, canonical provenance або admission для D4:1001. Наявне тіло не можна вважати callable тільки через те, що воно є в таблиці.
+
+### 3.1 Семантика полів
+
+| Поле | Обов'язок |
+|---|---|
+| `identity` | Точна трійка domain + width + bits. `bits` — рядок фіксованої ширини, включно з leading zeroes |
+| `surfaces` | Явні проєкції. Відсутню проєкцію позначати явним `absent`, не порожнім неоднозначним рядком |
+| `role` | Дозволені source roles: call-head, binder, literal, structural, quote/data та інші лише після їхнього визначення у схемі |
+| `kind` | Розрізняє constant, syntax, primitive, derived-function та інші ратифіковані класи |
+| `signature` | Арність, обов'язкові/необов'язкові параметри, типи/домени, результат та ефекти. Якщо не доведено — `not-verified` |
+| `definition` | Рівно один із явних варіантів: `(body …)`, `(kernel-binding …)`, `(constant …)`, `none`. Присутність поля не означає виконуваність |
+| `law` | Машинно-ідентифікований закон та його формула/умови; довільний опис природною мовою не є доказом |
+| `proof` | Посилання на proof record усередині цього Language Image, з digest і verifier/proof kind |
+| `dependencies` | Повні точні ідентичності всіх викликаних/потрібних записів. Імена без домену й ширини заборонені |
+| `state` | Незалежні стани resident/callable/implemented/executable/admitted |
+| `capabilities` | Які платформні можливості потрібні; відсутня можливість означає NOT_SUPPORTED, а не іншу семантику |
+| `resources` | Явні межі кроків, пам'яті, глибини, довжини вводу та числової ширини |
+| `provenance` | Шлях, старий SHA/діапазон, міграційна класифікація та source digest. Provenance пояснює походження, але не надає семантичної влади |
+
+### 3.2 Незалежні стани
+
+Допустимі значення для кожного boolean-подібного стану: `yes`, `no`, `not-verified`, `not-applicable`.
+
+- `resident`: точний запис присутній у перевіреному профілі.
+- `callable`: існує визначений і перевірений механізм виклику.
+- `implemented`: тіло або kernel binding реально реалізовано.
+- `executable`: реалізація доступна в конкретному execution profile/target.
+- `admitted`: власник/контракт допустив закон і цей exact identity до відповідного використання.
+
+Жоден стан не виводиться з іншого. `not-verified` ніколи не перетворюється на `no`, `yes` або дозвіл за замовчуванням. Невідоме — fail closed.
+
+## 4. Закони, докази й залежності
+
+Закон і proof — не те саме.
+
+- **Law record** визначає перевірюване твердження, передумови, типи входів/результату та точну область дії.
+- **Proof record** містить доказ/виконуваний свідок, proof kind, verifier identity/version і digest. Тест із очікуваним результатом є свідком, але не автоматично математичним proof.
+- Кожен dependency має exact domain/width/bits. Зв'язки повинні замикатися в межах образу або бути явним довіреним bootstrap binding.
+- Рекурсивні залежності не забороняються механічно: вони допускаються лише за наявності явного recursion law/resource bound та перевіреного closure.
+- Відсутні закон, proof, dependency або capability означають `not-verified`/відмову, а не припущення за назвою функції.
+
+## 5. Manifest, digest та довіра
+
+Кандидатна перевірка образу:
+
+1. Перевірити schema version і supported profile.
+2. Перевірити, що root digest збігається з довіреним expected digest або що підпис валідний від довіреного ключа.
+3. Перерахувати digest кожної таблиці, law/proof набора і всього образу.
+4. Перевірити координати: домен, ширина, leading zeroes, повний простір там, де він вимагається, відсутність дублікатів.
+5. Перевірити унікальність кожної проєкції в межах її дозволеної ролі; неоднозначність — помилка.
+6. Перевірити схеми записів, закони, докази, точні залежності, admission і ресурси.
+7. Лише після успішної перевірки опублікувати Language Image для resolver/evaluator/compiler.
+
+Алгоритм canonical serialization і точні криптографічні алгоритми ще треба зафіксувати окремим ADR до першого підписаного image. Digest у самому manifest не може сам собі надати довіру. Коментарі, пробіли й порядок несемантичних presentation-полів не повинні створювати різні semantic images; canonical serializer мусить це визначити однозначно.
+
+## 6. Публічний SENS-reader: послідовність прийняття
+
+Перший вертикальний proof — D1–D3, без переписування всіх D1–D11:
+
+1. Зафіксувати точну схему, набір обов'язкових полів і один sample image.
+2. Розширити існуючий SENS reader, не створюючи паралельного парсера. Старий `domain-table-1` лишається migration input.
+3. Самою SENS-програмою прочитати файл через публічний file-reader шлях.
+4. Перевірити позитивні випадки: D1 значення, D2 структурні токени, D3 quote/atom?/car/cdr/eq/cond/cons.
+5. Перевірити негативні випадки: дубль координати, wrong width, leading-zero loss, duplicate/ambiguous surface, missing law/proof/dependency, unknown state, resource overflow і пошкоджений digest.
+6. Витягнути реальне `definition` з таблиці, виконати його саме як завантажене тіло та перевірити точний структурний результат.
+7. Зафіксувати exact source/image SHA, public entrypoint, stdout/result/error і exact-head CI.
+
+Rust/Zig можуть бути bootstrap harness для запуску тесту й незалежним oracle; вони не можуть підмінити крок 3 або бути власниками таблиць.
+
+## 7. Translator і compiler handoff
+
+Domain Table 2 не нав'язує фізичне кодування тритів. Він задає перевірений resolver input.
+
+- Translator приймає цілу людську проєкцію, читає її SENS reader-ом, робить один top-level definition/import prepass і один role-aware structural traversal.
+- Всі виклики, binder-и, lexical references, quote/data, D2 structure, D7 text і numeric roles розв'язуються через один перевірений Language Image.
+- Translator зберігає exact identity, role, source span, law/proof, dependencies, admission, capability та resource bounds.
+- Публікується один логічний ProgramTritStream або одна структурована помилка. Частковий потік на помилці заборонений.
+- Ніякого T5M, one-byte-per-token, per-word carrier чи прихованого host registry. Жодної оптимізації або зміни порядку виконання у Translator.
+- Trit-2 meaning, end-of-stream framing, компактне представлення identity та persistent physical layout залишаються окремими питаннями ратифікації.
+
+Компілятор приймає лише перевірену цілісну програму. DONE — standalone executable, реальний запуск і порівняння structured result/error з незалежним SENS runtime witness. Отримання IR/запитів або розбір TritStream не є компіляцією.
+
+## 8. ESP32 та профілі
+
+Один і той самий версійований Language Image використовується desktop і названою ESP32-платою. Профіль D1–D3 чи інша підмножина — лише dependency-closed profile того самого образу, не інша семантика.
+
+Bootstrap kernel повинен мати обмежені RAM/stack/depth/step budgets. Таблиці можуть читатися без декомпресії; front-coding або інші фізичні оптимізації можна додати лише після вимірювання і не як нове semantic layer. Непідтримувана capability дає NOT_SUPPORTED; невідомий закон/допуск — NOT_VERIFIED.
+
+Підтримку ESP32 не заявляти за емуляцією або лише за парсингом: потрібні точна плата, Flash/RAM/stack/latency, той самий image digest та desktop/device parity.
+
+## 9. Що цей проєкт НЕ дозволяє
+
+- Не перемикати Contract 12.0 production semantics до явної ратифікації Contract 13.
+- Не видаляти T5M, поки всі активні споживачі не перейшли, не пройшов compiler executable parity і власник не ратифікував cutover.
+- Не переносити старі тести в архів як спосіб загубити інваріанти: кожна семантична гарантія потребує нового C13 witness.
+- Не називати 988 наявних `def` 988 допущеними функціями.
+- Не оголошувати SENS self-hosted лише тому, що Rust parser розбирає SENS файл або Zig вбудовує таблиці.
+- Не створювати окремі Rust/Zig/Python/CML реєстри операцій чи другі таблиці-дзеркала.
+
+## 10. Рішення, які ще мають бути ратифіковані
+
+1. Точні імена полів/атомів і чи фізично це один файл чи manifest + domain files.
+2. Canonical serializer, digest/signature algorithm та trust-root rotation.
+3. Нормативна система law/proof records і точні класи definition/kernel binding.
+4. Значення source roles, signature type algebra та capability/resource schema.
+5. Логічний TritStream framing/EOF, значення трита 2 та спосіб збереження domain identity.
+6. Які profiles є обов'язковими для desktop, host-neutral ядра та ESP32.
+
+**Рекомендований перший merge:** лише цей дизайн-документ і узгоджений sample; після review — схема та SENS public reader D1–D3. Не змінювати чинні production semantics на цьому кроці.
