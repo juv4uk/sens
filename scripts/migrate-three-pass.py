@@ -973,7 +973,11 @@ def core4_d10_defined_rows():
     """Map concretely defined library names to exact D10 call identities."""
     from domain_tables import read_domain_table
 
-    library_sources = (REPO_ROOT / "lib" / "core4.lisp", REPO_ROOT / "lib" / "epistemic.lisp")
+    library_sources = (
+        REPO_ROOT / "lib" / "core4.lisp",
+        REPO_ROOT / "lib" / "epistemic.lisp",
+        REPO_ROOT / "lib" / "utf8.lisp",
+    )
     forms = []
     for path in library_sources:
         source = strip_comments(path.read_text(encoding="utf-8"))

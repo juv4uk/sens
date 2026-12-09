@@ -315,19 +315,35 @@ fn c13_sens_reads_the_d4_file_and_executes_the_table_definition() {
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains/core.sx")
     ).expect("SENS core source must be readable");
 
-    let program = format!(
-        "(визначити таблиця (перше (читати-всі (читати-файл \"{}\")))) {core} (визначити x (список 10 20 30)) (обчислити (перше (решта (означення таблиця \"1001\"))))",
-        table_path
-    );
-
     let mut session = Session::bare();
     sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
     sens::load_fs_library(&mut session).expect("SENS file-text library must load");
-    let result = sens::eval_program(&program, &mut session)
-        .unwrap_or_else(|error| panic!("SENS file-reader/table execution failed: {error:?}"));
+
+    let read_probe = format!("(читати-файл \"{}\")", table_path);
+    let read_result = sens::eval_program(&read_probe, &mut session)
+        .unwrap_or_else(|error| panic!("SENS file read failed: {error:?}"));
+    assert!(
+        matches!(read_result.value, Value::String(ref text) if text.contains("(domain-table-4")),
+        "SENS must read the actual D4 source as text"
+    );
+
+    let table_load = format!(
+        "(визначити таблиця (перше (читати-всі (читати-файл \"{}\"))))",
+        table_path
+    );
+    sens::eval_program(&table_load, &mut session)
+        .unwrap_or_else(|error| panic!("SENS read-all failed on d4.sx: {error:?}"));
+
+    sens::eval_program(&core, &mut session)
+        .unwrap_or_else(|error| panic!("SENS table core failed to load: {error:?}"));
+
+    let result = sens::eval_program(
+        "(визначити x (список 10 20 30)) (обчислити (перше (решта (означення таблиця \"1001\"))))",
+        &mut session,
+    )
+    .unwrap_or_else(|error| panic!("SENS D4:1001 definition execution failed: {error:?}"));
     assert_eq!(result.value.to_string(), "20");
 }
-
 #[test]
 fn c13_coordinate_route_emits_one_status_checked_trit_stream() {
     let (table, core) = domain_table_and_core(4);
@@ -497,3 +513,83 @@ fn c13_sens_loads_and_executes_a_core4_definition_via_its_reader() {
     );
 }
 
+
+#[test]
+fn tail_recursion_walks_the_whole_library_without_growing_the_stack() {
+    // **Питання, від якого залежить завантажувач.** Щоб пройти 1 224 форми
+    // `core4.lisp` у SENS, потрібен цикл. У SENS цикл — це хвостова рекурсія,
+    // і вона працює лише якщо оцінювач справді трамплінить хвостовий виклик.
+    //
+    // Цей тест відповідає на питання прямо: обійти ВЕСЬ список форм
+    // хвостовою рекурсією. Якщо стек не росте — завантажувач у SENS можливий
+    // без жодного Rust-циклу.
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/core4.lisp")
+        .canonicalize()
+        .expect("Core4 source path must exist")
+        .to_string_lossy()
+        .replace('\\', "/")
+        .replace('"', "\\\"");
+
+    let program = format!(
+        r#"(визначити пройти
+             (функція (форми)
+               (за-умовою
+                 ((порожнє? форми) так)
+                 (так (пройти (решта форми))))))
+           (пройти (читати-всі (читати-файл "{}")))"#,
+        path
+    );
+
+    let mut session = Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+
+    let result = sens::eval_program(&program, &mut session).unwrap_or_else(|error| {
+        panic!("хвостовий обхід усіх форм Core4 не вдався: {error:?}")
+    });
+    // Обхід має дійти до кінця списку — 1 224 форми, жодного переповнення.
+    assert_eq!(result.value.to_string(), "t");
+}
+
+#[test]
+fn sens_loads_its_whole_library_with_one_sequencing_form() {
+    // **Завантажувач бібліотеки — один вираз, і він належить самій мові.**
+    //
+    // D4:1101 `обчислити-список` — «обчислити кожен елемент списку, зліва
+    // направо». Це і є форма послідовності, якої бракувало: читаємо ВЕСЬ
+    // `core4.lisp` як дані й обчислюємо кожну форму по черзі.
+    //
+    // Жодного Rust-циклу, жодного Zig, жодного T5M-образу в цьому шляху.
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/core4.lisp")
+        .canonicalize()
+        .expect("Core4 source path must exist")
+        .to_string_lossy()
+        .replace('\\', "/")
+        .replace('"', "\\\"");
+
+    let program = format!(
+        r#"(обчислити-список (читати-всі (читати-файл "{}"))) (тотожність 42)"#,
+        path
+    );
+
+    let mut session = Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+
+    let result = sens::eval_program(&program, &mut session).unwrap_or_else(|error| {
+        panic!("мова не завантажила власну бібліотеку одним виразом: {error:?}")
+    });
+    assert_eq!(
+        result.value.to_string(),
+        "42",
+        "після завантаження власної бібліотеки «тотожність» мусить працювати"
+    );
+}

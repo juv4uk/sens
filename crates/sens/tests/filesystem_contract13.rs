@@ -1,4 +1,4 @@
-use sens::{Session, Value};
+use sens::{Environment, Session, Value};
 use std::path::{Path, PathBuf};
 
 fn source_path(path: &Path) -> String {
@@ -43,8 +43,21 @@ fn c13_file_text_io_uses_sens_utf8_decoder_and_preserves_rejections() {
     let valid = sens::eval_program(&valid_program, &mut session)
         .unwrap_or_else(|error| panic!("valid UTF-8 file read failed: {error:?}"));
     match valid.value {
-        Value::String(text) => assert_eq!(&*text, "Привіт, SENS!"),
+        Value::String(ref text) => assert_eq!(&**text, "Привіт, SENS!"),
         other => panic!("valid UTF-8 must produce a SENS string, got {other:#?}"),
+    }
+
+    // Exercise SENS decoding and string construction beyond ordinary native
+    // stack depth. The accumulator path must remain tail-recursive.
+    let long_text = "Ж".repeat(4_096);
+    let long_path = root.join("long-utf8.txt");
+    std::fs::write(&long_path, &long_text).expect("long UTF-8 fixture must be written");
+    let long_program = format!("(читати-файл \"{}\")", source_path(&long_path));
+    let long_result = sens::eval_program(&long_program, &mut session)
+        .unwrap_or_else(|error| panic!("long UTF-8 file read failed: {error:?}"));
+    match long_result.value {
+        Value::String(ref text) => assert_eq!(&**text, long_text),
+        other => panic!("long valid UTF-8 must produce a SENS string, got {other:#?}"),
     }
 
     let invalid = source_path(&invalid_path);
@@ -76,19 +89,20 @@ fn c13_file_text_io_uses_sens_utf8_decoder_and_preserves_rejections() {
         .len() as usize;
     let mut bounded_session = Session::bare();
     load_sens_text_io(&mut bounded_session);
-    bounded_session.environment = bounded_session
-        .environment
-        .with_fs_read_byte_limit(valid_size);
+    // `Environment` реалізує `Drop`, тож винести поле зі `Session` не можна
+    // (E0509). Забираємо через `mem::replace` і повертаємо назад.
+    let environment = std::mem::replace(&mut bounded_session.environment, Environment::root());
+    bounded_session.environment = environment.with_fs_read_byte_limit(valid_size);
     let bounded_valid = sens::eval_program(&valid_program, &mut bounded_session)
         .unwrap_or_else(|error| panic!("file exactly at the byte limit must pass: {error:?}"));
-    match bounded_valid.value {
-        Value::String(text) => assert_eq!(&*text, "Привіт, SENS!"),
+    match &bounded_valid.value {
+        Value::String(text) => assert_eq!(&**text, "Привіт, SENS!"),
         other => panic!("bounded valid UTF-8 must produce a SENS string, got {other:#?}"),
     }
 
-    bounded_session.environment = bounded_session
-        .environment
-        .with_fs_read_byte_limit(valid_size.saturating_sub(1));
+    let environment = std::mem::replace(&mut bounded_session.environment, Environment::root());
+    bounded_session.environment =
+        environment.with_fs_read_byte_limit(valid_size.saturating_sub(1));
     let over_limit = sens::eval_program(&valid_program, &mut bounded_session)
         .expect_err("a file one byte over the configured limit must fail");
     assert!(

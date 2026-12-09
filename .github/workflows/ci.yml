@@ -17,23 +17,6 @@ on:
           - artifact-retention-probe
         default: full
 
-concurrency:
-  group: sens-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  # СКАСОВУВАТИ ЛИШЕ НА PR, НІКОЛИ НА main.
-  #
-  # Чому. `cancel-in-progress: true` беззастережно вбиває попередній прогін
-  # при кожному новому пуші в ту саму гілку. На PR це правильно: новий пуш
-  # робить старий прогін непотрібним.
-  #
-  # Але на `main`, куди агент комітить кожні 2–3 хвилини, це означає, що
-  # ЖОДЕН прогін не добігає кінця: 06:06–06:10 усі прогони main показані як
-  # `cancelled`. Тоді ніхто не знає, зелений main чи червоний — а правило
-  # «не мерджити в червоний main» стає неперевірюваним.
-  #
-  # Кожен коміт у main — це вже прийняте рішення. Його результат мусить бути
-  # видно, навіть якщо наступний коміт прийшов раніше.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 permissions:
   contents: read
 
@@ -58,6 +41,9 @@ jobs:
           actual="$(git rev-parse HEAD)"
           test "$actual" = "$EXPECTED_SHA"
           echo "CHECKOUT_SHA_VERIFIED=$actual"
+      - name: Заборонити скасування або заміну попередніх push workflow
+        run: python3 scripts/check_push_workflow_retention.py
+
       - uses: dtolnay/rust-toolchain@1.99.0
       - uses: ./.github/actions/install-zig
       - name: Safety language reference corpus — before SENS build
@@ -89,8 +75,6 @@ jobs:
         run: cargo build --locked -p sens --lib
       - name: Safety baseline — runtime witnesses
         run: cargo test --locked -p sens --lib --test safety_cost_baseline
-      - name: Contract 13 — domain table witnesses (proposal)
-        run: cargo test --locked -p sens --test contract13_domain_tables --test contract13_trit_accumulator --test contract13_language_contract_reader --test filesystem_contract13
       - name: Перевірити, що поверхня паніки не зросла
         run: python3 scripts/panic_audit.py
       - name: Перевірити LSP framing bounds
@@ -168,6 +152,9 @@ jobs:
       # і підміна `|` на `/` (1 клітинка).
       - name: Таблиці драбини відтворюють Rust
         run: python3 scripts/check_domain_tables.py
+      # Образ капабіліті мусить відповідати Rust-хосту й лишатися SENS-читабельним.
+      - name: Образ капабіліті відповідає хосту
+        run: python3 scripts/extract_capabilities.py --check
       # Крок 1 доктрини CML: SENS-owned exact-domain export мусить відтворюватися
       # з ратифікованих таблиць. D10/D11 навмисно без чинної ратифікації, тому
       # --allow-unratified: їхня відсутність відома й задокументована, а дрейф
@@ -283,10 +270,9 @@ jobs:
             echo "--- повтор $round ---"
             /usr/bin/time -v "$BIN" "$BENCH" 2>&1 | grep -E "PHYSICAL|Maximum resident|Elapsed|SENS_|так|ні" | head -8
           done
-      - name: Перевірити Zig транспортні механізми та Translator
+      - name: Перевірити історичні Zig транспортні механізми
         run: |
           zig test -lc research/zig-codecs/tests.zig
-          zig test translator.zig
           # Стиснуті таблиці D2/D7/D10/D11 — тих доменів, що їх не бачить
           # comptime-індекс транслятора (issue #6383).
           zig test domain_packed.zig
@@ -302,6 +288,35 @@ jobs:
         run: bash scripts/prove-repl-semantic-corpus.sh "$PWD/target/debug/sens"
       - name: Перевірити D8/D10 огляд середовища через SENS REPL
         run: bash scripts/prove-repl-environment.sh "$PWD/target/debug/sens"
+
+  contract13-language:
+    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'full'
+    name: Contract 13 · SENS reader, self-load і Translator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Підтвердити точний SHA checkout
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA"
+          echo "CHECKOUT_SHA_VERIFIED=$actual"
+      - name: Перевірити політику незалежних push-запусків
+        run: python3 scripts/check_push_workflow_retention.py
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: ./.github/actions/install-zig
+      - name: D10 concrete bindings include UTF-8 helper definitions
+        run: python3 scripts/check-d10-definition-bindings.py
+      - name: Виконати ізольований Contract 13 witness slice
+        run: bash scripts/check-contract13-language.sh
 
   research-tools:
     if: github.event_name != 'workflow_dispatch' || inputs.suite == 'full'
