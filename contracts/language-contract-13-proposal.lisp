@@ -89,6 +89,13 @@
        (denied-request . CAPABILITY_DENIED)
        (raw-file-bytes . platform-adapter-only)
        (UTF8-validation-encode-decode . SENS-owned)
+       (current-bootstrap-byte-carrier . exact-integer-list-one-cons-per-byte)
+       (current-bootstrap-byte-carrier-status . temporary-not-portable-ABI)
+       (input-resource-bounds . (max-file-bytes max-cons-cells max-steps max-stack))
+       (over-budget-read . reject-before-result-publication)
+       (partial-byte-result-on-error . forbidden)
+       (chunked-or-compact-ByteSequence-ABI . pending-owner-ratification)
+       (filesystem-byte-transport-is-program-trit-encoding . forbidden)
        (initial-file-capabilities
         . (((id "filesystem.read-bytes/1")
             (surfaces (ук "читати-байти-файла"))
@@ -274,6 +281,7 @@
        signature-and-source-role-algebra
        capability-and-resource-schema
        capability-id-and-byte-sequence-type-algebra
+       bounded-and-chunked-file-io-ABI
        logical-trit-values-framing-and-EOF
        physical-language-image-layout))
 
