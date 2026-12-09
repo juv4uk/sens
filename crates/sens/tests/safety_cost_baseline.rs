@@ -711,7 +711,7 @@ fn the_whole_program_translates_in_one_pass() {
         .unwrap_or_else(|error| panic!("ціла програма не переклалась: {error:?}"));
     assert_eq!(
         result.value.to_string(),
-        "(\"ok\" (\"1001\" \"1000\"))",
+        "(\"ok\" ((\"1001\") (\"1000\")))",
         "маршрут цілої програми має бути атомарним результатом зі статусом ok"
     );
 }
