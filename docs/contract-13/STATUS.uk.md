@@ -37,6 +37,8 @@
 
 D4 продемонстрував конкретний regression: повний прогін генерації втратив чотири `def`, бо вони були в migration overlay, але не в початкових `d4.lisp`. Чотири тіла тимчасово повернуто через `lib/domains/semantics/d4.yaml` → `d4.yaml` → `d4.sx`. Це **тимчасовий migration repair**, не схвалення YAML як семантичного source of truth і не ратифікація доменної семантики.
 
+**Уточнення після перевірки main@7c4f4ab:** `d4.lisp` і зараз містить лише проєкції та не містить жодного `def`; твердження коміту `7c4f4ab` про повернення означень у `d4.lisp` не підтверджується diff. Фактичне джерело чотирьох тіл — `lib/domains/semantics/d4.yaml`; `d4.yaml` і `d4.sx` генеруються з нього. Коміт `7c4f4ab` лише підняв regression floor `with_def` з 0 до 4. Це корисний захист від повторної втрати, але не завершена міграція authority. YAML-оверлей залишається тимчасовим боргом, який треба перенести в один канонічний SENS-readable `.sx` Language Image; не називати `.lisp` або YAML кінцевим C13 семантичним джерелом.
+
 До ратифікації Domain Table 2 кожне визначення мусить мати: точний domain/width/bits, kind/role, signature, SENS body або explicit kernel primitive, law/proof ref, повні exact dependencies, окремі ratified/resident/callable/implemented/executable/admitted states, capability/resource requirements і provenance digest. Порожній `def ()` означає «визначення не перенесено», а не «операція автоматично primitive» чи «дозволена».
 
 ## 5. Translator і тритовий потік
