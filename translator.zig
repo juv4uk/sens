@@ -902,7 +902,8 @@ const Parser = struct {
 
             if (current == '.') {
                 self.cursor += 1;
-                try self.sink.word(separator);
+                // Dotted-pair кадрується як пара, не як список із крапкою:
+                // 10 голова 11 хвіст 01 (без слова пропуск перед крапкою).
                 try self.sink.word(dot);
                 try self.expression(depth + 1, item_role);
                 self.skipIgnored();
@@ -1090,6 +1091,11 @@ const Parser = struct {
         while (true) {
             self.skipIgnored();
             if (self.cursor >= self.source.len) break;
+            // Між верхніми формами програми — структурне слово D2 пропуск (00),
+            // як у чинному mint-шляху: без нього межі форм зливаються в один потік.
+            if (self.sink.has_word) {
+                try self.sink.word(try d2Word("пропуск"));
+            }
             try self.expression(0, .top_level);
         }
         if (!self.sink.has_word) return error.EmptyProgram;
@@ -1228,8 +1234,10 @@ test "D2 структура та зовнішній трит 2 не змішую
 }
 
 test "D2 dotted pair і кілька кореневих виразів залишаються структурно точними" {
-    try expectTranslation("(так . ні)", "102120021120201");
-    try expectTranslation("так ні", "120");
+    // Пара: слова 10, 1, 11, 0, 01 з розділювачами 2 між словами.
+    try expectTranslation("(так . ні)", "102121120201");
+    // Дві верхні форми: слова 1, 00 (пропуск між формами), 0.
+    try expectTranslation("так ні", "120020");
 }
 
 test "D7 текстовий символ отримує власне D2 Text7 обрамлення" {
@@ -1362,11 +1370,15 @@ test "атомарний переклад публікує весь успішн
 
     const length = try Translator.translateAtomic("так ні", output[0..], staging[0..]);
 
-    try std.testing.expectEqual(@as(usize, 3), length);
+    // Дві верхні форми: слова [1], пропуск [0,0], [0] з розділювачами 2.
+    try std.testing.expectEqual(@as(usize, 6), length);
     try std.testing.expectEqual(Trit.one, output[0]);
     try std.testing.expectEqual(Trit.separator, output[1]);
     try std.testing.expectEqual(Trit.zero, output[2]);
-    for (output[3..]) |trit| try std.testing.expectEqual(Trit.zero, trit);
+    try std.testing.expectEqual(Trit.zero, output[3]);
+    try std.testing.expectEqual(Trit.separator, output[4]);
+    try std.testing.expectEqual(Trit.zero, output[5]);
+    for (output[6..]) |trit| try std.testing.expectEqual(Trit.zero, trit);
 }
 
 test "атомарний переклад відхиляє однакові та перекриті буфери" {
@@ -1462,11 +1474,12 @@ test "packTrits пакує трити цілої програми групами
 test "translatePacked переводить людську проєкцію одразу в спаковані байти" {
     var staging: [64]Trit = undefined;
     var out_bytes: [8]u8 = undefined;
-    // «так» = трит [1], «()» = [0,0,0], між словами розділювач 2:
-    // потік [1,2,0,0,0] пакується в один байт рангу 135.
+    // «так» = [1], між верхніми формами слово пропуск [0,0], «()» = [0,0,0]:
+    // потік слів [1, 00, 000] пакується у два байти 137 і 8.
     const written = try Translator.translatePacked("так ()", staging[0..], out_bytes[0..]);
-    try std.testing.expectEqual(@as(usize, 1), written);
-    try std.testing.expectEqual(@as(u8, 135), out_bytes[0]);
+    try std.testing.expectEqual(@as(usize, 2), written);
+    try std.testing.expectEqual(@as(u8, 137), out_bytes[0]);
+    try std.testing.expectEqual(@as(u8, 8), out_bytes[1]);
 }
 
 /// CLI підготовки контракту 13: `translator.zig <вхід.lisp>` друкує
