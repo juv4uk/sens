@@ -36,6 +36,9 @@ CADR = re.compile(r"^c([ad]{2,})r$")
 
 # Лісп: `a` — car, `d` — cdr. Порядок букв читається ззовні всередину.
 OPERATOR = {"a": "перше", "d": "решта"}
+# Параметр мусить бути кириличним: D7 не має латинських літер, і `(перше x)`
+# транслятор відкидає з UnknownTextGlyph.
+BINDER = "б"
 
 
 def definition_for(name: str) -> str | None:
@@ -48,7 +51,7 @@ def definition_for(name: str) -> str | None:
     # Найзовнішня буква — перша; найглибша — остання.
     opens = " ".join(f"({OPERATOR[letter]}" for letter in letters)
     # `opens` уже починається з дужки, тому в `def` дужка не дублюється.
-    return f"(def {opens} x{')' * len(letters)})"
+    return f"(def {opens} б{')' * len(letters)})"
 
 
 def fill(text: str) -> tuple[str, int, int]:
