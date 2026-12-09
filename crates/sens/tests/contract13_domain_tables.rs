@@ -406,3 +406,64 @@ fn c13_sens_reader_resolves_d1_d3_surfaces_to_exact_coordinates() {
         );
     }
 }
+
+fn c13_is_core4_define_form(value: &Value) -> bool {
+    let Value::Pair(form) = value else {
+        return false;
+    };
+    matches!(
+        &form.head,
+        Value::DomainIdentity(identity)
+            if matches!(identity, sens::DomainIdentity::D4(_))
+                && identity.packed_bits() == 0b0011
+    )
+}
+
+#[test]
+fn c13_sens_read_all_preserves_core4_top_level_definitions() {
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/core4.lisp")
+        .canonicalize()
+        .expect("Core4 source path must exist")
+        .to_string_lossy()
+        .replace('\\\\', "/")
+        .replace('"', "\\\"");
+
+    let mut session = Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+
+    // Only the filesystem boundary is host-provided. SENS invokes read-all,
+    // then the witness inspects exact Value structure rather than display text.
+    let program = format!("(читати-всі (читати-файл \\\"{}\\\"))", path);
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("SENS read-all rejected core4.lisp: {error:?}"));
+
+    let mut remaining = &result.value;
+    let mut top_level_forms = 0usize;
+    let mut define_forms = 0usize;
+    while let Value::Pair(node) = remaining {
+        top_level_forms += 1;
+        if c13_is_core4_define_form(&node.head) {
+            define_forms += 1;
+        }
+        remaining = &node.tail;
+    }
+
+    assert!(
+        matches!(remaining, Value::Nil),
+        "read-all must return a proper top-level form list"
+    );
+    assert!(
+        top_level_forms > 1000,
+        "SENS read-all must return the complete Core4 form sequence; found {top_level_forms} forms"
+    );
+    assert!(
+        define_forms > 1000,
+        "SENS read-all must preserve exact D4:0011 DEFINE heads; found {define_forms} definitions"
+    );
+}
+
