@@ -12,10 +12,10 @@ rows:
   0011 | визначити | визначити | nirvacana | define | DEFINE | ":=" | bind a name to a value in the current environment | 
   0100 | хибне? | хибне? | niṣedha | not? | NOT | ":?" | true when the argument is NIL | 
   0101 | порожнє? | порожній? | śūnya-parīkṣā | null? | NULL | "0?" | true when the argument is the empty list | 
-  0110 | решта-першого | решта-першого | śeṣa-ādi | cdar | CDAR | ":рп" | tail of the head of a cons | 
-  0111 | решта-решти | решта-решти | śeṣa-śeṣa | cddr | CDDR | ":рр" | tail of the tail of a cons | 
-  1000 | перше-першого | перше-першого | ādi-ādi | caar | CAAR | ":пп" | head of the head of a cons | 
-  1001 | друге | друге | ādi-śeṣa | cadr | CADR | ":пр" | head of the tail of a cons, i.e. its second element | 
+  0110 | решта-першого | решта-першого | śeṣa-ādi | cdar | CDAR | ":рп" | tail of the head of a cons | (решта (перше x))
+  0111 | решта-решти | решта-решти | śeṣa-śeṣa | cddr | CDDR | ":рр" | tail of the tail of a cons | (решта (решта x))
+  1000 | перше-першого | перше-першого | ādi-ādi | caar | CAAR | ":пп" | head of the head of a cons | (перше (перше x))
+  1001 | друге | друге | ādi-śeṣa | cadr | CADR | ":пр" | head of the tail of a cons, i.e. its second element | (перше (решта x))
   1010 | знайти | знайти | anveṣaṇa | lookup | LOOKUP | ":;" | find the value bound to a name in an association list | 
   1011 | зв'язати | зв'язати | bandha | bind | BIND | "::" | add or replace a name-value binding in an association list | 
   1100 | обчислити-умови | обчислити-умови | krama-vicāraṇa | evcon | EVCON | "??" | evaluate a conditional: the first clause whose test holds | 
