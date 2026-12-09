@@ -410,7 +410,7 @@ fn untrusted_profile_denies_tcp_by_default() {
 // --- Самодостатність: SENS читає власну таблицю драбини доменів ----------
 //
 // Таблиця драбини мусить читатися САМОЮ SENS, без жодної іншої мови в циклі.
-// `lib/domains/dN.yaml` — форма авторства для людини, `lib/domains/dN.sens` —
+// `lib/domains/dN.yaml` — форма авторства для людини, `lib/domains/dN.sx` —
 // форма читання, згенерована `scripts/domains_yaml_to_sens.py`. Цей тест
 // доводить, що наявний читач SENS приймає згенеровану таблицю й бачить у ній
 // рівно стільки рядків, скільки в джерелі.
@@ -418,7 +418,7 @@ fn untrusted_profile_denies_tcp_by_default() {
 fn domain_table_rows(domain: u32) -> usize {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../lib/domains")
-        .join(format!("d{domain}.sens"));
+        .join(format!("d{domain}.sx"));
     let source = std::fs::read_to_string(&path)
         .unwrap_or_else(|error| panic!("не читається {}: {error}", path.display()));
 
