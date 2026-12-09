@@ -105,6 +105,10 @@ test "ланцюг Контракту 13 не залежить від T5M" {
     }
 }
 
+test "08 рекурсія з двома параметрами: (член 2 (1 2 3)) дає 1" {
+    try check("08-member.sens");
+}
+
 test "негативний контроль: невідомий гліф не вгадується" {
     var trits: [256]translator.Trit = undefined;
     try std.testing.expectError(
