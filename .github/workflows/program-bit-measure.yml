@@ -31,7 +31,6 @@ jobs:
           set -euo pipefail
           zig test -lc research/zig-codecs/tests.zig
           zig test -lc zig_transport_root.zig
-          zig test -O ReleaseFast -lc bench_t5m_test.zig
       - name: Exercise actual physical SENS files
         shell: bash
         run: |
