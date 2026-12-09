@@ -71,6 +71,8 @@ test "05 cons/car/cdr" {
     try check("05-cons-car-cdr.sens");
 }
 
+test "06 тотожність: (тотожне? 2 2) дає 1" { try check("06-equality.sens"); }
+
 test "негативний контроль: невідомий гліф не вгадується" {
     var trits: [256]translator.Trit = undefined;
     try std.testing.expectError(
