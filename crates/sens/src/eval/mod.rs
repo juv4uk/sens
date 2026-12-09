@@ -630,6 +630,18 @@ fn evaluate_list(
                 };
                 return dispatch_call(None, None, Some(&head), &items[1..], environment, span);
             }
+            // A Text7 spelling is data, not a domain-call identity. However,
+            // an embedder may explicitly install a host capability under that
+            // spelling. Consult only the existing capability registry here:
+            // it enforces the session allowlist and evaluated arity, and does
+            // not make an arbitrary D7 glyph callable.
+            if let Some(name) = surface.as_deref() {
+                if let Some(result) =
+                    capabilities::dispatch_capability(name, &items[1..], environment, span)
+                {
+                    return result;
+                }
+            }
             return Err(LanguageError::new(
                 ErrorKind::UnknownSymbol,
                 format!(
@@ -1098,5 +1110,94 @@ impl ExprKindExt for ExprKind {
             ExprKind::Symbol(symbol) => Some(symbol),
             _ => None,
         }
+    }
+}
+
+
+#[cfg(test)]
+mod text7_host_capability_tests {
+    use super::*;
+    use std::rc::Rc;
+
+    const CAPABILITY: &str = "читати-тестовий-ресурс-42";
+
+    fn echo_capability(
+        arguments: &[(Value, Span)],
+        _environment: &Environment,
+        span: Span,
+    ) -> Result<Value, LanguageError> {
+        if arguments.len() != 1 {
+            return Err(LanguageError::new(
+                ErrorKind::Arity,
+                "test capability expects one argument",
+                span,
+            ));
+        }
+        let Value::String(value) = &arguments[0].0 else {
+            return Err(LanguageError::new(
+                ErrorKind::Type,
+                "test capability expects a string",
+                arguments[0].1,
+            ));
+        };
+        Ok(Value::String(Rc::from(format!("host:{value}"))))
+    }
+
+    fn text7_call(name: &str, argument: &str) -> Expr {
+        let text = crate::encode_text7(name, crate::Text7Layout::Uk)
+            .expect("test spelling must exist in the ratified Ukrainian D7 layout");
+        let head_cells = text
+            .to_source_words()
+            .into_iter()
+            .map(|word| Expr {
+                kind: ExprKind::DomainIdentity(crate::DomainIdentity::from_source_word(word)),
+                span: Span::default(),
+            })
+            .collect::<Vec<_>>();
+        let head = Expr {
+            kind: ExprKind::List(Rc::from(head_cells.into_boxed_slice())),
+            span: Span::default(),
+        };
+        let argument = Expr {
+            kind: ExprKind::String(Rc::from(argument)),
+            span: Span::default(),
+        };
+        Expr {
+            kind: ExprKind::List(Rc::from(vec![head, argument].into_boxed_slice())),
+            span: Span::default(),
+        }
+    }
+
+    struct RemoveCapability(&'static str);
+
+    impl Drop for RemoveCapability {
+        fn drop(&mut self) {
+            unregister_capability(self.0);
+        }
+    }
+
+    #[test]
+    fn unresolved_text7_head_reaches_only_an_explicitly_allowed_host_capability() {
+        register_evaluated_capability(CAPABILITY, 1, echo_capability);
+        let _cleanup = RemoveCapability(CAPABILITY);
+        let call = text7_call(CAPABILITY, "domain-table");
+
+        let allowed =
+            Environment::root().with_host_capability_allowlist(vec![CAPABILITY.to_owned()]);
+        let value = evaluate(&call, &allowed).expect("registered, allowed host capability");
+        assert_eq!(value, Value::String(Rc::from("host:domain-table")));
+
+        let denied = Environment::root().with_host_capability_allowlist(Vec::new());
+        let error = evaluate(&call, &denied).expect_err("session allowlist must still apply");
+        assert_eq!(error.kind, ErrorKind::MechanismUnavailable);
+    }
+
+    #[test]
+    fn unknown_text7_head_stays_unresolved_without_a_registered_capability() {
+        let call = text7_call("невідома-можливість-42", "domain-table");
+        let error = evaluate(&call, &Environment::root())
+            .expect_err("ordinary unbound text must not become callable");
+        assert_eq!(error.kind, ErrorKind::UnknownSymbol);
+        assert!(error.message.contains("unknown Text7 binding"));
     }
 }
