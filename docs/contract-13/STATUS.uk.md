@@ -53,7 +53,7 @@
 
 Збереження означень тепер має CI-гейт `python3 scripts/derive_ladder_definitions.py --check` (доданий PR #6636). Він перевіряє, що наявні похідні тіла не зникли; це **регресійний count/preservation gate**, не доказ закону, доказу, точних залежностей або admission для кожного рядка.
 
-### 2.3. Поточний інтеграторський checkpoint · main@f792246 · 9 грудня 2026
+### 2.3. Merge checkpoint після PR #6643 · main@f792246 · 9 грудня 2026 · історичний зріз
 
 Поточна вершина main: f792246391cdf58ed1bdc244db83ce5cdc00efaf.
 
@@ -65,6 +65,20 @@
 - PR #6638 — лише draft path census, не архівація: 3 782 candidate paths мають NOT_CLASSIFIED; snapshot знято з main@f112b3e, це не актуальний execution census. Жоден старий тест ще не перенесено, жоден C12 gate не замінено.
 
 Цей checkpoint не ратифікує Contract 13, не змінює CURRENT.md, D7, C12 production compiler чи T5M route.
+
+### 2.4. Найновіший checkpoint · main@7ac4116 · 9 грудня 2026
+
+Поточна вершина main: 7ac4116d8b42dd5f2499f1074382a1edafc5e937.
+
+- **Новий C13 self-load witness:** crates/sens/tests/contract13_domain_tables.rs додає sens_loads_its_whole_library_with_one_sequencing_form. Він виконує один SENS-вираз `(обчислити-список (читати-всі (читати-файл "lib/core4.lisp")))`, після якого в тій самій сесії викликає `(тотожність 42)`. Це перевіряє читання всіх top-level форм як даних і їхнє послідовне виконання власною формою мови, без Rust/Zig циклу над формами.
+- **Межа доказу:** тест усе ще створює Session через Rust harness, викликає load_core_library/load_fs_library і ставить sens_host byte-I/O adapter. Тобто доведено SENS-рівневу послідовність завантаження бібліотеки поверх наявного bootstrap, але не нуль-T5M bootstrap, не standalone compiler і не ESP32 self-boot.
+- Exact-head CI для 7ac4116 — [run 48238182333](https://github.com/juv4uk/sens/actions/runs/48238182333), на момент checkpoint IN_PROGRESS; synthetic tools PASS, Miri і Rust/Zig/SENS job ще виконуються, фізична платформа/WASI jobs SKIPPED. Не маркувати новий witness PASS до завершення цього run.
+- PR #6643 лишається окремим reader/translator fix: quote/data-role 29/29 за локальним Zig звітом, але його exact-head CI #48237228652 RED у C12 D24 byte probe. Діагноз зафіксований у #6604/#6607: pinned Rust reader для lib/utf8.lisp піднімає D8/D9, не D10 predicate head; це C12 bridge, не доказ відсутнього визначення й не C13 acceptance.
+- D7/crosswalk blocker не зник: повний Language Image self-reader усе ще зупиняється на латинських en/lisp/semantics/Sanskrit-transliteration metadata. Рекомендація Domain Table 2 proposal: SENS-native executable table + похідний non-authoritative human crosswalk; D7 не змінювати неявно.
+- Правило незалежних push runs лишається в main з d0a09ba; кожен push має окремий workflow, guard у CI активний. PR #6638 досі є лише draft path census (3 782 NOT_CLASSIFIED candidates), не повним execution census і не виконаною архівацією.
+- Coding-subagent session/agent ID не підтверджено. Злитий PR #6643 та commit 7ac4116 — реальні зміни в репозиторії, але їх не приписувати неіснуючим запущеним субагентам.
+
+Наступна залежність: завершити SENS-native D1–D3 Language Image/public reader contract (#6602), перенести лише точні SENS-native definitions і proof/dependency data (#6603), потім переключити whole-program Translator (#6605). Після затвердженого producer artifact compiler lane #6606 може довести standalone executable + actual run + independent SENS oracle parity. Тільки після цього — platform/device proof #6620.
 
 ## 3. Самочитання таблиць — що доведено, а що ні
 

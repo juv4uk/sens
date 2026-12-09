@@ -104,7 +104,7 @@ HISTORICAL вимагає щонайменше SNAPSHOTTED, але не вима
 
 ## Поточний стан
 
-На main@f792246 Contract 13 не ратифіковано, C12 production route лишається чинним. PR #6638 — draft path census із 3 782 candidate paths, усі позначені NOT_CLASSIFIED; він не є повним execution census і не означає, що старі тести вже архівовані. PR #6643 фіксує quote/data-role регресію, але повний self-reader усе ще зупиняється на Latin metadata поза D7; див. docs/contract-13/QUOTE-AND-LATIN.uk.md. Жоден старий тестовий корпус ще не перенесений у завершений tests/history/contract-12/**, жоден C12 gate не позначений replacement-verified.
+На main@7ac4116 Contract 13 не ратифіковано, C12 production route лишається чинним. PR #6638 — draft path census із 3 782 candidate paths, усі позначені NOT_CLASSIFIED; він не є повним execution census і не означає, що старі тести вже архівовані. PR #6643 фіксує quote/data-role регресію, а C13 witness 7ac4116 демонструє one-expression послідовне завантаження core4.lisp поверх C12 bootstrap; повний self-reader усе ще зупиняється на Latin metadata поза D7; див. docs/contract-13/QUOTE-AND-LATIN.uk.md. Жоден старий тестовий корпус ще не перенесений у завершений tests/history/contract-12/**, жоден C12 gate не позначений replacement-verified.
 
 Наступний крок — не масове blind move: спершу доповнити census до фактичних invocation/inline-test зв'язків і зберегти точні bytes/logs; потім архівувати копії пакетами з migration-map, незалежно від стану C13 coverage. Не вважати NOT_CLASSIFIED path candidate активним тестом або доведеним інваріантом.
 
