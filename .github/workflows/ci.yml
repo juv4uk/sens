@@ -55,6 +55,8 @@ jobs:
           retention-days: 14
       - name: Перевірити компіляцію workspace
         run: cargo check --locked --workspace
+      - name: Перевірити FFI-контракт sens-embed
+        run: cargo test --locked -p sens-embed
       - name: Зібрати REPL SENS
         run: cargo build --locked -p sens-cli --bin sens
       - name: Safety baseline — runtime witnesses
