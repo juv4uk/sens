@@ -1230,4 +1230,20 @@ mod bounded_cons_list_tests {
             Ok(Value::Pair(_))
         ));
     }
+
+    #[test]
+    fn host_input_byte_limit_is_opt_in_and_per_operation() {
+        let trusted = Environment::root();
+        assert_eq!(trusted.host_input_byte_limit(), None);
+
+        let limited = Environment::root().with_host_input_byte_limit(64);
+        assert_eq!(limited.host_input_byte_limit(), Some(64));
+    }
+
+    #[test]
+    fn untrusted_runtime_profile_bounds_host_input_bytes() {
+        let environment = Environment::root();
+        environment.activate_untrusted_runtime_limits();
+        assert_eq!(environment.host_input_byte_limit(), Some(4 * 1024 * 1024));
+    }
 }
