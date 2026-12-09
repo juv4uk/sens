@@ -13,6 +13,7 @@ use sens::{
 use std::{
     cell::RefCell,
     path::{Path, PathBuf},
+    io::Read,
     rc::Rc,
     sync::atomic::{AtomicU64, Ordering},
 };
@@ -333,13 +334,21 @@ fn evaluate_read_dir(
     };
     ensure_fs_read_allowed(environment, "read-dir", path, span)?;
     let entries = read_dir(path, span)?;
-    // Один запис каталогу — одна cons-комірка. Без заряду каталог на 100 000
-    // записів вичерпував бюджет сеансу за один диспетчер.
-    environment.cons_list(
-        entries
-            .into_iter()
-            .map(|name| Value::String(Rc::from(name))),
-    )
+    let values = entries.map(|entry| {
+        let entry = entry.map_err(|error| {
+            LanguageError::new(
+                ErrorKind::InvalidForm,
+                format!("read-dir: failed to read an entry in {path}: {error}"),
+                span,
+            )
+        })?;
+        Ok(Value::String(Rc::from(
+            entry.file_name().to_string_lossy().into_owned(),
+        )))
+    });
+    // Feed the OS iterator directly into the budgeted builder: never collect
+    // the entire directory into a host Vec before the session limit is checked.
+    environment.try_cons_list(values, span)
 }
 
 fn evaluate_write_file_bytes(
@@ -377,14 +386,50 @@ fn evaluate_read_file_bytes(
         ));
     };
     ensure_fs_read_allowed(environment, "read-file-bytes", path, span)?;
-    let bytes = read_file_bytes(path, span)?;
-    // Один байт файлу — одна cons-комірка: 1 МіБ давав 1 048 576 комірок
-    // за один диспетчер, тобто у 10× більше за весь бюджет недовіреного сеансу.
-    environment.cons_list(
-        bytes
-            .into_iter()
-            .map(|byte| Value::Number(byte as f64, Exactness::Exact)),
-    )
+    let mut file = read_file_bytes(path, span)?;
+    let reader_environment = environment.clone();
+    let mut buffer = [0u8; 8192];
+    let mut cursor = 0usize;
+    let mut available = 0usize;
+    let mut finished = false;
+    let values = std::iter::from_fn(move || loop {
+        if cursor < available {
+            let byte = buffer[cursor];
+            cursor += 1;
+            return Some(Ok(Value::Number(byte as f64, Exactness::Exact)));
+        }
+        if finished {
+            return None;
+        }
+
+        cursor = 0;
+        // Re-evaluate the remaining session budget on each refill. For a
+        // finite budget, the read buffer never contains more than budget+1
+        // bytes; the extra byte is solely the overflow witness.
+        let read_len = reader_environment
+            .remaining_cons_budget()
+            .map(|remaining| remaining.saturating_add(1).min(buffer.len()).max(1))
+            .unwrap_or(buffer.len());
+        match file.read(&mut buffer[..read_len]) {
+            Ok(0) => {
+                finished = true;
+                return None;
+            }
+            Ok(count) => available = count,
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(error) => {
+                finished = true;
+                return Some(Err(LanguageError::new(
+                    ErrorKind::InvalidForm,
+                    format!("read-file-bytes: failed to read file {path}: {error}"),
+                    span,
+                )));
+            }
+        }
+    });
+    // Stream bytes straight into the budgeted list builder; do not allocate
+    // a full Vec<u8> before discovering that the SENS session cannot admit it.
+    environment.try_cons_list(values, span)
 }
 
 /// Raw host mechanism only: reads a file and validates it as UTF-8 in one
@@ -534,32 +579,18 @@ fn expect_tcp_byte_list(value: &Value, span: Span) -> Result<Vec<u8>, LanguageEr
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn read_dir(path: &str, span: Span) -> Result<Vec<String>, LanguageError> {
-    let reader = std::fs::read_dir(path).map_err(|error| {
+fn read_dir(path: &str, span: Span) -> Result<std::fs::ReadDir, LanguageError> {
+    std::fs::read_dir(path).map_err(|error| {
         LanguageError::new(
             ErrorKind::InvalidForm,
             format!("read-dir: failed to read directory {path}: {error}"),
             span,
         )
-    })?;
-    let mut entries = Vec::new();
-    for entry in reader {
-        match entry {
-            Ok(entry) => entries.push(entry.file_name().to_string_lossy().into_owned()),
-            Err(error) => {
-                return Err(LanguageError::new(
-                    ErrorKind::InvalidForm,
-                    format!("read-dir: failed to read an entry in {path}: {error}"),
-                    span,
-                ))
-            }
-        }
-    }
-    Ok(entries)
+    })
 }
 
 #[cfg(target_arch = "wasm32")]
-fn read_dir(_path: &str, span: Span) -> Result<Vec<String>, LanguageError> {
+fn read_dir(_path: &str, span: Span) -> Result<std::fs::ReadDir, LanguageError> {
     Err(LanguageError::new(
         ErrorKind::InvalidForm,
         "read-dir: file system access is not available in this build",
@@ -568,18 +599,18 @@ fn read_dir(_path: &str, span: Span) -> Result<Vec<String>, LanguageError> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn read_file_bytes(path: &str, span: Span) -> Result<Vec<u8>, LanguageError> {
-    std::fs::read(path).map_err(|error| {
+fn read_file_bytes(path: &str, span: Span) -> Result<std::fs::File, LanguageError> {
+    std::fs::File::open(path).map_err(|error| {
         LanguageError::new(
             ErrorKind::InvalidForm,
-            format!("read-file-bytes: failed to read file {path}: {error}"),
+            format!("read-file-bytes: failed to open file {path}: {error}"),
             span,
         )
     })
 }
 
 #[cfg(target_arch = "wasm32")]
-fn read_file_bytes(_path: &str, span: Span) -> Result<Vec<u8>, LanguageError> {
+fn read_file_bytes(_path: &str, span: Span) -> Result<std::fs::File, LanguageError> {
     Err(LanguageError::new(
         ErrorKind::InvalidForm,
         "read-file-bytes: file system access is not available in this build",
@@ -976,4 +1007,74 @@ pub fn install() {
         "native-call-u64-raw",
         native_exec::evaluate_native_call_u64_raw,
     );
+}
+
+
+#[cfg(test)]
+mod bounded_host_input_materialization_tests {
+    use super::*;
+
+    fn unique_path(label: &str) -> PathBuf {
+        let id = NEXT_TCP_HANDLE_TOKEN.fetch_add(1, Ordering::Relaxed);
+        std::env::temp_dir().join(format!(
+            "sens-host-{label}-{}-{id}",
+            std::process::id()
+        ))
+    }
+
+    fn path_argument(path: &Path) -> [(Value, Span); 1] {
+        [(
+            Value::String(Rc::from(path.to_string_lossy().into_owned())),
+            Span::default(),
+        )]
+    }
+
+    #[test]
+    fn read_file_bytes_stops_at_the_remaining_cons_budget() {
+        let path = unique_path("read-file-budget");
+        std::fs::write(&path, [0u8; 6]).expect("create test file");
+        let arguments = path_argument(&path);
+
+        let limited = Environment::root().with_cons_limit(5);
+        let error = evaluate_read_file_bytes(&arguments, &limited, Span::default())
+            .expect_err("six bytes exceed a five-cell session budget");
+        assert_eq!(error.kind, ErrorKind::OutOfMemory);
+
+        let exact = Environment::root().with_cons_limit(6);
+        assert!(matches!(
+            evaluate_read_file_bytes(&arguments, &exact, Span::default()),
+            Ok(Value::Pair(_))
+        ));
+
+        // A trusted root remains unbounded when no cons limit is configured.
+        let trusted = Environment::root();
+        assert!(matches!(
+            evaluate_read_file_bytes(&arguments, &trusted, Span::default()),
+            Ok(Value::Pair(_))
+        ));
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn read_dir_streams_entries_through_the_cons_budget() {
+        let directory = unique_path("read-dir-budget");
+        std::fs::create_dir(&directory).expect("create test directory");
+        for index in 0..6 {
+            std::fs::write(directory.join(format!("entry-{index}")), []).expect("create entry");
+        }
+        let arguments = path_argument(&directory);
+
+        let limited = Environment::root().with_cons_limit(5);
+        let error = evaluate_read_dir(&arguments, &limited, Span::default())
+            .expect_err("six directory entries exceed a five-cell budget");
+        assert_eq!(error.kind, ErrorKind::OutOfMemory);
+
+        let exact = Environment::root().with_cons_limit(6);
+        assert!(matches!(
+            evaluate_read_dir(&arguments, &exact, Span::default()),
+            Ok(Value::Pair(_))
+        ));
+
+        let _ = std::fs::remove_dir_all(directory);
+    }
 }
