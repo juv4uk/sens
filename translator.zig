@@ -55,6 +55,80 @@ const max_nesting: usize = 256;
 const numeric_buffer_digits: usize = 64;
 const numeric_max_width: usize = 192;
 
+const numeric_candidate_widths = [_]usize{ 12, 24, 48, 96, 192 };
+
+// Compile-time validation for embedded exact-domain tables. Domain coordinates
+// are machine keys; display projections and comments are deliberately ignored.
+fn assertDomainTablesAreExact() void {
+    @setEvalBranchQuota(2_000_000);
+    for (domain_tables, 1..) |table, domain| {
+        if (domain > 11) {
+            @compileError("domain table width exceeds the supported D11 table");
+        }
+        // Subset builds preserve the D1..D11 slot indices and replace
+        // intentionally omitted tables with empty embedded strings.
+        if (table.len != 0) {
+        var seen = [_]bool{false} ** 2048;
+        var rows: usize = 0;
+        var lines = std.mem.splitScalar(u8, table, '\n');
+        while (lines.next()) |line| {
+            if (line.len < 4 or line[0] != ' ' or line[1] != ' ' or line[2] != '(') continue;
+            var end: usize = 3;
+            while (end < line.len and (line[end] == '0' or line[end] == '1')) : (end += 1) {}
+            const bits = line[3..end];
+            if (bits.len == 0) {
+                @compileError("domain row has no binary coordinate");
+            }
+            if (bits.len != domain) {
+                @compileError("domain coordinate width does not match its domain");
+            }
+            var value: usize = 0;
+            for (bits) |digit| {
+                value = value * 2 + (digit - '0');
+            }
+            if (seen[value]) {
+                @compileError("duplicate coordinate in domain table");
+            }
+            seen[value] = true;
+            rows += 1;
+        }
+        if (rows == 0) {
+            @compileError("domain table has no coordinates");
+        }
+        if (domain <= 10) {
+            const expected = @as(usize, 1) << @intCast(domain);
+            if (rows != expected) {
+                @compileError("D1-D10 table is incomplete");
+            }
+        }
+        }
+    }
+}
+
+fn assertNumericBufferFitsEveryCandidate() void {
+    for (numeric_candidate_widths) |candidate| {
+        if (candidate > numeric_max_width) {
+            @compileError("numeric_max_width is smaller than a candidate domain width");
+        }
+    }
+}
+
+fn assertNarrowingCastsAreSafe() void {
+    // These are compile-time bounds for the fixed-width conversion sites below.
+    if (domain_tables.len + 1 > std.math.maxInt(u8)) {
+        @compileError("domain index does not fit in u8");
+    }
+    if (domain_lookup_capacity > std.math.maxInt(u64)) {
+        @compileError("domain_lookup_capacity does not fit in u64");
+    }
+}
+
+comptime {
+    assertDomainTablesAreExact();
+    assertNumericBufferFitsEveryCandidate();
+    assertNarrowingCastsAreSafe();
+}
+
 pub const Trit = enum(u2) {
     zero = 0,
     one = 1,
@@ -422,8 +496,7 @@ fn decimalWord(token: []const u8) Error!DecimalWord {
     }
 
     const magnitude = reversed[0..bit_count];
-    const widths = [_]usize{ 12, 24, 48, 96, 192 };
-    for (widths) |candidate| {
+    for (numeric_candidate_widths) |candidate| {
         if (fitsSignedDomain(negative, magnitude, candidate)) {
             result.width = candidate;
             break;
