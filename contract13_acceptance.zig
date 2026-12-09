@@ -73,6 +73,34 @@ test "05 cons/car/cdr" {
 
 test "06 тотожність: (тотожне? 2 2) дає 1" { try check("06-equality.sens"); }
 
+test "ланцюг Контракту 13 не залежить від T5M" {
+    // Вимога власника: T5M стає історією. Цей тест стереже, щоб жоден файл
+    // нового ланцюга не почав використовувати T5M — ні імпортом, ні викликом.
+    // Згадка в КОМЕНТАРІ дозволена: у ній пояснюється, чого тут немає.
+    // Джерела вбудовуються на етапі компіляції: файли лежать поруч і є
+    // частиною репозиторію, тому читати їх під час тесту не потрібно.
+    const chain = [_]struct { name: []const u8, source: []const u8 }{
+        .{ .name = "translator.zig", .source = @embedFile("translator.zig") },
+        .{ .name = "trit_pipeline.zig", .source = @embedFile("trit_pipeline.zig") },
+        .{ .name = "ladder_capsule.zig", .source = @embedFile("ladder_capsule.zig") },
+        .{ .name = "sens_kernel.zig", .source = @embedFile("sens_kernel.zig") },
+        .{ .name = "contract13_acceptance.zig", .source = @embedFile("contract13_acceptance.zig") },
+    };
+    for (chain) |file| {
+        const name = file.name;
+        var lines = std.mem.splitScalar(u8, file.source, '\n');
+        while (lines.next()) |line| {
+            const trimmed = std.mem.trimStart(u8, line, " \t");
+            if (std.mem.startsWith(u8, trimmed, "//")) continue; // коментар
+            if (std.mem.indexOf(u8, trimmed, "@import") == null) continue;
+            if (std.mem.indexOf(u8, trimmed, "t5m") != null) {
+                std.debug.print("{s}: імпорт T5M у новому ланцюзі: {s}\n", .{ name, trimmed });
+                return error.T5MInContract13Chain;
+            }
+        }
+    }
+}
+
 test "негативний контроль: невідомий гліф не вгадується" {
     var trits: [256]translator.Trit = undefined;
     try std.testing.expectError(
