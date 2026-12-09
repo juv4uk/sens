@@ -43,6 +43,19 @@ UNSAFE_FN = re.compile(r"\bunsafe\s+(?:extern(?:\s+\"[A-Za-z_]+\")?\s+)?fn\b")
 # Сліпа зона: асемблерні вставки не містять токена `unsafe`, тож будь-який
 # пошук по слову `unsafe` їх пропускає, а вони виконувані.
 ASM_SITE = re.compile(r"\b(?:global_asm|naked_asm|asm)!")
+
+# Конструкції, кожна з яких є окремим джерелом UB. Самі по собі вони не
+# заборонені, але їхня кількість не повинна зростати: кожна нова — це новий
+# шанс на use-after-free, type confusion або читання неініціалізованого.
+HAZARDS = {
+    "transmute": re.compile(r"\btransmute(?:_copy)?\s*(?:::<|\()"),
+    "from_raw_parts": re.compile(r"\bfrom_raw_parts(?:_mut)?\s*\("),
+    "set_len": re.compile(r"\bset_len\s*\("),
+    "into_raw": re.compile(r"\b(?:Box|Rc|Arc|CString)::into_raw\s*\("),
+    "assume_init": re.compile(r"\bassume_init(?:_read|_ref|_mut)?\s*\("),
+    "static_mut": re.compile(r"\bstatic\s+mut\b"),
+    "mem_forget": re.compile(r"\bmem::forget\s*\("),
+}
 UNSAFE_IMPL = re.compile(r"\bunsafe\s+impl\b")
 JUSTIFICATION = re.compile(r"//\s*(SAFETY|БЕЗПЕКА)\b")
 
@@ -70,6 +83,7 @@ def scan_source(path_label: str, source: str) -> dict:
         "unsafe_fns": len(UNSAFE_FN.findall(source)),
         "unsafe_impls": len(UNSAFE_IMPL.findall(source)),
         "asm_sites": len(ASM_SITE.findall(source)),
+        "hazards": {name: len(rx.findall(source)) for name, rx in HAZARDS.items()},
         "unjustified_blocks": unjustified,
     }
 
@@ -84,6 +98,7 @@ def totals(rows: list[dict]) -> dict:
     fns = sum(r["unsafe_fns"] for r in rows)
     impls = sum(r["unsafe_impls"] for r in rows)
     asm = sum(r["asm_sites"] for r in rows)
+    hazards = {name: sum(r["hazards"][name] for r in rows) for name in HAZARDS}
     unjustified = sum(len(r["unjustified_blocks"]) for r in rows)
     per_kloc = round(mentions / lines * 1000, 2) if lines else 0.0
     return {
@@ -93,6 +108,7 @@ def totals(rows: list[dict]) -> dict:
         "unsafe_fns": fns,
         "unsafe_impls": impls,
         "asm_sites": asm,
+        "hazards": hazards,
         "unjustified_blocks": unjustified,
         "unsafe_per_kloc": per_kloc,
     }
@@ -114,6 +130,15 @@ def budget_failures(now: dict, base: dict) -> list[str]:
         after = now.get(field, 0)
         if after > before:
             failures.append(f"{label}: {before} → {after}{suffix}")
+
+    # Кожна небезпечна конструкція окремо: `transmute`, `from_raw_parts`,
+    # `set_len`, `into_raw`, `assume_init`, `static mut`, `mem::forget`.
+    # Вони не заборонені, але кожна нова — це новий шанс на UB.
+    base_hazards = base.get("hazards", {})
+    for name, count in now.get("hazards", {}).items():
+        allowed = base_hazards.get(name, 0)
+        if count > allowed:
+            failures.append(f"небезпечна конструкція {name}: {allowed} → {count}")
     return failures
 
 
@@ -176,6 +201,10 @@ def main() -> int:
         f"= {now['unsafe_per_kloc']} на 1000"
     )
     print(f"блоків без // SAFETY: {now['unjustified_blocks']}")
+    print(
+        "небезпечні конструкції: "
+        + ", ".join(f"{k}={v}" for k, v in now["hazards"].items() if v)
+    )
 
     if args.report:
         worst = sorted(rows, key=lambda r: r["unsafe_blocks"], reverse=True)[:10]
