@@ -124,7 +124,13 @@ ProgramTritStream:
 
 Дорогі архівні, benchmark та platform matrix runs запускаються окремо за потребою. Кожен job має exact SHA, чітку межу PASS/FAIL/SKIPPED; SKIPPED не є PASS. Нові workflow не дублюють один одного.
 
-## 9. Обов'язкові етапи переходу
+## 9. Наявний self-reader, який треба розвинути
+
+Self-reading не починається з нуля. У `lib/repl-core.lisp` вже є SENS-native обходи та перевірки `domain-table-1`, зокрема `репл-назва-з-таблиці`, `репл-код-з-таблиці`, `репл-перевірити-доменну-таблицю?` і перевірки каталогу. `scripts/check-trilingual-surface.lisp` передає файл доменної таблиці самому SENS, перевіряє його структуру й витягує рядки. Це базовий reusable path для schema v2, а не підстава писати новий host parser.
+
+Нова реалізація має доповнити цей шлях читанням `definition`, exact dependencies, law refs і незалежних admission states; повторне розроблення вже наявного читача заборонене без доказу, що його межі не підходять.
+
+## 10. Обов'язкові етапи переходу
 
 - **A — Freeze evidence, not semantics:** зафіксувати базовий корпус, існуючі таблиці, definition locations і compiler consumers.
 - **B — Table format:** узгодити схему, додати SENS self-reader та перевірку round-trip старих canonical tables.
@@ -134,11 +140,11 @@ ProgramTritStream:
 - **F — Test/CI cutover:** перенести format-specific tests в архів, семантичні тести перезапустити на новому шляху.
 - **G — Ratification and release:** тільки після повного exact-head CI та owner ratification оголосити T5M історичним форматом.
 
-## 10. Заборонені скорочення
+## 11. Заборонені скорочення
 
 Не змінювати Contract 12.0 під виглядом підготовки; не вигадувати закони або callable status; не видаляти старі докази; не переписувати всі domain files одним механічним скриптом без пер-domain diff; не запускати новий workflow на кожну таблицю; не merge-ити PR без exact-head evidence; не називати незавершений Translator/compiler production-ready.
 
-## 11. Відкриті рішення для власника
+## 12. Відкриті рішення для власника
 
 1. Канонічний physical representation трит-потоку: один whole-file packed form, його межі, versioning та digest.
 2. Чи трит 2 є тільки міжсловним framing, чи має окреме законне значення в даних.
