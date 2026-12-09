@@ -1472,3 +1472,132 @@ test "односимвольний кириличний параметр роз�
         try std.testing.expect(length > 0);
     }
 }
+
+// ---------------------------------------------------------------------------
+// Щільне пакування тритів у байти: 5 тритів на байт.
+//
+// `Trit` — це `enum(u2)`, тобто 2 біти на трит. Це зручно для роботи, але
+// марнує 20 % місця: трит несе log2(3) ≈ 1.585 біта, а не 2.
+//
+// 3^5 = 243 ≤ 256, тому **п'ять тритів вкладаються в один байт точно**, без
+// втрат і без залишку. Це не нова семантика й не зміна Contract 12.0: це
+// транспортне кодування того самого потоку тритів.
+//
+// Програма пакується **цілком**, одним викликом, а не по одному триту чи
+// байту: саме цього вимагає простий транслятор.
+// ---------------------------------------------------------------------------
+
+/// Максимум тритів в одному байті: 3^5 = 243.
+pub const trits_per_byte: usize = 5;
+
+/// Скільки байтів потрібно, щоб запакувати `count` тритів.
+pub fn packedLength(count: usize) usize {
+    return (count + trits_per_byte - 1) / trits_per_byte;
+}
+
+/// Пакує весь потік тритів у байти. Повертає кількість записаних байтів.
+///
+/// Останній байт може бути частковим: відсутні трити вважаються нульовими.
+/// Тому розпакування мусить знати точну довжину потоку — вона передається
+/// окремо, а не виводиться з довжини байтів.
+pub fn packTrits(trits: []const Trit, output: []u8) Error!usize {
+    const needed = packedLength(trits.len);
+    if (output.len < needed) return error.OutputTooSmall;
+
+    var index: usize = 0;
+    var written: usize = 0;
+    while (index < trits.len) : (written += 1) {
+        var accumulator: u32 = 0;
+        var weight: u32 = 1;
+        var filled: usize = 0;
+        while (filled < trits_per_byte and index < trits.len) : ({
+            index += 1;
+            filled += 1;
+            weight *= 3;
+        }) {
+            accumulator += @as(u32, @intFromEnum(trits[index])) * weight;
+        }
+        output[written] = @intCast(accumulator);
+    }
+    return written;
+}
+
+/// Розпаковує `count` тритів із байтів. Зворотний до `packTrits`.
+pub fn unpackTrits(bytes: []const u8, count: usize, output: []Trit) Error!usize {
+    if (output.len < count) return error.OutputTooSmall;
+    if (bytes.len < packedLength(count)) return error.OutputTooSmall;
+
+    var index: usize = 0;
+    while (index < count) : (index += 1) {
+        const byte = bytes[index / trits_per_byte];
+        var divisor: u32 = 1;
+        var step: usize = 0;
+        while (step < index % trits_per_byte) : (step += 1) divisor *= 3;
+        const digit = (@as(u32, byte) / divisor) % 3;
+        output[index] = @enumFromInt(digit);
+    }
+    return count;
+}
+
+test "щільне пакування: 5 тритів на байт, без втрат" {
+    var trits: [64]Trit = undefined;
+    for (&trits, 0..) |*slot, i| slot.* = @enumFromInt(i % 3);
+
+    var bytes: [packedLength(64)]u8 = undefined;
+    const written = try packTrits(trits[0..], bytes[0..]);
+    try std.testing.expectEqual(packedLength(64), written);
+    try std.testing.expectEqual(@as(usize, 13), written); // ceil(64/5)
+
+    var restored: [64]Trit = undefined;
+    _ = try unpackTrits(bytes[0..], trits.len, restored[0..]);
+    try std.testing.expectEqualSlices(Trit, trits[0..], restored[0..]);
+}
+
+test "щільне пакування: граничні довжини" {
+    // 0, 1, 5 і 6 тритів — межі повного байта; 11 — два байти й хвіст.
+    const cases = [_]usize{ 0, 1, 5, 6, 11 };
+    for (cases) |count| {
+        // Заповнюємо рівно `count` тритів, решту масиву не чіпаємо.
+        var trits: [16]Trit = [_]Trit{.zero} ** 16;
+        for (trits[0..count], 0..) |*slot, i| slot.* = @enumFromInt(i % 3);
+
+        var bytes: [4]u8 = [_]u8{0} ** 4;
+        const written = try packTrits(trits[0..count], bytes[0..]);
+        try std.testing.expectEqual(packedLength(count), written);
+
+        var restored: [16]Trit = [_]Trit{.zero} ** 16;
+        _ = try unpackTrits(bytes[0..], count, restored[0..]);
+        try std.testing.expectEqualSlices(Trit, trits[0..count], restored[0..count]);
+    }
+}
+
+test "щільне пакування: 243 — максимум, що влазить у байт" {
+    // Усі п'ять тритів = 2 (separator): 2+6+18+54+162 = 242, не 243.
+    const max_trits = [_]Trit{ .separator, .separator, .separator, .separator, .separator };
+    var bytes: [1]u8 = undefined;
+    _ = try packTrits(max_trits[0..], bytes[0..]);
+    try std.testing.expectEqual(@as(u8, 242), bytes[0]);
+
+    // 3^5 = 243 ≤ 256 — саме тому п'ять, а не шість: 3^6 = 729 > 256.
+    try std.testing.expect(243 <= 256);
+    try std.testing.expect(729 > 256);
+}
+
+test "щільне пакування: реальна програма пакується цілком" {
+    const source = "(функція (б) (сполучити б ()))";
+    var trits: [4096]Trit = undefined;
+    const count = try Translator.translate(source, trits[0..]);
+    try std.testing.expect(count > 0);
+
+    var bytes: [1024]u8 = undefined;
+    const written = try packTrits(trits[0..count], bytes[0..]);
+    try std.testing.expectEqual(packedLength(count), written);
+
+    var restored: [4096]Trit = undefined;
+    _ = try unpackTrits(bytes[0..written], count, restored[0..]);
+    try std.testing.expectEqualSlices(Trit, trits[0..count], restored[0..count]);
+
+    // Щільність: 5 тритів на байт проти 4 при двобітовому кодуванні.
+    const naive_bytes = (count + 3) / 4;
+    try std.testing.expect(written <= naive_bytes);
+}
