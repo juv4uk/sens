@@ -10,6 +10,17 @@ use std::{any::Any, cmp::Ordering, fmt, ops::Neg, rc::Rc, str::FromStr};
 #[derive(Clone)]
 pub struct OpaqueHostResource(Rc<dyn Any>);
 
+/// Heap-owned payload for an opaque host handle. Keeping its fat pointers out
+/// of `Value` preserves the narrow value/cons-cell layout; cloning a handle
+/// shares this payload and its host resource.
+#[doc(hidden)]
+#[derive(Clone, Debug)]
+pub struct OpaqueHostHandle {
+    kind: Rc<str>,
+    token: u64,
+    resource: OpaqueHostResource,
+}
+
 impl OpaqueHostResource {
     fn new<T: Any>(resource: T) -> Self {
         Self(Rc::new(resource))
@@ -582,11 +593,7 @@ pub enum Value {
     /// Opaque value supplied by an embedding host. Source syntax cannot
     /// construct this variant, so a Lisp program may retain and pass a handle
     /// but cannot forge a host token.
-    HostHandle {
-        kind: Rc<str>,
-        token: u64,
-        resource: OpaqueHostResource,
-    },
+    HostHandle(Rc<OpaqueHostHandle>),
     /// Persistent vector: O(1) indexed access for numeric workloads
     /// Незмінний вектор. **Без `RefCell` навмисно:** `RefCell` дозволяв
     /// покласти вектор у нього самого, і це був ЄДИНИЙ шлях до циклу в
@@ -656,18 +663,9 @@ impl PartialEq for Value {
                 left.len() == right.len() && left.iter().zip(right.iter()).all(|(l, r)| l == r)
             }
             (Value::NumericBuffer(left), Value::NumericBuffer(right)) => left == right,
-            (
-                Value::HostHandle {
-                    kind: left_kind,
-                    token: left_token,
-                    ..
-                },
-                Value::HostHandle {
-                    kind: right_kind,
-                    token: right_token,
-                    ..
-                },
-            ) => left_kind == right_kind && left_token == right_token,
+            (Value::HostHandle(left), Value::HostHandle(right)) => {
+                left.kind == right.kind && left.token == right.token
+            },
             // Functions have identity: two separately created closures are not equal.
             // Funktsii maiut identychnist: dva okremo stvoreni zamykannia ne ye rivnymy.
             // Funktionen besitzen Identität: Zwei getrennt erzeugte Closures sind nicht gleich.
@@ -692,17 +690,17 @@ impl Value {
     /// The core can retain, clone, compare, and display this handle, but only
     /// the host that knows `T` can downcast the resource to use it.
     pub fn host_resource<T: Any>(kind: impl Into<Rc<str>>, token: u64, resource: T) -> Self {
-        Self::HostHandle {
+        Self::HostHandle(Rc::new(OpaqueHostHandle {
             kind: kind.into(),
             token,
             resource: OpaqueHostResource::new(resource),
-        }
+        }))
     }
 
     /// Returns the embedding-owned identity of an opaque handle.
     pub fn as_host_handle(&self) -> Option<(&str, u64)> {
         match self {
-            Self::HostHandle { kind, token, .. } => Some((kind, *token)),
+            Self::HostHandle(handle) => Some((handle.kind.as_ref(), handle.token)),
             _ => None,
         }
     }
@@ -711,11 +709,9 @@ impl Value {
     /// match. SENS source cannot construct or inspect host resources.
     pub fn as_host_resource<T: Any>(&self, kind: &str) -> Option<&T> {
         match self {
-            Self::HostHandle {
-                kind: actual_kind,
-                resource,
-                ..
-            } if actual_kind.as_ref() == kind => resource.downcast_ref(),
+            Self::HostHandle(handle) if handle.kind.as_ref() == kind => {
+                handle.resource.downcast_ref()
+            }
             _ => None,
         }
     }
@@ -845,10 +841,10 @@ impl Value {
 fn render(value: &Value, quote_strings: bool) -> String {
     match value {
         Value::Builtin(builtin) => format!("#<builtin {}>", builtin.name),
-        Value::HostHandle { kind, .. } => match kind.as_ref() {
+        Value::HostHandle(handle) => match handle.kind.as_ref() {
             "tcp-connection" => "<tcp-connection>".to_string(),
             "tcp-listener" => "<tcp-listener>".to_string(),
-            _ => format!("#<host-handle {kind}>"),
+            _ => format!("#<host-handle {}>", handle.kind),
         },
         Value::Vector(v) => {
             let items: Vec<String> = v
