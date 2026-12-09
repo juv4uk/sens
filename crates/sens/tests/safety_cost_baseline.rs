@@ -775,17 +775,32 @@ fn the_whole_program_becomes_one_trit_stream() {
 // шар. Саме тому цей тест — насіння self-hosting, а не ще одна перевірка.
 
 #[test]
-fn sens_reads_its_own_standard_library_source() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/core4.lisp");
-    let source = std::fs::read_to_string(&path)
-        .unwrap_or_else(|error| panic!("не читається {}: {error}", path.display()));
+fn sens_reads_its_own_standard_library_source_through_sens_reader() {
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
 
-    let expressions = sens::parse(&source)
-        .unwrap_or_else(|error| panic!("SENS не розібрав власну бібліотеку: {error:?}"));
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/core4.lisp")
+        .canonicalize()
+        .expect("Core4 source path must exist")
+        .to_string_lossy()
+        .replace('\\\\', "/")
+        .replace('"', "\\\\"");
 
+    let mut session = sens::Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+
+    // The host exposes only the file capability. SENS itself reads the file
+    // and parses every top-level form through its public read-all function.
+    let program = format!("(читати-всі (читати-файл \"{}\"))", path);
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("SENS self-reader rejected core4.lisp: {error:?}"));
+
+    let rendered = result.value.to_string();
+    let top_level_definitions = rendered.matches("(визначити ").count();
     assert!(
-        expressions.len() > 1000,
-        "core4.lisp мусить дати понад 1000 топ-рівневих форм, отримали {}",
-        expressions.len()
+        top_level_definitions > 1000,
+        "SENS reader must return the complete Core4 definition sequence; found {top_level_definitions} definitions"
     );
 }
