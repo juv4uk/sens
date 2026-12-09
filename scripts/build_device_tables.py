@@ -74,6 +74,9 @@ import struct
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from domain_row import split_row  # noqa: E402
+
 try:
     import yaml
 except ImportError:
@@ -160,7 +163,7 @@ def parse_domain_table(path: Path) -> tuple[int, dict[str, str]]:
         stripped = line.strip()
         if not stripped or stripped.startswith("#") or "|" not in stripped:
             continue
-        cells = [cell.strip() for cell in stripped.split("|")]
+        cells = [cell.strip() for cell in split_row(stripped)]
         bits = cells[0]
         if not bits or set(bits) - {"0", "1"} or len(bits) != width:
             continue
