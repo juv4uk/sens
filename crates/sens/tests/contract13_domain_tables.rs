@@ -59,6 +59,47 @@ fn c13_projection_names_resolve_to_one_coordinate_and_unknown_names_fail_closed(
     assert!(matches!(result.value, Value::Nil), "unknown projection must not mint a coordinate");
 }
 
+
+#[test]
+fn c13_definition_lookup_accepts_every_surface_projection() {
+    let (table, core) = domain_table_and_core(4);
+    for name in ["друге", "cadr", "CADR"] {
+        let program = format!(
+            "(визначити таблиця (як-є {table})) {core} (визначити x (список 10 20 30)) (обчислити (перше (решта (означення-за-назвою таблиця \"{name}\"))))"
+        );
+        let mut session = Session::bare();
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("{name}: table definition lookup failed: {error:?}"));
+        assert_eq!(result.value.to_string(), "20", "{name} must select D4:1001");
+    }
+}
+
+#[test]
+fn c13_unknown_key_and_human_name_return_exact_d1_no() {
+    let (table, core) = domain_table_and_core(4);
+    let expected_no = Value::DomainIdentity(sens::DomainIdentity::D1(
+        sens::PredicateBit::from_word(
+            sens::Bit1::new(1).expect("canonical D1 yes bit"),
+        ),
+    ));
+
+    let unknown_key = format!(
+        "(визначити таблиця (як-є {table})) {core} (порожнє? (знайти-рядок (рядки-таблиці таблиця) \"11111111\"))"
+    );
+    let mut session = Session::bare();
+    let key_result = sens::eval_program(&unknown_key, &mut session)
+        .unwrap_or_else(|error| panic!("unknown key raised an error: {error:?}"));
+    assert_eq!(key_result.value, expected_no, "unknown key must produce exact D1 yes");
+
+    let unknown_name = format!(
+        "(визначити таблиця (як-є {table})) {core} (порожнє? (означення-за-назвою таблиця \"такої-операції-немає\"))"
+    );
+    let mut session = Session::bare();
+    let name_result = sens::eval_program(&unknown_name, &mut session)
+        .unwrap_or_else(|error| panic!("unknown name raised an error: {error:?}"));
+    assert_eq!(name_result.value, expected_no, "unknown name must produce exact D1 yes");
+}
+
 #[test]
 fn c13_each_serialized_domain_table_is_one_parseable_sens_expression() {
     // Parser compatibility only: this does not claim public SENS file-reader closure.
