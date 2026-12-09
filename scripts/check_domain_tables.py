@@ -56,13 +56,33 @@ COLUMNS = ["bits", "uk", "ukr", "san", "en", "lisp", "sym", "semantics", "def"]
 # ----------------------------------------------------------------------
 # Читання таблиць у форматі лінії A
 # ----------------------------------------------------------------------
-def read_table(path: Path) -> tuple[int, list[dict[str, str]]]:
-    """Повертає (домен, список рядків-словників за колонками COLUMNS)."""
+def read_table(path: Path) -> tuple[int, list[dict[str, str]], bool]:
+    """Повертає (домен, рядки, чи домен документований як ЧАСТКОВИЙ).
+
+    Д11 — не повний простір 2^11. Його власний заголовок каже:
+    «Д11 — РОБОЧИЙ ДОМЕН РОЗШИРЕННЯ» і далі описує закон selector-suffix-
+    extension: для кожного батька з D10 існують p0 і p1. Заповнено 512
+    рядків — це не діра, а обсяг, який закон поки покриває.
+
+    Тому вимагати 2^n можна лише від повних доменів. Для часткових
+    перевіряємо ширину, відсутність дублів і відсутність хибних бітів.
+    """
     text = path.read_text(encoding="utf-8")
     match = re.search(r"^domain:\s*(\d+)", text, re.M)
     if not match:
         raise ValueError(f"{path.name}: немає рядка `domain:`")
     domain = int(match.group(1))
+    # Маркер частковости живе в ДЖЕРЕЛІ `.lisp`, а не в згенерованому `.yaml`:
+    # «Д11 — РОБОЧИЙ ДОМЕН РОЗШИРЕННЯ». Генератор копіює лише колонки.
+    partial = False
+    for candidate in (path, path.with_suffix(".lisp")):
+        if not candidate.exists():
+            continue
+        head = candidate.read_text(encoding="utf-8")[:1500]
+        if ("РОБОЧИЙ ДОМЕН" in head or "ЧАСТКОВИЙ" in head
+                or "ДОМЕН РОЗШИРЕННЯ" in head):
+            partial = True
+            break
 
     rows: list[dict[str, str]] = []
     for line in text.split("\n"):
@@ -74,13 +94,13 @@ def read_table(path: Path) -> tuple[int, list[dict[str, str]]]:
             continue
         rows.append({name: (cells[i] if i < len(cells) else "")
                      for i, name in enumerate(COLUMNS)})
-    return domain, rows
+    return domain, rows, partial
 
 
 def all_tables() -> dict[int, list[dict[str, str]]]:
     tables: dict[int, list[dict[str, str]]] = {}
     for path in sorted(DOMAINS.glob("d*.yaml")):
-        domain, rows = read_table(path)
+        domain, rows, _partial = read_table(path)
         tables[domain] = rows
     return tables
 
@@ -88,11 +108,15 @@ def all_tables() -> dict[int, list[dict[str, str]]]:
 # ----------------------------------------------------------------------
 # 1. Форма таблиці
 # ----------------------------------------------------------------------
-def verify_table_shape(tables: dict[int, list[dict[str, str]]]) -> int:
-    """Кожна таблиця: рівно 2^n рядків, правильна ширина, без дір і дублів."""
+def verify_table_shape() -> int:
+    """Кожна ПОВНА таблиця: рівно 2^n рядків, правильна ширина, без дір і дублів.
+
+    Часткові домени (Д11) перевіряються лише на ширину й дублі — їхній обсяг
+    визначає доменний закон, а не 2^n.
+    """
     problems = 0
-    for domain in sorted(tables):
-        rows = tables[domain]
+    for path in sorted(DOMAINS.glob("d*.yaml")):
+        domain, rows, partial = read_table(path)
         expected = 1 << domain
         seen: set[str] = set()
         bad_width = 0
@@ -105,14 +129,21 @@ def verify_table_shape(tables: dict[int, list[dict[str, str]]]) -> int:
                 duplicated += 1
             seen.add(bits)
         missing = expected - len(seen)
-        ok = (len(rows) == expected and bad_width == 0
-              and duplicated == 0 and missing == 0)
+
+        if partial:
+            ok = bad_width == 0 and duplicated == 0
+            note = f"частковий домен: {len(rows)} із {expected}"
+        else:
+            ok = (len(rows) == expected and bad_width == 0
+                  and duplicated == 0 and missing == 0)
+            note = f"{len(rows)}/{expected} рядків"
+
         if ok:
-            print(f"  [OK] D{domain}: {len(rows)}/{expected} рядків, ширина {domain}")
+            print(f"  [OK] D{domain}: {note}, ширина {domain}")
         else:
             problems += 1
-            print(f"  [FAIL] D{domain}: рядків {len(rows)}/{expected}, "
-                  f"хибна ширина {bad_width}, дублів {duplicated}, дір {missing}")
+            print(f"  [FAIL] D{domain}: {note}, хибна ширина {bad_width}, "
+                  f"дублів {duplicated}, дір {missing}")
     return problems
 
 
@@ -181,6 +212,37 @@ def _decode_rust_char(token: str) -> str:
     return token
 
 
+def _decode_lisp_cell(value: str) -> str:
+    """Розкодувати клітинку таблиці: `\" \"` -> ` `, `\"\\\"\"` -> `\"`.
+
+    ВАЖЛИВО. Таблиця зберігає клітинки в ТІЙ САМІЙ формі, що й джерело
+    `.lisp` — рядковий літерал уже має лапки. Без розкодування порівняння
+    з Rust-символом дає хибну розбіжність:
+
+        таблиця: `\" \"` (3 символи)   Rust: `' '` (1 символ)   ← НЕ розбіжність
+
+    Перша версія цього чекера порівнювала сирі клітинки й тому показала
+    29 UK і 95 SAN «розбіжностей», яких насправді не було. Помилка була в
+    чекері, не в даних.
+    """
+    text = value.strip()
+    if len(text) >= 2 and text.startswith('"') and text.endswith('"'):
+        inner = text[1:-1]
+        out: list[str] = []
+        index = 0
+        while index < len(inner):
+            char = inner[index]
+            if char == "\\" and index + 1 < len(inner):
+                following = inner[index + 1]
+                out.append({"n": "\n", "t": "\t", "r": "\r"}.get(following, following))
+                index += 2
+                continue
+            out.append(char)
+            index += 1
+        return "".join(out)
+    return text
+
+
 def _compare_array(array: str, field: str, text: str,
                    rows: list[dict[str, str]]) -> int:
     block = re.search(rf"pub const {array}: \[char; 128\] = \[(.*?)\];", text, re.S)
@@ -195,7 +257,7 @@ def _compare_array(array: str, field: str, text: str,
         unprintable = index < 32 or index == 127
         bits = f"{index:07b}"
         expected = "" if unprintable else _decode_rust_char(token)
-        got = "" if unprintable else (by_bits.get(bits, {}).get(field) or "")
+        got = "" if unprintable else _decode_lisp_cell(by_bits.get(bits, {}).get(field) or "")
         if expected != got:
             drift.append((bits, expected, got))
     if not drift:
@@ -303,7 +365,7 @@ def main() -> int:
         return 1
 
     print("1. Форма таблиць")
-    failures = verify_table_shape(tables)
+    failures = verify_table_shape()
     print("2. Тіла з lib/ розбираються")
     failures += verify_bodies_parse()
     print("3. Деванагарі проти Rust")
