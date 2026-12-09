@@ -204,7 +204,7 @@ struct SessionState {
     fs_read_roots: Option<Vec<PathBuf>>,
     /// Optional maximum file-read size. None preserves the trusted historical profile.
     fs_read_byte_limit: Option<usize>,
-    fs_write_roots: Option<Vec<PathBuf>>;
+    fs_write_roots: Option<Vec<PathBuf>>,
     /// (host-or-bind-address, first-port, last-port), inclusive.
     tcp_connect_allowlist: Option<Vec<(String, u16, u16)>>,
     tcp_listen_allowlist: Option<Vec<(String, u16, u16)>>,
