@@ -455,9 +455,12 @@ fn binary_frame_stream_for_value(value: &Value) -> Result<PackedBitstream, Strin
 ///
 /// # Safety
 ///
-/// `session` must be null or a live session, `source` a valid NUL-terminated
-/// string, and every out pointer non-null and writable. Bytes written to
-/// `*out_bytes` must be released with `sens_embed_free_bits`.
+/// `session` must be null or a live session; `source` must be null or a
+/// valid NUL-terminated byte sequence. `out_bytes`, `out_len`, and
+/// `out_bit_len` must be non-null and writable. `out_error` is optional:
+/// when non-null it must be writable and any returned string must be released
+/// with `sens_embed_free_string`. Bytes written to `*out_bytes` must be
+/// released with `sens_embed_free_bits`.
 #[no_mangle]
 pub unsafe extern "C" fn sens_embed_eval_binary(
     session: *mut SensEmbedSession,
