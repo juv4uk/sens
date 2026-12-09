@@ -539,7 +539,7 @@ fn core_plus_table_resolves_an_operation_to_its_definition() {
     // Таблицю треба ЦИТУВАТИ: у клітинках `def` лежать вирази з вільним `x`,
     // а `(semantics …)` — не виклик. Без `як-є` SENS спробує їх обчислити.
     let program = format!(
-        "(визначити таблиця (як-є {table})) {core} (визначити x (список 10 20 30)) (обчислити (перше (решта (означення таблиця \\\"1001\\\"))))"
+        "(визначити таблиця (як-є {table})) {core} (визначити x (список 10 20 30)) (обчислити (перше (решта (означення таблиця \"1001\"))))"
     );
     let mut session = sens::Session::bare();
     let result = sens::eval_program(&program, &mut session)
@@ -555,7 +555,7 @@ fn core_plus_table_resolves_an_operation_to_its_definition() {
 fn core_returns_nil_for_an_unknown_key() {
     let (table, core) = domain_core_and_table(4);
     let program = format!(
-        "(визначити таблиця (як-є {table})) {core} (порожнє? (знайти-рядок (рядки-таблиці таблиця) \\\"11111111\\\"))"
+        "(визначити таблиця (як-є {table})) {core} (порожнє? (знайти-рядок (рядки-таблиці таблиця) \"11111111\"))"
     );
     let mut session = sens::Session::bare();
     let result = sens::eval_program(&program, &mut session)
