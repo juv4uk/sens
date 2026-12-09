@@ -143,7 +143,9 @@ fn build_surface_layer(base: &Environment, surface: WebSurface) -> Result<Enviro
             WebSurface::Ukrainian => ("uk.lisp", UK_SURFACE_ASSET),
             WebSurface::UkrainianFull => ("ukr.lisp", UKR_SURFACE_ASSET),
             WebSurface::Sanskrit => ("sa.lisp", SA_SURFACE_ASSET),
-            WebSurface::Core | WebSurface::English => unreachable!(),
+            WebSurface::Core | WebSurface::English => {
+            unreachable!("web surface resolves only Ukrainian or Sanskrit before this match")
+        }
         };
         let source = source_asset(asset)?;
         eval_program(&source, &mut session)

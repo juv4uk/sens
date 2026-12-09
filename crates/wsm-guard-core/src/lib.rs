@@ -45,7 +45,14 @@ fn exact_words(id: u32, label: &str) -> Result<Vec<ExactDomainWord>, String> {
             .checked_add(4)
             .filter(|end| *end <= records.len())
             .ok_or_else(|| format!("ZIG_GUARD_T5M_TRUNCATED_WIDTH label={label}"))?;
-        let width = u32::from_be_bytes(records[offset..header_end].try_into().unwrap()) as usize;
+        // `header_end` обчислено як `offset + 4` з перевіркою межі вище, тож
+        // зріз має рівно чотири байти. Перетворення спирається на це, і збій
+        // тут означав би дефект перевірки, а не вхідних даних.
+        let width = u32::from_be_bytes(
+            records[offset..header_end]
+                .try_into()
+                .expect("header_end = offset + 4 is bounds-checked above"),
+        ) as usize;
         let bits_end = header_end
             .checked_add(width)
             .filter(|end| width > 0 && *end <= records.len())

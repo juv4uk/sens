@@ -233,7 +233,9 @@ pub(crate) fn exact_words_add_sub(operator: &str, left: &[u64], right: &[u64]) -
             "-" => {
                 sens_words_sub_exact(left.as_ptr(), right.as_ptr(), out.as_mut_ptr(), left.len())
             }
-            _ => unreachable!(),
+            // Тіло функції виконується лише після перевірки `operator`
+            // вище; інше значення тут означало б дефект цієї перевірки.
+            other => unreachable!("exact word arithmetic admits only \"+\" and \"-\", got {other:?}"),
         }
     }
     #[cfg(not(all(target_arch = "x86_64", target_os = "linux")))]
@@ -391,8 +393,6 @@ pub(crate) fn exact_small_integer_quotient(width: usize, a: i64, b: i64) -> Opti
     }
     #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
     {
-        // SAFETY: b != 0, обидва операнди <= 48 знакових бітів,
-        // тому IDIV не переповнить i64, &mut remainder придатний для запису.
         let mut remainder = 0_i64;
         // SAFETY: b != 0 and both inputs were range-checked to at most 48
         // signed bits, so IDIV cannot overflow i64. The remainder is a live,

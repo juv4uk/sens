@@ -582,18 +582,28 @@ fn decode_binary_number(
 }
 
 fn decode_domain_identity(reader: &mut BitReader<'_>) -> Result<BinaryFrame, BinaryFrameError> {
+    let frame_start = reader.position();
     let width = usize::from(reader.read_fixed_u8(3)?) + 1;
     let payload = reader.read_fixed_u8(width)?;
+    // Раніше тут стояв `.unwrap()`. Він не панікував лише тому, що
+    // `read_fixed_u8(width)` маскує значення до `width` біт. Щойно маска
+    // зміниться або з'явиться інше джерело `payload`, програма падала б
+    // замість того, щоб повернути помилку кадру. Тепер кожна гілка перевіряє
+    // вкладення сама, і відмова стає типовою помилкою, а не панікою.
+    let overflow = |width: usize| BinaryFrameError::UnsupportedDomainWidth {
+        index: frame_start,
+        width,
+    };
     let source = match width {
-        1 => crate::BinarySourceWord::W1(crate::Bit1::new(payload).unwrap()),
-        2 => crate::BinarySourceWord::W2(crate::Bit2::new(payload).unwrap()),
-        3 => crate::BinarySourceWord::W3(crate::Bit3::new(payload).unwrap()),
-        4 => crate::BinarySourceWord::W4(crate::Bit4::new(payload).unwrap()),
-        5 => crate::BinarySourceWord::W5(crate::Bit5::new(payload).unwrap()),
-        6 => crate::BinarySourceWord::W6(crate::Bit6::new(payload).unwrap()),
-        7 => crate::BinarySourceWord::W7(crate::Bit7::new(payload).unwrap()),
-        8 => crate::BinarySourceWord::W8(crate::Bit8::new(payload).unwrap()),
-        _ => unreachable!("three-bit width tag + 1 is always 1..=8"),
+        1 => crate::BinarySourceWord::W1(crate::Bit1::new(payload).ok_or_else(|| overflow(width))?),
+        2 => crate::BinarySourceWord::W2(crate::Bit2::new(payload).ok_or_else(|| overflow(width))?),
+        3 => crate::BinarySourceWord::W3(crate::Bit3::new(payload).ok_or_else(|| overflow(width))?),
+        4 => crate::BinarySourceWord::W4(crate::Bit4::new(payload).ok_or_else(|| overflow(width))?),
+        5 => crate::BinarySourceWord::W5(crate::Bit5::new(payload).ok_or_else(|| overflow(width))?),
+        6 => crate::BinarySourceWord::W6(crate::Bit6::new(payload).ok_or_else(|| overflow(width))?),
+        7 => crate::BinarySourceWord::W7(crate::Bit7::new(payload).ok_or_else(|| overflow(width))?),
+        8 => crate::BinarySourceWord::W8(crate::Bit8::new(payload).ok_or_else(|| overflow(width))?),
+        _ => return Err(overflow(width)),
     };
     Ok(BinaryFrame::Domain(source.domain_identity()))
 }
@@ -739,7 +749,10 @@ impl<'a> BitReader<'a> {
                     }
                 }
                 1 => break,
-                _ => unreachable!(),
+                // `read_bit` уже відхилив усе, крім 0 і 1 (NonBit), тож третя
+                // гілка недосяжна. Якщо вона колись спрацює — це дефект
+                // `read_bit`, і повідомлення має назвати саме його.
+                other => unreachable!("read_bit admitted {other}, but it returns only 0 or 1"),
             }
         }
 

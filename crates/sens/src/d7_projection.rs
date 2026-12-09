@@ -28,8 +28,13 @@ fn keyboard_d7_words(source: &str) -> Result<Vec<BinarySourceWord>, D7Projection
                     byte_offset: offset,
                 },
             )?;
+            // Таблиця D7 має бути рівно семи біт, але це властивість
+            // ЗГЕНЕРОВАНОГО файлу, а не доведений факт цього місця. Раніше
+            // тут стояв `expect`: дрейф генератора валив проекцію панікою.
+            // Функція вже повертає `Result`, і той самий варіант помилки
+            // вживається рядком нижче — тож відмова стає типовою.
             Ok(BinarySourceWord::W7(
-                Bit7::new(cell).expect("D7 table is exactly W7"),
+                Bit7::new(cell).ok_or(D7ProjectionError::UnrenderableD7Cell)?,
             ))
         })
         .collect()
