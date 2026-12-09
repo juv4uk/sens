@@ -551,6 +551,48 @@ fn core_plus_table_resolves_an_operation_to_its_definition() {
     );
 }
 
+
+#[test]
+fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
+    // The host supplies only raw filesystem access. File decoding, table loading,
+    // row lookup and def extraction are requested through SENS source functions.
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let table_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/domains/d4.sx");
+    let table_path = table_path
+        .canonicalize()
+        .expect("D4 table path must exist")
+        .to_string_lossy()
+        .replace('\\\\', "/")
+        .replace('"', "\\\\"");
+
+    let core = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains/core.sx")
+    ).expect("SENS core source must be readable");
+
+    let program = format!(
+        "(визначити таблиця (перше (читати-всі (читати-файл \\"{}\\")))) {core} \\
+         (визначити x (список 10 20 30)) \\
+         (обчислити (перше (решта (означення таблиця \\"1001\\"))))",
+        table_path
+    );
+    let mut session = sens::Session::bare();
+    sens::load_core_library(&mut session)
+        .expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session)
+        .expect("SENS file-text library must load");
+
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("SENS file-read/table execution failed: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "20",
+        "SENS must read the actual d4.sx file, extract its def and execute it"
+    );
+}
+
 #[test]
 fn core_returns_nil_for_an_unknown_key() {
     let (table, core) = domain_core_and_table(4);
