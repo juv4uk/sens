@@ -1033,7 +1033,7 @@ pub fn install() {
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod bounded_fs_materialization_tests {
     use super::{read_dir, read_file_bytes};
-    use sens::Span;
+    use sens::{ErrorKind, Span};
     use std::{
         fs,
         path::PathBuf,
@@ -1060,10 +1060,9 @@ mod bounded_fs_materialization_tests {
         fs::write(&path, [1u8, 2, 3, 4, 5]).expect("write test payload");
         let path_text = path.to_string_lossy();
 
-        assert!(
-            read_file_bytes(&path_text, TEST_SPAN, Some(4)).is_err(),
-            "a file one byte over the remaining cons budget must fail"
-        );
+        let file_error = read_file_bytes(&path_text, TEST_SPAN, Some(4))
+            .expect_err("a file one byte over the remaining cons budget must fail");
+        assert_eq!(file_error.kind, ErrorKind::OutOfMemory);
         assert_eq!(
             read_file_bytes(&path_text, TEST_SPAN, Some(5)).unwrap(),
             vec![1, 2, 3, 4, 5],
@@ -1086,10 +1085,9 @@ mod bounded_fs_materialization_tests {
         fs::write(directory.join("c"), b"").expect("create third entry");
         let path_text = directory.to_string_lossy();
 
-        assert!(
-            read_dir(&path_text, TEST_SPAN, Some(2)).is_err(),
-            "a directory one entry over the remaining cons budget must fail"
-        );
+        let directory_error = read_dir(&path_text, TEST_SPAN, Some(2))
+            .expect_err("a directory one entry over the remaining cons budget must fail");
+        assert_eq!(directory_error.kind, ErrorKind::OutOfMemory);
         assert_eq!(
             read_dir(&path_text, TEST_SPAN, Some(3)).unwrap().len(),
             3,
