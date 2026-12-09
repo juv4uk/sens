@@ -468,9 +468,10 @@ fn domain_table_definitions(domain: u32) -> Vec<String> {
         panic!("таблиця мусить бути списком");
     };
     let mut found = Vec::new();
-    for row in &items[1..] {
+    for row in items[1..].iter() {
         let sens::ExprKind::List(cells) = &row.kind else { continue };
-        for cell in cells {
+        // `cells` — це `&Rc<[Expr]>`; `Rc<[T]>` не є ітератором, потрібен `.iter()`.
+        for cell in cells.iter() {
             let sens::ExprKind::List(pair) = &cell.kind else { continue };
             let is_def = matches!(&pair[0].kind, sens::ExprKind::Symbol(name) if &**name == "def");
             if !is_def {
