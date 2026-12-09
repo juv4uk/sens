@@ -54,3 +54,23 @@ fn c13_sens_public_reader_loads_the_contract_proposal_as_one_data_form() {
         "the proposal root must preserve its declared contract sections; found {field_count}"
     );
 }
+
+#[test]
+fn c13_core4_standard_library_evaluates_from_source_after_minimal_macro_bootstrap() {
+    // Session::default installs the narrow macro nucleus and default admitted
+    // mechanisms, but does not load Core4's cached FASL. Evaluate the complete
+    // Core4 source as SENS source; this is not yet a claim of bootstrap/T5M
+    // independence because the macro nucleus itself remains a bootstrap input.
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/core4.lisp");
+    let source = std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
+
+    let mut session = Session::default();
+    sens::eval_program(&source, &mut session)
+        .unwrap_or_else(|error| panic!("Core4 source evaluation failed: {error:?}"));
+
+    let result = sens::eval_program("(тотожність 42)", &mut session)
+        .unwrap_or_else(|error| panic!("Core4 source definition is not callable: {error:?}"));
+    assert_eq!(result.value.to_string(), "42");
+}
