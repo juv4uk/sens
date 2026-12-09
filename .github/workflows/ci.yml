@@ -26,10 +26,6 @@ on:
           - artifact-retention-probe
         default: full
 
-concurrency:
-  group: sens-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
@@ -54,6 +50,9 @@ jobs:
           actual="$(git rev-parse HEAD)"
           test "$actual" = "$EXPECTED_SHA"
           echo "CHECKOUT_SHA_VERIFIED=$actual"
+      - name: Заборонити скасування або заміну попередніх push workflow
+        run: python3 scripts/check_push_workflow_retention.py
+
       - uses: dtolnay/rust-toolchain@1.99.0
       - uses: ./.github/actions/install-zig
       - name: Safety language reference corpus — before SENS build
@@ -135,6 +134,9 @@ jobs:
       # ловить випадок, коли генерація їх знову стерла.
       - name: Означення драбини не зникли
         run: python3 scripts/derive_ladder_definitions.py --check
+      # Образ капабіліті мусить відповідати Rust-хосту й лишатися SENS-читабельним.
+      - name: Образ капабіліті відповідає хосту
+        run: python3 scripts/extract_capabilities.py --check
       # Крок 1 доктрини CML: SENS-owned exact-domain export мусить відтворюватися
       # з ратифікованих таблиць. D10/D11 навмисно без чинної ратифікації, тому
       # --allow-unratified: їхня відсутність відома й задокументована, а дрейф
