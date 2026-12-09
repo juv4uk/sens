@@ -12,6 +12,7 @@ use sens::{
 };
 use std::{
     cell::RefCell,
+    io::Read,
     path::{Path, PathBuf},
     rc::Rc,
     sync::atomic::{AtomicU64, Ordering},
@@ -332,7 +333,7 @@ fn evaluate_read_dir(
         ));
     };
     ensure_fs_read_allowed(environment, "read-dir", path, span)?;
-    let entries = read_dir(path, span)?;
+    let entries = read_dir(path, span, environment.remaining_cons_budget())?;
     // Один запис каталогу — одна cons-комірка. Без заряду каталог на 100 000
     // записів вичерпував бюджет сеансу за один диспетчер.
     environment.cons_list(
@@ -377,7 +378,7 @@ fn evaluate_read_file_bytes(
         ));
     };
     ensure_fs_read_allowed(environment, "read-file-bytes", path, span)?;
-    let bytes = read_file_bytes(path, span)?;
+    let bytes = read_file_bytes(path, span, environment.remaining_cons_budget())?;
     // Один байт файлу — одна cons-комірка: 1 МіБ давав 1 048 576 комірок
     // за один диспетчер, тобто у 10× більше за весь бюджет недовіреного сеансу.
     environment.cons_list(
@@ -410,7 +411,7 @@ fn evaluate_read_file_utf8_raw(
         ));
     };
     ensure_fs_read_allowed(environment, "читати-сирий-текст-файла", path, span)?;
-    let bytes = read_file_bytes(path, span)?;
+    let bytes = read_file_bytes(path, span, None)?;
     match std::str::from_utf8(&bytes) {
         Ok(text) => Ok(Value::list([
             Value::Symbol(Rc::from("decoded")),
@@ -534,7 +535,11 @@ fn expect_tcp_byte_list(value: &Value, span: Span) -> Result<Vec<u8>, LanguageEr
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn read_dir(path: &str, span: Span) -> Result<Vec<String>, LanguageError> {
+fn read_dir(
+    path: &str,
+    span: Span,
+    remaining_cons_budget: Option<usize>,
+) -> Result<Vec<String>, LanguageError> {
     let reader = std::fs::read_dir(path).map_err(|error| {
         LanguageError::new(
             ErrorKind::InvalidForm,
@@ -542,8 +547,14 @@ fn read_dir(path: &str, span: Span) -> Result<Vec<String>, LanguageError> {
             span,
         )
     })?;
+    // Read at most one entry beyond the SENS budget. That extra entry is a
+    // sentinel proving that the final list cannot fit; never collect the rest
+    // of an attacker-controlled directory into a host Vec.
+    let materialization_limit = remaining_cons_budget
+        .map(|limit| limit.saturating_add(1))
+        .unwrap_or(usize::MAX);
     let mut entries = Vec::new();
-    for entry in reader {
+    for entry in reader.take(materialization_limit) {
         match entry {
             Ok(entry) => entries.push(entry.file_name().to_string_lossy().into_owned()),
             Err(error) => {
@@ -555,11 +566,22 @@ fn read_dir(path: &str, span: Span) -> Result<Vec<String>, LanguageError> {
             }
         }
     }
+    if remaining_cons_budget.is_some_and(|limit| entries.len() > limit) {
+        return Err(LanguageError::new(
+            ErrorKind::OutOfMemory,
+            "read-dir: session cons budget exceeded before directory materialization",
+            span,
+        ));
+    }
     Ok(entries)
 }
 
 #[cfg(target_arch = "wasm32")]
-fn read_dir(_path: &str, span: Span) -> Result<Vec<String>, LanguageError> {
+fn read_dir(
+    _path: &str,
+    span: Span,
+    _remaining_cons_budget: Option<usize>,
+) -> Result<Vec<String>, LanguageError> {
     Err(LanguageError::new(
         ErrorKind::InvalidForm,
         "read-dir: file system access is not available in this build",
@@ -568,18 +590,48 @@ fn read_dir(_path: &str, span: Span) -> Result<Vec<String>, LanguageError> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn read_file_bytes(path: &str, span: Span) -> Result<Vec<u8>, LanguageError> {
-    std::fs::read(path).map_err(|error| {
+fn read_file_bytes(
+    path: &str,
+    span: Span,
+    remaining_cons_budget: Option<usize>,
+) -> Result<Vec<u8>, LanguageError> {
+    let file = std::fs::File::open(path).map_err(|error| {
+        LanguageError::new(
+            ErrorKind::InvalidForm,
+            format!("read-file-bytes: failed to open file {path}: {error}"),
+            span,
+        )
+    })?;
+    // Take at most limit + 1 bytes before the final SENS list is built.
+    // One byte over budget is enough to fail closed; exact-boundary files
+    // continue to cons_list, which performs the actual session charge.
+    let read_limit = remaining_cons_budget
+        .map(|limit| limit.saturating_add(1) as u64)
+        .unwrap_or(u64::MAX);
+    let mut bytes = Vec::new();
+    file.take(read_limit).read_to_end(&mut bytes).map_err(|error| {
         LanguageError::new(
             ErrorKind::InvalidForm,
             format!("read-file-bytes: failed to read file {path}: {error}"),
             span,
         )
-    })
+    })?;
+    if remaining_cons_budget.is_some_and(|limit| bytes.len() > limit) {
+        return Err(LanguageError::new(
+            ErrorKind::OutOfMemory,
+            "read-file-bytes: session cons budget exceeded before file materialization",
+            span,
+        ));
+    }
+    Ok(bytes)
 }
 
 #[cfg(target_arch = "wasm32")]
-fn read_file_bytes(_path: &str, span: Span) -> Result<Vec<u8>, LanguageError> {
+fn read_file_bytes(
+    _path: &str,
+    span: Span,
+    _remaining_cons_budget: Option<usize>,
+) -> Result<Vec<u8>, LanguageError> {
     Err(LanguageError::new(
         ErrorKind::InvalidForm,
         "read-file-bytes: file system access is not available in this build",
@@ -976,4 +1028,77 @@ pub fn install() {
         "native-call-u64-raw",
         native_exec::evaluate_native_call_u64_raw,
     );
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod bounded_fs_materialization_tests {
+    use super::{read_dir, read_file_bytes};
+    use sens::{ErrorKind, Span};
+    use std::{
+        fs,
+        path::PathBuf,
+        sync::atomic::{AtomicU64, Ordering},
+    };
+
+    static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(1);
+    const TEST_SPAN: Span = Span { start: 0, end: 0 };
+
+    fn temporary_directory(label: &str) -> PathBuf {
+        let id = NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!(
+            "sens-host-{label}-{}-{id}",
+            std::process::id()
+        ));
+        fs::create_dir(&path).expect("create unique temporary test directory");
+        path
+    }
+
+    #[test]
+    fn read_file_bytes_reads_at_most_one_sentinel_byte_beyond_budget() {
+        let directory = temporary_directory("bounded-file");
+        let path = directory.join("payload.bin");
+        fs::write(&path, [1u8, 2, 3, 4, 5]).expect("write test payload");
+        let path_text = path.to_string_lossy();
+
+        let file_error = read_file_bytes(&path_text, TEST_SPAN, Some(4))
+            .expect_err("a file one byte over the remaining cons budget must fail");
+        assert_eq!(file_error.kind, ErrorKind::OutOfMemory);
+        assert_eq!(
+            read_file_bytes(&path_text, TEST_SPAN, Some(5)).unwrap(),
+            vec![1, 2, 3, 4, 5],
+            "an exact-boundary file must be preserved"
+        );
+        assert_eq!(
+            read_file_bytes(&path_text, TEST_SPAN, None).unwrap(),
+            vec![1, 2, 3, 4, 5],
+            "trusted unbounded sessions keep the full read"
+        );
+
+        fs::remove_dir_all(directory).expect("remove temporary test directory");
+    }
+
+    #[test]
+    fn read_dir_stops_after_one_sentinel_entry_beyond_budget() {
+        let directory = temporary_directory("bounded-dir");
+        fs::write(directory.join("a"), b"").expect("create first entry");
+        fs::write(directory.join("b"), b"").expect("create second entry");
+        fs::write(directory.join("c"), b"").expect("create third entry");
+        let path_text = directory.to_string_lossy();
+
+        let directory_error = read_dir(&path_text, TEST_SPAN, Some(2))
+            .expect_err("a directory one entry over the remaining cons budget must fail");
+        assert_eq!(directory_error.kind, ErrorKind::OutOfMemory);
+        assert_eq!(
+            read_dir(&path_text, TEST_SPAN, Some(3)).unwrap().len(),
+            3,
+            "an exact-boundary directory must be preserved"
+        );
+        assert_eq!(
+            read_dir(&path_text, TEST_SPAN, None).unwrap().len(),
+            3,
+            "trusted unbounded sessions keep the full enumeration"
+        );
+
+        fs::remove_dir_all(directory).expect("remove temporary test directory");
+    }
 }
