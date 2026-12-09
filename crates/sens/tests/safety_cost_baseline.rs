@@ -406,3 +406,52 @@ fn untrusted_profile_denies_tcp_by_default() {
     assert!(!environment.is_tcp_listen_allowed("0.0.0.0", 8080));
     assert!(!environment.is_process_allowed("/bin/sh"));
 }
+
+
+// --- General deny-by-default host session profile -------------------------
+
+#[test]
+fn untrusted_session_denies_every_host_boundary_by_default() {
+    let denied = Environment::untrusted();
+
+    assert!(!denied.is_process_allowed("/bin/sh"));
+    assert!(!denied.is_process_allowed("trusted-helper"));
+    assert!(!denied.is_tcp_connect_allowed("127.0.0.1", 80));
+    assert!(!denied.is_tcp_listen_allowed("127.0.0.1", 8080));
+    assert_eq!(denied.fs_read_roots(), Some(Vec::<PathBuf>::new()));
+    assert_eq!(denied.fs_write_roots(), Some(Vec::<PathBuf>::new()));
+}
+
+#[test]
+fn untrusted_session_grants_only_an_explicit_process_name() {
+    let restricted = Environment::untrusted()
+        .with_process_allowlist(vec!["trusted-helper".to_owned()]);
+
+    assert!(restricted.is_process_allowed("trusted-helper"));
+    assert!(!restricted.is_process_allowed("other-helper"));
+    assert!(!restricted.is_tcp_connect_allowed("127.0.0.1", 4100));
+    assert!(!restricted.is_tcp_listen_allowed("127.0.0.1", 4100));
+    assert_eq!(restricted.fs_read_roots(), Some(Vec::<PathBuf>::new()));
+}
+
+#[test]
+fn untrusted_tcp_keeps_its_exact_process_allowlist() {
+    let restricted = Environment::untrusted_tcp(vec!["trusted-helper".to_owned()]);
+
+    assert!(restricted.is_process_allowed("trusted-helper"));
+    assert!(!restricted.is_process_allowed("other-helper"));
+    assert!(!restricted.is_tcp_connect_allowed("127.0.0.1", 80));
+    assert!(!restricted.is_tcp_listen_allowed("127.0.0.1", 8080));
+    assert_eq!(restricted.fs_read_roots(), Some(Vec::<PathBuf>::new()));
+}
+
+#[test]
+fn trusted_root_environment_keeps_its_existing_open_policy() {
+    let trusted = Environment::root();
+
+    assert!(trusted.is_process_allowed("trusted-helper"));
+    assert!(trusted.is_tcp_connect_allowed("127.0.0.1", 80));
+    assert!(trusted.is_tcp_listen_allowed("127.0.0.1", 8080));
+    assert_eq!(trusted.fs_read_roots(), None);
+    assert_eq!(trusted.fs_write_roots(), None);
+}
