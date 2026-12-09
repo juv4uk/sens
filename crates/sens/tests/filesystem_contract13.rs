@@ -71,7 +71,7 @@ fn c13_file_text_io_uses_sens_utf8_decoder_and_preserves_rejections() {
         .unwrap_or_else(|error| panic!("invalid UTF-8 must return a SENS rejection: {error:?}"));
     assert_eq!(
         rejected.value.to_string(),
-        "(так так)",
+        "(1 1)",
         "invalid UTF-8 must never be exposed as a successful text value"
     );
 
