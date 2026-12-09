@@ -1726,3 +1726,98 @@ pub fn main(init: std.process.Init) void {
         return;
     }
 }
+
+// ---------------------------------------------------------------------------
+// Щільне пакування тритів у байти: 5 тритів на байт — канонічний wire-порядок
+// цього файлу (старший трит першим, хвіст доповнюється separator), тотожний
+// чинному mint/T5M-потоку й Translator.packTrits вище. Вільні packedLength
+// і unpackTrits — зворотна пара до нього; окремий LSB-порядок із паралельної
+// гілки сюди свідомо не перенесено, щоб не плодити два несумісні формати.
+// ---------------------------------------------------------------------------
+
+/// Максимум тритів в одному байті: 3^5 = 243.
+pub const trits_per_byte: usize = 5;
+
+/// Скільки байтів потрібно, щоб запакувати `count` тритів.
+pub fn packedLength(count: usize) usize {
+    return (count + trits_per_byte - 1) / trits_per_byte;
+}
+
+/// Розпаковує `count` тритів із байтів. Зворотний до `Translator.packTrits`:
+/// старший трит першим, відсутні слоти останнього байта — separator.
+pub fn unpackTrits(bytes: []const u8, count: usize, output: []Trit) Error!usize {
+    if (output.len < count) return error.OutputTooSmall;
+    if (bytes.len < packedLength(count)) return error.OutputTooSmall;
+
+    var index: usize = 0;
+    while (index < count) : (index += 1) {
+        const byte = bytes[index / trits_per_byte];
+        const slot = index % trits_per_byte;
+        var divisor: u32 = 1;
+        var step: usize = slot;
+        while (step < trits_per_byte - 1) : (step += 1) divisor *= 3;
+        const digit = (@as(u32, byte) / divisor) % 3;
+        output[index] = @enumFromInt(digit);
+    }
+    return count;
+}
+
+test "щільне пакування: 5 тритів на байт, без втрат" {
+    var trits: [64]Trit = undefined;
+    for (&trits, 0..) |*slot, i| slot.* = @enumFromInt(i % 3);
+
+    var bytes: [packedLength(64)]u8 = undefined;
+    const written = try Translator.packTrits(trits[0..], bytes[0..]);
+    try std.testing.expectEqual(packedLength(64), written);
+    try std.testing.expectEqual(@as(usize, 13), written); // ceil(64/5)
+
+    var restored: [64]Trit = undefined;
+    _ = try unpackTrits(bytes[0..], trits.len, restored[0..]);
+    try std.testing.expectEqualSlices(Trit, trits[0..], restored[0..]);
+}
+
+test "щільне пакування: граничні довжини" {
+    var empty_trits: [0]Trit = .{};
+    var empty_bytes: [0]u8 = .{};
+    try std.testing.expectError(error.EmptyProgram, Translator.packTrits(empty_trits[0..], empty_bytes[0..]));
+    const cases = [_]usize{ 1, 5, 6, 11 };
+    for (cases) |count| {
+        var trits: [16]Trit = [_]Trit{.zero} ** 16;
+        for (trits[0..count], 0..) |*slot, i| slot.* = @enumFromInt(i % 3);
+
+        var bytes: [4]u8 = [_]u8{0} ** 4;
+        const written = try Translator.packTrits(trits[0..count], bytes[0..]);
+        try std.testing.expectEqual(packedLength(count), written);
+
+        var restored: [16]Trit = [_]Trit{.zero} ** 16;
+        _ = try unpackTrits(bytes[0..], count, restored[0..]);
+        try std.testing.expectEqualSlices(Trit, trits[0..count], restored[0..count]);
+    }
+}
+
+test "щільне пакування: 242 — максимум байта з п'яти separator-трітів" {
+    const max_trits = [_]Trit{ .separator, .separator, .separator, .separator, .separator };
+    var bytes: [1]u8 = undefined;
+    _ = try Translator.packTrits(max_trits[0..], bytes[0..]);
+    try std.testing.expectEqual(@as(u8, 242), bytes[0]);
+    try std.testing.expect(243 <= 256);
+    try std.testing.expect(729 > 256);
+}
+
+test "щільне пакування: реальна програма пакується цілком" {
+    const source = "(функція (б) (сполучити б ()))";
+    var trits: [4096]Trit = undefined;
+    const count = try Translator.translate(source, trits[0..]);
+    try std.testing.expect(count > 0);
+
+    var bytes: [1024]u8 = undefined;
+    const written = try Translator.packTrits(trits[0..count], bytes[0..]);
+    try std.testing.expectEqual(packedLength(count), written);
+
+    var restored: [4096]Trit = undefined;
+    _ = try unpackTrits(bytes[0..written], count, restored[0..]);
+    try std.testing.expectEqualSlices(Trit, trits[0..count], restored[0..count]);
+
+    const naive_bytes = (count + 3) / 4;
+    try std.testing.expect(written <= naive_bytes);
+}

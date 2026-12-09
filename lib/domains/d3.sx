@@ -1,0 +1,14 @@
+; Самодостатня таблиця драбини доменів · Д3
+; ЗГЕНЕРОВАНО з lib/domains/d3.yaml — не редагувати вручну.
+; Колонки: bits ук укр san en lisp sym
+
+(domain-table-3
+  ("000" (ук "") (укр "") (san "") (en "") (lisp "") (sym "") (semantics "structural placeholder: this coordinate carries no surface in any projection") (def ()))
+  ("001" (ук "як-є") (укр "як-є") (san "svarūpa") (en "quote") (lisp "QUOTE") (sym "\"'\"") (semantics "return the argument unevaluated, as data") (def ()))
+  ("010" (ук "атом?") (укр "атом?") (san "aṇu") (en "atom?") (lisp "ATOM") (sym ".?") (semantics "true when the value is an atom rather than a cons") (def ()))
+  ("011" (ук "решта") (укр "решта") (san "śeṣa") (en "cdr") (lisp "CDR") (sym ":р") (semantics "tail of a cons: everything after its first element") (def ()))
+  ("100" (ук "перше") (укр "перше") (san "ādi") (en "car") (lisp "CAR") (sym ":п") (semantics "head of a cons: its first element") (def ()))
+  ("101" (ук "тотожне?") (укр "тотожне?") (san "abheda") (en "eq?") (lisp "EQ") (sym "=?") (semantics "true when two values are the identical atom or the same cons cell") (def ()))
+  ("110" (ук "за-умовою") (укр "за-умовою") (san "krama") (en "cond") (lisp "COND") (sym "?:") (semantics "evaluate the first clause whose test is true, then its body") (def ()))
+  ("111" (ук "сполучити") (укр "сполучити") (san "saṃyuj") (en "cons") (lisp "CONS") (sym "+:") (semantics "build a new pair from a head and a tail") (def ()))
+)

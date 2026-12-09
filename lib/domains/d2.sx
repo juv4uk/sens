@@ -1,0 +1,10 @@
+; Самодостатня таблиця драбини доменів · Д2
+; ЗГЕНЕРОВАНО з lib/domains/d2.yaml — не редагувати вручну.
+; Колонки: bits ук укр san en lisp sym
+
+(domain-table-2
+  ("00" (ук "пропуск") (укр "пропуск") (san "antarāla") (en "separator") (lisp "") (sym "") (semantics "display separator emitted between fields of a printed form") (def ()))
+  ("01" (ук "закрити") (укр "закрити") (san "samāpana") (en "close") (lisp "") (sym "") (semantics "display token that closes a form") (def ()))
+  ("10" (ук "відкрити") (укр "відкрити") (san "udghāṭana") (en "open") (lisp "") (sym "") (semantics "display token that opens a form") (def ()))
+  ("11" (ук "крапка") (укр "крапка") (san "bindu") (en "dot") (lisp "") (sym "") (semantics "display dot separating the head of a pair from its tail") (def ()))
+)
