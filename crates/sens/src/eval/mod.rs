@@ -618,17 +618,16 @@ fn evaluate_list(
             if let Some(identity) = exact_callable {
                 return dispatch_domain_call(identity, &items[1..], environment, span);
             }
-            // `surface` лишається доступною для діагностики нижче: саме вона
-            // показує, у що декодер перетворив Text7-токен.
-            if let Some(name) = surface
-                .as_deref()
-                .filter(|name| environment.get(name).is_some())
-            {
+            // A decoded but unbound source surface still belongs to the one
+            // canonical dispatcher: it may be a registered host capability.
+            // The dispatcher preserves capability allowlists and returns
+            // UnknownSymbol when no such capability is installed.
+            if let Some(name) = surface.as_deref() {
                 let head = Expr {
                     kind: ExprKind::Symbol(name.into()),
                     span: items[0].span,
                 };
-                return dispatch_call(None, None, Some(&head), &items[1..], environment, span);
+                return dispatch_call(Some(name), None, Some(&head), &items[1..], environment, span);
             }
             return Err(LanguageError::new(
                 ErrorKind::UnknownSymbol,
