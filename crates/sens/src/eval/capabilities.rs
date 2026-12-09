@@ -311,4 +311,19 @@ mod untrusted_session_policy_tests {
         assert!(!environment.is_host_capability_allowed("read-file"));
         assert!(!environment.are_exact_host_capabilities_allowed());
     }
+
+    #[test]
+    fn explicit_process_allowlist_does_not_grant_other_host_capabilities() {
+        let environment = Environment::untrusted()
+            .with_process_allowlist(vec!["git".to_owned()]);
+
+        assert!(environment.is_process_allowed("git"));
+        assert!(!environment.is_process_allowed("sh"));
+        assert!(!environment.is_host_capability_allowed("process-run-raw"));
+        assert!(!environment.is_host_capability_allowed("read-file"));
+        assert!(!environment.are_exact_host_capabilities_allowed());
+        assert_eq!(environment.fs_read_roots(), Some(Vec::new()));
+        assert_eq!(environment.fs_write_roots(), Some(Vec::new()));
+        assert!(!environment.is_tcp_connect_allowed("127.0.0.1", 443));
+    }
 }
