@@ -1025,17 +1025,12 @@ const Parser = struct {
         try self.expression(depth + 1, head_role);
         const head_text = self.source[head_start..self.cursor];
         // Явна форма (як-є …) цитує свої елементи, як сахарна 'форма:
-        // одногліфний символ у ній кодується голим словом D7 (mint repl.rs:327-333).
+        // аргумент є ДАНИМИ, а не викликом — без цього голова всередині цитати
+        // отримує роль call_head і падає з UnresolvedCallHead, тобто таблицю
+        // драбини прочитати неможливо: `(як-є (список (domain-table-11 …)))`
+        // відмовляв, бо `domain-table-11` не є поверхнею мови. Одногліфний
+        // символ у цитаті кодується голим словом D7 (mint repl.rs:327-333).
         if (role != .quoted and std.mem.eql(u8, head_text, "як-є")) item_role = .quoted;
-
-        // `(як-є X)` — цитата: аргумент є ДАНИМИ, а не викликом. Без цього
-        // голова всередині цитати отримує роль call_head і падає з
-        // UnresolvedCallHead, тобто таблицю драбини прочитати неможливо:
-        // `(як-є (список (domain-table-11 …)))` відмовляв, бо `domain-table-11`
-        // не є поверхнею мови.
-        if (role != .quoted and std.mem.eql(u8, head_text, "як-є")) {
-            item_role = .quoted;
-        }
 
         // `(визначити ім'я значення)` зв'язує ім'я для наступних форм.
         // Без цього виклик власної функції падає fail-closed як
@@ -1848,13 +1843,17 @@ test "як-є цитує аргумент: голова всередині не 
     );
 }
 
-test "як-є не робить латиницю читабельною — і це окреме обмеження" {
-    // Цитата приглушує розв'язування голів, але не гліфи: D7 не має
-    // латинських літер, тож `(en "cadr")` відмовляє навіть у цитаті.
+test "як-є не робить латиницю викличною: цитована читається EN-координатою D7" {
+    // Злита семантика (F3-EN): цитата приглушує розв'язування голів, а
+    // латинські гліфи в цитаті/рядку беруть EN-координату D7, тож
+    // `(en "cadr")` у цитаті перекладається; поза цитатою латиниця лишається
+    // відмовою UnknownTextGlyph (див. тест F3-EN).
     var output: [2048]Trit = undefined;
+    const latin_quoted = try Translator.translate("(як-є (список (en \"cadr\")))", output[0..]);
+    try std.testing.expect(latin_quoted > 0);
     try std.testing.expectError(
         error.UnknownTextGlyph,
-        Translator.translate("(як-є (список (en \"cadr\")))", output[0..]),
+        Translator.translate("cadr", output[0..]),
     );
     // Українська проєкція тієї самої таблиці проходить.
     const ukrainian = try Translator.translate("(як-є (список (ук \"друге\")))", output[0..]);
