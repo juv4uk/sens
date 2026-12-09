@@ -223,52 +223,47 @@ def index_definitions() -> dict[str, tuple[str, str]]:
     return found
 
 
-def migrate(path: Path, definitions: dict[str, tuple[str, str]]) -> tuple[int, int, int]:
-    """Додати розділ definitions до одного YAML-файлу."""
-    document = yaml.safe_load(path.read_text(encoding="utf-8"))
-    rows = document.get("rows") or {}
-
-    entries: dict[str, dict[str, str]] = {}
-    moved = 0
-    missing = 0
-    ambiguous = 0
-
-    # ім'я -> координати, щоб не прив'язати неоднозначне
+def _name_owners(rows: dict) -> dict[str, list[str]]:
+    """Ім'я -> координати, де воно трапляється. Для виявлення неоднозначности."""
     owners: dict[str, list[str]] = {}
     for key, row in rows.items():
         for field in ("uk", "ukr"):
             value = (row.get(field) or "").strip()
             if value and UKRAINIAN_SURFACE.fullmatch(value):
                 owners.setdefault(value, []).append(key)
+    return owners
+
+
+def _collect_entries(path: Path, rows: dict, definitions: dict[str, tuple[str, str]]
+                     ) -> tuple[dict[str, dict[str, str]], int, int, int]:
+    """Зібрати визначення для одного файлу. Повертає (записи, додано, без тіла, неоднозначних)."""
+    entries: dict[str, dict[str, str]] = {}
+    moved = 0
+    missing = 0
+    ambiguous = 0
+    owners = _name_owners(rows)
 
     for key in sorted(rows):
-        row = rows[key]
-        name = (row.get("uk") or "").strip()
+        name = (rows[key].get("uk") or "").strip()
         if not name or not UKRAINIAN_SURFACE.fullmatch(name):
-            continue
-        if key in entries:
             continue
         if len(set(owners.get(name, []))) > 1:
             ambiguous += 1
             continue
-        if name in definitions:
-            source_file, body = definitions[name]
-            collapsed = collapse(body)
-            if tokens(collapsed) != tokens(strip_comments(body)):
-                raise SystemExit(f"{path.name} {key}: згортання змінило токени")
-            entries[key] = {"name": name, "body": collapsed, "source": source_file}
-            moved += 1
-        else:
+        if name not in definitions:
             missing += 1
+            continue
+        source_file, body = definitions[name]
+        collapsed = collapse(body)
+        if tokens(collapsed) != tokens(strip_comments(body)):
+            raise SystemExit(f"{path.name} {key}: згортання змінило токени")
+        entries[key] = {"name": name, "body": collapsed, "source": source_file}
+        moved += 1
+    return entries, moved, missing, ambiguous
 
-    if not entries:
-        return 0, missing, ambiguous
 
-    # переписати файл, зберігши наявний вміст і додавши/замінивши definitions
-    text = path.read_text(encoding="utf-8")
-    cut = text.find("\ndefinitions:")
-    if cut != -1:
-        text = text[:cut]
+def _render_definitions(entries: dict[str, dict[str, str]]) -> str:
+    """Текст розділу `definitions:` у тій самій підмножині YAML."""
     lines = ["", "# Визначення, прив'язані до ТОЧНОЇ координати, а не до імені.",
              "# Прив'язка за назвою неоднозначна: те саме ім'я трапляється в",
              "# різних доменах. Координата однозначна завжди.",
@@ -280,7 +275,24 @@ def migrate(path: Path, definitions: dict[str, tuple[str, str]]) -> tuple[int, i
         lines.append(f"    name: {json.dumps(entry['name'], ensure_ascii=False)}")
         lines.append(f"    body: {json.dumps(entry['body'], ensure_ascii=False)}")
         lines.append(f"    source: {json.dumps(entry['source'])}")
-    path.write_text(text.rstrip() + "\n" + "\n".join(lines) + "\n", encoding="utf-8")
+    return "\n".join(lines)
+
+
+def migrate(path: Path, definitions: dict[str, tuple[str, str]]) -> tuple[int, int, int]:
+    """Додати розділ definitions до одного YAML-файлу."""
+    document = yaml.safe_load(path.read_text(encoding="utf-8"))
+    rows = document.get("rows") or {}
+
+    entries, moved, missing, ambiguous = _collect_entries(path, rows, definitions)
+    if not entries:
+        return 0, missing, ambiguous
+
+    text = path.read_text(encoding="utf-8")
+    cut = text.find("\ndefinitions:")
+    if cut != -1:
+        text = text[:cut]
+    path.write_text(text.rstrip() + "\n" + _render_definitions(entries) + "\n",
+                    encoding="utf-8")
     return moved, missing, ambiguous
 
 
