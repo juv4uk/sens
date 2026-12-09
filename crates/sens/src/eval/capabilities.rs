@@ -301,4 +301,14 @@ mod untrusted_session_policy_tests {
     fn untrusted_session_disables_exact_host_capabilities() {
         assert!(!Environment::untrusted().are_exact_host_capabilities_allowed());
     }
+
+    #[test]
+    fn untrusted_tcp_only_reenables_the_process_runner_host_names() {
+        let environment = Environment::untrusted_tcp(vec!["trusted-helper".to_owned()]);
+
+        assert!(environment.is_host_capability_allowed("process-run-raw"));
+        assert!(environment.is_host_capability_allowed("процес-запустити-сирий"));
+        assert!(!environment.is_host_capability_allowed("read-file"));
+        assert!(!environment.are_exact_host_capabilities_allowed());
+    }
 }
