@@ -1,7 +1,7 @@
 //! Contract 13 domain-table witnesses.
 //!
 //! These tests are intentionally separate from the historical safety-cost baseline.
-//! The Rust harness only supplies source fixtures and starts the existing SENS evaluator;
+//! The Rust harness supplies source fixtures and starts the SENS evaluator;
 //! table lookup, definition extraction and execution happen in SENS.
 
 use sens::{Session, Value};
@@ -19,10 +19,7 @@ fn domain_table_and_core(domain: u32) -> (String, String) {
 fn c13_sens_executes_the_definition_selected_by_its_ukrainian_projection() {
     let (table, core) = domain_table_and_core(4);
     let program = format!(
-        "(визначити таблиця (як-є {table})) {core} \\
-         (визначити тіло (перше (решта (означення-за-назвою таблиця \\\"друге\\\")))) \\
-         (визначити x (список 10 20 30)) \\
-         (обчислити тіло)"
+        "(визначити таблиця (як-є {table})) {core} (визначити тіло (перше (решта (означення-за-назвою таблиця \"друге\")))) (визначити x (список 10 20 30)) (обчислити тіло)"
     );
     let mut session = Session::bare();
     let result = sens::eval_program(&program, &mut session)
@@ -34,10 +31,7 @@ fn c13_sens_executes_the_definition_selected_by_its_ukrainian_projection() {
 fn c13_two_distinct_table_definitions_produce_distinct_results() {
     let (table, core) = domain_table_and_core(4);
     let program = format!(
-        "(визначити таблиця (як-є {table})) {core} \\
-         (визначити тіло (перше (решта (означення-за-назвою таблиця \\\"перше-першого\\\")))) \\
-         (визначити x (список (список 7 8) 9)) \\
-         (обчислити тіло)"
+        "(визначити таблиця (як-є {table})) {core} (визначити тіло (перше (решта (означення-за-назвою таблиця \"перше-першого\")))) (визначити x (список (список 7 8) 9)) (обчислити тіло)"
     );
     let mut session = Session::bare();
     let result = sens::eval_program(&program, &mut session)
@@ -64,8 +58,7 @@ fn c13_each_serialized_domain_table_is_one_parseable_sens_expression() {
 fn c13_definition_rows_are_present_as_inert_data_until_evaluated() {
     let (table, core) = domain_table_and_core(4);
     let program = format!(
-        "(визначити таблиця (як-є {table})) {core} \\
-         (перше (решта (означення-за-назвою таблиця \\\"друге\\\")))"
+        "(визначити таблиця (як-є {table})) {core} (перше (решта (означення-за-назвою таблиця \"друге\")))"
     );
     let mut session = Session::bare();
     let result = sens::eval_program(&program, &mut session)
