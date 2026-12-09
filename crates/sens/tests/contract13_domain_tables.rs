@@ -1,8 +1,8 @@
 //! Contract 13 domain-table witnesses.
 //!
-//! These tests are intentionally separate from the historical safety-cost baseline.
-//! The Rust harness supplies source fixtures and starts the SENS evaluator;
-//! table lookup, definition extraction and execution happen in SENS.
+//! The Rust harness supplies source fixtures and starts the evaluator;
+//! table lookup, definition extraction and definition execution happen in SENS.
+//! The parser-only test below is explicitly not a public file-reader proof.
 
 use sens::{Session, Value};
 
@@ -16,27 +16,24 @@ fn domain_table_and_core(domain: u32) -> (String, String) {
 }
 
 #[test]
-fn c13_sens_executes_the_definition_selected_by_its_ukrainian_projection() {
+fn c13_all_four_nonempty_d4_definitions_execute_from_the_table() {
     let (table, core) = domain_table_and_core(4);
-    let program = format!(
-        "(визначити таблиця (як-є {table})) {core} (визначити тіло (перше (решта (означення-за-назвою таблиця \"друге\")))) (визначити x (список 10 20 30)) (обчислити тіло)"
-    );
-    let mut session = Session::bare();
-    let result = sens::eval_program(&program, &mut session)
-        .unwrap_or_else(|error| panic!("SENS did not execute D4:1001 from the table: {error:?}"));
-    assert_eq!(result.value.to_string(), "20");
-}
+    let cases = [
+        ("решта-першого", "(список (список 1 2) 3)", "(2)"),
+        ("решта-решти", "(список 1 2 3)", "(3)"),
+        ("перше-першого", "(список (список 7 8) 9)", "7"),
+        ("друге", "(список 10 20 30)", "20"),
+    ];
 
-#[test]
-fn c13_two_distinct_table_definitions_produce_distinct_results() {
-    let (table, core) = domain_table_and_core(4);
-    let program = format!(
-        "(визначити таблиця (як-є {table})) {core} (визначити тіло (перше (решта (означення-за-назвою таблиця \"перше-першого\")))) (визначити x (список (список 7 8) 9)) (обчислити тіло)"
-    );
-    let mut session = Session::bare();
-    let result = sens::eval_program(&program, &mut session)
-        .unwrap_or_else(|error| panic!("SENS did not execute D4:1000 from the table: {error:?}"));
-    assert_eq!(result.value.to_string(), "7");
+    for (name, input, expected) in cases {
+        let program = format!(
+            "(визначити таблиця (як-є {table})) {core} (визначити тіло (перше (решта (означення-за-назвою таблиця \"{name}\")))) (визначити x {input}) (обчислити тіло)"
+        );
+        let mut session = Session::bare();
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("SENS did not execute D4 projection {name}: {error:?}"));
+        assert_eq!(result.value.to_string(), expected, "wrong result for {name}");
+    }
 }
 
 #[test]
@@ -65,7 +62,6 @@ fn c13_definition_rows_are_present_as_inert_data_until_evaluated() {
         .unwrap_or_else(|error| panic!("SENS could not inspect the D4 definition cell: {error:?}"));
     assert!(matches!(result.value, Value::Pair(_)), "definition cell should remain inert data");
 }
-
 
 #[test]
 fn c13_sens_reads_the_d4_file_and_executes_the_table_definition() {
