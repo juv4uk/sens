@@ -1,0 +1,23 @@
+# Самодостатня таблиця драбини доменів · Д4
+# Джерело: lib/domains/d4.lisp (він лишається джерелом істини).
+# Колонки: bits | ук | укр | san | en | lisp | sym
+domain: 4
+width: 4
+columns: bits | ук | укр | san | en | lisp | sym
+rows:
+  0000 | застосувати | застосувати | prayoga | apply | APPLY | "№"
+  0001 | обчислити | обчислити | vicāraṇa | eval | EVAL | "!"
+  0010 | функція | функція | phalana | lambda | LAMBDA | 
+  0011 | визначити | визначити | nirvacana | define | DEFINE | ":="
+  0100 | хибне? | хибне? | niṣedha | not? | NOT | ":?"
+  0101 | порожнє? | порожній? | śūnya-parīkṣā | null? | NULL | "0?"
+  0110 | решта-першого | решта-першого | śeṣa-ādi | cdar | CDAR | ":рп"
+  0111 | решта-решти | решта-решти | śeṣa-śeṣa | cddr | CDDR | ":рр"
+  1000 | перше-першого | перше-першого | ādi-ādi | caar | CAAR | ":пп"
+  1001 | друге | друге | ādi-śeṣa | cadr | CADR | ":пр"
+  1010 | знайти | знайти | anveṣaṇa | lookup | LOOKUP | ":;"
+  1011 | зв'язати | зв'язати | bandha | bind | BIND | "::"
+  1100 | обчислити-умови | обчислити-умови | krama-vicāraṇa | evcon | EVCON | "??"
+  1101 | обчислити-список | обчислити-список | śreṇī-vicāraṇa | evlis | EVLIS | "!!"
+  1110 | список | список | śreṇī | list | LIST | ","
+  1111 | приєднати | приєднати | saṅkalana | append | APPEND | "++"
