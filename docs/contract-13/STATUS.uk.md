@@ -31,9 +31,11 @@
 
 ## 4. Авторитет таблиць і визначення функцій
 
-Поточний перехідний шлях генерації: `dN.lisp` → `domains_lisp_to_yaml.py` (+ ручні semantics/definitions overlays) → `dN.yaml` → `domains_yaml_to_sens.py` → `dN.sx`. Тому сьогодні `.sx` є SENS-readable похідним образом, але ще не є єдиним нормативним source of truth Contract 13.
+Поточний перехідний шлях генерації: `dN.lisp` → `domains_lisp_to_yaml.py` (+ тимчасові migration overlays) → `dN.yaml` → `domains_yaml_to_sens.py` → `dN.sx`. Тому сьогодні `.sx` є SENS-readable похідним образом, але ще не є єдиним нормативним source of truth Contract 13.
 
-D4 продемонстрував конкретний regression: повний прогін генерації втратив чотири `def`, бо вони були в YAML/SX, але не були записані в source overlay. Чотири тіла повернуто до `lib/domains/semantics/d4.yaml` у секцію `definitions:`; відповідні generated rows D4 YAML/SX відновлено. Це міграційний запис, не ратифікація доменної семантики.
+**Нормативна ціль за рішенням власника:** один канонічний SENS-readable `.sx` Language Image. YAML дозволений для короткої CI/build-конфігурації (шляхи, команди, залежності, ліміти, digests), а не як семантична таблиця чи паралельне авторське джерело. Поточні `dN.yaml` та `semantics/*.yaml` — лише тимчасові migration inputs/provenance; вони не мають бути runtime/compiler dependencies і не стають Contract 13 authority. До ратифікації потрібно перенести перевірені дані в канонічні `.sx`, перевірити відтворюваність і чітко позначити YAML snapshots як історичні/похідні.
+
+D4 продемонстрував конкретний regression: повний прогін генерації втратив чотири `def`, бо вони були в migration overlay, але не в початкових `d4.lisp`. Чотири тіла тимчасово повернуто через `lib/domains/semantics/d4.yaml` → `d4.yaml` → `d4.sx`. Це **тимчасовий migration repair**, не схвалення YAML як семантичного source of truth і не ратифікація доменної семантики.
 
 До ратифікації Domain Table 2 кожне визначення мусить мати: точний domain/width/bits, kind/role, signature, SENS body або explicit kernel primitive, law/proof ref, повні exact dependencies, окремі ratified/resident/callable/implemented/executable/admitted states, capability/resource requirements і provenance digest. Порожній `def ()` означає «визначення не перенесено», а не «операція автоматично primitive» чи «дозволена».
 
@@ -70,7 +72,7 @@ CML може тимчасово виконувати target lowering/backend л�
 
 Ключові exact-head результати:
 - CI на main@`b4e4fedb` (run `48213566141`): `cargo check`/build пройшли, 35/40 у `safety_cost_baseline` пройшли; 5 провалів. Чотири були наслідком порожніх D4 `def` після генерації; п’ятий — `read-all expects a source string` у file-reader witness.
-- D4 definitions повернуті комітами `8955febc` (overlay), `c9935b43` (YAML), `d2cc043c` (SX). Exact-head CI run `48214439009` на `d2cc043c` ще виконується; до результату не зараховувати виправлення як PASS.
+- D4 definitions повернуті комітами `8955febc` (migration overlay), `c9935b43` (generated authoring view), `d2cc043c` (SENS-readable SX). Exact-head run [48214439009](https://github.com/juv4uk/sens/actions/runs/48214439009) на `d2cc043c`: workspace check і REPL build PASS; `safety_cost_baseline` — **39/40 PASS, 1 FAIL** (`sens_file_reader_loads_domain_table_and_executes_its_definition`, `read-all expects a source string`). Synthetic checks PASS; Miri ще виконується; додаткові платформи/дослідницькі jobs SKIPPED. Отже D4 definition witnesses пройшли, але exact-head workflow лишився RED через FS bootstrap.
 - Preflight `48210762804` на старішому SHA: Linux ABI job PASS, SENS laws PASS, але focused preflight впав на Clippy. Це не exact-head доказ поточного main.
 
 Старі Contract 12 тести не видаляти й не вимикати. Використовувати `docs/test-archive-plan.uk.md`: snapshot → migration-map.tsv → C13 replacement positive/negative witness → exact-head PASS → лише тоді HISTORICAL. Зараз архівний cutover не проводився.
