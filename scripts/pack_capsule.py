@@ -58,6 +58,45 @@ TWO_ARG = {
 # функцію, гірше за чесну відсутність.
 UNEXPRESSED = {"APPEND", "MEMBER", "ASSOC"}
 
+# ВИЗНАЧЕННЯ, СКОМПІЛЬОВАНІ В ТРИТИ (kind 5).
+#
+# Текст лежить у lib/domains/definitions.sens і компілюється в трити
+# tools-скриптом compile_defs.zig ЩЕ ДО пакування. Тому ядро не тягне
+# перекладач: воно читає готові трити, а не текст.
+#
+# Чому не текст у капсулі: з текстом образ під ESP32 виріс із 544 КБ до
+# 1 054 КБ, бо в ядро влінковувався весь перекладач.
+def load_compiled_definitions():
+    """ІМ'Я -> (координата, байти тритів)."""
+    coords = {}
+    for line in pathlib.Path("lib/domains/definitions.sens").read_text(encoding="utf-8").split("\n"):
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) < 2:
+            continue
+        domain, bits = parts[1].split(":")
+        coords[parts[0]] = (int(domain), int(bits, 2))
+
+    blob = pathlib.Path("lib/domains/definitions.trits").read_bytes()
+    if blob[0:4] != b"SNST":
+        raise SystemExit("definitions.trits: погана магія")
+    count = blob[5]
+    pos = 6
+    order = list(coords)
+    result = {}
+    for index in range(count):
+        length = struct.unpack_from("<H", blob, pos)[0]
+        pos += 2
+        result[order[index]] = (coords[order[index]], blob[pos:pos + length])
+        pos += length
+    return result
+
+
+COMPILED_DEFINITIONS = load_compiled_definitions()
+
+UNEXPRESSED = {"APPEND", "MEMBER", "ASSOC"}
+
 # ВИЗНАЧЕННЯ ТЕКСТОМ МОВОЮ SENS (kind 4).
 #
 # Чому саме так: ці функції потребують розгалуження й обходу списку. Замість
@@ -97,12 +136,11 @@ def definition_for(width, bits, lisp_name):
     key = (width, bits)
     if key in PRIMITIVES:
         return struct.pack("<BB", 1, PRIMITIVES[key])
-    if lisp_name in SENS_DEFINITIONS:
-        expected, source = SENS_DEFINITIONS[lisp_name]
+    if lisp_name in COMPILED_DEFINITIONS:
+        expected, trits = COMPILED_DEFINITIONS[lisp_name]
         if expected != key:
-            raise SystemExit(f"{lisp_name}: у таблиці {key}, а текст для {expected}")
-        data = source.encode("utf-8")
-        return struct.pack("<BH", 4, len(data)) + data
+            raise SystemExit(f"{lisp_name}: у таблиці {key}, а трити для {expected}")
+        return struct.pack("<BH", 5, len(trits)) + trits
     if lisp_name in TWO_ARG:
         # Fail-closed: координата мусить збігатися з тим, що каже таблиця.
         expected, steps = TWO_ARG[lisp_name]
@@ -159,7 +197,7 @@ def main():
                 with_def += 1
             if definition[0] == 3:
                 two_arg += 1
-            if definition[0] == 4:
+            if definition[0] == 5:
                 text_def += 1
             if lisp_name in UNEXPRESSED and definition[0] == 0:
                 unexpressed.append(lisp_name)
@@ -170,7 +208,7 @@ def main():
             out += definition
             entries += 1
     pathlib.Path("lib/domains/capsule.bin").write_bytes(bytes(out))
-    print(f"координат: {entries} | з визначенням: {with_def} | двомісних (kind 3): {two_arg} | текстом (kind 4): {text_def}")
+    print(f"координат: {entries} | з визначенням: {with_def} | двомісних (kind 3): {two_arg} | тритами (kind 5): {text_def}")
     print(f"без визначення, хоч назва відома: {', '.join(unexpressed) or '—'}")
     print(f"капсула: {len(out)} байт ({len(out)/1024:.1f} КіБ)")
 

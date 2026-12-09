@@ -58,9 +58,10 @@ pub const Definition = union(enum) {
     /// kind 3: двомісна композиція. Кожен крок знає, до ЯКОГО аргумента
     /// він застосовується.
     applied: []const Step,
-    /// kind 4: визначення ТЕКСТОМ МОВОЮ SENS. Таблиця описує мову тією
-    /// самою мовою — це найвищий рівень самодостатності.
-    source: []const u8,
+    /// kind 5: визначення, СКОМПІЛЬОВАНЕ в трити ще до пакування.
+    /// Таблиця описує мову тією самою мовою, але ядру дістаються готові
+    /// трити — тому перекладач у ядро не влінковується.
+    trits: []const u8,
 };
 
 pub const Coordinate = struct {
@@ -165,10 +166,10 @@ pub fn resolve(data: []const u8, lang: Lang, surface: []const u8, scratch: []Coo
                 }
                 definition = .{ .composition = scratch[0..arity] };
             },
-            // kind 4 — визначення текстом мовою SENS.
-            4 => {
+            // kind 5 — визначення, скомпільоване в трити заздалегідь.
+            5 => {
                 const length = try cursor.u16le();
-                definition = .{ .source = try cursor.slice(length) };
+                definition = .{ .trits = try cursor.slice(length) };
             },
             3 => {
                 const arity = try cursor.byte();
@@ -226,7 +227,7 @@ pub fn countEntries(data: []const u8) Error!usize {
                 _ = try cursor.byte();
                 _ = try cursor.u16le();
             }
-        } else if (kind == 4) {
+        } else if (kind == 5) {
             const length = try cursor.u16le();
             _ = try cursor.slice(length);
         }
@@ -304,13 +305,15 @@ test "те, що примітивами не виражається, лишає�
     }
 }
 
-test "MEMBER несе визначення ТЕКСТОМ МОВОЮ SENS (kind 4)" {
+test "MEMBER несе визначення, СКОМПІЛЬОВАНЕ в трити (kind 5)" {
     var scratch: [8]Coordinate = undefined;
     const found = try resolve(capsule, .uk, "значення-у-списку?", &scratch);
-    try std.testing.expect(found.definition == .source);
-    const source = found.definition.source;
-    // Текст мусить бути справжньою SENS-програмою, а не позначкою.
-    try std.testing.expect(std.mem.startsWith(u8, source, "(визначити "));
-    try std.testing.expect(std.mem.indexOf(u8, source, "за-умовою") != null);
-    try std.testing.expect(std.mem.indexOf(u8, source, "значення-у-списку?") != null);
+    try std.testing.expect(found.definition == .trits);
+    const trits = found.definition.trits;
+    // Трити мусять бути справжньою програмою: перше слово — D2:10 (відкрити),
+    // тобто трити 1, 0 і роздільник 2.
+    try std.testing.expect(trits.len > 10);
+    try std.testing.expectEqual(@as(u8, 1), trits[0]);
+    try std.testing.expectEqual(@as(u8, 0), trits[1]);
+    try std.testing.expectEqual(@as(u8, 2), trits[2]);
 }

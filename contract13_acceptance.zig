@@ -35,8 +35,19 @@ fn expectedOf(source: []const u8) ?i64 {
     return std.fmt.parseInt(i64, source[start..stop], 10) catch null;
 }
 
-fn run(source: []const u8, trits: []translator.Trit) !i64 {
-    const length = try translator.Translator.translate(source, trits);
+fn run(source: []const u8, trits: []kernel.Trit) !i64 {
+    // Перекладач має власний тип трита; ядро — свій, щоб не тягнути
+    // перекладач у свій образ. Конвертуємо в одному місці.
+    var translated: [16384]translator.Trit = undefined;
+    const length = try translator.Translator.translate(source, translated[0..]);
+    if (length > trits.len) return error.OutputTooSmall;
+    for (translated[0..length], 0..) |trit, index| {
+        trits[index] = switch (trit) {
+            .zero => .zero,
+            .one => .one,
+            .separator => .separator,
+        };
+    }
     var machine = kernel.Kernel{};
     var cursor: usize = 0;
     var last: ?*kernel.Value = null;
@@ -50,7 +61,7 @@ fn run(source: []const u8, trits: []translator.Trit) !i64 {
 fn check(comptime name: []const u8) !void {
     const source = @embedFile("tests/contract-13/programs/" ++ name);
     const expected = expectedOf(source) orelse return error.MissingExpectation;
-    var trits: [16384]translator.Trit = undefined;
+    var trits: [16384]kernel.Trit = undefined;
     const actual = run(source, trits[0..]) catch |err| {
         std.debug.print("{s}: помилка {s}\n", .{ name, @errorName(err) });
         return err;
