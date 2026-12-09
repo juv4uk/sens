@@ -711,8 +711,8 @@ fn the_whole_program_translates_in_one_pass() {
         .unwrap_or_else(|error| panic!("ціла програма не переклалась: {error:?}"));
     assert_eq!(
         result.value.to_string(),
-        "(\"1001\" \"1000\")",
-        "маршрут програми мусить бути (1001 1000)"
+        "(\"ok\" (\"1001\" \"1000\"))",
+        "маршрут цілої програми має бути атомарним результатом зі статусом ok"
     );
 }
 
@@ -721,9 +721,10 @@ fn an_empty_program_translates_to_nothing() {
     let (table, core) = domain_core_and_table(4);
     let program = format!(
         "(визначити таблиця (як-є {table})) {core} \
-         (порожнє? (координати-програми таблиця (як-є ())))"
+         (координати-програми таблиця (як-є ()))"
     );
     let mut session = sens::Session::bare();
-    sens::eval_program(&program, &mut session)
+    let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("порожня програма дала помилку: {error:?}"));
+    assert_eq!(result.value.to_string(), "(\"ok\" ())");
 }
