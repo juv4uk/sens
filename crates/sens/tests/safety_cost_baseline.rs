@@ -698,3 +698,111 @@ fn every_projection_of_an_operation_yields_one_coordinate() {
         assert_eq!(result.value.to_string(), "\"1001\"", "{name} мусить дати 1001");
     }
 }
+
+#[test]
+fn the_whole_program_translates_in_one_pass() {
+    // Contract 13: пакувати програму ЗРАЗУ, а не по байту. Ось перша форма:
+    // список людських назв → список доменних координат за один виклик.
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (координати-програми таблиця (список \"друге\" \"перше-першого\"))"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("ціла програма не переклалась: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "(\"ok\" ((\"1001\") (\"1000\")))",
+        "маршрут цілої програми має бути атомарним результатом зі статусом ok"
+    );
+}
+
+#[test]
+fn an_empty_program_translates_to_nothing() {
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (координати-програми таблиця (як-є ()))"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("порожня програма дала помилку: {error:?}"));
+    assert_eq!(result.value.to_string(), "(\"ok\" ())");
+}
+
+#[test]
+fn a_coordinate_becomes_trits_with_a_closing_separator() {
+    // Представлення трита взято з наявного наступника `translator.zig:129`:
+    // zero=0, one=1, separator=2. Розділювач закриває доменне слово.
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (трити-рядка \"1001\")"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("трити не побудувались: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "(\"1\" \"0\" \"0\" \"1\" \"2\")",
+        "1001 мусить дати трити 1 0 0 1 і закрити слово розділювачем 2"
+    );
+}
+
+#[test]
+fn the_whole_program_becomes_one_trit_stream() {
+    // Один виклик SENS формує статусний результат для всього маршруту.
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (трити-програми таблиця (список \"друге\" \"перше-першого\"))"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("потік тритів не побудувався: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "(\"ok\" (\"1\" \"0\" \"0\" \"1\" \"2\" \"1\" \"0\" \"0\" \"0\" \"2\"))",
+        "два слова: 1001 і 1000, кожне закрите розділювачем 2"
+    );
+}
+
+// --- Насіння self-hosting: SENS читає ВЛАСНУ стандартну бібліотеку -------
+//
+// `lib/core4.lisp` — 7 746 рядків, 1 224 топ-рівневі форми. Це не приклад і не
+// фікстура: це код, на якому мова стоїть.
+//
+// Якщо SENS розбирає його своїм читачем — значить, джерело мови вже не
+// потребує жодної іншої мови для ЧИТАННЯ. Лишається виконання, і це окремий
+// шар. Саме тому цей тест — насіння self-hosting, а не ще одна перевірка.
+
+#[test]
+fn sens_reads_its_own_standard_library_source_through_sens_reader() {
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/core4.lisp")
+        .canonicalize()
+        .expect("Core4 source path must exist")
+        .to_string_lossy()
+        .replace('\\', "/")
+        .replace('"', "\\\"");
+
+    let mut session = sens::Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+
+    // The host exposes only the file capability. SENS itself reads the file
+    // and parses every top-level form through its public read-all function.
+    let program = format!("(читати-всі (читати-файл \"{}\"))", path);
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("SENS self-reader rejected core4.lisp: {error:?}"));
+
+    let rendered = result.value.to_string();
+    let top_level_definitions = rendered.matches("(визначити ").count();
+    assert!(
+        top_level_definitions > 1000,
+        "SENS reader must return the complete Core4 definition sequence; found {top_level_definitions} definitions"
+    );
+}

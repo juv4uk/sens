@@ -100,6 +100,177 @@ fn c13_unknown_key_and_human_name_return_exact_d1_no() {
     assert_eq!(name_result.value, expected_no, "unknown name must produce exact D1 yes");
 }
 
+
+fn selector_rows(source: &str) -> Vec<(String, String)> {
+    let mut result = Vec::new();
+    for line in source.lines() {
+        let Some(key_start) = line.find("(\"").map(|index| index + 2) else {
+            continue;
+        };
+        let Some(key_len) = line[key_start..].find('"') else {
+            continue;
+        };
+        let key = line[key_start..key_start + key_len].to_string();
+
+        let Some(en_start) = line.find("(en \"").map(|index| index + 5) else {
+            continue;
+        };
+        let Some(en_len) = line[en_start..].find('"') else {
+            continue;
+        };
+        let name = &line[en_start..en_start + en_len];
+        if !name.starts_with('c') || !name.ends_with('r') || name.len() < 4 {
+            continue;
+        }
+        let path = &name[1..name.len() - 1];
+        if path.bytes().all(|byte| byte == b'a' || byte == b'd') {
+            result.push((key, name.to_string()));
+        }
+    }
+    result
+}
+
+fn complete_pair_tree(depth: usize, leaf_index: usize) -> String {
+    if depth == 0 {
+        return (1000 + leaf_index).to_string();
+    }
+    let left = complete_pair_tree(depth - 1, leaf_index * 2);
+    let right = complete_pair_tree(depth - 1, leaf_index * 2 + 1);
+    format!("({left} . {right})")
+}
+
+
+#[test]
+fn c13_whole_program_coordinate_route_is_atomic_and_ordered() {
+    let (table, core) = domain_table_and_core(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (координати-програми таблиця (список \"друге\" \"перше-першого\"))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("whole coordinate route failed: {error:?}"));
+    assert_eq!(result.value.to_string(), "(\"ok\" ((\"1001\") (\"1000\")))");
+}
+
+#[test]
+fn c13_empty_whole_program_has_an_explicit_empty_success_route() {
+    let (table, core) = domain_table_and_core(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (координати-програми таблиця (як-є ()))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("empty coordinate route failed: {error:?}"));
+    assert_eq!(result.value.to_string(), "(\"ok\" ())");
+}
+
+#[test]
+fn c13_unknown_projection_fails_the_entire_route_without_a_partial_prefix() {
+    let (table, core) = domain_table_and_core(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (координати-програми таблиця (список \"друге\" \"невідома-операція\" \"перше-першого\"))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("unknown projection should be a result, not a host error: {error:?}"));
+    assert_eq!(result.value.to_string(), "(\"error\" ())");
+}
+
+#[test]
+fn c13_all_984_derived_cadr_family_definitions_match_their_projection_paths() {
+    let domains_and_expected = [(5u32, 8usize), (6, 16), (8, 64), (9, 128), (10, 256), (11, 512)];
+    let mut verified = 0usize;
+
+    for (domain, expected_count) in domains_and_expected {
+        let (table, core) = domain_table_and_core(domain);
+        let entries = selector_rows(&table);
+        assert_eq!(
+            entries.len(),
+            expected_count,
+            "D{domain}: generated c[ad]+r entry count drifted"
+        );
+
+        // One full tree supports every path, but a selector shorter than nine
+        // steps returns a subtree rather than a leaf. Build the expected subtree
+        // from the same independent path oracle and compare the whole value.
+        let tree = complete_pair_tree(9, 0);
+        let setup = format!(
+            "(визначити таблиця (як-є {table})) {core} (визначити x (як-є {tree}))"
+        );
+        let mut session = Session::bare();
+        sens::eval_program(&setup, &mut session)
+            .unwrap_or_else(|error| panic!("D{domain}: table/core/tree setup failed: {error:?}"));
+
+        for (key, name) in entries {
+            let letters = &name[1..name.len() - 1];
+            // The name is written outermost→innermost (e.g. cdaar = cdr(car(car x))).
+            // To walk the tree from x, apply the inner operation first, so reverse the letters.
+            let path_index = letters.bytes().rev().fold(0usize, |value, letter| {
+                (value << 1) | usize::from(letter == b'd')
+            });
+            let remaining_depth = 9 - letters.len();
+            let expected = complete_pair_tree(remaining_depth, path_index);
+            let expected_source = format!("(як-є {expected})");
+            let expected_value = sens::eval_program(&expected_source, &mut session)
+                .unwrap_or_else(|error| panic!("D{domain}:{key} {name} expected subtree is invalid: {error:?}"));
+            let expression = format!(
+                "(обчислити (перше (решта (означення таблиця \"{key}\"))))"
+            );
+            let result = sens::eval_program(&expression, &mut session)
+                .unwrap_or_else(|error| panic!("D{domain}:{key} {name} did not execute: {error:?}"));
+            assert_eq!(
+                result.value,
+                expected_value.value,
+                "D{domain}:{key} {name} must follow selector path {letters}"
+            );
+            verified += 1;
+        }
+    }
+
+    assert_eq!(verified, 984, "all generated selector definitions must be exercised");
+}
+
+#[test]
+fn c13_sens_public_reader_loads_all_eleven_domain_images() {
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let mut session = Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
+    for domain in 1..=11u32 {
+        let path = root
+            .join(format!("d{domain}.sx"))
+            .canonicalize()
+            .unwrap_or_else(|error| panic!("D{domain}: table path must exist: {error}"))
+            .to_string_lossy()
+            .replace('\\', "/")
+            .replace('"', "\\\"");
+
+        // SENS reads the file and insists that it contains exactly one table form.
+        let program = format!(
+            "(визначити форми (читати-всі (читати-файл \"{}\"))) \
+             (за-умовою \
+               ((порожнє? форми) ()) \
+               ((порожнє? (решта форми)) (перше форми)) \
+               (так ()))",
+            path
+        );
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("D{domain}: SENS reader rejected table image: {error:?}"));
+
+        let expected = format!("(domain-table-{domain}");
+        let rendered = result.value.to_string();
+        assert!(
+            rendered.starts_with(&expected),
+            "D{domain}: expected exactly one table expression beginning {expected:?}, got {}",
+            rendered.chars().take(80).collect::<String>()
+        );
+    }
+}
+
 #[test]
 fn c13_each_serialized_domain_table_is_one_parseable_sens_expression() {
     // Parser compatibility only: this does not claim public SENS file-reader closure.
@@ -180,6 +351,20 @@ fn c13_d5_definitions_execute_from_the_table() {
     );
 }
 
+fn c13_coordinate_route_emits_one_status_checked_trit_stream() {
+    let (table, core) = domain_table_and_core(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (трити-програми таблиця (список \"друге\" \"перше-першого\"))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("whole coordinate route failed: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "(\"ok\" (\"1\" \"0\" \"0\" \"1\" \"2\" \"1\" \"0\" \"0\" \"0\" \"2\"))"
+    );
+}
+
 #[test]
 fn c13_d6_definition_executes_from_the_table() {
     let (table, core) = domain_table_and_core(6);
@@ -195,5 +380,124 @@ fn c13_d6_definition_executes_from_the_table() {
         result.value.to_string(),
         "((б) (г))",
         "відобразити з таблиці має дати саме ((б) (г))"
+    );
+}
+
+fn c13_unknown_coordinate_fails_without_publishing_partial_trits() {
+    let (table, core) = domain_table_and_core(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (трити-програми таблиця (список \"друге\" \"невідома-операція\" \"перше-першого\"))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("unknown coordinate should be a result: {error:?}"));
+    assert_eq!(result.value.to_string(), "(\"error\" ())");
+}
+
+
+
+#[test]
+fn c13_sens_file_reader_loads_all_eleven_domain_table_roots() {
+    // The host supplies only the filesystem capability. The table text is
+    // opened and parsed by the SENS fs/read-all functions, not by Rust's
+    // read_to_string or sens::parse.
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
+    let mut session = Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+
+    for domain in 1..=11u32 {
+        let path = root
+            .join(format!("d{domain}.sx"))
+            .canonicalize()
+            .unwrap_or_else(|error| panic!("D{domain}: table path unavailable: {error}"))
+            .to_string_lossy()
+            .replace('\\', "/")
+            .replace('"', "\\\"");
+
+        let program = format!(
+            "(перше (читати-всі (читати-файл \"{}\")))",
+            path
+        );
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("D{domain}: SENS file-reader failed for {path}: {error:?}"));
+        let rendered = result.value.to_string();
+        assert!(
+            rendered.starts_with(&format!("(domain-table-{domain}")),
+            "D{domain}: SENS reader returned the wrong root or a non-table value: {}",
+            rendered.chars().take(160).collect::<String>()
+        );
+    }
+}
+
+
+#[test]
+fn c13_sens_reader_resolves_d1_d3_surfaces_to_exact_coordinates() {
+    // The data tables are opened by the SENS file-reader. Rust supplies only
+    // the test harness and the SENS source file for the current table core.
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
+    let core = std::fs::read_to_string(root.join("core.sx"))
+        .expect("SENS domain-table core source must be present");
+    let cases = [
+        (1u32, "так", "\"1\""),
+        (2u32, "відкрити", "\"10\""),
+        (3u32, "перше", "\"100\""),
+    ];
+
+    for (domain, surface, expected) in cases {
+        let path = root
+            .join(format!("d{domain}.sx"))
+            .canonicalize()
+            .unwrap_or_else(|error| panic!("D{domain}: table path unavailable: {error}"))
+            .to_string_lossy()
+            .replace('\\', "/")
+            .replace('"', "\\\"");
+
+        let program = format!(
+            "(визначити таблиця (перше (читати-всі (читати-файл \"{}\")))) {core} (координата-за-назвою таблиця \"{}\")",
+            path, surface
+        );
+        let mut session = Session::bare();
+        sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+        sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("D{domain}: projection {surface} failed: {error:?}"));
+        assert_eq!(
+            result.value.to_string(),
+            expected,
+            "D{domain}: projection {surface} must preserve its exact coordinate width"
+        );
+
+        let unknown = "(координата-за-назвою таблиця \"невідома-проєкція\")";
+        let rejected = sens::eval_program(unknown, &mut session)
+            .unwrap_or_else(|error| panic!("D{domain}: unknown projection raised: {error:?}"));
+        assert!(
+            matches!(rejected.value, Value::Nil),
+            "D{domain}: unknown projection must not mint a coordinate"
+        );
+    }
+}
+
+#[test]
+fn c13_d10_definition_executes_from_the_table() {
+    let (table, core) = domain_table_and_core(10);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (визначити відобразити-й-додати (функція (дія елементи) (обчислити (перше (решта (означення-за-назвою таблиця \"відобразити-й-додати\")))))) \
+         (відобразити-й-додати (функція (з) (решта з)) (як-є ((а б) (в г))))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("D10 def із таблиці не виконавсь: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "(б г)",
+        "відобразити-й-додати з таблиці має дати саме (б г)"
     );
 }
