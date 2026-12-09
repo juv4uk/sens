@@ -648,3 +648,48 @@ fn an_unknown_human_name_yields_nothing() {
     sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("невідома назва дала помилку: {error:?}"));
 }
+
+#[test]
+fn the_language_executes_a_definition_it_read_from_its_own_table() {
+    // Кульмінація: мова бере означення зі СВОЄЇ таблиці й ВИКОНУЄ його.
+    //
+    // `(означення-за-назвою таблиця "друге")` дає клітинку `(def (перше (решта x)))`.
+    // Знімаємо `def` — дістаємо тіло `(перше (решта x))`. Прив'язуємо `x` і
+    // обчислюємо. Жодного Rust-коду, який знав би, що таке «друге».
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (визначити тіло (перше (решта (означення-за-назвою таблиця \"друге\")))) \
+         (визначити x (список 10 20 30)) \
+         (обчислити тіло)"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("мова не виконала означення зі своєї таблиці: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "20",
+        "«друге» від (10 20 30) мусить бути 20 — і воно приходить із таблиці"
+    );
+}
+
+#[test]
+fn two_different_table_definitions_give_different_results() {
+    // Друге означення з тієї ж таблиці, інший результат — щоб довести, що
+    // працює не одна зашита операція, а загальний механізм.
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (визначити тіло (перше (решта (означення-за-назвою таблиця \"перше-першого\")))) \
+         (визначити x (список (список 7 8) 9)) \
+         (обчислити тіло)"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("друге означення не виконалось: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "7",
+        "«перше-першого» від ((7 8) 9) мусить бути 7"
+    );
+}
