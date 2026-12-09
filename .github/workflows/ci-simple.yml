@@ -147,6 +147,12 @@ jobs:
       - name: Приймальні тести Контракту 13
         run: zig test contract13_acceptance.zig
 
+      - name: Визначення компілюються в трити
+        run: |
+          zig build-exe compile_defs.zig -femit-bin=compile_defs
+          ./compile_defs
+          git diff --exit-code lib/domains/definitions.trits
+
       - name: Капсула відтворюється з таблиць
         run: |
           python3 scripts/pack_capsule.py

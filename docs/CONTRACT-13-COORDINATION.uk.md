@@ -11,8 +11,8 @@
 | Ділянка | Що входить | Хто | Стан |
 | :--- | :--- | :--- | :--- |
 | **A · Транслятор** | `translator.zig`, `trit_pipeline.zig` | вільна | ✅ працює |
-| **B · Таблиці** | `lib/domains/*.lisp`, `scripts/pack_capsule.py`, `ladder_capsule.zig`, `lib/domains/capsule.bin` | вільна | ✅ 997 визначень |
-| **C · Ядро** | `sens_kernel.zig`, `kernel_main.zig` | вільна | ✅ факторіал 120, `(список 1 2)` |
+| **B · Таблиці** | `lib/domains/*.lisp`, `scripts/pack_capsule.py`, `ladder_capsule.zig`, `lib/domains/capsule.bin`, `lib/domains/definitions.sens`, `compile_defs.zig` | вільна | ✅ 1 001 визначення |
+| **C · Ядро** | `sens_kernel.zig`, `kernel_main.zig` | вільна | ✅ 43 тести, не тягне перекладач |
 | **D · CI** | `.github/workflows/ci-simple.yml` | вільна | ✅ 6 job'ів |
 | **E · Тести** | класифікація, архів, `tests/contract-13/` | вільна | 📋 класифікація готова |
 | **F · Документи** | `docs/CONTRACT-13-*.uk.md` | вільна | ✅ |
@@ -31,6 +31,10 @@
 | Капсула читається | `zig test ladder_capsule.zig` | All 5 passed |
 | Ядро + рекурсія + `cond` + символи | `zig test sens_kernel.zig` | All 35 passed |
 | Факторіал | `(факт 5)` у тесті ядра | **120** |
+| APPEND із таблиці | `(третє (приєднати (список 1 2) (список 3 4)))` | **3** |
+| MEMBER із таблиці | `(значення-у-списку? 2 (сполучити 1 (список 2 3)))` | **1** |
+| ASSOC із таблиці | `(друге (знайти-за-ключем 2 ...))` | **20** |
+| Образ ESP32-C3 | `zig build-lib kernel_main.zig -target riscv32-freestanding` | 573 804 Б |
 | Приймальні тести | `zig test contract13_acceptance.zig` | All 49 passed |
 | Драйвер виконує файли | `./sens-run tests/contract-13/programs/02-factorial.sens` | 120 |
 | Двомісні похідні з таблиці | `(список 1 2)` | `(1 2)` |
@@ -59,8 +63,8 @@ Zig: `/scratch/.local/lib/python3.12/site-packages/ziglang/zig`
 | `(третє (сполучити 1 ...))` → `Unbound` | C | ✅ **закрито** |
 | Двомісні похідні — `list` не визначався в таблиці | B+C | ✅ **закрито** |
 | `member`, `append`, `assoc` не визначені | B | 📋 відкрито (див. 4.2) |
-| `(порожнє? 1)` → `UnresolvedCallHead`, хоч D4:0101 має поверхню «порожнє?» | A | 🔍 новий |
-| 1 562 координати без визначення | B | 📋 відкрито |
+| ~~`(порожнє? 1)` → `UnresolvedCallHead`~~ | A | ✅ **закрито**: індексувалась лише проєкція «укр» |
+| 1 557 координат без визначення | B | 📋 відкрито (потрібен зміст, не механізм) |
 
 ### 4.1 Закритий дефект `Unbound` — у чому була причина
 
