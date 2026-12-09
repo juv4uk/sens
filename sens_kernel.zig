@@ -173,6 +173,19 @@ pub const Kernel = struct {
                     scratch[op] = .{ .width = op_width, .bits = op_bits };
                 }
                 definition = .{ .composition = scratch[0..arity] };
+            } else if (kind == 3) {
+                const arity = cursor.byte() catch return null;
+                if (arity > scratch.len) return null;
+                const steps = capsule.stepsOf(scratch);
+                var op: u8 = 0;
+                while (op < arity) : (op += 1) {
+                    const arg = cursor.byte() catch return null;
+                    const op_width = cursor.byte() catch return null;
+                    const op_bits = cursor.u16le() catch return null;
+                    if (arg > 1) return null;
+                    steps[op] = .{ .arg = arg, .width = op_width, .bits = op_bits };
+                }
+                definition = .{ .applied = steps[0..arity] };
             }
             if (key == (@as(u16, width) << 12) | value) return definition;
         }
@@ -331,6 +344,35 @@ pub const Kernel = struct {
                 }
                 return current;
             },
+            .applied => |steps| {
+                // Двомісна композиція. Обидва аргументи обчислюються РІВНО
+                // ОДИН раз (як і в одномісній), а потім кроки згортаються в
+                // акумулятор, що починається з порожнього списку:
+                //     acc := ();  acc := примітив(аргумент[i], acc)
+                // Саме так `list(a, b)` = [cons b, cons a] дає cons(a, cons(b, ())).
+                const first = try car(args);
+                const rest = try cdr(args);
+                if (isNil(rest)) return error.ArityMismatch;
+                const second = try car(rest);
+                if (!isNil(try cdr(rest))) return error.ArityMismatch;
+
+                var current = try self.nil();
+                for (steps) |step| {
+                    const chosen = switch (step.arg) {
+                        0 => first,
+                        1 => second,
+                        else => return error.TypeMismatch,
+                    };
+                    var inner: [8]capsule.Coordinate = undefined;
+                    const target = self.definitionOf(step.bits | (@as(u16, step.width) << 12), &inner) orelse
+                        return error.NotCallable;
+                    switch (target) {
+                        .primitive => |opcode| current = try self.applyStep(opcode, chosen, current),
+                        else => return error.NotCallable,
+                    }
+                }
+                return current;
+            },
             .none => {
                 // Вільна координата як функція: шукаємо в середовищі.
                 if (lookupEnv(env, key)) |bound| return self.apply(bound, args, env);
@@ -357,6 +399,23 @@ pub const Kernel = struct {
         }
         if (!isNil(a)) return error.ArityMismatch;
         return env;
+    }
+
+    /// Крок двомісної композиції: вибраний аргумент + накопичене значення.
+    ///
+    /// Одномісні примітиви (car, cdr) дивляться лише на аргумент; двомісні
+    /// беруть аргумент ЛІВИМ операндом, а накопичене — правим. Саме цей
+    /// порядок робить cons здатним нарощувати список спереду.
+    fn applyStep(self: *Kernel, opcode: u8, argument: *Value, accumulated: *Value) Error!*Value {
+        return switch (opcode) {
+            1, 2 => self.applyUnary(opcode, argument),
+            else => self.applyBinary(opcode, argument, accumulated),
+        };
+    }
+
+    fn applyBinary(self: *Kernel, opcode: u8, left: *Value, right: *Value) Error!*Value {
+        const args = try self.cons(left, try self.cons(right, try self.nil()));
+        return self.applyPrimitive(opcode, args);
     }
 
     fn applyUnary(self: *Kernel, opcode: u8, value: *Value) Error!*Value {
@@ -523,4 +582,78 @@ test "факторіал на трьох аргументах — рекурсі
         }
         try std.testing.expectEqual(case.expected, try Kernel.asNumber(last.?));
     }
+}
+
+test "список: двомісна композиція з капсули будує справжній список" {
+    var kernel = Kernel{};
+    const list_key: u16 = (4 << 12) | 0b1110; // Д4:1110 «список»
+
+    // Спершу доводимо, що двомісність справді лежить у ТАБЛИЦІ, а не в коді:
+    // капсула мусить нести kind 3 із кроками [аргумент 1, аргумент 0].
+    var scratch: [8]capsule.Coordinate = undefined;
+    const definition = kernel.definitionOf(list_key, &scratch) orelse
+        return error.TestUnexpectedResult;
+    try std.testing.expect(definition == .applied);
+    try std.testing.expectEqual(@as(usize, 2), definition.applied.len);
+    try std.testing.expectEqual(@as(u8, 1), definition.applied[0].arg); // спершу b
+    try std.testing.expectEqual(@as(u8, 0), definition.applied[1].arg); // потім a
+
+    // (список 1 2)
+    const args = try kernel.cons(
+        try kernel.alloc(.{ .number = 1 }),
+        try kernel.cons(try kernel.alloc(.{ .number = 2 }), try kernel.nil()),
+    );
+    const form = try kernel.cons(try kernel.alloc(.{ .coordinate = list_key }), args);
+
+    const result = try kernel.eval(form, null);
+    // Результат мусить бути СПРАВЖНІМ списком (1 2), а не парою (1 . 2):
+    // саме тому кроки йдуть зсередини назовні й акумулятор починається з ().
+    try std.testing.expectEqual(@as(i64, 1), try Kernel.asNumber(try Kernel.car(result)));
+    const tail = try Kernel.cdr(result);
+    try std.testing.expectEqual(@as(i64, 2), try Kernel.asNumber(try Kernel.car(tail)));
+    try std.testing.expect(Kernel.isNil(try Kernel.cdr(tail)));
+}
+
+test "список у потоці тритів: (список 1 2) дає два елементи" {
+    const translator = @import("translator.zig");
+    const source = "(список 1 2)";
+
+    var trits: [4096]translator.Trit = undefined;
+    const length = try translator.Translator.translate(source, trits[0..]);
+
+    var kernel = Kernel{};
+    var cursor: usize = 0;
+    const form = (try kernel.read(trits[0..length], &cursor)) orelse
+        return error.TestUnexpectedResult;
+    const result = try kernel.eval(form, null);
+
+    try std.testing.expectEqual(@as(i64, 1), try Kernel.asNumber(try Kernel.car(result)));
+    const tail = try Kernel.cdr(result);
+    try std.testing.expectEqual(@as(i64, 2), try Kernel.asNumber(try Kernel.car(tail)));
+    try std.testing.expect(Kernel.isNil(try Kernel.cdr(tail)));
+}
+
+test "значення-у-списку? лишається без визначення: капсула каже kind 0" {
+    var kernel = Kernel{};
+    const member_key: u16 = (5 << 12) | 0b11101; // Д5:11101 «значення-у-списку?»
+
+    // Те, що неможливо виразити сімома примітивами, не вигадано: у капсулі
+    // для MEMBER стоїть kind 0. Тест фіксує САМЕ ЦЕ, а не «працює».
+    var scratch: [8]capsule.Coordinate = undefined;
+    const definition = kernel.definitionOf(member_key, &scratch) orelse
+        return error.TestUnexpectedResult;
+    try std.testing.expect(definition == .none);
+
+    // (значення-у-списку? 2 (список 1 2)): список обчислюється (kind 3), а
+    // виклик MEMBER доходить до вільної координати й дає Unbound.
+    const list_key: u16 = (4 << 12) | 0b1110;
+    const inner_args = try kernel.cons(
+        try kernel.alloc(.{ .number = 1 }),
+        try kernel.cons(try kernel.alloc(.{ .number = 2 }), try kernel.nil()),
+    );
+    const inner = try kernel.cons(try kernel.alloc(.{ .coordinate = list_key }), inner_args);
+    const args = try kernel.cons(try kernel.alloc(.{ .number = 2 }), try kernel.cons(inner, try kernel.nil()));
+    const form = try kernel.cons(try kernel.alloc(.{ .coordinate = member_key }), args);
+
+    try std.testing.expectError(error.Unbound, kernel.eval(form, null));
 }
