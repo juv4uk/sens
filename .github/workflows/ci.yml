@@ -59,6 +59,8 @@ jobs:
         run: cargo build --locked -p sens-cli --bin sens
       - name: Safety baseline — runtime witnesses
         run: cargo test --locked -p sens --lib --test safety_cost_baseline
+      - name: Перевірити, що поверхня паніки не зросла
+        run: python3 scripts/panic_audit.py
       - name: Перевірити LSP framing bounds
         run: 'cargo test --locked -p sens-lsp --lib transport::tests:: -- --nocapture'
       - name: Перевірити обмеження raw process output під час capture
