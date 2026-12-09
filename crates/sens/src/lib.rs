@@ -278,7 +278,7 @@ pub use domain_identity::{CoreDomainIdentity, DomainIdentity};
 pub use domain_words::{
     Bija3, CoreD4, CoreD5, CoreD6, CoreD8, CoreD9, D7DataWord, PredicateBit, Racana2,
 };
-pub use environment::{CoreProfile, Environment, Session};
+pub use environment::{ConsAllocationError, CoreProfile, Environment, Session};
 pub use error::{Classification, ErrorKind, LanguageError};
 pub use gpu_execution_packet::{GpuExecutionPacketError, GpuExecutionPacketV1, GpuOutputRequest};
 pub use language_items::{language_items, Arity, LanguageItem, LanguageItemKind};

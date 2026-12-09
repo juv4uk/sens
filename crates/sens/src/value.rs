@@ -652,8 +652,6 @@ impl PartialEq for Value {
             // docstring positions vectors as *values* for numeric workloads,
             // so structural equality is the consistent choice.
             (Value::Vector(left), Value::Vector(right)) => {
-                let left = left;
-                let right = right;
                 left.len() == right.len() && left.iter().zip(right.iter()).all(|(l, r)| l == r)
             }
             (Value::NumericBuffer(left), Value::NumericBuffer(right)) => left == right,
