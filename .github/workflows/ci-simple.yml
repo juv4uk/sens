@@ -147,6 +147,9 @@ jobs:
       - name: Приймальні тести Контракту 13
         run: zig test contract13_acceptance.zig
 
+      - name: "Трити назад у людську проєкцію"
+        run: zig test sens-disasm.zig
+
       - name: Визначення компілюються в трити
         run: |
           zig build-exe compile_defs.zig -femit-bin=compile_defs
