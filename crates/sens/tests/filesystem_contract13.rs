@@ -42,9 +42,22 @@ fn c13_file_text_io_uses_sens_utf8_decoder_and_preserves_rejections() {
     let valid_program = format!("(читати-файл \"{}\")", source_path(&valid_path));
     let valid = sens::eval_program(&valid_program, &mut session)
         .unwrap_or_else(|error| panic!("valid UTF-8 file read failed: {error:?}"));
-    match &valid.value {
-        Value::String(text) => assert_eq!(&**text, "Привіт, SENS!"),
+    match valid.value {
+        Value::String(ref text) => assert_eq!(&**text, "Привіт, SENS!"),
         other => panic!("valid UTF-8 must produce a SENS string, got {other:#?}"),
+    }
+
+    // Exercise SENS decoding and string construction beyond ordinary native
+    // stack depth. The accumulator path must remain tail-recursive.
+    let long_text = "Ж".repeat(4_096);
+    let long_path = root.join("long-utf8.txt");
+    std::fs::write(&long_path, &long_text).expect("long UTF-8 fixture must be written");
+    let long_program = format!("(читати-файл \"{}\")", source_path(&long_path));
+    let long_result = sens::eval_program(&long_program, &mut session)
+        .unwrap_or_else(|error| panic!("long UTF-8 file read failed: {error:?}"));
+    match long_result.value {
+        Value::String(ref text) => assert_eq!(&**text, long_text),
+        other => panic!("long valid UTF-8 must produce a SENS string, got {other:#?}"),
     }
 
     let invalid = source_path(&invalid_path);
@@ -81,8 +94,8 @@ fn c13_file_text_io_uses_sens_utf8_decoder_and_preserves_rejections() {
         .with_fs_read_byte_limit(valid_size);
     let bounded_valid = sens::eval_program(&valid_program, &mut bounded_session)
         .unwrap_or_else(|error| panic!("file exactly at the byte limit must pass: {error:?}"));
-    match &bounded_valid.value {
-        Value::String(text) => assert_eq!(&**text, "Привіт, SENS!"),
+    match bounded_valid.value {
+        Value::String(ref text) => assert_eq!(&**text, "Привіт, SENS!"),
         other => panic!("bounded valid UTF-8 must produce a SENS string, got {other:#?}"),
     }
 

@@ -54,3 +54,53 @@ fn c13_sens_public_reader_loads_the_contract_proposal_as_one_data_form() {
         "the proposal root must preserve its declared contract sections; found {field_count}"
     );
 }
+
+#[test]
+fn c13_core4_library_is_evaluated_form_by_form_by_sens_repl_after_c12_bootstrap() {
+    // Host provides the currently active C12 bootstrap and file transport.
+    // Meta-evaluation and the ordered source-form loop are SENS code. This
+    // proves a migration slice, not a T5M-free or fully self-hosting bootstrap.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let core4_path = root.join("lib/core4.lisp")
+        .canonicalize()
+        .expect("Core4 source path must exist")
+        .to_string_lossy()
+        .replace('\\', "/")
+        .replace('"', "\\\"");
+    let meta_eval_source = std::fs::read_to_string(root.join("lib/meta-eval.lisp"))
+        .expect("SENS meta-evaluator source must be present");
+    let repl_source = std::fs::read_to_string(root.join("lib/repl-core.lisp"))
+        .expect("SENS REPL source must be present");
+
+    let mut session = Session::bare();
+    sens::load_core_library(&mut session).expect("C12 core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+    sens::load_meta_evaluator_library_from_source(&mut session, &meta_eval_source)
+        .expect("SENS meta-evaluator source must load");
+    sens::eval_program(&repl_source, &mut session)
+        .expect("SENS REPL source must load");
+
+    // read-all returns inert source forms. repL-evaluate runs those forms in
+    // their original order through MetaEval, entirely in the SENS language.
+    let program = format!(
+        r#"
+        (визначити core4-форми (читати-всі (читати-файл "{}")))
+        (визначити core4-стан
+          (репл-виконати core4-форми (репл-почати (як-є ()))))
+        (решта
+          (репл-крок
+            (як-є
+              (перше-від-решта-від-решта-від-решта-від-решта-від-решта-від-решта-від-решта-від-решта
+                (як-є (1 2 3 4 5 6 7 8 9))))
+            core4-стан))
+        "#,
+        core4_path
+    );
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("SENS REPL failed while loading/evaluating Core4 forms: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "9",
+        "the final Core4 selector must be callable after the complete ordered source pass"
+    );
+}
