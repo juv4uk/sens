@@ -477,7 +477,7 @@ fn c13_sens_loads_and_executes_a_core4_definition_via_its_reader() {
         .canonicalize()
         .expect("Core4 source path must exist")
         .to_string_lossy()
-        .replace('\\\\', "/")
+        .replace('\\', "/")
         .replace('"', "\\\"");
 
     let program = format!(
