@@ -1,3 +1,5 @@
+#![deny(unsafe_op_in_unsafe_fn)]
+
 //! Shared, feature-gated host access to the sterile Zig transport ABI.
 //!
 //! Keeping this module in the crate library avoids compiling one private
