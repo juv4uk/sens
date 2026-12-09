@@ -355,3 +355,41 @@ fn c13_unknown_coordinate_fails_without_publishing_partial_trits() {
     assert_eq!(result.value.to_string(), "(\"error\" ())");
 }
 
+
+
+#[test]
+fn c13_sens_file_reader_loads_all_eleven_domain_table_roots() {
+    // The host supplies only the filesystem capability. The table text is
+    // opened and parsed by the SENS fs/read-all functions, not by Rust's
+    // read_to_string or sens::parse.
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
+    let mut session = Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+
+    for domain in 1..=11u32 {
+        let path = root
+            .join(format!("d{domain}.sx"))
+            .canonicalize()
+            .unwrap_or_else(|error| panic!("D{domain}: table path unavailable: {error}"))
+            .to_string_lossy()
+            .replace('\\', "/")
+            .replace('"', "\\\"");
+
+        let program = format!(
+            "(перше (читати-всі (читати-файл \"{}\")))",
+            path
+        );
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("D{domain}: SENS file-reader failed for {path}: {error:?}"));
+        let rendered = result.value.to_string();
+        assert!(
+            rendered.starts_with(&format!("(domain-table-{domain}")),
+            "D{domain}: SENS reader returned the wrong root or a non-table value: {}",
+            rendered.chars().take(160).collect::<String>()
+        );
+    }
+}
