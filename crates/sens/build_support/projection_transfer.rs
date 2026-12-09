@@ -8,7 +8,13 @@ pub fn projection_sources(mut bytes: &[u8]) -> Result<Vec<&str>, &'static str> {
         if header[0] != domain {
             return Err("missing, duplicate or out-of-order projection table");
         }
-        let len = u32::from_be_bytes(header[1..5].try_into().unwrap()) as usize;
+        // `header` — це `bytes.get(..5)`, тобто рівно п'ять байтів, тож
+        // зріз `1..5` завжди чотирибайтовий.
+        let len = u32::from_be_bytes(
+            header[1..5]
+                .try_into()
+                .expect("header is exactly five bytes by the get(..5) above"),
+        ) as usize;
         if len == 0 || len > 8 * 1024 * 1024 {
             return Err("invalid projection byte length");
         }

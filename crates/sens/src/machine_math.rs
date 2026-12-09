@@ -233,7 +233,9 @@ pub(crate) fn exact_words_add_sub(operator: &str, left: &[u64], right: &[u64]) -
             "-" => {
                 sens_words_sub_exact(left.as_ptr(), right.as_ptr(), out.as_mut_ptr(), left.len())
             }
-            _ => unreachable!(),
+            // Тіло функції виконується лише після перевірки `operator`
+            // вище; інше значення тут означало б дефект цієї перевірки.
+            other => unreachable!("exact word arithmetic admits only \"+\" and \"-\", got {other:?}"),
         }
     }
     #[cfg(not(all(target_arch = "x86_64", target_os = "linux")))]

@@ -283,7 +283,13 @@ fn sha256_hex(data: &[u8]) -> String {
     for chunk in msg.chunks(64) {
         let mut w = [0u32; 64];
         for i in 0..16 {
-            w[i] = u32::from_be_bytes(chunk[i * 4..i * 4 + 4].try_into().unwrap());
+            // `chunks(64)` дає рівно 64 байти, тож зріз `i*4..i*4+4` для
+            // i < 16 завжди в межах і завжди чотирибайтовий.
+            w[i] = u32::from_be_bytes(
+                chunk[i * 4..i * 4 + 4]
+                    .try_into()
+                    .expect("chunks(64) yields exactly 64 bytes"),
+            );
         }
         for i in 16..64 {
             let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
