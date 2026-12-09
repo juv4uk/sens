@@ -901,12 +901,28 @@ const Parser = struct {
                 try self.sink.word(close);
                 return;
             }
-            if (current == '(' or current == '.' or current == '"' or current == '\'') {
+            if (current == '.' or current == '"' or current == '\'') {
                 return error.InvalidBinder;
             }
 
+            // Параметр може бути СПИСКОМ символів: ((ф)). Саме так виглядають
+            // параметри у відновленому корпусі Contract 12.
             const token_start = self.cursor;
-            while (self.cursor < self.source.len) {
+            if (current == '(') {
+                var depth_open: usize = 0;
+                while (self.cursor < self.source.len) {
+                    const ch = self.source[self.cursor];
+                    if (ch == '(') depth_open += 1;
+                    if (ch == ')') {
+                        depth_open -= 1;
+                        if (depth_open == 0) {
+                            self.cursor += 1;
+                            break;
+                        }
+                    }
+                    self.cursor += 1;
+                }
+            } else while (self.cursor < self.source.len) {
                 const byte = self.source[self.cursor];
                 if (std.ascii.isWhitespace(byte) or byte == '(' or byte == ')' or byte == ';' or byte == '"' or byte == '.') break;
                 self.cursor += 1;
@@ -1038,7 +1054,24 @@ const Parser = struct {
                 bind_next = false;
                 self.skipIgnored();
                 const name_start = self.cursor;
-                while (self.cursor < self.source.len and !std.ascii.isWhitespace(self.source[self.cursor]) and
+                // Ім'я може бути СПИСКОМ символів: (С "1" "-" Щ Т У ...).
+                // Саме так виглядають імена у відновленому корпусі Contract 12,
+                // і без цього жоден такий файл не перекладається назад.
+                if (self.cursor < self.source.len and self.source[self.cursor] == '(') {
+                    var depth_open: usize = 0;
+                    while (self.cursor < self.source.len) {
+                        const ch = self.source[self.cursor];
+                        if (ch == '(') depth_open += 1;
+                        if (ch == ')') {
+                            depth_open -= 1;
+                            if (depth_open == 0) {
+                                self.cursor += 1;
+                                break;
+                            }
+                        }
+                        self.cursor += 1;
+                    }
+                } else while (self.cursor < self.source.len and !std.ascii.isWhitespace(self.source[self.cursor]) and
                     self.source[self.cursor] != '(' and self.source[self.cursor] != ')' and
                     self.source[self.cursor] != ';' and self.source[self.cursor] != '"')
                 {
