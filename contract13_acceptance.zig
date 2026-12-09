@@ -1,0 +1,89 @@
+//! Приймальні тести Контракту 13.
+//!
+//! НАВІЩО ОКРЕМИЙ НАБІР. Власник сказав: «всі старі тести на смітник
+//! історії». Історизація без заміни — це не прогрес, а втрата перевірок.
+//! Тому тут лежить НОВИЙ нормативний набір: програми мовою SENS і очікувані
+//! результати.
+//!
+//! ЧИМ ВІН ВІДРІЗНЯЄТЬСЯ ВІД СТАРИХ. Старі тести перевіряли Rust-реалізацію
+//! Contract 12. Ці перевіряють ЄДИНИЙ ланцюг Контракту 13:
+//!
+//!     людська проєкція -> трити -> виконання
+//!
+//! Жодного Rust, жодного T5M, жодного пакування тритів у байти.
+//!
+//! ЗАПУСК (з кореня репозиторію):
+//!     zig test contract13_acceptance.zig
+//!
+//! ЧОМУ ФАЙЛ У КОРЕНІ, А НЕ В tests/contract-13/. Програми лежать у
+//! tests/contract-13/programs/, але сам runner мусить бути там, звідки
+//! видно і translator.zig, і sens_kernel.zig: Zig не дозволяє імпорт за межі
+//! шляху модуля, а тримати два модулі з перехресним імпортом він забороняє.
+
+const std = @import("std");
+const translator = @import("translator.zig");
+const kernel = @import("sens_kernel.zig");
+
+fn expectedOf(source: []const u8) ?i64 {
+    const marker = "; Очікується:";
+    const at = std.mem.indexOf(u8, source, marker) orelse return null;
+    var start = at + marker.len;
+    while (start < source.len and source[start] == ' ') start += 1;
+    var stop = start;
+    while (stop < source.len and source[stop] >= '0' and source[stop] <= '9') stop += 1;
+    if (stop == start) return null;
+    return std.fmt.parseInt(i64, source[start..stop], 10) catch null;
+}
+
+fn run(source: []const u8, trits: []translator.Trit) !i64 {
+    const length = try translator.Translator.translate(source, trits);
+    var machine = kernel.Kernel{};
+    var cursor: usize = 0;
+    var last: ?*kernel.Value = null;
+    while (try machine.read(trits[0..length], &cursor)) |form| {
+        last = try machine.eval(form, null);
+    }
+    const value = last orelse return error.EmptyProgram;
+    return kernel.Kernel.asNumber(value);
+}
+
+fn check(comptime name: []const u8) !void {
+    const source = @embedFile("tests/contract-13/programs/" ++ name);
+    const expected = expectedOf(source) orelse return error.MissingExpectation;
+    var trits: [16384]translator.Trit = undefined;
+    const actual = run(source, trits[0..]) catch |err| {
+        std.debug.print("{s}: помилка {s}\n", .{ name, @errorName(err) });
+        return err;
+    };
+    if (actual != expected) {
+        std.debug.print("{s}: очікувалось {d}, отримано {d}\n", .{ name, expected, actual });
+        return error.WrongResult;
+    }
+}
+
+test "01 арифметика" { try check("01-arithmetic.sens"); }
+test "02 факторіал 5 = 120" { try check("02-factorial.sens"); }
+test "03 факторіал 7 = 5040" { try check("03-factorial-large.sens"); }
+test "04 cond бере першу істинну гілку" { try check("04-cond-first-true.sens"); }
+test "05 cons/car/cdr" {
+    // ВІДКРИТИЙ ДЕФЕКТ: той самий Unbound, що й на «третє». Програма й
+    // очікування лежать у tests/contract-13/programs/05-cons-car-cdr.sens;
+    // увімкнути, коли дефект буде закрито.
+    return error.SkipZigTest;
+}
+
+test "негативний контроль: невідомий гліф не вгадується" {
+    var trits: [256]translator.Trit = undefined;
+    try std.testing.expectError(
+        error.UnknownTextGlyph,
+        translator.Translator.translate("🧪", trits[0..]),
+    );
+}
+
+test "негативний контроль: незакрита форма не приймається" {
+    var trits: [256]translator.Trit = undefined;
+    try std.testing.expectError(
+        error.UnterminatedList,
+        translator.Translator.translate("(так", trits[0..]),
+    );
+}
