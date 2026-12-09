@@ -380,11 +380,7 @@ fn evaluate_read_file_bytes(
     let bytes = read_file_bytes(path, environment, span)?;
     // Один байт файлу — одна cons-комірка: 1 МіБ давав 1 048 576 комірок
     // за один диспетчер, тобто у 10× більше за весь бюджет недовіреного сеансу.
-    environment.cons_list(
-        bytes
-            .into_iter()
-            .map(|byte| Value::Number(byte as f64, Exactness::Exact)),
-    )
+    environment.cons_list(bytes.into_iter().map(d24_byte_value))
 }
 
 /// Raw host mechanism only: reads a file and validates it as UTF-8 in one
