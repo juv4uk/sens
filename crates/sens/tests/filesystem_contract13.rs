@@ -95,7 +95,7 @@ fn c13_file_text_io_uses_sens_utf8_decoder_and_preserves_rejections() {
     let bounded_valid = sens::eval_program(&valid_program, &mut bounded_session)
         .unwrap_or_else(|error| panic!("file exactly at the byte limit must pass: {error:?}"));
     match bounded_valid.value {
-        Value::String(text) => assert_eq!(&*text, "Привіт, SENS!"),
+        Value::String(ref text) => assert_eq!(&**text, "Привіт, SENS!"),
         other => panic!("bounded valid UTF-8 must produce a SENS string, got {other:#?}"),
     }
 

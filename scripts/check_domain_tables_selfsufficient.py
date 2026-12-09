@@ -38,12 +38,12 @@ DOMAINS = ROOT / "lib" / "domains"
 CORE = DOMAINS / "core.sx"
 BUDGET = ROOT / "docs" / "safety" / "domain-ladder-budget.json"
 
-KEY = re.compile(r'^\s*\(\s*"?([01]{4,16})"?\s')
+KEY = re.compile(r'^\s*\(\s*"?([01]{1,16})"?\s')
 KEY_IN_CORE = re.compile(r'"[01]{4,16}"|\b[01]{8,16}\b')
 PROJECTION = re.compile(r"\((ук|укр|en|san|LISP|sym)\s")
 DEF_FIELD = re.compile(r"\(def\s")
 SEMANTICS_FIELD = re.compile(r"\(semantics\s")
-EMPTY_SEMANTICS = re.compile(r"\(semantics\s*\(\s*\)\s*\)")
+EMPTY_SEMANTICS = re.compile(r'\(semantics\s+(?:\(\s*\)|"")\s*\)')
 EMPTY_DEF = re.compile(r"\(def\s*\(\)\s*\)")
 
 
@@ -136,7 +136,7 @@ def check() -> tuple[list[str], dict]:
         yaml_rows = sum(
             1
             for line in yaml_path.read_text(encoding="utf-8").splitlines()
-            if re.match(r"^\s+[01]{4,16}\s*\|", line)
+            if re.match(r"^\s+[01]{1,16}\s*\|", line)
         )
         if sx_rows != yaml_rows:
             failures.append(

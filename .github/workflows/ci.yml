@@ -1,10 +1,18 @@
 name: SENS CI
+# Єдиний центральний workflow SENS (підготовка контракту 13, 2026-12-09).
+# Автоматично (push/PR у main): лише job sens-and-mechanisms — швидкий гейт
+# механізмів і REPL на стандартному ubuntu-24.04, без бенчмарк-проб.
+# Вручну (workflow_dispatch, suite): full — mechanisms-job плюс research-tools
+# і miri-value-drop (у автоматиці вони вимкнені, щоб авто-гейт лишався швидким),
+# bench-pilot — T01/sphere вимірювання, wasi-runtime-pilot,
+# artifact-retention-probe. Релізні гейти живуть у release*.yml і тут не дублюються.
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
       suite:
@@ -13,6 +21,7 @@ on:
         type: choice
         options:
           - full
+          - bench-pilot
           - wasi-runtime-pilot
           - artifact-retention-probe
         default: full
@@ -22,7 +31,7 @@ permissions:
 
 jobs:
   sens-and-mechanisms:
-    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'full'
+    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'full' || inputs.suite == 'bench-pilot'
     name: Rust/Zig механізми та SENS REPL
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -147,6 +156,7 @@ jobs:
       # Фібоначчі, n=12, очікуваний результат 144. Тут SENS можна ставити
       # поруч із C і JavaScript — задача та сама.
       - name: Виміряти T01 (fib 12) у C, JavaScript і SENS
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'bench-pilot'
         shell: bash
         run: |
           set -euo pipefail
@@ -225,7 +235,7 @@ jobs:
           echo "T01_TRIAD_EXPLORATORY_OUTPUT_VERIFIED; ENERGY_NOT_MEASURED"
 
       - name: Зберегти сирі T01 проби навіть при RED
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.suite == 'bench-pilot'
         uses: actions/upload-artifact@v4
         with:
           name: t01-triad-${{ github.run_id }}
@@ -233,6 +243,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 3
       - name: Виміряти SENS — час і піковий RSS (D6 додати-1)
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'bench-pilot'
         shell: bash
         run: |
           set -uo pipefail
@@ -264,7 +275,7 @@ jobs:
         run: bash scripts/prove-repl-environment.sh "$PWD/target/debug/sens"
 
   research-tools:
-    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'full'
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
     name: Інструменти досліду · синтетичні перевірки
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -376,7 +387,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-14]
+        os: [ubuntu-24.04, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -459,7 +470,7 @@ jobs:
 
 
   miri-value-drop:
-    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'full'
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
     name: Miri — production Value::drop
     runs-on: ubuntu-24.04
     timeout-minutes: 20

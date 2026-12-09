@@ -2,12 +2,15 @@
 //!
 //! Translator лише знаходить уже визначені exact-domain слова та виводить
 //! їхні біти з розділювачем-тритом 2. Він не створює кодів, не перевіряє
-//! допуск до виконання, не обчислює програму й не пакує байти.
+//! допуск до виконання і не обчислює програму. Базовий translate лишає
+//! трити логічними; translatePacked потоково пакує трити цілої програми
+//! в байти (підготовка контракту 13, див. docs/translator/CONTRACT-13-TRANSITION.uk.md).
 //!
 //! Таблиці доменів лишаються єдиним джерелом відповідностей. D2 є структурою,
 //! D7 — текстовими клітинками, D12+ — окремою точною числовою драбиною.
 //!
-//! Пам'ять належить викликачеві: жодного allocator, C ABI чи сторонньої бібліотеки.
+//! Пам'ять належить викликачеві: жодного allocator у Translator API,
+//! C ABI чи сторонньої бібліотеки; arena є лише в CLI-обгортці main.
 
 const std = @import("std");
 const domain_tables = [_][]const u8{
@@ -289,6 +292,22 @@ fn buildDomainIndex() [domain_lookup_capacity]DomainIndexEntry {
 
 const domain_lookup = buildDomainIndex();
 
+/// Допущені D8-поверхні із механізмом у mint (semantic_registry.rs
+/// `admitted_d8_uk_callable_bits`): лише вони кодуються прямим словом;
+/// інші D8-голови mint кадрує як символне ім'я (Text7-рамка).
+const admitted_d8_surfaces = [_][]const u8{
+    "символ-за-кодом", "модульна-остача", "код-символу", "прочитати",
+    "текст-у-символ", "символ-у-текст", "значення-у-текст", "однакові?",
+    "поділити", "/", ":", "частка+остача",
+};
+
+fn isAdmittedD8Surface(text: []const u8) bool {
+    for (admitted_d8_surfaces) |admitted| {
+        if (std.mem.eql(u8, admitted, text)) return true;
+    }
+    return false;
+}
+
 fn domainSurface(token: []const u8) Error!?ResolvedWord {
     const hash = surfaceHash(token);
     var slot: usize = @intCast(hash % @as(u64, @intCast(domain_lookup_capacity)));
@@ -342,12 +361,12 @@ const D7Glyph = struct {
     bits: []const u8 = "",
 };
 
-fn d7GlyphRow(line: []const u8) ?D7Glyph {
+fn d7GlyphRow(line: []const u8, marker: []const u8) ?D7Glyph {
     const bits = lineBits(line) orelse return null;
     if (bits.len != 7) return null;
 
-    const marker_start = findBytes(line, "(укр ") orelse return null;
-    var position = marker_start + "(укр ".len;
+    const marker_start = findBytes(line, marker) orelse return null;
+    var position = marker_start + marker.len;
     while (position < line.len and std.ascii.isWhitespace(line[position])) : (position += 1) {}
     if (position >= line.len or line[position] == '(') return null;
 
@@ -397,7 +416,7 @@ const GlyphMatch = struct {
     length: usize,
 };
 
-fn findD7Glyph(source: []const u8) Error!GlyphMatch {
+fn findD7GlyphIn(source: []const u8, marker: []const u8) Error!GlyphMatch {
     const table = domain_tables[6];
     var best: ?GlyphMatch = null;
 
@@ -408,7 +427,7 @@ fn findD7Glyph(source: []const u8) Error!GlyphMatch {
         const line = table[line_start..line_end];
         line_start = if (line_end < table.len) line_end + 1 else table.len;
 
-        const glyph = d7GlyphRow(line) orelse continue;
+        const glyph = d7GlyphRow(line, marker) orelse continue;
         const surface = glyph.surface[0..glyph.length];
         if (!std.mem.startsWith(u8, source, surface)) continue;
 
@@ -424,6 +443,20 @@ fn findD7Glyph(source: []const u8) Error!GlyphMatch {
     }
 
     return best orelse error.UnknownTextGlyph;
+}
+
+fn findD7Glyph(source: []const u8) Error!GlyphMatch {
+    return findD7GlyphIn(source, "(укр ");
+}
+
+/// Цитатний шлях: спочатку українська колонка D7, за відсутності збігу —
+/// латинська (en) колонка тих самих ратифікованих координат (mint En-layout).
+/// Нецитована латиниця лишається відмовою, як раніше.
+fn findD7GlyphQuoted(source: []const u8) Error!GlyphMatch {
+    return findD7GlyphIn(source, "(укр ") catch |err| {
+        if (err != error.UnknownTextGlyph) return err;
+        return findD7GlyphIn(source, "(en ");
+    };
 }
 
 fn numericCandidate(token: []const u8) bool {
@@ -735,17 +768,6 @@ fn decimalRationalWord(value: u256, negative: bool) Error!DecimalWord {
     return decimalWord(token_buffer[0 .. offset + digits.len]);
 }
 
-fn widenDecimalWord(word: DecimalWord, width: usize) Error!DecimalWord {
-    if (width < word.width or width > numeric_max_width) return error.NumericOverflow;
-    var widened: DecimalWord = .{
-        .bits = [_]u8{0} ** numeric_max_width,
-        .width = width,
-    };
-    @memset(widened.bits[0..width], word.bits[0]);
-    @memcpy(widened.bits[width - word.width .. width], word.bits[0..word.width]);
-    return widened;
-}
-
 const Parser = struct {
     source: []const u8,
     cursor: usize = 0,
@@ -823,9 +845,10 @@ const Parser = struct {
             }
             self.lexical_names[self.lexical_count] = rest_name;
             self.lexical_count += 1;
-            try self.sink.word(try d2Word("відкрити"));
+            // Гола rest-рамка вже є всередині text7; зовнішні відкрити/закрити
+            // подвоювали кадр і mint-одинарному кадрові не відповідали.
             try self.text7(rest_name);
-            return self.sink.word(try d2Word("закрити"));
+            return;
         }
 
         self.cursor += 1;
@@ -836,23 +859,30 @@ const Parser = struct {
             return self.sink.word(try d3EmptyWord());
         }
 
-        try self.sink.word(try d2Word("відкрити"));
-        const separator = try d2Word("пропуск");
-        const close = try d2Word("закрити");
-        var first_name = true;
-
+        // Збір без емісії: proper-список чи dotted-залишок (a . rest).
+        // Емісія лише після повного скану — помилка не лишає часткового кадру.
+        var names: [256][]const u8 = undefined;
+        var count: usize = 0;
+        var rest_name: ?[]const u8 = null;
+        var saw_dot = false;
         while (true) {
             self.skipIgnored();
             if (self.cursor >= self.source.len) return error.InvalidBinder;
             const current = self.source[self.cursor];
             if (current == ')') {
                 self.cursor += 1;
-                try self.sink.word(close);
-                return;
+                break;
             }
-            if (current == '(' or current == '.' or current == '"' or current == '\'') {
+            if (current == '.') {
+                if (count == 0 or saw_dot or rest_name != null) return error.InvalidBinder;
+                saw_dot = true;
+                self.cursor += 1;
+                continue;
+            }
+            if (current == '(' or current == '"' or current == '\'') {
                 return error.InvalidBinder;
             }
+            if (rest_name != null) return error.InvalidBinder;
 
             const token_start = self.cursor;
             while (self.cursor < self.source.len) {
@@ -860,18 +890,57 @@ const Parser = struct {
                 if (std.ascii.isWhitespace(byte) or byte == '(' or byte == ')' or byte == ';' or byte == '"' or byte == '.') break;
                 self.cursor += 1;
             }
-            if (self.cursor == token_start or self.lexical_count >= self.lexical_names.len) return error.InvalidBinder;
+            if (self.cursor == token_start) return error.InvalidBinder;
             const name = self.source[token_start..self.cursor];
             for (self.lexical_names[scope_start..self.lexical_count]) |previous| {
                 if (std.mem.eql(u8, previous, name)) return error.InvalidBinder;
             }
-
+            for (names[0..count]) |previous| {
+                if (std.mem.eql(u8, previous, name)) return error.InvalidBinder;
+            }
+            if (saw_dot) {
+                rest_name = name;
+            } else {
+                if (count >= names.len) return error.InvalidBinder;
+                names[count] = name;
+                count += 1;
+            }
+        }
+        if (saw_dot and rest_name == null) return error.InvalidBinder;
+        const extra = count + @as(usize, if (rest_name != null) 1 else 0);
+        if (extra > self.lexical_names.len - self.lexical_count) return error.InvalidBinder;
+        for (names[0..count]) |name| {
             self.lexical_names[self.lexical_count] = name;
             self.lexical_count += 1;
+        }
+        if (rest_name) |name| {
+            self.lexical_names[self.lexical_count] = name;
+            self.lexical_count += 1;
+        }
 
-            if (!first_name) try self.sink.word(separator);
+        const open = try d2Word("відкрити");
+        const separator = try d2Word("пропуск");
+        const close = try d2Word("закрити");
+        const dot = try d2Word("крапка");
+        if (rest_name == null) {
+            try self.sink.word(open);
+            for (names[0..count], 0..) |name, index| {
+                if (index != 0) try self.sink.word(separator);
+                try self.text7(name);
+            }
+            try self.sink.word(close);
+            return;
+        }
+        // Dotted: кожне фіксоване ім'я відкриває пару 10 ім'я 11, далі rest,
+        // потім закриття рівно за кількістю фіксованих імен (mint repl.rs:152-163).
+        for (names[0..count]) |name| {
+            try self.sink.word(open);
             try self.text7(name);
-            first_name = false;
+            try self.sink.word(dot);
+        }
+        try self.text7(rest_name.?);
+        for (names[0..count]) |_| {
+            try self.sink.word(close);
         }
     }
 
@@ -909,7 +978,9 @@ const Parser = struct {
                 self.lexical_count = saved_lexical_count;
                 return error.InvalidDottedList;
             }
-            if (body_count != 0) try self.sink.word(separator);
+            // Mint ставить пропуск перед кожним аргументом від index>=1,
+            // включно з першим тілом (DomainCall аргументи 2..).
+            try self.sink.word(separator);
             try self.expression(depth + 1, .datum);
             body_count += 1;
         }
@@ -953,6 +1024,9 @@ const Parser = struct {
         const head_start = self.cursor;
         try self.expression(depth + 1, head_role);
         const head_text = self.source[head_start..self.cursor];
+        // Явна форма (як-є …) цитує свої елементи, як сахарна 'форма:
+        // одногліфний символ у ній кодується голим словом D7 (mint repl.rs:327-333).
+        if (role != .quoted and std.mem.eql(u8, head_text, "як-є")) item_role = .quoted;
 
         // `(як-є X)` — цитата: аргумент є ДАНИМИ, а не викликом. Без цього
         // голова всередині цитати отримує роль call_head і падає з
@@ -981,7 +1055,8 @@ const Parser = struct {
 
             if (current == '.') {
                 self.cursor += 1;
-                try self.sink.word(separator);
+                // Dotted-pair кадрується як пара, не як список із крапкою:
+                // 10 голова 11 хвіст 01 (без слова пропуск перед крапкою).
                 try self.sink.word(dot);
                 try self.expression(depth + 1, item_role);
                 self.skipIgnored();
@@ -1042,7 +1117,7 @@ const Parser = struct {
                 const escaped = self.source[self.cursor];
                 if (escaped != '"' and escaped != '\\') return error.UnsupportedEscape;
                 if (glyph_count != 0) try self.sink.word(separator);
-                const match = try findD7Glyph(self.source[self.cursor..][0..1]);
+                const match = try findD7GlyphQuoted(self.source[self.cursor..][0..1]);
                 try self.sink.word(match.bits);
                 glyph_count += 1;
                 self.cursor += 1;
@@ -1050,7 +1125,7 @@ const Parser = struct {
             }
 
             if (glyph_count != 0) try self.sink.word(separator);
-            const match = try findD7Glyph(self.source[self.cursor..]);
+            const match = try findD7GlyphQuoted(self.source[self.cursor..]);
             try self.sink.word(match.bits);
             glyph_count += 1;
             self.cursor += match.length;
@@ -1076,12 +1151,21 @@ const Parser = struct {
 
         // A lexical binding and every quoted atom are data, even when their
         // spelling collides with a resident in a domain table.
-        if (role == .quoted or self.isBound(token_text)) {
+        if (role == .quoted) {
+            try self.quotedDatum(token_text);
+            return;
+        }
+        if (self.isBound(token_text)) {
             try self.text7(token_text);
             return;
         }
 
         if (try domainSurface(token_text)) |word_value| {
+            // D8 без допущеного механізму mint кадрує як символ, не як слово.
+            if (word_value.domain == 8 and !isAdmittedD8Surface(token_text)) {
+                try self.text7(token_text);
+                return;
+            }
             // D10/D11 residency alone never grants a free executable identity.
             if (word_value.domain >= 10) {
                 if (role == .call_head) return error.UnresolvedCallHead;
@@ -1115,7 +1199,32 @@ const Parser = struct {
         try self.text7(token_text);
     }
 
+    // Цитований атом: одногліфний нечисловий символ кодується одним голим
+    // словом D7 без рамки (як mint repl.rs:327-333), а збіг із резидентом
+    // домену має пріоритет тотожності (mint repl.rs:289-295). Усе інше
+    // в цитаті лишається кадрованим Text7, як раніше.
+    fn quotedDatum(self: *Parser, text: []const u8) Error!void {
+        if (!numericCandidate(text)) {
+            const glyph = try findD7GlyphQuoted(text);
+            if (glyph.length == text.len) {
+                if (try domainSurface(text)) |word_value| {
+                    if (!(word_value.domain == 8 and !isAdmittedD8Surface(text))) {
+                        try self.sink.resolvedWord(word_value);
+                        return;
+                    }
+                }
+                try self.sink.word(glyph.bits);
+                return;
+            }
+        }
+        try self.text7Mode(text, true);
+    }
+
     fn text7(self: *Parser, text: []const u8) Error!void {
+        return self.text7Mode(text, false);
+    }
+
+    fn text7Mode(self: *Parser, text: []const u8, quoted: bool) Error!void {
         if (text.len == 0) return error.EmptyText7;
         const open = try d2Word("відкрити");
         const separator = try d2Word("пропуск");
@@ -1126,7 +1235,7 @@ const Parser = struct {
         var glyph_count: usize = 0;
         while (position < text.len) {
             if (glyph_count != 0) try self.sink.word(separator);
-            const glyph = try findD7Glyph(text[position..]);
+            const glyph = if (quoted) try findD7GlyphQuoted(text[position..]) else try findD7Glyph(text[position..]);
             try self.sink.word(glyph.bits);
             position += glyph.length;
             glyph_count += 1;
@@ -1136,31 +1245,28 @@ const Parser = struct {
 
     fn exactRational(self: *Parser, token_text: []const u8) Error!void {
         const rational = try parseExactRational(token_text);
-        var numerator = try decimalRationalWord(rational.numerator, rational.negative);
-        var denominator = try decimalRationalWord(rational.denominator, false);
-
-        const common_width = @max(numerator.width, denominator.width);
-        numerator = try widenDecimalWord(numerator, common_width);
-        denominator = try widenDecimalWord(denominator, common_width);
+        const numerator = try decimalRationalWord(rational.numerator, rational.negative);
+        const denominator = try decimalRationalWord(rational.denominator, false);
 
         const quotient = (try domainSurface("частка")) orelse return error.MissingDomainWord;
         if (quotient.domain != 5 or quotient.width != 5) return error.MissingDomainWord;
 
         // Exact rational source values lower to the admitted D5 quotient
-        // operation with two same-width D12+ integer operands.
+        // operation with two independent-width D12+ integer operands,
+        // як у mint-шляху: кожен операнд лишається у власній мінімальній ширині.
         try self.sink.word(try d2Word("відкрити"));
         try self.sink.resolvedWord(quotient);
         try self.sink.word(try d2Word("пропуск"));
         try self.sink.resolvedWord(.{
             .domain = 12,
-            .width = common_width,
-            .bits = numerator.bits[0..common_width],
+            .width = numerator.width,
+            .bits = numerator.bits[0..numerator.width],
         });
         try self.sink.word(try d2Word("пропуск"));
         try self.sink.resolvedWord(.{
             .domain = 12,
-            .width = common_width,
-            .bits = denominator.bits[0..common_width],
+            .width = denominator.width,
+            .bits = denominator.bits[0..denominator.width],
         });
         try self.sink.word(try d2Word("закрити"));
     }
@@ -1169,6 +1275,11 @@ const Parser = struct {
         while (true) {
             self.skipIgnored();
             if (self.cursor >= self.source.len) break;
+            // Між верхніми формами програми — структурне слово D2 пропуск (00),
+            // як у чинному mint-шляху: без нього межі форм зливаються в один потік.
+            if (self.sink.has_word) {
+                try self.sink.word(try d2Word("пропуск"));
+            }
             try self.expression(0, .top_level);
         }
         if (!self.sink.has_word) return error.EmptyProgram;
@@ -1225,6 +1336,40 @@ pub const Translator = struct {
         @memcpy(output[0..length], staging[0..length]);
         return length;
     }
+
+    /// Пакує трити цілої програми одним потоком: групи по 5 тритів у байт
+    /// (base-3 ранг), фінальна неповна група доповнюється розділювачем 2.
+    /// Жодного проміжного розширення та окремого пакування частин програми:
+    /// вхід — увесь already-перекладений потік, вихід — спаковані байти.
+    pub fn packTrits(trits: []const Trit, out_bytes: []u8) Error!usize {
+        if (trits.len == 0) return error.EmptyProgram;
+        const byte_len = (trits.len + 4) / 5;
+        if (byte_len > out_bytes.len) return error.OutputTooSmall;
+        var byte_index: usize = 0;
+        while (byte_index < byte_len) : (byte_index += 1) {
+            var value: u8 = 0;
+            var slot: usize = 0;
+            while (slot < 5) : (slot += 1) {
+                const index = byte_index * 5 + slot;
+                const digit: u8 = if (index < trits.len) @intFromEnum(trits[index]) else @intFromEnum(Trit.separator);
+                value = value * 3 + digit;
+            }
+            out_bytes[byte_index] = value;
+        }
+        return byte_len;
+    }
+
+    /// Перекладає людську проєкцію цілої програми в трити й одразу потоково
+    /// пакує їх у байти. Обидва буфери належать викликачеві; staging може
+    /// містити частковий результат лише до першої помилки.
+    pub fn translatePacked(
+        source: []const u8,
+        trit_staging: []Trit,
+        out_bytes: []u8,
+    ) Error!usize {
+        const length = try translate(source, trit_staging);
+        return packTrits(trit_staging[0..length], out_bytes);
+    }
 };
 
 fn expectTranslation(source: []const u8, expected: []const u8) !void {
@@ -1273,8 +1418,10 @@ test "D2 структура та зовнішній трит 2 не змішую
 }
 
 test "D2 dotted pair і кілька кореневих виразів залишаються структурно точними" {
-    try expectTranslation("(так . ні)", "102120021120201");
-    try expectTranslation("так ні", "120");
+    // Пара: слова 10, 1, 11, 0, 01 з розділювачами 2 між словами.
+    try expectTranslation("(так . ні)", "102121120201");
+    // Дві верхні форми: слова 1, 00 (пропуск між формами), 0.
+    try expectTranslation("так ні", "120020");
 }
 
 test "D7 текстовий символ отримує власне D2 Text7 обрамлення" {
@@ -1407,11 +1554,15 @@ test "атомарний переклад публікує весь успішн
 
     const length = try Translator.translateAtomic("так ні", output[0..], staging[0..]);
 
-    try std.testing.expectEqual(@as(usize, 3), length);
+    // Дві верхні форми: слова [1], пропуск [0,0], [0] з розділювачами 2.
+    try std.testing.expectEqual(@as(usize, 6), length);
     try std.testing.expectEqual(Trit.one, output[0]);
     try std.testing.expectEqual(Trit.separator, output[1]);
     try std.testing.expectEqual(Trit.zero, output[2]);
-    for (output[3..]) |trit| try std.testing.expectEqual(Trit.zero, trit);
+    try std.testing.expectEqual(Trit.zero, output[3]);
+    try std.testing.expectEqual(Trit.separator, output[4]);
+    try std.testing.expectEqual(Trit.zero, output[5]);
+    for (output[6..]) |trit| try std.testing.expectEqual(Trit.zero, trit);
 }
 
 test "атомарний переклад відхиляє однакові та перекриті буфери" {
@@ -1482,18 +1633,115 @@ test "односимвольний кириличний параметр роз�
     }
 }
 
+test "packTrits пакує трити цілої програми групами по 5 в один потік" {
+    var out_bytes: [4]u8 = undefined;
+
+    // [1] доповнюється до [1,2,2,2,2]: ранг 81+54+18+6+2 = 161.
+    const one = [_]Trit{.one};
+    try std.testing.expectEqual(@as(usize, 1), try Translator.packTrits(&one, &out_bytes));
+    try std.testing.expectEqual(@as(u8, 161), out_bytes[0]);
+
+    // [0,0,0] доповнюється до [0,0,0,2,2]: ранг 8.
+    const empty = [_]Trit{ .zero, .zero, .zero };
+    try std.testing.expectEqual(@as(usize, 1), try Translator.packTrits(&empty, &out_bytes));
+    try std.testing.expectEqual(@as(u8, 8), out_bytes[0]);
+
+    // Рівно 5 тритів — без доповнення: [1,2,0,0,0] має ранг 135.
+    const five = [_]Trit{ .one, .separator, .zero, .zero, .zero };
+    try std.testing.expectEqual(@as(usize, 1), try Translator.packTrits(&five, &out_bytes));
+    try std.testing.expectEqual(@as(u8, 135), out_bytes[0]);
+
+    try std.testing.expectError(error.EmptyProgram, Translator.packTrits(one[0..0], &out_bytes));
+    try std.testing.expectError(error.OutputTooSmall, Translator.packTrits(&five, out_bytes[0..0]));
+}
+
+test "translatePacked переводить людську проєкцію одразу в спаковані байти" {
+    var staging: [64]Trit = undefined;
+    var out_bytes: [8]u8 = undefined;
+    // «так» = [1], між верхніми формами слово пропуск [0,0], «()» = [0,0,0]:
+    // потік слів [1, 00, 000] пакується у два байти 137 і 8.
+    const written = try Translator.translatePacked("так ()", staging[0..], out_bytes[0..]);
+    try std.testing.expectEqual(@as(usize, 2), written);
+    try std.testing.expectEqual(@as(u8, 137), out_bytes[0]);
+    try std.testing.expectEqual(@as(u8, 8), out_bytes[1]);
+}
+
+test "F3: цитований одногліфний символ кодується голим словом D7" {
+    // Слова: 10, 001 (як-є), 00, голий D7-гліф а (1100110), 01.
+    try expectTranslation("'а", "10200120021100110201");
+    try expectTranslation("(як-є а)", "10200120021100110201");
+    // Багатогліфна цитата лишається кадрованою рамкою Text7.
+    try expectTranslation("'аб", "1020012002102110011020020101100201201");
+}
+
+test "F3-EN: латинська цитата бере EN-координату D7, нецитована лишається відмовою" {
+    // a = EN-координата 1100001 (lib/domains/d7.lisp), слова як вище.
+    try expectTranslation("(як-є a)", "10200120021100001201");
+    var output: [64]Trit = undefined;
+    try std.testing.expectError(error.UnknownTextGlyph, Translator.translate("a", output[0..]));
+}
+
+test "F7: раціонал тримає незалежні ширини чисельника і знаменника" {
+    // 0,0001 = 1/10000: чисельник D12, знаменник D24.
+    try expectTranslation("0,0001", "1021011120020000000000012002000000000010011100010000201");
+    // 2048,5 = 4097/2: чисельник D24, знаменник D12.
+    try expectTranslation("2048,5", "1021011120020000000000010000000000012002000000000010201");
+}
+
+test "F2: dotted параметри lambda кадруються як mint пари" {
+    try expectTranslation("(функція (а . б) а)", "1020010200210210211001102012112102010110020120120021021100110201201");
+}
+
+test "D8-голова без допущеного механізму кадрується як символ, не як слово" {
+    // Еталон — слова свіжого mint для `(додатне? ні)` (sens-trit open).
+    try expectTranslation("(додатне? ні)", "10210211011002002110101020021101100200211001102002110111020021111001200211101002002010011020120020201");
+}
+
+/// CLI підготовки контракту 13: `translator.zig <вхід.lisp>` друкує
+/// спаковані байти цілої програми у stdout (напр. `> out.sens`).
+/// Помилка перекладу або входу завершує процес кодом 1 без часткового виходу
+/// на stdout до завершення всього перекладу.
+pub fn main(init: std.process.Init) void {
+    const base = init.arena.allocator();
+    const argv = init.minimal.args.toSlice(base) catch {
+        std.debug.print("translator: не вдалося прочитати аргументи\n", .{});
+        std.process.exit(1);
+    };
+    if (argv.len != 2) {
+        std.debug.print("використання: translator.zig <вхід.lisp>\n", .{});
+        std.process.exit(1);
+    }
+    const source = std.Io.Dir.cwd().readFileAlloc(init.io, argv[1], base, .limited(16 * 1024 * 1024)) catch {
+        std.debug.print("translator: не вдалося прочитати вхідний файл (fail-closed)\n", .{});
+        std.process.exit(1);
+    };
+
+    var trit_capacity: usize = source.len * 16 + 1024;
+    while (true) {
+        const staging = base.alloc(Trit, trit_capacity) catch std.process.exit(1);
+        const out_bytes = base.alloc(u8, trit_capacity / 5 + 1) catch std.process.exit(1);
+        const written = Translator.translatePacked(source, staging, out_bytes) catch |err| {
+            if (err == error.OutputTooSmall) {
+                trit_capacity *= 2;
+                continue;
+            }
+            std.debug.print("translator: помилку перекладу не виправлено ({s}); fail-closed\n", .{@errorName(err)});
+            std.process.exit(1);
+        };
+        var buffer: [8192]u8 = undefined;
+        var stdout = std.Io.File.stdout().writer(init.io, &buffer);
+        stdout.interface.writeAll(out_bytes[0..written]) catch std.process.exit(1);
+        stdout.interface.flush() catch std.process.exit(1);
+        return;
+    }
+}
+
 // ---------------------------------------------------------------------------
-// Щільне пакування тритів у байти: 5 тритів на байт.
-//
-// `Trit` — це `enum(u2)`, тобто 2 біти на трит. Це зручно для роботи, але
-// марнує 20 % місця: трит несе log2(3) ≈ 1.585 біта, а не 2.
-//
-// 3^5 = 243 ≤ 256, тому **п'ять тритів вкладаються в один байт точно**, без
-// втрат і без залишку. Це не нова семантика й не зміна Contract 12.0: це
-// транспортне кодування того самого потоку тритів.
-//
-// Програма пакується **цілком**, одним викликом, а не по одному триту чи
-// байту: саме цього вимагає простий транслятор.
+// Щільне пакування тритів у байти: 5 тритів на байт — канонічний wire-порядок
+// цього файлу (старший трит першим, хвіст доповнюється separator), тотожний
+// чинному mint/T5M-потоку й Translator.packTrits вище. Вільні packedLength
+// і unpackTrits — зворотна пара до нього; окремий LSB-порядок із паралельної
+// гілки сюди свідомо не перенесено, щоб не плодити два несумісні формати.
 // ---------------------------------------------------------------------------
 
 /// Максимум тритів в одному байті: 3^5 = 243.
@@ -1504,34 +1752,8 @@ pub fn packedLength(count: usize) usize {
     return (count + trits_per_byte - 1) / trits_per_byte;
 }
 
-/// Пакує весь потік тритів у байти. Повертає кількість записаних байтів.
-///
-/// Останній байт може бути частковим: відсутні трити вважаються нульовими.
-/// Тому розпакування мусить знати точну довжину потоку — вона передається
-/// окремо, а не виводиться з довжини байтів.
-pub fn packTrits(trits: []const Trit, output: []u8) Error!usize {
-    const needed = packedLength(trits.len);
-    if (output.len < needed) return error.OutputTooSmall;
-
-    var index: usize = 0;
-    var written: usize = 0;
-    while (index < trits.len) : (written += 1) {
-        var accumulator: u32 = 0;
-        var weight: u32 = 1;
-        var filled: usize = 0;
-        while (filled < trits_per_byte and index < trits.len) : ({
-            index += 1;
-            filled += 1;
-            weight *= 3;
-        }) {
-            accumulator += @as(u32, @intFromEnum(trits[index])) * weight;
-        }
-        output[written] = @intCast(accumulator);
-    }
-    return written;
-}
-
-/// Розпаковує `count` тритів із байтів. Зворотний до `packTrits`.
+/// Розпаковує `count` тритів із байтів. Зворотний до `Translator.packTrits`:
+/// старший трит першим, відсутні слоти останнього байта — separator.
 pub fn unpackTrits(bytes: []const u8, count: usize, output: []Trit) Error!usize {
     if (output.len < count) return error.OutputTooSmall;
     if (bytes.len < packedLength(count)) return error.OutputTooSmall;
@@ -1539,9 +1761,10 @@ pub fn unpackTrits(bytes: []const u8, count: usize, output: []Trit) Error!usize 
     var index: usize = 0;
     while (index < count) : (index += 1) {
         const byte = bytes[index / trits_per_byte];
+        const slot = index % trits_per_byte;
         var divisor: u32 = 1;
-        var step: usize = 0;
-        while (step < index % trits_per_byte) : (step += 1) divisor *= 3;
+        var step: usize = slot;
+        while (step < trits_per_byte - 1) : (step += 1) divisor *= 3;
         const digit = (@as(u32, byte) / divisor) % 3;
         output[index] = @enumFromInt(digit);
     }
@@ -1553,7 +1776,7 @@ test "щільне пакування: 5 тритів на байт, без вт
     for (&trits, 0..) |*slot, i| slot.* = @enumFromInt(i % 3);
 
     var bytes: [packedLength(64)]u8 = undefined;
-    const written = try packTrits(trits[0..], bytes[0..]);
+    const written = try Translator.packTrits(trits[0..], bytes[0..]);
     try std.testing.expectEqual(packedLength(64), written);
     try std.testing.expectEqual(@as(usize, 13), written); // ceil(64/5)
 
@@ -1563,15 +1786,16 @@ test "щільне пакування: 5 тритів на байт, без вт
 }
 
 test "щільне пакування: граничні довжини" {
-    // 0, 1, 5 і 6 тритів — межі повного байта; 11 — два байти й хвіст.
-    const cases = [_]usize{ 0, 1, 5, 6, 11 };
+    var empty_trits: [0]Trit = .{};
+    var empty_bytes: [0]u8 = .{};
+    try std.testing.expectError(error.EmptyProgram, Translator.packTrits(empty_trits[0..], empty_bytes[0..]));
+    const cases = [_]usize{ 1, 5, 6, 11 };
     for (cases) |count| {
-        // Заповнюємо рівно `count` тритів, решту масиву не чіпаємо.
         var trits: [16]Trit = [_]Trit{.zero} ** 16;
         for (trits[0..count], 0..) |*slot, i| slot.* = @enumFromInt(i % 3);
 
         var bytes: [4]u8 = [_]u8{0} ** 4;
-        const written = try packTrits(trits[0..count], bytes[0..]);
+        const written = try Translator.packTrits(trits[0..count], bytes[0..]);
         try std.testing.expectEqual(packedLength(count), written);
 
         var restored: [16]Trit = [_]Trit{.zero} ** 16;
@@ -1580,14 +1804,11 @@ test "щільне пакування: граничні довжини" {
     }
 }
 
-test "щільне пакування: 243 — максимум, що влазить у байт" {
-    // Усі п'ять тритів = 2 (separator): 2+6+18+54+162 = 242, не 243.
+test "щільне пакування: 242 — максимум байта з п'яти separator-трітів" {
     const max_trits = [_]Trit{ .separator, .separator, .separator, .separator, .separator };
     var bytes: [1]u8 = undefined;
-    _ = try packTrits(max_trits[0..], bytes[0..]);
+    _ = try Translator.packTrits(max_trits[0..], bytes[0..]);
     try std.testing.expectEqual(@as(u8, 242), bytes[0]);
-
-    // 3^5 = 243 ≤ 256 — саме тому п'ять, а не шість: 3^6 = 729 > 256.
     try std.testing.expect(243 <= 256);
     try std.testing.expect(729 > 256);
 }
@@ -1599,14 +1820,13 @@ test "щільне пакування: реальна програма паку�
     try std.testing.expect(count > 0);
 
     var bytes: [1024]u8 = undefined;
-    const written = try packTrits(trits[0..count], bytes[0..]);
+    const written = try Translator.packTrits(trits[0..count], bytes[0..]);
     try std.testing.expectEqual(packedLength(count), written);
 
     var restored: [4096]Trit = undefined;
     _ = try unpackTrits(bytes[0..written], count, restored[0..]);
     try std.testing.expectEqualSlices(Trit, trits[0..count], restored[0..count]);
 
-    // Щільність: 5 тритів на байт проти 4 при двобітовому кодуванні.
     const naive_bytes = (count + 3) / 4;
     try std.testing.expect(written <= naive_bytes);
 }

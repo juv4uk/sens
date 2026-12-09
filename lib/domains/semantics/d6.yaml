@@ -15,9 +15,9 @@ ops:
   "001000": "bind names in parallel, then evaluate the body"
   "001001": "bind names in sequence, each seeing the earlier bindings"
   "001010": "substitute values in a tree using an association list"
-  "001011": "build a function that applies the first function to the result of the second"
-  "001100": "find the pair whose value equals the given value in an association list"
-  "001101": "prepend a key-value pair to an association list"
+  "001011": "повертає функцію, що для аргументу спершу застосовує функція-г, а потім функція-ф до результату (права композиція)"
+  "001100": "повертає першу пару, cdr якої тотожний шуканому атому значення-в; записи-атоми й записи з неатомарним cdr пропускаються, відсутність або неатомарне шукане дає ()"
+  "001101": "приєднує пару (ключ . значення) спереду до асоціації; наявний ключ не шукається й не замінюється"
   "001110": "add one to a number"
   "001111": "subtract one from a number"
   "010000": "true when the integer is even"
@@ -44,27 +44,43 @@ ops:
   "100101": "head of the tail of the head of the tail of a cons"
   "100110": "head of the tail of the tail of the head of a cons"
   "100111": "head of the tail of the tail of the tail of a cons, i.e. its fourth element"
-  "101000": "apply a function to every element, collecting the results"
-  "101001": "keep only the elements that satisfy a predicate"
+  "101000": "для правильного списку застосовує дія до кожного елемента зліва направо й збирає результати в список тієї самої довжини; () дає ()"
+  "101001": "для правильного списку лишає в порядку й з повтореннями елементи, для яких умова істинна, пропускаючи решту; () дає ()"
   "101010": "map a function over a list and prepend the results to another list"
   "101011": "filter a list and prepend the kept elements to another list"
-  "101100": "fix the first argument of a function and return a function of the rest"
-  "101101": "return a function that swaps its first two arguments"
+  "101100": "повертає функцію одного аргументу, що кличе функція-ф із зафіксованим аргумент-х першим і своїм входом другим"
+  "101101": "повертає функцію двох аргументів, що кличе функція-ф із ними у зворотному порядку"
   "101110": "fold a list into one value with a binary function"
   "101111": "the list of successive accumulator values of a fold"
   "110000": "the first n elements of a list"
   "110001": "the list without its first n elements"
-  "110010": "run a loop body repeatedly until the termination test holds"
-  "110011": "repeat a loop body while the test stays true"
+  "110010": "повторює крок над станом, доки готово? хибне на стані, і в першому готовому стані повертає результат із нього"
+  "110011": "доки умова істинна на стані, замінює стан викликом кроку; повертає перший стан із хибною умовою"
   "110100": "true when the first number is not greater than the second"
   "110101": "the smaller of two numbers"
   "110110": "true when the first number is not less than the second"
   "110111": "the larger of two numbers"
-  "111000": "pair up two lists element-wise into a list of pairs"
+  "111000": "сполучає голови двох правильних списків у пари до кінця коротшого; порожній будь-який список дає (), непустий атом дає Type через перше"
   "111001": "split a list of pairs into a pair of lists"
   "111010": "the elements present in both lists"
   "111011": "the elements present in either list, without duplicates"
-  "111100": "true when at least one element satisfies the predicate"
-  "111101": "true when every element satisfies the predicate"
+  "111100": "для правильного списку повертає так на першому елементі з істинною умова і далі не йде; порожній список дає ні"
+  "111101": "для правильного списку повертає ні на першому елементі з хибною умова і далі не йде; порожній список і всі істинні дають так"
   "111110": "true when the number is an integer"
   "111111": "true when the number is rational"
+
+# Verified SENS-native definition overlay (ported from PR branch wave 7).
+# Bodies remain inert table data until executed through core.sx lookup.
+definitions:
+  001011: (функція (аргумент-х) (функція-ф (функція-г аргумент-х)))
+  001100: (за-умовою ((атом? список-пар) (як-є ())) ((хибне? (атом? значення-в)) (як-є ())) ((атом? (перше список-пар)) (знайти-за-значенням значення-в (решта список-пар))) ((хибне? (атом? (решта (перше список-пар)))) (знайти-за-значенням значення-в (решта список-пар))) ((тотожне? значення-в (решта (перше список-пар))) (перше список-пар)) (так (знайти-за-значенням значення-в (решта список-пар))))
+  001101: (сполучити (сполучити ключ значення) асоціації)
+  101000: (за-умовою ((порожній? значення) (як-є ())) (так (сполучити (дія (перше значення)) (відобразити дія (решта значення)))))
+  101001: (за-умовою ((порожній? значення) (як-є ())) ((атом? значення) (перше значення)) ((умова (перше значення)) (сполучити (перше значення) (відсіяти умова (решта значення)))) (так (відсіяти умова (решта значення))))
+  101100: (функція (аргумент-у) (функція-ф аргумент-х аргумент-у))
+  101101: (функція (перший-аргумент другий-аргумент) (функція-ф другий-аргумент перший-аргумент))
+  110010: (за-умовою ((готово? стан) (результат стан)) (так (робити крок готово? результат (крок стан))))
+  110011: (за-умовою ((умова стан) (поки умова крок (крок стан))) (так стан))
+  111000: (за-умовою ((атом? перший-аргумент) (за-умовою ((тотожне? перший-аргумент (як-є ())) (як-є ())) (так (перше перший-аргумент)))) ((атом? другий-аргумент) (за-умовою ((тотожне? другий-аргумент (як-є ())) (як-є ())) (так (перше другий-аргумент)))) (так (сполучити (сполучити (перше перший-аргумент) (перше другий-аргумент)) (спарувати-послідовності (решта перший-аргумент) (решта другий-аргумент)))))
+  111100: (за-умовою ((атом? елементи) (за-умовою ((тотожне? елементи (як-є ())) ні) (так (перше елементи)))) ((умова (перше елементи)) так) (так (будь-яке? умова (решта елементи))))
+  111101: (за-умовою ((атом? елементи) (за-умовою ((тотожне? елементи (як-є ())) так) (так (перше елементи)))) ((умова (перше елементи)) (усі? умова (решта елементи))) (так ні))

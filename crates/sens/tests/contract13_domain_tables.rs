@@ -345,6 +345,29 @@ fn c13_sens_reads_the_d4_file_and_executes_the_table_definition() {
     assert_eq!(result.value.to_string(), "20");
 }
 #[test]
+fn c13_d5_definitions_execute_from_the_table() {
+    let (table, core) = domain_table_and_core(5);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (визначити зворот-до (функція (значення-аргументів накопичувач) (обчислити (перше (решта (означення-за-назвою таблиця \"зворот-до\")))))) \
+         (визначити зворот (функція (значення) (обчислити (перше (решта (означення-за-назвою таблиця \"зворот\")))))) \
+         (визначити нуль-перевірка (функція (значення) (обчислити (перше (решта (означення-за-назвою таблиця \"нуль?\")))))) \
+         (за-умовою \
+           ((однакові? (зворот (як-є (а б в))) (як-є (в б а))) \
+            (за-умовою ((нуль-перевірка 0) (хибне? (нуль-перевірка 5))) (так ні))) \
+           (так ні))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("D5 def із таблиці не виконався: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "1",
+        "зворот із таблиці має дати (в б а), а нуль? — істину лише для нуля"
+    );
+}
+
+#[test]
 fn c13_coordinate_route_emits_one_status_checked_trit_stream() {
     let (table, core) = domain_table_and_core(4);
     let program = format!(
@@ -356,6 +379,24 @@ fn c13_coordinate_route_emits_one_status_checked_trit_stream() {
     assert_eq!(
         result.value.to_string(),
         "(\"ok\" (\"1\" \"0\" \"0\" \"1\" \"2\" \"1\" \"0\" \"0\" \"0\" \"2\"))"
+    );
+}
+
+#[test]
+fn c13_d6_definition_executes_from_the_table() {
+    let (table, core) = domain_table_and_core(6);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (визначити відобразити (функція (дія значення) (обчислити (перше (решта (означення-за-назвою таблиця \"відобразити\")))))) \
+         (відобразити (функція (з) (решта з)) (як-є ((а б) (в г))))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("D6 def із таблиці не виконавсь: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "((б) (г))",
+        "відобразити з таблиці має дати саме ((б) (г))"
     );
 }
 
@@ -421,6 +462,24 @@ fn c13_sens_reader_resolves_d1_d3_surfaces_to_exact_coordinates() {
             "D{domain}: unknown projection must not mint a coordinate"
         );
     }
+}
+
+#[test]
+fn c13_d10_definition_executes_from_the_table() {
+    let (table, core) = domain_table_and_core(10);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (визначити відобразити-й-додати (функція (дія елементи) (обчислити (перше (решта (означення-за-назвою таблиця \"відобразити-й-додати\")))))) \
+         (відобразити-й-додати (функція (з) (решта з)) (як-є ((а б) (в г))))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("D10 def із таблиці не виконавсь: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "(б г)",
+        "відобразити-й-додати з таблиці має дати саме (б г)"
+    );
 }
 
 fn c13_is_core4_define_form(value: &Value) -> bool {
