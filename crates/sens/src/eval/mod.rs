@@ -630,6 +630,17 @@ fn evaluate_list(
                 };
                 return dispatch_call(None, None, Some(&head), &items[1..], environment, span);
             }
+            // Explicit host capabilities are registered independently from
+            // language bindings. A decoded Text7 surface may reach this
+            // adapter only through the exact registered name and its
+            // Environment allowlist; registration does not mint a SENS ID.
+            if let Some(name) = surface.as_deref() {
+                if let Some(result) =
+                    capabilities::dispatch_capability(name, &items[1..], environment, span)
+                {
+                    return result;
+                }
+            }
             return Err(LanguageError::new(
                 ErrorKind::UnknownSymbol,
                 format!(
