@@ -284,3 +284,18 @@ E1 — конверт `magic "S3" + байт 0x01 | ULEB count | блоки RAW/
 ---
 
 *Джерела влади, використані для класифікації:* `CURRENT.md`, `STATUS.md`, `docs/translator/NEXT-CONTRACT-DRAFT.md`, `docs/translator/MIGRATION-MATRIX.md`, `docs/translator/SENS-CODEC-INVENTORY.md`, `Cargo.toml`.
+
+---
+
+## 12. ВЛАСНИЦЬКЕ УТОЧНЕННЯ · ПЕРЕХІД ДО CONTRACT 13 · 2026-12-09
+
+Цей розділ має пріоритет над попередніми висновками документа там, де вони описують чинний Contract 12 як майбутню нормативну базу.
+
+1. **Числа 618/109/598 та таблиці класифікації — це census старої архітектури Contract 12.** Написи «ЧИННИЙ» у попередніх розділах означають лише «перевіряє гарантію у C12 на дату аудиту», а не «залишається нормативним тестом Contract 13».
+2. **На cutover усі старі Contract-12 тести стають історичними.** Це включає T5M round-trip/packing, старі translator/codec шляхи, SID8/11.8 guards, Rust/Lisp/Zig/shell tests, inline modules, fixtures, corpus checks, workflows і benchmarks. Жоден із них не є C13 acceptance test лише через те, що він раніше був зеленим.
+3. **Історизація не є знищенням.** Зберегти вихідний код, fixtures, golden outputs, exact source SHA, команди, toolchain/host, exit code, CI run/log URL та provenance. Використати tests/history/contract-12/** або контрольований snapshot для inline tests. Не стирати доказову базу.
+4. Створити tests/contract-13/** як новий нормативний набір. Для кожного старого тесту/корпусного закону внести запис у migration-map.tsv: старий шлях і SHA → вимога/інваріант → новий C13 свідок → CI run. Унікальні security, fail-closed, resource-limit, determinism, domain identity та runtime guarantees мають отримати явні нові докази.
+5. До ратифікації Contract 13 і проходження нового end-to-end шляху не видаляти й не вимикати Contract-12 production gate. Після контрольованого cutover старі тести не входять у C13 default gate; їх можна запускати лише як історичні/compatibility checks.
+6. **T5M більше не є ціллю нової архітектури.** Його реалізація може тимчасово лишатися для читання/перевірки старих .sens артефактів, але жоден C13 translator/compiler acceptance test не повинен вимагати T5M або упаковку п'яти тритів у байт.
+7. Поточна класифікація тестів виконана статично й не є твердженням, що вони проходять на актуальному HEAD. Результат кожного нового/перенесеного свідка фіксується лише після реального запуску з exact SHA та логом.
+
