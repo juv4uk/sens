@@ -1,0 +1,38 @@
+# Hand-authored semantics overlay for D5.
+# Merged into lib/domains/d5.yaml by scripts/domains_to_yaml.py.
+# One line per coordinate; the text is the meaning of the op, not its name.
+schema: sens.domain-semantics/1
+domain: D5
+ops:
+  "00000": "apply a function to an argument list that is not evaluated first"
+  "00001": "resolve a name to the function value it denotes"
+  "00010": "declare a function whose arguments arrive unevaluated"
+  "00011": "declare a form that is expanded before it is evaluated"
+  "00100": "name a form so that it can refer to itself recursively"
+  "00101": "run a body of statements with local labels and GO/RETURN"
+  "00110": "assign a value to the variable named by an evaluated symbol"
+  "00111": "assign a value to a variable named literally in the form"
+  "01000": "true when the number is zero"
+  "01001": "true when the value is a number"
+  "01010": "sum of the numeric arguments"
+  "01011": "subtract the second number from the first"
+  "01100": "tail of the head of the head of a cons"
+  "01101": "tail of the head of the tail of a cons"
+  "01110": "tail of the tail of the head of a cons"
+  "01111": "tail of the tail of the tail of a cons"
+  "10000": "head of the head of the head of a cons"
+  "10001": "head of the head of the tail of a cons"
+  "10010": "head of the tail of the head of a cons"
+  "10011": "head of the tail of the tail of a cons, i.e. its third element"
+  "10100": "return a list whose elements are in reverse order"
+  "10101": "reverse a list and prepend the result to another list"
+  "10110": "product of the numeric arguments"
+  "10111": "integer division of the first number by the second"
+  "11000": "jump to a label inside the enclosing PROG"
+  "11001": "leave the enclosing PROG with a value"
+  "11010": "true when the first number is smaller than the second"
+  "11011": "true when the first number is larger than the second"
+  "11100": "find the pair whose key equals the given key in an association list"
+  "11101": "true when the value occurs in the list"
+  "11110": "build an association list by pairing two lists element-wise"
+  "11111": "replace every occurrence of a value inside a tree"

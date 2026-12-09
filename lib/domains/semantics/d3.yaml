@@ -1,0 +1,14 @@
+# Hand-authored semantics overlay for D3.
+# Merged into lib/domains/d3.yaml by scripts/domains_to_yaml.py.
+# One line per coordinate; the text is the meaning of the op, not its name.
+schema: sens.domain-semantics/1
+domain: D3
+ops:
+  "000": "structural placeholder: this coordinate carries no surface in any projection"
+  "001": "return the argument unevaluated, as data"
+  "010": "true when the value is an atom rather than a cons"
+  "011": "tail of a cons: everything after its first element"
+  "100": "head of a cons: its first element"
+  "101": "true when two values are the identical atom or the same cons cell"
+  "110": "evaluate the first clause whose test is true, then its body"
+  "111": "build a new pair from a head and a tail"

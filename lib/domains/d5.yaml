@@ -1,0 +1,40 @@
+# Самодостатня таблиця драбини доменів · Д5
+# Джерело: lib/domains/d5.lisp (лишається джерелом істини).
+# Колонки: bits | ук | укр | san | en | lisp | sym | semantics | def
+# semantics — що операція ЗНАЧИТЬ; def — виконуване SENS-означення (де є).
+domain: 5
+width: 5
+columns: bits | ук | укр | san | en | lisp | sym | semantics | def
+rows:
+  00000 | обчислити-як-є | обчислити-як-є | svarūpa-vicāraṇa | evalquote | EVALQUOTE |  | apply a function to an argument list that is not evaluated first | 
+  00001 | функція-значення | функція-значення | phalana-rūpa | function | FUNCTION |  | resolve a name to the function value it denotes | 
+  00010 | необчислений-вираз | необчислений-вираз | avicārita-rūpa | fexpr | FEXPR |  | declare a function whose arguments arrive unevaluated | 
+  00011 | макрос | макрос | vistāra-rūpa | macro | MACRO |  | declare a form that is expanded before it is evaluated | 
+  00100 | мітка | мітка | cihna | label | LABEL |  | name a form so that it can refer to itself recursively | 
+  00101 | програма | програма | kāryakrama | prog | PROG |  | run a body of statements with local labels and GO/RETURN | 
+  00110 | встановити | встановити | sthāpana | set | SET |  | assign a value to the variable named by an evaluated symbol | 
+  00111 | встановити-ім'я | встановити-ім'я | nāma-sthāpana | setq | SETQ |  | assign a value to a variable named literally in the form | 
+  01000 | нуль? | нуль? | saṅkhyā-śūnya | zerop? | ZEROP |  | true when the number is zero | 
+  01001 | число? | число? | saṅkhyā | numberp? | NUMBERP |  | true when the value is a number | 
+  01010 | додати | додати | yoga | plus | PLUS | + | sum of the numeric arguments | 
+  01011 | відняти | відняти | viyoga | difference | DIFFERENCE | - | subtract the second number from the first | 
+  01100 | решта-п-п | решта-двох-перших | śeṣa-ādi-ādi | cdaar | CDAAR |  | tail of the head of the head of a cons | 
+  01101 | решта-п-р | решта-після-першого | śeṣa-ādi-śeṣa | cdadr | CDADR |  | tail of the head of the tail of a cons | 
+  01110 | решта-р-п | решта-решти-першого | śeṣa-śeṣa-ādi | cddar | CDDAR |  | tail of the tail of the head of a cons | 
+  01111 | решта-р-р | решта-трьох | śeṣa-śeṣa-śeṣa | cdddr | CDDDR |  | tail of the tail of the tail of a cons | 
+  10000 | перше-п-п | перше-двох-перших | ādi-ādi-ādi | caaar | CAAAR |  | head of the head of the head of a cons | 
+  10001 | перше-п-р | перше-після-першого | ādi-ādi-śeṣa | caadr | CAADR |  | head of the head of the tail of a cons | 
+  10010 | перше-р-п | перше-решти-першого | ādi-śeṣa-ādi | cadar | CADAR |  | head of the tail of the head of a cons | 
+  10011 | третє | третє | ādi-śeṣa-śeṣa | caddr | CADDR |  | head of the tail of the tail of a cons, i.e. its third element | 
+  10100 | зворот | зворот | viloma | reverse | REVERSE |  | return a list whose elements are in reverse order | 
+  10101 | зворот-до | зворот-до | viloma-saṅkalana | reverse-onto | REVERSE-ONTO |  | reverse a list and prepend the result to another list | 
+  10110 | помножити | помножити | guṇana | times | TIMES | * | product of the numeric arguments | 
+  10111 | частка | частка | bhāga | quotient | QUOTIENT |  | integer division of the first number by the second | 
+  11000 | перейти | перейти | gamana | go | GO |  | jump to a label inside the enclosing PROG | 
+  11001 | повернути | повернути | nivartana | return | RETURN |  | leave the enclosing PROG with a value | 
+  11010 | менше? | менше? | hīna | lessp? | LESSP | "менше?" | true when the first number is smaller than the second | 
+  11011 | більше? | більше? | adhika | greaterp? | GREATERP | "більше?" | true when the first number is larger than the second | 
+  11100 | знайти-за-ключем | знайти-за-ключем | saṃbandha | assoc | ASSOC |  | find the pair whose key equals the given key in an association list | 
+  11101 | значення-у-списку? | значення-у-списку? | sambaddha | member? | MEMBER |  | true when the value occurs in the list | 
+  11110 | спарувати | спарувати | yugma-bandha | pairlis | PAIRLIS |  | build an association list by pairing two lists element-wise | 
+  11111 | замінити | замінити | ādeśa | subst | SUBST |  | replace every occurrence of a value inside a tree | 
