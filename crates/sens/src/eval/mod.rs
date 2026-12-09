@@ -630,6 +630,20 @@ fn evaluate_list(
                 };
                 return dispatch_call(None, None, Some(&head), &items[1..], environment, span);
             }
+            // Text7 is a source-name carrier, not a lexical binding or a
+            // language identity by itself. After exact-domain resolution and
+            // ordinary lexical lookup both miss, an embedder may still have
+            // explicitly installed a host capability under this exact
+            // Ukrainian surface. Reuse the normal capability dispatcher so
+            // arity, evaluation order and the session allowlist stay identical
+            // to ordinary Symbol calls. Registration grants no SENS callability.
+            if let Some(name) = surface.as_deref() {
+                if let Some(result) =
+                    capabilities::dispatch_capability(name, &items[1..], environment, span)
+                {
+                    return result;
+                }
+            }
             return Err(LanguageError::new(
                 ErrorKind::UnknownSymbol,
                 format!(
