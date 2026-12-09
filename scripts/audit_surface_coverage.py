@@ -53,9 +53,14 @@ def ladder_surfaces() -> set[str]:
 
 
 def host_capabilities() -> set[str]:
-    if not HOST.exists():
-        return set()
-    return set(CAPABILITY.findall(HOST.read_text(encoding="utf-8")))
+    """Капабіліті з Rust-хоста ПЛЮС ті, що вже оголошені в образі мови."""
+    names: set[str] = set()
+    if HOST.exists():
+        names |= set(CAPABILITY.findall(HOST.read_text(encoding="utf-8")))
+    image = ROOT / "lib" / "capabilities.sx"
+    if image.exists():
+        names |= set(re.findall(r'\(\s*"([^"]+)"\s*\(arity', image.read_text(encoding="utf-8")))
+    return names
 
 
 def library_heads() -> dict[str, set[str]]:

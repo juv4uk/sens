@@ -126,6 +126,9 @@ jobs:
       # ловить випадок, коли генерація їх знову стерла.
       - name: Означення драбини не зникли
         run: python3 scripts/derive_ladder_definitions.py --check
+      # Образ капабіліті мусить відповідати Rust-хосту й лишатися SENS-читабельним.
+      - name: Образ капабіліті відповідає хосту
+        run: python3 scripts/extract_capabilities.py --check
       # Крок 1 доктрини CML: SENS-owned exact-domain export мусить відтворюватися
       # з ратифікованих таблиць. D10/D11 навмисно без чинної ратифікації, тому
       # --allow-unratified: їхня відсутність відома й задокументована, а дрейф
