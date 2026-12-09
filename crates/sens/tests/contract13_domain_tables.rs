@@ -6,6 +6,8 @@
 
 use sens::{Session, Value};
 
+mod c13_source_fs;
+
 fn domain_table_and_core(domain: u32) -> (String, String) {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
     let table = std::fs::read_to_string(root.join(format!("d{domain}.sx")))
@@ -236,8 +238,7 @@ fn c13_sens_public_reader_loads_all_eleven_domain_images() {
     INSTALL_HOST.call_once(sens_host::install);
 
     let mut session = Session::bare();
-    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
-    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+    c13_source_fs::load(&mut session);
 
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
     for domain in 1..=11u32 {
@@ -316,8 +317,7 @@ fn c13_sens_reads_the_d4_file_and_executes_the_table_definition() {
     ).expect("SENS core source must be readable");
 
     let mut session = Session::bare();
-    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
-    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+    c13_source_fs::load(&mut session);
 
     let read_probe = format!("(читати-файл \"{}\")", table_path);
     let read_result = sens::eval_program(&read_probe, &mut session)
@@ -403,8 +403,7 @@ fn c13_sens_reader_resolves_d1_d3_surfaces_to_exact_coordinates() {
             path, surface
         );
         let mut session = Session::bare();
-        sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
-        sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+        c13_source_fs::load(&mut session);
         let result = sens::eval_program(&program, &mut session)
             .unwrap_or_else(|error| panic!("D{domain}: projection {surface} failed: {error:?}"));
         assert_eq!(
@@ -449,8 +448,7 @@ fn c13_sens_read_all_preserves_core4_top_level_definitions() {
         .replace('"', "\\\"");
 
     let mut session = Session::bare();
-    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
-    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+    c13_source_fs::load(&mut session);
 
     // Only the filesystem boundary is host-provided. SENS invokes read-all,
     // then the witness inspects exact Value structure rather than display text.
@@ -501,8 +499,7 @@ fn c13_sens_loads_and_executes_a_core4_definition_via_its_reader() {
         path
     );
     let mut session = Session::bare();
-    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
-    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+    c13_source_fs::load(&mut session);
 
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("SENS could not load and execute Core4's first definition: {error:?}"));
@@ -545,8 +542,7 @@ fn tail_recursion_walks_the_whole_library_without_growing_the_stack() {
     );
 
     let mut session = Session::bare();
-    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
-    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+    c13_source_fs::load(&mut session);
 
     let result = sens::eval_program(&program, &mut session).unwrap_or_else(|error| {
         panic!("хвостовий обхід усіх форм Core4 не вдався: {error:?}")
@@ -581,8 +577,7 @@ fn sens_loads_its_whole_library_with_one_sequencing_form() {
     );
 
     let mut session = Session::bare();
-    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
-    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+    c13_source_fs::load(&mut session);
 
     let result = sens::eval_program(&program, &mut session).unwrap_or_else(|error| {
         panic!("мова не завантажила власну бібліотеку одним виразом: {error:?}")
