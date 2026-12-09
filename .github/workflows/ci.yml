@@ -103,6 +103,8 @@ jobs:
       # і обовʼязковий `// SAFETY:` — це вимірювана величина ризику.
       # Базис зафіксовано на поточному стані: зменшувати можна вільно,
       # зростання потребує окремого рішення й правки docs/safety/unsafe-budget.json.
+      - name: Self-test бюджету unsafe
+        run: python3 scripts/check_unsafe_budget.py --self-test
       - name: Бюджет unsafe і обґрунтування кожного блоку
         run: python3 scripts/check_unsafe_budget.py
       # Крок 1 доктрини CML: SENS-owned exact-domain export мусить відтворюватися
