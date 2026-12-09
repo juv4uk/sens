@@ -8,7 +8,7 @@
 
 use sens::{
     eval_expr, exact_arity, register_capability, register_evaluated_capability, BinaryNumber,
-    Environment, ErrorKind, Exactness, Expr, LanguageError, Span, Value,
+    Environment, ErrorKind, Expr, LanguageError, Span, Value,
 };
 use std::{
     cell::RefCell,

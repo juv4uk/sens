@@ -554,8 +554,8 @@ fn core_plus_table_resolves_an_operation_to_its_definition() {
 
 #[test]
 fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
-    // The host supplies only raw filesystem access. File decoding, table loading,
-    // row lookup and def extraction are requested through SENS source functions.
+    // Keep every stage separate so the regression identifies the failing
+    // boundary instead of hiding it inside one large eval_program call.
     static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
     INSTALL_HOST.call_once(sens_host::install);
 
@@ -571,18 +571,11 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains/core.sx")
     ).expect("SENS core source must be readable");
 
-    let program = format!(
-        "(визначити таблиця (перше (читати-всі (читати-файл \"{}\")))) {core} (визначити x (список 10 20 30)) (обчислити (перше (решта (означення таблиця \"1001\"))))",
-        table_path
-    );
     let mut session = sens::Session::bare();
-    sens::load_core_library(&mut session)
-        .expect("SENS core bootstrap must load");
-    sens::load_fs_library(&mut session)
-        .expect("SENS file-text library must load");
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
 
-    // Isolate the first D24+ byte and every SENS predicate used by UTF-8 admission.
-    // The D4 source starts with ';' (0x3B); its host carrier must be exact D24.
+    // Stage 1: owner-supplied D24 byte probe; preserve as an independent witness.
     let byte_probe = format!(
         "(визначити байт (перше (читати-байти-файла \"{}\"))) (список байт (кодова-одиниця-кодування-юнікод-8-у-допустимому-діапазоні? байт кодування-число-нуль кодування-число-двісті-п'ятдесят-п'ять) (це-допустимий-байт-кодування-юнікод-8? байт) (кодування-юнікод-8-ціла-остача байт кодування-число-один))",
         table_path
@@ -595,7 +588,7 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
         byte_probe_result.value
     );
 
-    // Isolate the file-reader boundary first: expose the exact Value it returns.
+    // Stage 2: host byte transport plus SENS UTF-8 decoding.
     let read_probe = format!("(читати-файл \"{}\")", table_path);
     let read_result = sens::eval_program(&read_probe, &mut session)
         .unwrap_or_else(|error| panic!("SENS читати-файл failed: {error:?}"));
@@ -605,18 +598,33 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
     };
     assert!(
         sens_file_text.contains("(domain-table-4"),
-        "SENS читати-файл must return the D4 source text, not another projection"
+        "SENS reader must return the D4 source text"
     );
 
-    let result = sens::eval_program(&program, &mut session)
-        .unwrap_or_else(|error| panic!("SENS file-read/table execution failed: {error:?}"));
+    // Stage 3: SENS read-all parses the actual file into inert table data.
+    let table_load = format!(
+        "(визначити таблиця (перше (читати-всі (читати-файл \"{}\"))))",
+        table_path
+    );
+    sens::eval_program(&table_load, &mut session)
+        .unwrap_or_else(|error| panic!("SENS read-all failed on d4.sx: {error:?}"));
+
+    // Stage 4: load the SENS-authored table operations separately.
+    sens::eval_program(&core, &mut session)
+        .unwrap_or_else(|error| panic!("SENS domain core failed to load: {error:?}"));
+
+    // Stage 5: look up and execute the exact D4:1001 definition.
+    let result = sens::eval_program(
+        "(визначити x (список 10 20 30)) (обчислити (перше (решта (означення таблиця \"1001\"))))",
+        &mut session,
+    )
+    .unwrap_or_else(|error| panic!("SENS table lookup/execution failed: {error:?}"));
     assert_eq!(
         result.value.to_string(),
         "20",
-        "SENS must read the actual d4.sx file, extract its def and execute it"
+        "SENS must execute the definition read from the actual d4.sx file"
     );
 }
-
 #[test]
 fn core_returns_nil_for_an_unknown_key() {
     let (table, core) = domain_core_and_table(4);
