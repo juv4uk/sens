@@ -438,7 +438,7 @@ fn c13_sens_read_all_preserves_core4_top_level_definitions() {
 
     // Only the filesystem boundary is host-provided. SENS invokes read-all,
     // then the witness inspects exact Value structure rather than display text.
-    let program = format!("(читати-всі (читати-файл \\\"{}\\\"))", path);
+    let program = format!("(читати-всі (читати-файл \"{}\"))", path);
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("SENS read-all rejected core4.lisp: {error:?}"));
 
