@@ -110,9 +110,20 @@ fn assertNumericBufferFitsEveryCandidate() void {
     }
 }
 
+fn assertNarrowingCastsAreSafe() void {
+    // These are compile-time bounds for the fixed-width conversion sites below.
+    if (domain_tables.len + 1 > std.math.maxInt(u8)) {
+        @compileError("domain index does not fit in u8");
+    }
+    if (domain_lookup_capacity > std.math.maxInt(u64)) {
+        @compileError("domain_lookup_capacity does not fit in u64");
+    }
+}
+
 comptime {
     assertDomainTablesAreExact();
     assertNumericBufferFitsEveryCandidate();
+    assertNarrowingCastsAreSafe();
 }
 
 pub const Trit = enum(u2) {
