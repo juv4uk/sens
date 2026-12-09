@@ -25,8 +25,9 @@ import sys
 from pathlib import Path
 
 
-def parse_yaml(path: Path) -> tuple[int, list[list[str]]]:
+def parse_yaml(path: Path) -> tuple[int, int | None, list[list[str]]]:
     domain = None
+    width = None
     rows: list[list[str]] = []
     for line in path.read_text(encoding="utf-8").splitlines():
         stripped = line.strip()
@@ -35,13 +36,16 @@ def parse_yaml(path: Path) -> tuple[int, list[list[str]]]:
         if stripped.startswith("domain:"):
             domain = int(stripped.split(":", 1)[1].strip())
             continue
-        if stripped.startswith(("width:", "columns:", "rows:")):
+        if stripped.startswith("width:"):
+            width = int(stripped.split(":", 1)[1].strip())
+            continue
+        if stripped.startswith(("columns:", "rows:")):
             continue
         fields = [f.strip() for f in stripped.split("|")]
         rows.append(fields)
     if domain is None:
         raise SystemExit(f"{path}: немає рядка `domain:` — формат не той")
-    return domain, rows
+    return domain, width, rows
 
 
 def quote(text: str) -> str:
@@ -49,7 +53,17 @@ def quote(text: str) -> str:
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def to_sens(domain: int, rows: list[list[str]]) -> str:
+def to_sens(domain: int, rows: list[list[str]], width: int | None = None) -> str:
+    seen: set[str] = set()
+    for fields in rows:
+        bits = fields[0] if fields else ""
+        if width is not None and (len(bits) != width or any(c not in "01" for c in bits)):
+            raise SystemExit(
+                f"домен {domain}: координати {bits!r} не мають ширини {width}"
+            )
+        if bits in seen:
+            raise SystemExit(f"домен {domain}: дубль координати {bits}")
+        seen.add(bits)
     out = [
         f"; Самодостатня таблиця драбини доменів · Д{domain}",
         "; ЗГЕНЕРОВАНО з lib/domains/d%d.yaml — не редагувати вручну." % domain,
@@ -77,9 +91,9 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     source = Path(argv[1])
-    domain, rows = parse_yaml(source)
+    domain, width, rows = parse_yaml(source)
     target = source.with_suffix(".sx")
-    target.write_text(to_sens(domain, rows), encoding="utf-8")
+    target.write_text(to_sens(domain, rows, width), encoding="utf-8", newline="\n")
     print(f"{source} → {target}: {len(rows)} рядків, домен {domain}")
     return 0
 
