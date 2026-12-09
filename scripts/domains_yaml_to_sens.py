@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""YAML-таблиця драбини доменів → S-expression, який SENS читає нативно.
+
+**Навіщо.** Таблиці мусять бути самодостатні й читатися **самою SENS**, без
+жодної іншої мови в циклі. YAML зручний людині, але SENS його не розбирає;
+S-вираз SENS розбирає вже сьогодні, наявним читачем.
+
+Тому: YAML — форма авторства, `.sens` — форма читання, і генерується вона
+детерміновано. Обидві лежать у репо; джерелом істини лишається
+`lib/domains/dN.lisp` (доктрина: «не чіпай, це джерело істини»).
+
+    python3 scripts/domains_yaml_to_sens.py lib/domains/d1.yaml
+
+Формат YAML навмисно простий — один рядок таблиці на один рядок файлу,
+колонки через `|`. Це і є «простий, швидкий, зрозумілий».
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+
+def parse_yaml(path: Path) -> tuple[int, list[list[str]]]:
+    domain = None
+    rows: list[list[str]] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if stripped.startswith("domain:"):
+            domain = int(stripped.split(":", 1)[1].strip())
+            continue
+        if stripped.startswith(("width:", "columns:", "rows:")):
+            continue
+        fields = [f.strip() for f in stripped.split("|")]
+        rows.append(fields)
+    if domain is None:
+        raise SystemExit(f"{path}: немає рядка `domain:` — формат не той")
+    return domain, rows
+
+
+def quote(text: str) -> str:
+    """SENS-рядок: подвійні лапки, екрануємо лише те, що ламає читання."""
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def to_sens(domain: int, rows: list[list[str]]) -> str:
+    out = [
+        f"; Самодостатня таблиця драбини доменів · Д{domain}",
+        "; ЗГЕНЕРОВАНО з lib/domains/d%d.yaml — не редагувати вручну." % domain,
+        "; Колонки: bits ук укр san en lisp sym",
+        "",
+        f"(domain-table-{domain}",
+    ]
+    for fields in rows:
+        fields = fields + [""] * (7 - len(fields))
+        bits, uk, ukr, san, en, lisp, sym = fields[:7]
+        out.append(
+            "  (%s (ук %s) (укр %s) (san %s) (en %s) (lisp %s) (sym %s))"
+            % (bits, quote(uk), quote(ukr), quote(san), quote(en), quote(lisp), quote(sym))
+        )
+    out.append(")")
+    return "\n".join(out) + "\n"
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2:
+        print(__doc__)
+        return 2
+    source = Path(argv[1])
+    domain, rows = parse_yaml(source)
+    target = source.with_suffix(".sens")
+    target.write_text(to_sens(domain, rows), encoding="utf-8")
+    print(f"{source} → {target}: {len(rows)} рядків, домен {domain}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -406,3 +406,47 @@ fn untrusted_profile_denies_tcp_by_default() {
     assert!(!environment.is_tcp_listen_allowed("0.0.0.0", 8080));
     assert!(!environment.is_process_allowed("/bin/sh"));
 }
+
+// --- Самодостатність: SENS читає власну таблицю драбини доменів ----------
+//
+// Таблиця драбини мусить читатися САМОЮ SENS, без жодної іншої мови в циклі.
+// `lib/domains/dN.yaml` — форма авторства для людини, `lib/domains/dN.sens` —
+// форма читання, згенерована `scripts/domains_yaml_to_sens.py`. Цей тест
+// доводить, що наявний читач SENS приймає згенеровану таблицю й бачить у ній
+// рівно стільки рядків, скільки в джерелі.
+
+fn domain_table_rows(domain: u32) -> usize {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/domains")
+        .join(format!("d{domain}.sens"));
+    let source = std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("не читається {}: {error}", path.display()));
+
+    let expressions = sens::parse(&source)
+        .unwrap_or_else(|error| panic!("SENS не розібрав власну таблицю: {error:?}"));
+    assert_eq!(
+        expressions.len(),
+        1,
+        "таблиця мусить бути рівно одним топ-рівневим виразом"
+    );
+
+    let sens::ExprKind::List(items) = &expressions[0].kind else {
+        panic!("таблиця мусить бути списком, а не {:?}", expressions[0].kind);
+    };
+    // Перший елемент — імʼя форми `domain-table-N`, решта — рядки.
+    assert!(
+        matches!(&items[0].kind, sens::ExprKind::Symbol(name) if name.starts_with("domain-table")),
+        "перший елемент мусить бути імʼям форми domain-table-N"
+    );
+    items.len() - 1
+}
+
+#[test]
+fn sens_reads_its_own_domain_table_d1() {
+    assert_eq!(domain_table_rows(1), 2, "Д1 має 2 рядки");
+}
+
+#[test]
+fn sens_reads_its_own_domain_table_d4() {
+    assert_eq!(domain_table_rows(4), 16, "Д4 має 16 рядків");
+}
