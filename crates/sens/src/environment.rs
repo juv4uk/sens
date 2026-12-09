@@ -98,6 +98,12 @@ impl Transcript {
 /// per-environment `Rc<RefCell<Transcript>>`; the transcript now belongs to the
 /// shared `SessionState`, so the slot is a zero-sized placeholder that keeps the
 /// historical field order without adding any per-environment weight.
+/// Resource budget refusal when constructing more cons cells than the session allows.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ConsAllocationError {
+    LimitReached,
+}
+
 #[derive(Clone, Debug)]
 pub struct Environment(Rc<RefCell<Frame>>, (), Rc<RefCell<SessionState>>);
 
@@ -531,7 +537,7 @@ impl Environment {
         Ok(Value::list(items))
     }
 
-    pub(crate) fn try_alloc_cons(&self) -> Result<(), ()> {
+    pub(crate) fn try_alloc_cons(&self) -> Result<(), ConsAllocationError> {
         self.try_alloc_cons_n(1)
     }
 
@@ -546,14 +552,14 @@ impl Environment {
     ///
     /// Тому зараховуємо одразу стільки, скільки буде створено, і відмовляємо
     /// **до** побудування — fail-closed, як і решта SENS.
-    pub fn try_alloc_cons_n(&self, n: usize) -> Result<(), ()> {
+    pub fn try_alloc_cons_n(&self, n: usize) -> Result<(), ConsAllocationError> {
         if n == 0 {
             return Ok(());
         }
         let mut limits = self.2.borrow_mut();
         if let Some(limit) = limits.cons_limit {
             if limits.cons_count.saturating_add(n) > limit {
-                return Err(());
+                return Err(ConsAllocationError::LimitReached);
             }
         }
         limits.cons_count = limits.cons_count.saturating_add(n);
