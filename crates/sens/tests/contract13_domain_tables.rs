@@ -393,3 +393,54 @@ fn c13_sens_file_reader_loads_all_eleven_domain_table_roots() {
         );
     }
 }
+
+
+#[test]
+fn c13_sens_reader_resolves_d1_d3_surfaces_to_exact_coordinates() {
+    // The data tables are opened by the SENS file-reader. Rust supplies only
+    // the test harness and the SENS source file for the current table core.
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
+    let core = std::fs::read_to_string(root.join("core.sx"))
+        .expect("SENS domain-table core source must be present");
+    let cases = [
+        (1u32, "так", "\\"1\\""),
+        (2u32, "відкрити", "\\"10\\""),
+        (3u32, "перше", "\\"100\\""),
+    ];
+
+    for (domain, surface, expected) in cases {
+        let path = root
+            .join(format!("d{domain}.sx"))
+            .canonicalize()
+            .unwrap_or_else(|error| panic!("D{domain}: table path unavailable: {error}"))
+            .to_string_lossy()
+            .replace('\\', "/")
+            .replace('"', "\\\"");
+
+        let program = format!(
+            "(визначити таблиця (перше (читати-всі (читати-файл \"{}\")))) {core} (координата-за-назвою таблиця \"{}\")",
+            path, surface
+        );
+        let mut session = Session::bare();
+        sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+        sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("D{domain}: projection {surface} failed: {error:?}"));
+        assert_eq!(
+            result.value.to_string(),
+            expected,
+            "D{domain}: projection {surface} must preserve its exact coordinate width"
+        );
+
+        let unknown = "(координата-за-назвою таблиця \"невідома-проєкція\")";
+        let rejected = sens::eval_program(unknown, &mut session)
+            .unwrap_or_else(|error| panic!("D{domain}: unknown projection raised: {error:?}"));
+        assert!(
+            matches!(rejected.value, Value::Nil),
+            "D{domain}: unknown projection must not mint a coordinate"
+        );
+    }
+}
