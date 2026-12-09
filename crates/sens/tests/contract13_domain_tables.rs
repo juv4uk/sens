@@ -8,7 +8,7 @@ use sens::{Session, Value};
 
 #[path = "support/text_io.rs"]
 mod text_io;
-use text_io::load_sens_text_io;
+use text_io::{install_sens_host, load_sens_text_io};
 
 fn domain_table_and_core(domain: u32) -> (String, String) {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
@@ -593,17 +593,10 @@ fn sens_loads_its_whole_library_with_one_sequencing_form() {
 
 #[test]
 fn the_library_source_works_where_the_stale_image_does_not() {
-    // **Гіпотеза, яку цей тест перевіряє.**
-    //
-    // `load_fs_library` вантажить `читати-файл` із T5M-образу (`fs_program()`).
-    // Але поруч лежить джерело `lib/fs.lisp`, де `читати-файл` явно декодує
-    // UTF-8 і повертає РЯДОК. Три тести падають з `read-all expects a source
-    // string` — тобто образ віддає не рядок.
-    //
-    // Якщо джерело працює там, де образ ні — це прямий доказ, що образ
-    // застарілий, і що T5M тримає мову в минулому.
-    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
-    INSTALL_HOST.call_once(sens_host::install);
+    // Preserve both sides of the migration witness:
+    // - the legacy C12/T5M FS image returns raw bytes, so read-all rejects it;
+    // - source-loaded UTF8 + FS libraries make читати-файл return SENS text.
+    install_sens_host();
 
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib");
     let path_of = |name: &str| {
@@ -614,27 +607,40 @@ fn the_library_source_works_where_the_stale_image_does_not() {
             .replace('\\', "/")
             .replace('"', "\\\"")
     };
+    let utf8_path = path_of("utf8.lisp");
+    let fs_path = path_of("fs.lisp");
 
-    let program = format!(
+    let mut legacy_session = Session::bare();
+    sens::load_core_library(&mut legacy_session)
+        .expect("legacy C12 core bootstrap must load");
+    sens::load_fs_library(&mut legacy_session)
+        .expect("legacy C12 FS compatibility image must load");
+    let legacy_program = format!(
+        "(читати-всі (читати-файл \"{}\"))",
+        fs_path
+    );
+    let legacy_error = sens::eval_program(&legacy_program, &mut legacy_session)
+        .expect_err("legacy byte-list transport must not masquerade as SENS source text");
+    assert!(
+        format!("{legacy_error:?}").contains("read-all expects a source string"),
+        "legacy byte transport must preserve the explicit source-string type error: {legacy_error:?}"
+    );
+
+    let mut source_session = Session::bare();
+    load_sens_text_io(&mut source_session);
+    let source_program = format!(
         r#"(обчислити-список (читати-всі (читати-файл "{}")))
            (обчислити-список (читати-всі (читати-файл "{}")))
            (рядок? (читати-файл "{}"))"#,
-        path_of("utf8.lisp"),
-        path_of("fs.lisp"),
-        path_of("fs.lisp"),
+        utf8_path,
+        fs_path,
+        fs_path,
     );
-
-    let mut session = Session::bare();
-    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
-    // Сирі байти файла дає хост; усе інше — джерело мови.
-    sens::load_fs_library(&mut session).expect("host byte capability must load");
-
-    let result = sens::eval_program(&program, &mut session).unwrap_or_else(|error| {
-        panic!("джерело fs.lisp не дало рядка там, де образ не дає: {error:?}")
-    });
+    let result = sens::eval_program(&source_program, &mut source_session)
+        .unwrap_or_else(|error| panic!("SENS source-loaded fs.lisp did not produce text: {error:?}"));
     assert_eq!(
         result.value.to_string(),
         "t",
-        "читати-файл із ДЖЕРЕЛА мусить повертати рядок"
+        "source-loaded читати-файл must return a SENS string"
     );
 }
