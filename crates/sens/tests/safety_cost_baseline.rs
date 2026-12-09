@@ -764,3 +764,37 @@ fn the_whole_program_becomes_one_trit_stream() {
         "два слова: 1001 і 1000, кожне закрите розділювачем 2"
     );
 }
+
+// --- Насіння self-hosting: SENS читає й виконує ВЛАСНУ бібліотеку --------
+//
+// `lib/core4.lisp` — 7 746 рядків, 1 224 топ-рівневі форми. Це не фікстура:
+// це код, на якому мова стоїть. Якщо SENS розбирає його своїм читачем і
+// виконує означення з нього — джерело мови вже не потребує іншої мови.
+
+#[test]
+fn sens_reads_its_own_standard_library_source() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/core4.lisp");
+    let source = std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("не читається {}: {error}", path.display()));
+    let expressions = sens::parse(&source)
+        .unwrap_or_else(|error| panic!("SENS не розібрав власну бібліотеку: {error:?}"));
+    assert!(
+        expressions.len() > 1000,
+        "core4.lisp мусить дати понад 1000 форм, отримали {}",
+        expressions.len()
+    );
+}
+
+#[test]
+fn sens_executes_a_definition_read_from_its_own_table() {
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (визначити тіло (перше (решта (означення-за-назвою таблиця \"друге\")))) \
+         (визначити x (список 10 20 30)) (обчислити тіло)"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("означення з таблиці не виконалось: {error:?}"));
+    assert_eq!(result.value.to_string(), "20", "«друге» від (10 20 30) = 20");
+}
