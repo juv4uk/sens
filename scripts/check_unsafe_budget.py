@@ -37,7 +37,12 @@ BUDGET = ROOT / "docs" / "safety" / "unsafe-budget.json"
 
 UNSAFE_WORD = re.compile(r"\bunsafe\b")
 UNSAFE_BLOCK = re.compile(r"\bunsafe\s*\{")
-UNSAFE_FN = re.compile(r"\bunsafe\s+fn\b")
+# `unsafe extern "C" fn` — теж `unsafe fn` для rustc, і саме на них припадає
+# більшість порушень unsafe_op_in_unsafe_fn. Підрядок "unsafe fn" їх не ловить.
+UNSAFE_FN = re.compile(r"\bunsafe\s+(?:extern(?:\s+\"[A-Za-z_]+\")?\s+)?fn\b")
+# Сліпа зона: асемблерні вставки не містять токена `unsafe`, тож будь-який
+# пошук по слову `unsafe` їх пропускає, а вони виконувані.
+ASM_SITE = re.compile(r"\b(?:global_asm|naked_asm|asm)!")
 UNSAFE_IMPL = re.compile(r"\bunsafe\s+impl\b")
 JUSTIFICATION = re.compile(r"//\s*(SAFETY|БЕЗПЕКА)\b")
 
@@ -65,6 +70,7 @@ def scan(path: Path) -> dict:
         "unsafe_blocks": blocks,
         "unsafe_fns": len(UNSAFE_FN.findall(text)),
         "unsafe_impls": len(UNSAFE_IMPL.findall(text)),
+        "asm_sites": len(ASM_SITE.findall(text)),
         "unjustified_blocks": unjustified,
     }
 
@@ -75,6 +81,7 @@ def totals(rows: list[dict]) -> dict:
     blocks = sum(r["unsafe_blocks"] for r in rows)
     fns = sum(r["unsafe_fns"] for r in rows)
     impls = sum(r["unsafe_impls"] for r in rows)
+    asm = sum(r["asm_sites"] for r in rows)
     unjustified = sum(len(r["unjustified_blocks"]) for r in rows)
     per_kloc = round(mentions / lines * 1000, 2) if lines else 0.0
     return {
@@ -83,6 +90,7 @@ def totals(rows: list[dict]) -> dict:
         "unsafe_blocks": blocks,
         "unsafe_fns": fns,
         "unsafe_impls": impls,
+        "asm_sites": asm,
         "unjustified_blocks": unjustified,
         "unsafe_per_kloc": per_kloc,
     }
@@ -105,7 +113,7 @@ def main() -> int:
         "unsafe: "
         f"{now['unsafe_mentions']} згадок "
         f"({now['unsafe_blocks']} блоків, {now['unsafe_fns']} fn, "
-        f"{now['unsafe_impls']} impl) на {now['rust_lines']} рядків Rust "
+        f"{now['unsafe_impls']} impl, {now['asm_sites']} asm) на {now['rust_lines']} рядків Rust "
         f"= {now['unsafe_per_kloc']} на 1000"
     )
     print(f"блоків без // SAFETY: {now['unjustified_blocks']}")
@@ -148,6 +156,11 @@ def main() -> int:
         if now["unsafe_blocks"] > base["unsafe_blocks"]:
             failures.append(
                 f"кількість unsafe-блоків зросла: {base['unsafe_blocks']} → {now['unsafe_blocks']}"
+            )
+        if now["asm_sites"] > base.get("asm_sites", 0):
+            failures.append(
+                f"нові асемблерні вставки (невидимі для пошуку по слову unsafe): "
+                f"{base.get('asm_sites', 0)} → {now['asm_sites']}"
             )
         if now["unjustified_blocks"] > base["unjustified_blocks"]:
             failures.append(
