@@ -148,17 +148,20 @@
        (legacy-T5M-interface . explicit-read-only-adapter-until-cutover)))
 
   (test-migration
-    . ((old-format-tests . history-archive-after-replacement-witness)
+    . ((prior-contract-test-suites . archive-as-history-after-replacement-suite)
+       (history-root . tests/history/contract-12)
+       (new-default-suite . tests/contract-13)
        (old-test-data-deletion . forbidden)
        (migration-map . required)
-       (mapping-fields . (old-test old-contract old-sha archived-path replacement-test evidence))
-       (semantic-law-tests . preserve-and-port)
-       (exact-identity-tests . preserve-and-port)
-       (negative-witnesses . preserve-and-port)
-       (security-resource-tests . preserve-and-port)
+       (mapping-fields . (old-test old-contract old-sha archived-path new-requirement replacement-test evidence))
+       (semantic-law-tests . preserve-and-rebuild-as-contract-13-witnesses)
+       (exact-identity-tests . preserve-and-rebuild-as-contract-13-witnesses)
+       (negative-witnesses . preserve-and-rebuild-as-contract-13-witnesses)
+       (security-resource-tests . preserve-and-rebuild-as-contract-13-witnesses)
+       (runtime-ownership-drop-cycle-tests . port-to-contract-13-when-current-runtime-relevant)
        (GC-research-oracle . history-research-only)
-       (runtime-ownership-drop-cycle-tests . remain-active-when-current-runtime-relevant)
-       (T5M-only-format-tests . history-after-equivalent-new-carrier-witness)))
+       (T5M-only-format-tests . history-after-equivalent-new-carrier-witness)
+       (archive-before-replacement-suite-green . forbidden)))
 
   (ci
     . ((canonical-workflow-count . one)
