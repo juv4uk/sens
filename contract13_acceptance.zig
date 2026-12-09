@@ -136,6 +136,25 @@ test "12 GREATERP із таблиці: (більше? 5 3) дає 1" {
     try check("12-greaterp.sens");
 }
 
+test "13 програма англійською проєкцією: (times (plus 2 3) 4) дає 20" {
+    try check("13-four-languages.sens");
+}
+
+test "одна координата — чотири людські мови дають той самий результат" {
+    // Те саме обчислення, записане чотирма проєкціями з таблиці.
+    const cases = [_][]const u8{
+        "(додати 2 3)",
+        "(plus 2 3)",
+        "(PLUS 2 3)",
+        "(yoga 2 3)",
+    };
+    for (cases) |source| {
+        var trits: [1024]kernel.Trit = undefined;
+        const value = try run(source, trits[0..]);
+        try std.testing.expectEqual(@as(i64, 5), value);
+    }
+}
+
 test "негативний контроль: невідомий гліф не вгадується" {
     var trits: [256]translator.Trit = undefined;
     try std.testing.expectError(
