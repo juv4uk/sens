@@ -226,3 +226,79 @@ pub(crate) fn dispatch_sens_capability(
         ))),
     }
 }
+
+
+#[cfg(test)]
+mod untrusted_session_policy_tests {
+    use super::{dispatch_capability_from, HostHandler};
+    use crate::{Environment, ErrorKind, Expr, LanguageError, Span, Value};
+    use std::collections::BTreeMap;
+    use std::sync::RwLock;
+
+    fn must_not_run(
+        _arguments: &[Expr],
+        _environment: &Environment,
+        _span: Span,
+    ) -> Result<Value, LanguageError> {
+        panic!("a denied host handler must never run");
+    }
+
+    fn evaluated_must_not_run(
+        _arguments: &[(Value, Span)],
+        _environment: &Environment,
+        _span: Span,
+    ) -> Result<Value, LanguageError> {
+        panic!("a denied evaluated host handler must never run");
+    }
+
+    #[test]
+    fn untrusted_session_blocks_registered_handler_before_invocation() {
+        let handlers = RwLock::new(BTreeMap::from([(
+            "read-file".to_owned(),
+            HostHandler::Raw(must_not_run),
+        )]));
+        let environment = Environment::untrusted();
+
+        let result = dispatch_capability_from(
+            &handlers,
+            "read-file",
+            &[],
+            &environment,
+            Span::default(),
+        );
+
+        assert!(matches!(result, Some(Err(_))));
+        assert!(!environment.is_host_capability_allowed("read-file"));
+    }
+
+    #[test]
+    fn untrusted_session_denies_evaluated_handler_before_arity_or_arguments() {
+        let handlers = RwLock::new(BTreeMap::from([(
+            "write-file".to_owned(),
+            HostHandler::Evaluated {
+                arity: 1,
+                handler: evaluated_must_not_run,
+            },
+        )]));
+        let environment = Environment::untrusted();
+
+        // Wrong arity would otherwise return Arity. The session policy must
+        // reject the capability first, without evaluating any source argument.
+        let result = dispatch_capability_from(
+            &handlers,
+            "write-file",
+            &[],
+            &environment,
+            Span::default(),
+        );
+        let Some(Err(error)) = result else {
+            panic!("the untrusted policy must reject the registered capability");
+        };
+        assert_eq!(error.kind, ErrorKind::MechanismUnavailable);
+    }
+
+    #[test]
+    fn untrusted_session_disables_exact_host_capabilities() {
+        assert!(!Environment::untrusted().are_exact_host_capabilities_allowed());
+    }
+}
