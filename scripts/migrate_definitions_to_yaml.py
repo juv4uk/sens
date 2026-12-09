@@ -37,6 +37,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lisp_scan import LispScan, skip_comment  # noqa: E402
+
 try:
     import yaml
 except ImportError:
@@ -50,30 +53,14 @@ UKRAINIAN_SURFACE = re.compile(r"[а-яїієґА-ЯЇІЄҐ][а-яїієґА-Я
 def strip_comments(text: str) -> str:
     """Зняти коментарі `;` поза рядковими літералами."""
     out: list[str] = []
-    in_string = False
-    escaped = False
+    scan = LispScan()
     index = 0
     while index < len(text):
         char = text[index]
-        if escaped:
-            out.append(char)
-            escaped = False
-            index += 1
+        if not scan.in_string and char == ";":
+            index = skip_comment(text, index)
             continue
-        if char == "\\" and in_string:
-            out.append(char)
-            escaped = True
-            index += 1
-            continue
-        if char == '"':
-            in_string = not in_string
-            out.append(char)
-            index += 1
-            continue
-        if char == ";" and not in_string:
-            while index < len(text) and text[index] != "\n":
-                index += 1
-            continue
+        scan.feed(char)
         out.append(char)
         index += 1
     return "".join(out)
@@ -82,47 +69,21 @@ def strip_comments(text: str) -> str:
 def _newlines_to_spaces(text: str) -> str:
     """Замінити переводи рядків на пробіли ПОЗА рядковими літералами."""
     out: list[str] = []
-    in_string = False
-    escaped = False
+    scan = LispScan()
     for char in text:
-        if escaped:
-            out.append(char)
-            escaped = False
-            continue
-        if char == "\\" and in_string:
-            out.append(char)
-            escaped = True
-            continue
-        if char == '"':
-            in_string = not in_string
-            out.append(char)
-            continue
-        out.append(" " if (not in_string and char in "\n\r\t") else char)
+        is_code = scan.feed(char)
+        out.append(" " if (is_code and char in "\n\r\t") else char)
     return "".join(out)
 
 
 def _squeeze_spaces(text: str) -> str:
     """Стиснути повторні пробіли ПОЗА рядковими літералами."""
     out: list[str] = []
-    in_string = False
-    escaped = False
+    scan = LispScan()
     previous_space = False
     for char in text:
-        if escaped:
-            out.append(char)
-            escaped = False
-            previous_space = False
-            continue
-        if char == "\\" and in_string:
-            out.append(char)
-            escaped = True
-            continue
-        if char == '"':
-            in_string = not in_string
-            out.append(char)
-            previous_space = False
-            continue
-        if not in_string and char == " ":
+        is_code = scan.feed(char)
+        if is_code and char == " ":
             if previous_space:
                 continue
             previous_space = True
