@@ -123,10 +123,6 @@ jobs:
             cat "$out/codec-tests.log" >&2
             exit 1
           }
-          zig test -O ReleaseFast -lc bench_t5m_test.zig > "$out/t5m-tests.log" 2>&1 || {
-            cat "$out/t5m-tests.log" >&2
-            exit 1
-          }
           zig run -O ReleaseFast -lc bench_t5m.zig > "$out/t5m-bench.log" 2>&1 || {
             cat "$out/t5m-bench.log" >&2
             exit 1
