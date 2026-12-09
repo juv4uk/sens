@@ -9,11 +9,11 @@
 
 - запуск зовнішніх процесів;
 - читання й запис файлової системи;
-- TCP connect і listen;
+- TCP connect і listen;\n- монотонний годинник;
 - зареєстровані host capabilities;
 - exact host capabilities.
 
-Порожній allowlist означає заборону всього. Доступ відкривається тільки явними builder-ами allowlist. `Environment::root()` зберігає довірену поведінку без змін. `Environment::untrusted_tcp(allowed_processes)` лишається окремим сумісним профілем із точним allowlist процесів.
+Порожній allowlist означає заборону всього. Доступ відкривається тільки явними builder-ами allowlist. Джерело часу можна надати окремо через `with_monotonic_clock()`. `Environment::root()` зберігає довірену поведінку без змін. `Environment::untrusted_tcp(allowed_processes)` лишається окремим сумісним профілем із точним allowlist процесів.
 
 Це **політика можливостей сесії, не OS sandbox**. Процес-вбудовувач зберігає права свого користувача; для ворожого коду потрібна також ізоляція ОС.
 
