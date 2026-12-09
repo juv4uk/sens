@@ -728,3 +728,40 @@ fn an_empty_program_translates_to_nothing() {
         .unwrap_or_else(|error| panic!("порожня програма дала помилку: {error:?}"));
     assert_eq!(result.value.to_string(), "(\"ok\" ())");
 }
+
+#[test]
+fn a_coordinate_becomes_trits_with_a_closing_separator() {
+    // Представлення трита взято з наявного наступника `translator.zig:129`:
+    // zero=0, one=1, separator=2. Розділювач закриває доменне слово.
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (трити-рядка \"1001\")"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("трити не побудувались: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "(\"1\" \"0\" \"0\" \"1\" \"2\")",
+        "1001 мусить дати трити 1 0 0 1 і закрити слово розділювачем 2"
+    );
+}
+
+#[test]
+fn the_whole_program_becomes_one_trit_stream() {
+    // ЦІЛА програма → один потік тритів за один виклик. Це і є «пакує всю
+    // програму зразу»: не по байту, а весь маршрут одразу.
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (трити-маршруту (координати-програми таблиця (список \"друге\" \"перше-першого\")))"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("потік тритів не побудувався: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "(\"1\" \"0\" \"0\" \"1\" \"2\" \"1\" \"0\" \"0\" \"0\" \"2\")",
+        "два слова: 1001 і 1000, кожне закрите розділювачем 2"
+    );
+}
