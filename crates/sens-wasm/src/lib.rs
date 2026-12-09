@@ -1,3 +1,5 @@
+#![deny(unsafe_op_in_unsafe_fn)]
+
 //! WebAssembly bindings exposing the canonical sens engine to the browser.
 //! Persistent session with core.lisp preloaded on first call.
 
