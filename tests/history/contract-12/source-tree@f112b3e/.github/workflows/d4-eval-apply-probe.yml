@@ -1,0 +1,11 @@
+name: D4 eval apply prerequisite probe
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo test -p sens --test d4_eval_apply_probe -- --nocapture

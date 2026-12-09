@@ -1,0 +1,17 @@
+name: D9 geometry S2
+
+on:
+  workflow_dispatch:
+
+jobs:
+  geometry-s2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: GPU runner identity
+        run: nvidia-smi || true
+      - name: Verify complete semantic inventory
+        run: python3 scripts/check-d9-final-semantic-fill-v1.py
+      - name: Verify S2 geometry
+        run: python3 scripts/check-d9-geometry-s2.py
