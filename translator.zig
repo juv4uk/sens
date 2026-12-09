@@ -665,17 +665,6 @@ fn decimalRationalWord(value: u256, negative: bool) Error!DecimalWord {
     return decimalWord(token_buffer[0 .. offset + digits.len]);
 }
 
-fn widenDecimalWord(word: DecimalWord, width: usize) Error!DecimalWord {
-    if (width < word.width or width > numeric_max_width) return error.NumericOverflow;
-    var widened: DecimalWord = .{
-        .bits = [_]u8{0} ** numeric_max_width,
-        .width = width,
-    };
-    @memset(widened.bits[0..width], word.bits[0]);
-    @memcpy(widened.bits[width - word.width .. width], word.bits[0..word.width]);
-    return widened;
-}
-
 const Parser = struct {
     source: []const u8,
     cursor: usize = 0,
@@ -753,9 +742,10 @@ const Parser = struct {
             }
             self.lexical_names[self.lexical_count] = rest_name;
             self.lexical_count += 1;
-            try self.sink.word(try d2Word("відкрити"));
+            // Гола rest-рамка вже є всередині text7; зовнішні відкрити/закрити
+            // подвоювали кадр і mint-одинарному кадрові не відповідали.
             try self.text7(rest_name);
-            return self.sink.word(try d2Word("закрити"));
+            return;
         }
 
         self.cursor += 1;
@@ -766,23 +756,30 @@ const Parser = struct {
             return self.sink.word(try d3EmptyWord());
         }
 
-        try self.sink.word(try d2Word("відкрити"));
-        const separator = try d2Word("пропуск");
-        const close = try d2Word("закрити");
-        var first_name = true;
-
+        // Збір без емісії: proper-список чи dotted-залишок (a . rest).
+        // Емісія лише після повного скану — помилка не лишає часткового кадру.
+        var names: [256][]const u8 = undefined;
+        var count: usize = 0;
+        var rest_name: ?[]const u8 = null;
+        var saw_dot = false;
         while (true) {
             self.skipIgnored();
             if (self.cursor >= self.source.len) return error.InvalidBinder;
             const current = self.source[self.cursor];
             if (current == ')') {
                 self.cursor += 1;
-                try self.sink.word(close);
-                return;
+                break;
             }
-            if (current == '(' or current == '.' or current == '"' or current == '\'') {
+            if (current == '.') {
+                if (count == 0 or saw_dot or rest_name != null) return error.InvalidBinder;
+                saw_dot = true;
+                self.cursor += 1;
+                continue;
+            }
+            if (current == '(' or current == '"' or current == '\'') {
                 return error.InvalidBinder;
             }
+            if (rest_name != null) return error.InvalidBinder;
 
             const token_start = self.cursor;
             while (self.cursor < self.source.len) {
@@ -790,18 +787,57 @@ const Parser = struct {
                 if (std.ascii.isWhitespace(byte) or byte == '(' or byte == ')' or byte == ';' or byte == '"' or byte == '.') break;
                 self.cursor += 1;
             }
-            if (self.cursor == token_start or self.lexical_count >= self.lexical_names.len) return error.InvalidBinder;
+            if (self.cursor == token_start) return error.InvalidBinder;
             const name = self.source[token_start..self.cursor];
             for (self.lexical_names[scope_start..self.lexical_count]) |previous| {
                 if (std.mem.eql(u8, previous, name)) return error.InvalidBinder;
             }
-
+            for (names[0..count]) |previous| {
+                if (std.mem.eql(u8, previous, name)) return error.InvalidBinder;
+            }
+            if (saw_dot) {
+                rest_name = name;
+            } else {
+                if (count >= names.len) return error.InvalidBinder;
+                names[count] = name;
+                count += 1;
+            }
+        }
+        if (saw_dot and rest_name == null) return error.InvalidBinder;
+        const extra = count + @as(usize, if (rest_name != null) 1 else 0);
+        if (extra > self.lexical_names.len - self.lexical_count) return error.InvalidBinder;
+        for (names[0..count]) |name| {
             self.lexical_names[self.lexical_count] = name;
             self.lexical_count += 1;
+        }
+        if (rest_name) |name| {
+            self.lexical_names[self.lexical_count] = name;
+            self.lexical_count += 1;
+        }
 
-            if (!first_name) try self.sink.word(separator);
+        const open = try d2Word("відкрити");
+        const separator = try d2Word("пропуск");
+        const close = try d2Word("закрити");
+        const dot = try d2Word("крапка");
+        if (rest_name == null) {
+            try self.sink.word(open);
+            for (names[0..count], 0..) |name, index| {
+                if (index != 0) try self.sink.word(separator);
+                try self.text7(name);
+            }
+            try self.sink.word(close);
+            return;
+        }
+        // Dotted: кожне фіксоване ім'я відкриває пару 10 ім'я 11, далі rest,
+        // потім закриття рівно за кількістю фіксованих імен (mint repl.rs:152-163).
+        for (names[0..count]) |name| {
+            try self.sink.word(open);
             try self.text7(name);
-            first_name = false;
+            try self.sink.word(dot);
+        }
+        try self.text7(rest_name.?);
+        for (names[0..count]) |_| {
+            try self.sink.word(close);
         }
     }
 
@@ -839,7 +875,9 @@ const Parser = struct {
                 self.lexical_count = saved_lexical_count;
                 return error.InvalidDottedList;
             }
-            if (body_count != 0) try self.sink.word(separator);
+            // Mint ставить пропуск перед кожним аргументом від index>=1,
+            // включно з першим тілом (DomainCall аргументи 2..).
+            try self.sink.word(separator);
             try self.expression(depth + 1, .datum);
             body_count += 1;
         }
@@ -878,11 +916,14 @@ const Parser = struct {
         const close = try d2Word("закрити");
         const dot = try d2Word("крапка");
         const head_role: TokenRole = if (role == .quoted) .quoted else .call_head;
-        const item_role: TokenRole = if (role == .quoted) .quoted else .datum;
+        var item_role: TokenRole = if (role == .quoted) .quoted else .datum;
 
         const head_start = self.cursor;
         try self.expression(depth + 1, head_role);
         const head_text = self.source[head_start..self.cursor];
+        // Явна форма (як-є …) цитує свої елементи, як сахарна 'форма:
+        // одногліфний символ у ній кодується голим словом D7 (mint repl.rs:327-333).
+        if (role != .quoted and std.mem.eql(u8, head_text, "як-є")) item_role = .quoted;
 
         // `(визначити ім'я значення)` зв'язує ім'я для наступних форм.
         // Без цього виклик власної функції падає fail-closed як
@@ -998,7 +1039,11 @@ const Parser = struct {
 
         // A lexical binding and every quoted atom are data, even when their
         // spelling collides with a resident in a domain table.
-        if (role == .quoted or self.isBound(token_text)) {
+        if (role == .quoted) {
+            try self.quotedDatum(token_text);
+            return;
+        }
+        if (self.isBound(token_text)) {
             try self.text7(token_text);
             return;
         }
@@ -1037,6 +1082,25 @@ const Parser = struct {
         try self.text7(token_text);
     }
 
+    // Цитований атом: одногліфний нечисловий символ кодується одним голим
+    // словом D7 без рамки (як mint repl.rs:327-333), а збіг із резидентом
+    // домену має пріоритет тотожності (mint repl.rs:289-295). Усе інше
+    // в цитаті лишається кадрованим Text7, як раніше.
+    fn quotedDatum(self: *Parser, text: []const u8) Error!void {
+        if (!numericCandidate(text)) {
+            const glyph = try findD7Glyph(text);
+            if (glyph.length == text.len) {
+                if (try domainSurface(text)) |word_value| {
+                    try self.sink.resolvedWord(word_value);
+                    return;
+                }
+                try self.sink.word(glyph.bits);
+                return;
+            }
+        }
+        try self.text7(text);
+    }
+
     fn text7(self: *Parser, text: []const u8) Error!void {
         if (text.len == 0) return error.EmptyText7;
         const open = try d2Word("відкрити");
@@ -1058,31 +1122,28 @@ const Parser = struct {
 
     fn exactRational(self: *Parser, token_text: []const u8) Error!void {
         const rational = try parseExactRational(token_text);
-        var numerator = try decimalRationalWord(rational.numerator, rational.negative);
-        var denominator = try decimalRationalWord(rational.denominator, false);
-
-        const common_width = @max(numerator.width, denominator.width);
-        numerator = try widenDecimalWord(numerator, common_width);
-        denominator = try widenDecimalWord(denominator, common_width);
+        const numerator = try decimalRationalWord(rational.numerator, rational.negative);
+        const denominator = try decimalRationalWord(rational.denominator, false);
 
         const quotient = (try domainSurface("частка")) orelse return error.MissingDomainWord;
         if (quotient.domain != 5 or quotient.width != 5) return error.MissingDomainWord;
 
         // Exact rational source values lower to the admitted D5 quotient
-        // operation with two same-width D12+ integer operands.
+        // operation with two independent-width D12+ integer operands,
+        // як у mint-шляху: кожен операнд лишається у власній мінімальній ширині.
         try self.sink.word(try d2Word("відкрити"));
         try self.sink.resolvedWord(quotient);
         try self.sink.word(try d2Word("пропуск"));
         try self.sink.resolvedWord(.{
             .domain = 12,
-            .width = common_width,
-            .bits = numerator.bits[0..common_width],
+            .width = numerator.width,
+            .bits = numerator.bits[0..numerator.width],
         });
         try self.sink.word(try d2Word("пропуск"));
         try self.sink.resolvedWord(.{
             .domain = 12,
-            .width = common_width,
-            .bits = denominator.bits[0..common_width],
+            .width = denominator.width,
+            .bits = denominator.bits[0..denominator.width],
         });
         try self.sink.word(try d2Word("закрити"));
     }
@@ -1480,6 +1541,25 @@ test "translatePacked переводить людську проєкцію од�
     try std.testing.expectEqual(@as(usize, 2), written);
     try std.testing.expectEqual(@as(u8, 137), out_bytes[0]);
     try std.testing.expectEqual(@as(u8, 8), out_bytes[1]);
+}
+
+test "F3: цитований одногліфний символ кодується голим словом D7" {
+    // Слова: 10, 001 (як-є), 00, голий D7-гліф а (1100110), 01.
+    try expectTranslation("'а", "10200120021100110201");
+    try expectTranslation("(як-є а)", "10200120021100110201");
+    // Багатогліфна цитата лишається кадрованою рамкою Text7.
+    try expectTranslation("'аб", "1020012002102110011020020101100201201");
+}
+
+test "F7: раціонал тримає незалежні ширини чисельника і знаменника" {
+    // 0,0001 = 1/10000: чисельник D12, знаменник D24.
+    try expectTranslation("0,0001", "1021011120020000000000012002000000000010011100010000201");
+    // 2048,5 = 4097/2: чисельник D24, знаменник D12.
+    try expectTranslation("2048,5", "1021011120020000000000010000000000012002000000000010201");
+}
+
+test "F2: dotted параметри lambda кадруються як mint пари" {
+    try expectTranslation("(функція (а . б) а)", "1020010200210210211001102012112102010110020120120021021100110201201");
 }
 
 /// CLI підготовки контракту 13: `translator.zig <вхід.lisp>` друкує
