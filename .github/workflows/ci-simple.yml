@@ -1,0 +1,363 @@
+name: SENS CI
+
+# Один автоматичний гейт. Автоматично — лише push/PR у main.
+# Важкі дослідницькі прогони — тільки вручну (workflow_dispatch).
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Важкий набір (автоматично НЕ запускається)"
+        required: true
+        type: choice
+        options: [none, miri, research]
+        default: none
+
+permissions:
+  contents: read
+
+# Новий пуш у ту саму гілку скасовує попередній прогін того самого гейту.
+concurrency:
+  group: sens-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  # ── 1 ────────────────────────────────────────────────────────────────────
+  # Компіляція всього workspace, лінт, Zig-кодеки, збирання SENS CLI.
+  compile:
+    name: 1 · Компіляція, лінт і Zig
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Отримати код (точний SHA Pull Request)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Підтвердити точний SHA checkout
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA"
+          echo "CHECKOUT_SHA_VERIFIED=$actual"
+
+      - name: Встановити Rust 1.99.0
+        uses: dtolnay/rust-toolchain@1.99.0
+
+      - name: Встановити Zig 0.16.0
+        uses: ./.github/actions/install-zig
+
+      - name: Кеш Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Перевірити компіляцію всього workspace
+        run: cargo check --locked --workspace
+
+      - name: Лінт Clippy без попереджень
+        run: cargo clippy --locked --workspace -- -D warnings
+
+      - name: Зібрати SENS CLI (потрібен job-у repl)
+        run: cargo build --locked -p sens-cli --bin sens
+
+      - name: Зберегти зібраний SENS CLI
+        uses: actions/upload-artifact@v4
+        with:
+          name: sens-cli-${{ github.run_id }}
+          path: target/debug/sens
+          retention-days: 3
+
+      - name: Zig — транспортні механізми
+        run: zig test -lc research/zig-codecs/tests.zig
+
+      - name: Zig — транслятор
+        run: zig test translator.zig
+
+      - name: Zig — стиснуті таблиці доменів
+        run: zig test domain_packed.zig
+
+  # ── 2 ────────────────────────────────────────────────────────────────────
+  # Повний набір Rust-тестів: lib, bin, integration, усі члени workspace.
+  tests:
+    name: 2 · Тести Rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Отримати код (точний SHA Pull Request)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Встановити Rust 1.99.0
+        uses: dtolnay/rust-toolchain@1.99.0
+
+      - name: Встановити Zig 0.16.0
+        uses: ./.github/actions/install-zig
+
+      - name: Кеш Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Прогнати всі Rust-тести
+        run: cargo test --locked --workspace --no-fail-fast
+
+  # ── 2b ───────────────────────────────────────────────────────────────────
+  # Ланцюг Контракту 13: людська проєкція -> трити -> виконання.
+  # Це ЄДИНЕ місце, де перевіряється, що мова справді працює: без Rust,
+  # без T5M, без пакування тритів у байти.
+  contract13:
+    name: 2b · Ланцюг Контракту 13
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Отримати код (точний SHA Pull Request)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Встановити Zig 0.16.0
+        uses: ./.github/actions/install-zig
+
+      - name: "Перекладач — людська проєкція -> трити"
+        run: zig test translator.zig
+
+      - name: "Ланцюг: проєкція -> трити -> обчислення"
+        run: zig test trit_pipeline.zig
+
+      - name: Капсула драбини доменів
+        run: zig test ladder_capsule.zig
+
+      - name: "Маленьке ядро — рекурсія, cond, символи"
+        run: zig test sens_kernel.zig
+
+      - name: Приймальні тести Контракту 13
+        run: zig test contract13_acceptance.zig
+
+      - name: Капсула відтворюється з таблиць
+        run: |
+          python3 scripts/pack_capsule.py
+          git diff --exit-code lib/domains/capsule.bin
+
+      - name: Довідник відтворюється з таблиць
+        run: |
+          python3 scripts/generate_language_reference.py
+          git diff --exit-code docs/LANGUAGE-REFERENCE.uk.md
+
+      - name: Драйвер виконує файл мовою SENS
+        run: |
+          zig build-exe sens-run.zig -femit-bin=sens-run
+          test "$(./sens-run tests/contract-13/programs/02-factorial.sens)" = "120"
+          test "$(./sens-run tests/contract-13/programs/01-arithmetic.sens)" = "20"
+
+  # ── 3 ────────────────────────────────────────────────────────────────────
+  # Статичні контракти: вони не залежать від тестів і падають на дрейфі.
+  contracts:
+    name: 3 · Контрактні гейти
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Отримати код
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Встановити Zig 0.16.0
+        uses: ./.github/actions/install-zig
+
+      - name: Асемблерні символи лише під своїм платформним cfg
+        run: bash scripts/check-platform-gated-symbols.sh
+
+      - name: Контракт експорту CML відтворюваний зі свого вмісту
+        run: bash scripts/check-cml-export-contract.sh
+
+      - name: Покриття транслятора не зменшується
+        run: bash scripts/check-translator-coverage.sh
+
+      - name: Еквівалентність скороченого набору доменів
+        run: bash scripts/check-subset-equivalence.sh 2,3
+
+      - name: Автономне виконання Core1
+        run: bash scripts/check-core1-native.sh
+
+      - name: Замикання ядра компілятора в межах D1–D4
+        run: |
+          python3 scripts/audit_core1_nucleus_closure.py --self-test
+          python3 scripts/audit_core1_nucleus_closure.py
+
+      - name: Плоский семантичний реєстр відповідає джерелу
+        run: python3 scripts/generate-flat-semantic-registry.py --check
+
+      - name: Exact-domain export відтворюється з ратифікованих таблиць
+        run: |
+          python3 scripts/export_exact_domains.py --allow-unratified >/dev/null
+          git diff --exit-code sens-exact-domain-export-v1.tsv || {
+            echo "::error::sens-exact-domain-export-v1.tsv розійшовся з ратифікованими таблицями; перегенеруйте python3 scripts/export_exact_domains.py"
+            exit 1
+          }
+
+  # ── 4 ────────────────────────────────────────────────────────────────────
+  # Закони мови доводить лише виконання SENS, а не Rust/Python-оракул.
+  repl:
+    name: 4 · Закони мови через SENS REPL
+    needs: compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Отримати код
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Взяти зібраний SENS CLI
+        uses: actions/download-artifact@v4
+        with:
+          name: sens-cli-${{ github.run_id }}
+          path: target/debug
+
+      - name: Дозволити виконання SENS CLI
+        run: chmod +x target/debug/sens
+
+      - name: Мовні закони корпусу через SENS REPL
+        run: bash scripts/prove-repl-semantic-corpus.sh "$PWD/target/debug/sens"
+
+      - name: Огляд середовища D8/D10 через SENS REPL
+        run: bash scripts/prove-repl-environment.sh "$PWD/target/debug/sens"
+
+  # ── 5 ────────────────────────────────────────────────────────────────────
+  # Miri шукає UB у Drop. Дорого (nightly + sysroot) — тому тільки вручну.
+  miri:
+    name: 5 · Miri для Value::drop (ручний запуск)
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'miri'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Отримати код
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Встановити Rust nightly з Miri
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: miri
+
+      - name: Підготувати Miri sysroot поза Cargo-конфігом репозиторію
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          cargo +nightly miri setup
+
+      - name: Встановити Zig 0.16.0
+        uses: ./.github/actions/install-zig
+
+      - name: Перевірити production Value::drop під Miri
+        run: cargo +nightly miri test --locked -p sens --lib value_drop_safety_tests::iterative_drop_walks_both_pair_edges_and_shared_nodes
+
+  # ── 6 ────────────────────────────────────────────────────────────────────
+  # Дослідницькі виміри. Ніколи не автоматично: вони не ловлять поломки.
+  research:
+    name: 6 · Дослідницькі виміри (ручний запуск)
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'research'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Отримати код
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Встановити Rust 1.99.0
+        uses: dtolnay/rust-toolchain@1.99.0
+
+      - name: Встановити Zig 0.16.0
+        uses: ./.github/actions/install-zig
+
+      - name: Кеш Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Зібрати SENS CLI
+        run: cargo build --locked -p sens-cli --bin sens
+
+      - name: Виміряти T01 (fib 12) у C, JavaScript і SENS
+        shell: bash
+        run: |
+          set -euo pipefail
+          CORP="benchmarks/language-energy-study/corpus"
+          BIN="$PWD/target/debug/sens"
+          OUT="$RUNNER_TEMP/t01-triad"
+          mkdir -p "$OUT"
+          export TASK_ID="T01-symbolic-recursion" TASK_N=12
+          cc -std=c11 -O2 -o "$OUT/t01_c" "$CORP/c/t01_fib.c"
+          "$BIN" --t5m-mint "$CORP/sens/t01_fib.lisp" "$OUT/t01.sens"
+          test -s "$OUT/t01.sens"
+          printf '144\n' > "$OUT/expected.stdout"
+          printf 'round\tlanguage\twall_seconds\tpeak_rss_kib\tchild_exit\tstdout\n' > "$OUT/samples.tsv"
+          measure() {
+            local round="$1" language="$2"
+            shift 2
+            local prefix="$OUT/$round-$language" wall rss exit_code trailing
+            if ! timeout 30s /usr/bin/time -f '%e %M %x' -o "$prefix.time" \
+                 "$@" > "$prefix.stdout" 2> "$prefix.stderr"; then
+              echo "BLOCKED child_failure round=$round language=$language" >&2
+              return 1
+            fi
+            if ! cmp -s "$OUT/expected.stdout" "$prefix.stdout"; then
+              echo "BLOCKED wrong_output round=$round language=$language" >&2
+              return 1
+            fi
+            read -r wall rss exit_code trailing < "$prefix.time"
+            printf '%s\t%s\t%s\t%s\t%s\t144\n' "$round" "$language" "$wall" "$rss" "$exit_code" \
+              >> "$OUT/samples.tsv"
+          }
+          for round in 1 2 3; do
+            case "$round" in
+              1) order=(C JS SENS) ;;
+              2) order=(JS SENS C) ;;
+              3) order=(SENS C JS) ;;
+            esac
+            for language in "${order[@]}"; do
+              case "$language" in
+                C) measure "$round" C "$OUT/t01_c" ;;
+                JS) measure "$round" JS node "$CORP/javascript/t01_fib.mjs" ;;
+                SENS) measure "$round" SENS "$BIN" "$OUT/t01.sens" ;;
+              esac
+            done
+          done
+          cat "$OUT/samples.tsv"
+          echo "T01_TRIAD_EXPLORATORY_OUTPUT_VERIFIED; ENERGY_NOT_MEASURED"
+
+      - name: Зберегти сирі проби T01 навіть при RED
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t01-triad-${{ github.run_id }}
+          path: ${{ runner.temp }}/t01-triad/
+          if-no-files-found: warn
+          retention-days: 3
+
+      - name: Зібрати три незалежні набори WASI-пілоту
+        run: python3 benchmarks/wasi-runtime-pilot/run.py
+
+      - name: Зберегти сирі дані WASI-пілоту
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasi-runtime-pilot-${{ github.run_id }}
+          path: ${{ runner.temp }}/wasi-runtime-pilot/
+          if-no-files-found: warn
+          retention-days: 30
