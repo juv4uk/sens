@@ -661,3 +661,106 @@ fn an_unknown_human_name_yields_nothing() {
     sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("невідома назва дала помилку: {error:?}"));
 }
+
+#[test]
+fn the_translator_first_stage_maps_a_human_name_to_its_coordinate() {
+    // Перша стадія транслятора Contract 13: людська проєкція → доменна
+    // координата. Координата — те, з чого будуються трити; жодного Rust-коду,
+    // усе з таблиці.
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (координата-за-назвою таблиця \"друге\")"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("координата не знайдена: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "\"1001\"",
+        "«друге» живе за координатою Д4:1001"
+    );
+}
+
+#[test]
+fn every_projection_of_an_operation_yields_one_coordinate() {
+    // «друге», "cadr", "CADR" — одна координата. Це і є сенс таблиці:
+    // проєкцій багато, точка драбини одна.
+    let (table, core) = domain_core_and_table(4);
+    for name in ["друге", "cadr", "CADR"] {
+        let program = format!(
+            "(визначити таблиця (як-є {table})) {core} (координата-за-назвою таблиця \"{name}\")"
+        );
+        let mut session = sens::Session::bare();
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("{name}: координата не знайдена: {error:?}"));
+        assert_eq!(result.value.to_string(), "\"1001\"", "{name} мусить дати 1001");
+    }
+}
+
+#[test]
+fn the_whole_program_translates_in_one_pass() {
+    // Contract 13: пакувати програму ЗРАЗУ, а не по байту. Ось перша форма:
+    // список людських назв → список доменних координат за один виклик.
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (координати-програми таблиця (список \"друге\" \"перше-першого\"))"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("ціла програма не переклалась: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "(\"ok\" ((\"1001\") (\"1000\")))",
+        "маршрут цілої програми має бути атомарним результатом зі статусом ok"
+    );
+}
+
+#[test]
+fn an_empty_program_translates_to_nothing() {
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (координати-програми таблиця (як-є ()))"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("порожня програма дала помилку: {error:?}"));
+    assert_eq!(result.value.to_string(), "(\"ok\" ())");
+}
+
+#[test]
+fn a_coordinate_becomes_trits_with_a_closing_separator() {
+    // Представлення трита взято з наявного наступника `translator.zig:129`:
+    // zero=0, one=1, separator=2. Розділювач закриває доменне слово.
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (трити-рядка \"1001\")"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("трити не побудувались: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "(\"1\" \"0\" \"0\" \"1\" \"2\")",
+        "1001 мусить дати трити 1 0 0 1 і закрити слово розділювачем 2"
+    );
+}
+
+#[test]
+fn the_whole_program_becomes_one_trit_stream() {
+    // Один виклик SENS формує статусний результат для всього маршруту.
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (трити-програми таблиця (список \"друге\" \"перше-першого\"))"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("потік тритів не побудувався: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "(\"ok\" (\"1\" \"0\" \"0\" \"1\" \"2\" \"1\" \"0\" \"0\" \"0\" \"2\"))",
+        "два слова: 1001 і 1000, кожне закрите розділювачем 2"
+    );
+}
