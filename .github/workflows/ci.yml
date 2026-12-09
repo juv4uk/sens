@@ -17,10 +17,6 @@ on:
           - artifact-retention-probe
         default: full
 
-concurrency:
-  group: sens-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
@@ -45,6 +41,9 @@ jobs:
           actual="$(git rev-parse HEAD)"
           test "$actual" = "$EXPECTED_SHA"
           echo "CHECKOUT_SHA_VERIFIED=$actual"
+      - name: Заборонити скасування або заміну попередніх push workflow
+        run: python3 scripts/check_push_workflow_retention.py
+
       - uses: dtolnay/rust-toolchain@1.99.0
       - uses: ./.github/actions/install-zig
       - name: Safety language reference corpus — before SENS build

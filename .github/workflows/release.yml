@@ -11,11 +11,6 @@ permissions:
   contents: write
   checks: read
 
-# Never publish a partial release or let concurrent tagged runs race.
-concurrency:
-  group: sens-release-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   test:
     name: механічні release-перевірки перед публікацією
