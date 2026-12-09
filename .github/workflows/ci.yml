@@ -74,6 +74,19 @@ jobs:
         run: cargo check --locked --workspace
       - name: Зібрати REPL SENS
         run: cargo build --locked -p sens-cli --bin sens
+      # СВІДКИ БЕЗПЕКИ ПОТРЕБУЮТЬ libsens-*.rlib.
+      #
+      # `cargo check` (крок вище) дає лише .rmeta, а `--bin sens` — лише
+      # бінарник CLI. Жоден із них не кладе в `target/debug/deps`
+      # `libsens-<hash>.rlib`, який шукає
+      # `research/safety-lab-2026-12-09/run_reference_tests.py`.
+      #
+      # Наслідок без цього кроку: чотири свідки SENS-HOST-THREAD-* і
+      # RUST-*-001 отримують `status: NOT_RUN` з причиною
+      # «libsens-*.rlib not found in target/debug/deps» — і весь крок
+      # падає з exit code 101 на цілком коректному коді.
+      - name: Зібрати бібліотеку SENS для свідків безпеки
+        run: cargo build --locked -p sens --lib
       - name: Safety baseline — runtime witnesses
         run: cargo test --locked -p sens --lib --test safety_cost_baseline
       - name: Contract 13 — domain table witnesses (proposal)
