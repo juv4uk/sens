@@ -60,9 +60,9 @@ evidence to investigate, never permission to delete an artifact.
 | `contract-consumers.lisp` | unclear | none found beyond itself | unknown | **unknown** | No requirement found |
 | `demo-tasks.lisp` | unclear | none found | unknown | **unknown** | No requirement found |
 | `task-demo.lisp` | unclear | none found | unknown | **unknown** | No requirement found |
-| `tasks-info.lisp` | unclear | none found | unknown | **unknown** | No requirement found |
-| `tasks-summary.lisp`, `tasks-summary2.lisp` | unclear | none found | unknown | **unknown** — the `2` suffix suggests an ad hoc regeneration, not a maintained pair | No requirement found |
-| `task-stats.lisp` | unclear | none found | unknown | **unknown** | No requirement found |
+| `tasks-info.lisp` | unclear | none found | unknown | **archived** wave 11 (PR #6615) → `tests/history/contract-12/demo-tasks/` | No requirement found |
+| `tasks-summary.lisp`, `tasks-summary2.lisp` | unclear | none found | unknown | **archived** wave 11 (PR #6615) → `tests/history/contract-12/demo-tasks/` — the `2` suffix suggests an ad hoc regeneration, not a maintained pair | No requirement found |
+| `task-stats.lisp` | unclear | none found | unknown | **archived** wave 11 (PR #6615) → `tests/history/contract-12/demo-tasks/` | No requirement found |
 
 Per the issue's own explicit rule, "historical-looking files remain in
 place when their lifecycle is `unknown`; uncertainty is not evidence
