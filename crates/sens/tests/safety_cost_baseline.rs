@@ -764,3 +764,32 @@ fn the_whole_program_becomes_one_trit_stream() {
         "два слова: 1001 і 1000, кожне закрите розділювачем 2"
     );
 }
+
+#[test]
+fn sens_loads_a_definition_from_its_own_library_and_uses_it() {
+    // Наступний крок після «SENS читає власне джерело»: SENS **виконує**
+    // означення зі свого джерела й користується ним.
+    //
+    // Беремо справжній початок `lib/core4.lisp` — `тотожність`, `число-нуль`,
+    // `число-один` — і перевіряємо, що мова їх засвоїла.
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/core4.lisp");
+    let source = std::fs::read_to_string(&path).expect("core4.lisp мусить читатись");
+
+    // Перші три означення — стабільний початок файлу.
+    let prefix: String = source
+        .lines()
+        .filter(|line| !line.trim_start().starts_with(';'))
+        .take(6)
+        .collect::<Vec<_>>()
+        .join("\n");
+
+    let program = format!("{prefix}\n(тотожність 42)");
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("мова не засвоїла власне означення: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "42",
+        "«тотожність» із власної бібліотеки мусить повернути свій аргумент"
+    );
+}
