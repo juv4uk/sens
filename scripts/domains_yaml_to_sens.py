@@ -25,6 +25,11 @@ import sys
 import re
 from pathlib import Path
 
+sys_path_added = True
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parent))
+from domain_row import escape_cell, split_row  # noqa: E402
+
 
 def parse_yaml(path: Path) -> tuple[int, list[list[str]]]:
     domain = None
@@ -38,7 +43,7 @@ def parse_yaml(path: Path) -> tuple[int, list[list[str]]]:
             continue
         if stripped.startswith(("width:", "columns:", "rows:")):
             continue
-        fields = [f.strip() for f in stripped.split("|")]
+        fields = [f.strip() for f in split_row(stripped)]
         rows.append(fields)
     if domain is None:
         raise SystemExit(f"{path}: немає рядка `domain:` — формат не той")

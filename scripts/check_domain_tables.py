@@ -47,6 +47,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from domain_row import split_row  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 DOMAINS = ROOT / "lib" / "domains"
 
@@ -89,7 +92,7 @@ def read_table(path: Path) -> tuple[int, list[dict[str, str]], bool]:
         stripped = line.strip()
         if not stripped or stripped.startswith("#") or "|" not in stripped:
             continue
-        cells = [cell.strip() for cell in stripped.split("|")]
+        cells = [cell.strip() for cell in split_row(stripped)]
         if not cells[0] or set(cells[0]) - {"0", "1"}:
             continue
         rows.append({name: (cells[i] if i < len(cells) else "")
