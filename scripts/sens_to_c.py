@@ -86,60 +86,75 @@ class NilLiteral:
 NIL_LITERAL = NilLiteral()
 
 
-def parse(text: str):
-    """Розібрати один S-вираз."""
-    position = 0
-    length = len(text)
+class Reader:
+    """Читач S-виразів зі станом — щоб `parse` був тонким."""
 
-    def skip() -> None:
-        nonlocal position
-        while position < length:
-            char = text[position]
+    def __init__(self, text: str) -> None:
+        self.text = text
+        self.position = 0
+        self.length = len(text)
+
+    def skip(self) -> None:
+        """Пропустити пробіли й коментарі `;` до кінця РЯДКА."""
+        while self.position < self.length:
+            char = self.text[self.position]
             if char.isspace():
-                position += 1
+                self.position += 1
             elif char == ";":
-                while position < length and text[position] != "\n":
-                    position += 1
+                while self.position < self.length and self.text[self.position] != "\n":
+                    self.position += 1
             else:
                 break
 
-    def read():
-        nonlocal position
-        skip()
-        if position >= length:
-            return None
-        char = text[position]
-        if char == "(":
-            position += 1
-            items = []
-            while True:
-                skip()
-                if position >= length:
-                    raise ValueError("незакритий список")
-                if text[position] == ")":
-                    position += 1
-                    return items if items else NIL_LITERAL
-                items.append(read())
-        if char == ")":
-            raise ValueError("зайва ')'")
-        if char == '"':
-            position += 1
-            start = position
-            while position < length and text[position] != '"':
-                position += 1
-            value = text[start:position]
-            position += 1
-            return Sym(value)
-        start = position
-        while position < length and not text[position].isspace() and \
-                text[position] not in '();"':
-            position += 1
-        atom = text[start:position]
-        if atom and (atom.lstrip("-").isdigit()):
+    def read_list(self):
+        """Список; порожній дає NIL_LITERAL, а не помилку."""
+        self.position += 1
+        items = []
+        while True:
+            self.skip()
+            if self.position >= self.length:
+                raise ValueError("незакритий список")
+            if self.text[self.position] == ")":
+                self.position += 1
+                return items if items else NIL_LITERAL
+            items.append(self.read())
+
+    def read_string(self) -> Sym:
+        self.position += 1
+        start = self.position
+        while self.position < self.length and self.text[self.position] != '"':
+            self.position += 1
+        value = self.text[start:self.position]
+        self.position += 1
+        return Sym(value)
+
+    def read_atom(self):
+        start = self.position
+        while self.position < self.length and not self.text[self.position].isspace() \
+                and self.text[self.position] not in '();"':
+            self.position += 1
+        atom = self.text[start:self.position]
+        if atom and atom.lstrip("-").isdigit():
             return Num(int(atom))
         return Sym(atom)
 
-    return read()
+    def read(self):
+        self.skip()
+        if self.position >= self.length:
+            return None
+        char = self.text[self.position]
+        if char == "(":
+            return self.read_list()
+        if char == ")":
+            raise ValueError("зайва ')'")
+        if char == '"':
+            return self.read_string()
+        return self.read_atom()
+
+
+def parse(text: str):
+    """Розібрати один S-вираз."""
+    return Reader(text).read()
 
 
 # ----------------------------------------------------------------------
@@ -379,6 +394,54 @@ int main(void) {{
 """
 
 
+def _form_end(text: str, start: int) -> int:
+    """Де кінчається верхня форма, що починається з `start`.
+
+    Рахуємо дужки, зважаючи на рядки й коментарі. Без цього `;` з дужкою
+    в тексті зсунув би межу форми.
+    """
+    depth = 0
+    in_string = False
+    index = start
+    while index < len(text):
+        char = text[index]
+        if in_string:
+            if char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char == ";":
+            while index < len(text) and text[index] != "\n":
+                index += 1
+            continue
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return index + 1
+        index += 1
+    return len(text)
+
+
+def read_forms(text: str) -> list:
+    """Розібрати всі верхні форми джерела."""
+    exprs = []
+    position = 0
+    while True:
+        rest = text[position:]
+        stripped = rest.lstrip()
+        if not stripped:
+            break
+        position += len(rest) - len(stripped)
+        expr = parse(text[position:])
+        if expr is None:
+            break
+        exprs.append(expr)
+        position = _form_end(text, position)
+    return exprs
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="SENS → C → бінарник")
     parser.add_argument("source", type=Path)
@@ -386,49 +449,7 @@ def main() -> int:
     parser.add_argument("--emit-c", type=Path, default=None)
     args = parser.parse_args()
 
-    text = args.source.read_text(encoding="utf-8")
-    exprs = []
-    position = 0
-    # розібрати всі верхні форми
-    while True:
-        rest = text[position:]
-        if not rest.strip():
-            break
-        # знайти початок наступної форми
-        stripped = rest.lstrip()
-        position += len(rest) - len(stripped)
-        if not stripped:
-            break
-        expr = parse(text[position:])
-        if expr is None:
-            break
-        exprs.append(expr)
-        # просунути позицію: повторно розібрати, щоб знати кінець
-        # (простий спосіб: рахуємо дужки)
-        depth = 0
-        in_string = False
-        index = position
-        while index < len(text):
-            char = text[index]
-            if in_string:
-                if char == '"':
-                    in_string = False
-            elif char == '"':
-                in_string = True
-            elif char == ";":
-                while index < len(text) and text[index] != "\n":
-                    index += 1
-                continue
-            elif char == "(":
-                depth += 1
-            elif char == ")":
-                depth -= 1
-                if depth == 0:
-                    index += 1
-                    break
-            index += 1
-        position = index
-
+    exprs = read_forms(args.source.read_text(encoding="utf-8"))
     if not exprs:
         print("порожнє джерело", file=sys.stderr)
         return 1
