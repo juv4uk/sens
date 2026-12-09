@@ -108,3 +108,7 @@ Only after each semantic/security/resource invariant has a new Contract 13 witne
 - No test has been marked replaced by a Contract 13 witness.
 - The current Contract 13 table/translator tests are narrow prototypes; they do not yet replace the complete Contract 12 semantic, security, resource, portability or compiler proof surface.
 - The source ref for all figures in this snapshot is immutable and stated above. If main moves, create a new census snapshot rather than silently editing the base SHA.
+
+## 6. Exact path/blob inventory
+
+A machine-readable companion, path-inventory.tsv, is committed alongside this census. It contains 3,782 unique candidate paths from the same source tree, with repository path, exact Git blob SHA, byte size, path-pattern category and classification state NOT_CLASSIFIED. The rows include tests/**, workflows, crate test roots, Android/Racket/packaging roots, and filename-pattern Python/benchmark/Zig candidates. The categories are descriptive and may overlap; the manifest deduplicates by path and records all matching inventory kinds. It deliberately does not infer that every path is an executable test. In particular, inline Rust #[cfg(test)] modules and test invocation relationships still require source inspection.
