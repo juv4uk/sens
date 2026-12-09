@@ -134,7 +134,7 @@ pub const Kernel = struct {
         };
     }
 
-    fn asNumber(value: *Value) Error!i64 {
+    pub fn asNumber(value: *Value) Error!i64 {
         return switch (value.*) {
             .number => |n| n,
             else => error.TypeMismatch,
