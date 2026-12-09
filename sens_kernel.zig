@@ -225,6 +225,13 @@ pub const Kernel = struct {
             }
         }
         if (word.domain == 2 and word.bits == 0b01) return error.NotAList;
+        // D3:000 — порожній список. Перекладач (d3EmptyWord) кодує `()` саме
+        // цим словом, а не парою D2:10 D2:01: у капсулі в цієї координати
+        // поверхня «(» і kind 0 (визначення немає). Це слово-СТРУКТУРА, як і
+        // слова D2, тому читач мусить дати з нього nil. Інакше воно стає
+        // координатою D3:000, eval не знаходить її ні в капсулі, ні в
+        // середовищі й повертає error.Unbound.
+        if (word.domain == 3 and word.bits == 0b000) return self.nil();
         if (word.domain == 12) return try self.alloc(.{ .number = @intCast(word.bits) });
         return try self.alloc(.{ .coordinate = word.bits | (@as(u16, word.domain) << 12) });
     }
@@ -656,4 +663,37 @@ test "значення-у-списку? лишається без визначе
     const form = try kernel.cons(try kernel.alloc(.{ .coordinate = member_key }), args);
 
     try std.testing.expectError(error.Unbound, kernel.eval(form, null));
+}
+test "порожній список читається як nil, а не як координата D3:000" {
+    // Перекладач кодує `()` одним словом D3:000 (d3EmptyWord), а не парою
+    // D2:10 D2:01. У капсулі ця координата має kind 0, тому як координата
+    // вона давала error.Unbound. Читач мусить зробити з неї nil.
+    const translator = @import("translator.zig");
+    var trits: [64]translator.Trit = undefined;
+    const length = try translator.Translator.translate("()", trits[0..]);
+
+    var kernel = Kernel{};
+    var cursor: usize = 0;
+    const form = (try kernel.read(trits[0..length], &cursor)).?;
+    try std.testing.expect(form.* == .nil);
+    try std.testing.expect((try kernel.eval(form, null)).* == .nil);
+}
+
+test "третє від списку з трьох елементів — це число 3 (реальний результат)" {
+    // Регресія: (третє (сполучити 1 (сполучити 2 (сполучити 3 ())))) давало
+    // error.Unbound, бо `()` ставав координатою D3:000, а не nil.
+    // «третє» — D5:10011, у капсулі це композиція [решта, решта, перше].
+    const translator = @import("translator.zig");
+    const source = "(третє (сполучити 1 (сполучити 2 (сполучити 3 ()))))";
+
+    var trits: [4096]translator.Trit = undefined;
+    const length = try translator.Translator.translate(source, trits[0..]);
+
+    var kernel = Kernel{};
+    var cursor: usize = 0;
+    var last: ?*Value = null;
+    while (try kernel.read(trits[0..length], &cursor)) |form| {
+        last = try kernel.eval(form, null);
+    }
+    try std.testing.expectEqual(@as(i64, 3), try Kernel.asNumber(last.?));
 }
