@@ -507,28 +507,84 @@ impl Environment {
         Ok(EvalDepthGuard { environment: self })
     }
 
-    /// Побудувати список, **зарядивши** кожну його комірку.
+    /// Remaining cons cells for the active session, or `None` for a trusted
+    /// session without a cons limit. This is a read-only planning hint: the
+    /// actual reservation must still go through `try_alloc_cons_n`.
+    #[doc(hidden)]
+    pub fn remaining_cons_budget(&self) -> Option<usize> {
+        let state = self.2.borrow();
+        state
+            .cons_limit
+            .map(|limit| limit.saturating_sub(state.cons_count))
+    }
+
+    /// Build a list from a fallible iterator, reserving cons cells before
+    /// transferring each bounded batch into the final Value buffer.
     ///
-    /// **Навіщо окремий метод.** `try_alloc_cons_n` тепер публічний, але його
-    /// легко забути — саме так шість поверхонь усередині крейта й п'ять
-    /// хост-можливостей поза ним обходили ліміт. Цей метод робить
-    /// «побудувати список» і «зарядити ліміт» однією дією, тож обійти межу
-    /// випадково вже не вийде.
-    ///
-    /// Кожен елемент — одна пара, тож заряджається `values.len()`.
+    /// A finite budget bounds host-side materialization too: each batch is at
+    /// most the remaining budget (capped at 256), and after the budget reaches
+    /// zero at most one additional item is pulled before the operation fails.
+    /// Trusted sessions without a limit retain their historical unbounded
+    /// behavior. Iterator errors are propagated without constructing a list.
+    #[doc(hidden)]
+    pub fn try_cons_list<I>(
+        &self,
+        values: I,
+        span: Span,
+    ) -> Result<Value, LanguageError>
+    where
+        I: IntoIterator<Item = Result<Value, LanguageError>>,
+    {
+        const MAX_BATCH: usize = 256;
+        let mut values = values.into_iter();
+        let mut items = Vec::new();
+
+        loop {
+            let batch_limit = self
+                .remaining_cons_budget()
+                .map(|remaining| remaining.min(MAX_BATCH).max(1))
+                .unwrap_or(MAX_BATCH);
+            let mut batch = Vec::with_capacity(batch_limit);
+            let mut exhausted = false;
+
+            for _ in 0..batch_limit {
+                match values.next() {
+                    Some(Ok(value)) => batch.push(value),
+                    Some(Err(error)) => return Err(error),
+                    None => {
+                        exhausted = true;
+                        break;
+                    }
+                }
+            }
+
+            if batch.is_empty() {
+                return Ok(Value::list(items));
+            }
+
+            self.try_alloc_cons_n(batch.len()).map_err(|()| {
+                LanguageError::new(
+                    ErrorKind::OutOfMemory,
+                    "list: resource limit reached · dosiahnuto mezhi resursu",
+                    span,
+                )
+            })?;
+            items.append(&mut batch);
+
+            if exhausted {
+                return Ok(Value::list(items));
+            }
+        }
+    }
+
+    /// Build a list, charging every cell before its values enter the final
+    /// allocation. The streaming path also bounds temporary host-side batches
+    /// for input iterators that could otherwise be arbitrarily large.
     pub fn cons_list<I>(&self, values: I) -> Result<Value, LanguageError>
     where
         I: IntoIterator<Item = Value>,
     {
-        let items: Vec<Value> = values.into_iter().collect();
-        if self.try_alloc_cons_n(items.len()).is_err() {
-            return Err(LanguageError::new(
-                ErrorKind::OutOfMemory,
-                "list: resource limit reached · dosiahnuto mezhi resursu",
-                Span { start: 0, end: 0 },
-            ));
-        }
-        Ok(Value::list(items))
+        self.try_cons_list(values.into_iter().map(Ok), Span { start: 0, end: 0 })
     }
 
     pub(crate) fn try_alloc_cons(&self) -> Result<(), ()> {
@@ -1120,5 +1176,53 @@ mod host_capability_tests {
         assert!(!restricted.is_host_capability_allowed("clock"));
         assert!(!restricted.is_host_capability_allowed("clock.monotonic.extra"));
         assert!(!restricted.is_host_capability_allowed("Clock.Monotonic"));
+    }
+}
+
+
+#[cfg(test)]
+mod bounded_cons_list_tests {
+    use super::*;
+    use std::cell::Cell;
+
+    #[test]
+    fn fallible_cons_list_pulls_at_most_one_item_past_remaining_budget() {
+        let environment = Environment::root().with_cons_limit(5);
+        let pulled = Rc::new(Cell::new(0));
+        let observed = Rc::clone(&pulled);
+        let values = (0..10_000).map(move |_| {
+            observed.set(observed.get() + 1);
+            Ok(Value::Nil)
+        });
+
+        let error = environment
+            .try_cons_list(values, Span::default())
+            .expect_err("the sixth pair must exceed a five-cell budget");
+        assert_eq!(error.kind, ErrorKind::OutOfMemory);
+        assert_eq!(pulled.get(), 6, "must not drain the untrusted iterator");
+    }
+
+    #[test]
+    fn cons_list_accepts_exact_budget_and_rejects_the_next_list() {
+        let environment = Environment::root().with_cons_limit(5);
+        let list = environment
+            .cons_list((0..5).map(|_| Value::Nil))
+            .expect("exactly five pairs fit");
+
+        assert!(matches!(list, Value::Pair(_)));
+        let error = environment
+            .cons_list([Value::Nil])
+            .expect_err("the next pair exceeds the exhausted budget");
+        assert_eq!(error.kind, ErrorKind::OutOfMemory);
+    }
+
+    #[test]
+    fn trusted_cons_list_remains_unbounded() {
+        let environment = Environment::root();
+        assert_eq!(environment.remaining_cons_budget(), None);
+        assert!(matches!(
+            environment.cons_list((0..600).map(|_| Value::Nil)),
+            Ok(Value::Pair(_))
+        ));
     }
 }
