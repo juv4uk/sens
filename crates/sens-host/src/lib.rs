@@ -413,12 +413,12 @@ fn evaluate_read_file_utf8_raw(
     let bytes = read_file_bytes(path, span)?;
     match std::str::from_utf8(&bytes) {
         Ok(text) => Ok(Value::list([
-            Value::Symbol(Rc::from("decoded")),
+            Value::String(Rc::from("decoded")),
             Value::String(Rc::from(text)),
         ])),
         Err(_) => Ok(Value::list([
-            Value::Symbol(Rc::from("rejected")),
-            Value::Symbol(Rc::from("invalid-utf8")),
+            Value::String(Rc::from("rejected")),
+            Value::String(Rc::from("invalid-utf8")),
         ])),
     }
 }
