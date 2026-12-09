@@ -1,9 +1,10 @@
 # Самодостатня таблиця драбини доменів · Д1
-# Джерело: lib/domains/d1.lisp (він лишається джерелом істини).
-# Колонки: bits | ук | укр | san | en | lisp | sym
+# Джерело: lib/domains/d1.lisp (лишається джерелом істини).
+# Колонки: bits | ук | укр | san | en | lisp | sym | semantics | def
+# semantics — що операція ЗНАЧИТЬ; def — виконуване SENS-визначення (де є).
 domain: 1
 width: 1
-columns: bits | ук | укр | san | en | lisp | sym
+columns: bits | ук | укр | san | en | lisp | sym | semantics | def
 rows:
-  0 | ні | ні | na | no | NIL | 
-  1 | так | так | ām | yes | T | 
+  0 | ні | ні | na | no | NIL |  | false and the empty list at once: the canonical NIL constant, not a function | 
+  1 | так | так | ām | yes | T |  | true: the canonical T constant, not a function | 

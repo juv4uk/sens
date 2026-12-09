@@ -1,23 +1,24 @@
 # Самодостатня таблиця драбини доменів · Д4
-# Джерело: lib/domains/d4.lisp (він лишається джерелом істини).
-# Колонки: bits | ук | укр | san | en | lisp | sym
+# Джерело: lib/domains/d4.lisp (лишається джерелом істини).
+# Колонки: bits | ук | укр | san | en | lisp | sym | semantics | def
+# semantics — що операція ЗНАЧИТЬ; def — виконуване SENS-визначення (де є).
 domain: 4
 width: 4
-columns: bits | ук | укр | san | en | lisp | sym
+columns: bits | ук | укр | san | en | lisp | sym | semantics | def
 rows:
-  0000 | застосувати | застосувати | prayoga | apply | APPLY | "№"
-  0001 | обчислити | обчислити | vicāraṇa | eval | EVAL | "!"
-  0010 | функція | функція | phalana | lambda | LAMBDA | 
-  0011 | визначити | визначити | nirvacana | define | DEFINE | ":="
-  0100 | хибне? | хибне? | niṣedha | not? | NOT | ":?"
-  0101 | порожнє? | порожній? | śūnya-parīkṣā | null? | NULL | "0?"
-  0110 | решта-першого | решта-першого | śeṣa-ādi | cdar | CDAR | ":рп"
-  0111 | решта-решти | решта-решти | śeṣa-śeṣa | cddr | CDDR | ":рр"
-  1000 | перше-першого | перше-першого | ādi-ādi | caar | CAAR | ":пп"
-  1001 | друге | друге | ādi-śeṣa | cadr | CADR | ":пр"
-  1010 | знайти | знайти | anveṣaṇa | lookup | LOOKUP | ":;"
-  1011 | зв'язати | зв'язати | bandha | bind | BIND | "::"
-  1100 | обчислити-умови | обчислити-умови | krama-vicāraṇa | evcon | EVCON | "??"
-  1101 | обчислити-список | обчислити-список | śreṇī-vicāraṇa | evlis | EVLIS | "!!"
-  1110 | список | список | śreṇī | list | LIST | ","
-  1111 | приєднати | приєднати | saṅkalana | append | APPEND | "++"
+  0000 | застосувати | застосувати | prayoga | apply | APPLY | "№" | call a function with an already-evaluated list of arguments | 
+  0001 | обчислити | обчислити | vicāraṇa | eval | EVAL | "!" | evaluate an expression in the current environment | 
+  0010 | функція | функція | phalana | lambda | LAMBDA |  | build a function from a parameter list and a body | 
+  0011 | визначити | визначити | nirvacana | define | DEFINE | ":=" | bind a name to a value in the current environment | 
+  0100 | хибне? | хибне? | niṣedha | not? | NOT | ":?" | true when the argument is NIL | 
+  0101 | порожнє? | порожній? | śūnya-parīkṣā | null? | NULL | "0?" | true when the argument is the empty list | 
+  0110 | решта-першого | решта-першого | śeṣa-ādi | cdar | CDAR | ":рп" | tail of the head of a cons | (решта (перше x))
+  0111 | решта-решти | решта-решти | śeṣa-śeṣa | cddr | CDDR | ":рр" | tail of the tail of a cons | (решта (решта x))
+  1000 | перше-першого | перше-першого | ādi-ādi | caar | CAAR | ":пп" | head of the head of a cons | (перше (перше x))
+  1001 | друге | друге | ādi-śeṣa | cadr | CADR | ":пр" | head of the tail of a cons, i.e. its second element | (перше (решта x))
+  1010 | знайти | знайти | anveṣaṇa | lookup | LOOKUP | ":;" | find the value bound to a name in an association list | 
+  1011 | зв'язати | зв'язати | bandha | bind | BIND | "::" | add or replace a name-value binding in an association list | 
+  1100 | обчислити-умови | обчислити-умови | krama-vicāraṇa | evcon | EVCON | "??" | evaluate a conditional: the first clause whose test holds | 
+  1101 | обчислити-список | обчислити-список | śreṇī-vicāraṇa | evlis | EVLIS | "!!" | evaluate every element of a list, left to right | 
+  1110 | список | список | śreṇī | list | LIST | "," | build a proper list from evaluated arguments | 
+  1111 | приєднати | приєднати | saṅkalana | append | APPEND | "++" | concatenate lists into one proper list | 
