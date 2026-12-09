@@ -189,7 +189,11 @@ pub const Kernel = struct {
     /// Домен слова = його ширина — саме тому потік самодостатній і не
     /// потребує обрамлення. Дужки вже стали словами домену D2.
     pub fn read(self: *Kernel, program: []const @import("translator.zig").Trit, cursor: *usize) Error!*Value {
-        const word = try nextWord(program, cursor);
+        var word = try nextWord(program, cursor);
+        // D2:00 «пропуск» — роздільник, а не значення.
+        while (word.domain == 2 and word.bits == 0b00) {
+            word = try nextWord(program, cursor);
+        }
         // D2:10 — відкрити список.
         if (word.domain == 2 and word.bits == 0b10) {
             const head = try self.nil();
