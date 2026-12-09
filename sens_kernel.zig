@@ -18,8 +18,8 @@ const capsule = @import("ladder_capsule.zig");
 pub const Word = struct { domain: u8, bits: u16 };
 
 /// Прочитати наступне слово потоку. Домен = ширина.
-pub fn nextWord(program: []const @import("translator.zig").Trit, cursor: *usize) Error!Word {
-    if (cursor.* >= program.len) return error.NotAList;
+pub fn nextWord(program: []const @import("translator.zig").Trit, cursor: *usize) Error!?Word {
+    if (cursor.* >= program.len) return null;
     var width: u8 = 0;
     var value: u16 = 0;
     var index = cursor.*;
@@ -28,9 +28,10 @@ pub fn nextWord(program: []const @import("translator.zig").Trit, cursor: *usize)
         value = value * 2 + (if (program[index] == .one) @as(u16, 1) else 0);
         width += 1;
     }
-    if (index >= program.len) return error.NotAList;
-    cursor.* = index + 1;
-    if (width == 0) return error.NotAList;
+    // Останнє слово може закінчуватися кінцем потоку, без роздільника.
+    // Перекладач не додає роздільник у кінці, і вимагати його — помилка.
+    cursor.* = @min(index + 1, program.len);
+    if (width == 0) return error.TypeMismatch;
     return .{ .domain = width, .bits = value };
 }
 
@@ -188,11 +189,11 @@ pub const Kernel = struct {
     ///
     /// Домен слова = його ширина — саме тому потік самодостатній і не
     /// потребує обрамлення. Дужки вже стали словами домену D2.
-    pub fn read(self: *Kernel, program: []const @import("translator.zig").Trit, cursor: *usize) Error!*Value {
-        var word = try nextWord(program, cursor);
+    pub fn read(self: *Kernel, program: []const @import("translator.zig").Trit, cursor: *usize) Error!?*Value {
+        var word = (try nextWord(program, cursor)) orelse return null;
         // D2:00 «пропуск» — роздільник, а не значення.
         while (word.domain == 2 and word.bits == 0b00) {
-            word = try nextWord(program, cursor);
+            word = (try nextWord(program, cursor)) orelse return null;
         }
         // D2:10 — відкрити список.
         if (word.domain == 2 and word.bits == 0b10) {
@@ -200,19 +201,19 @@ pub const Kernel = struct {
             var tail = head;
             while (true) {
                 const save = cursor.*;
-                const peek = try nextWord(program, cursor);
+                // Кінець потоку — форма не закрита.
+                const peek = (try nextWord(program, cursor)) orelse return error.NotAList;
                 if (peek.domain == 2 and peek.bits == 0b01) return head;
                 cursor.* = save;
-                const element = try self.read(program, cursor);
+                const element = (try self.read(program, cursor)) orelse return error.NotAList;
                 const cell = try self.cons(element, try self.nil());
                 tail.* = cell.*;
                 tail = switch (cell.*) { .pair => |pair| pair.tail, else => return error.NotAList };
             }
         }
         if (word.domain == 2 and word.bits == 0b01) return error.NotAList;
-        if (word.domain == 2 and word.bits == 0b00) return self.nil();
-        if (word.domain == 12) return self.alloc(.{ .number = @intCast(word.bits) });
-        return self.alloc(.{ .coordinate = word.bits | (@as(u16, word.domain) << 12) });
+        if (word.domain == 12) return try self.alloc(.{ .number = @intCast(word.bits) });
+        return try self.alloc(.{ .coordinate = word.bits | (@as(u16, word.domain) << 12) });
     }
 
     /// Обчислити форму.
@@ -486,16 +487,40 @@ test "визначити ім'я, потім викликати його" {
     try std.testing.expectEqual(@as(i64, 42), try Kernel.asNumber(result));
 }
 
-// ВІДОМА ПРОГАЛИНА (2026-12-09, не прихована):
-//
-//   (визначити факт (функція (н) (за-умовою ((менше? н 2) 1)
-//                                            (так (помножити н (факт (відняти н 1)))))))
-//   (факт 5)
-//
-// Перекладається (393 трити), але ядро падає з TypeMismatch. Локалізовано до
-// виклику тіла замикання; точне місце не ізольовано. Поки не виправлено,
-// рекурсія з параметром-символом НЕ працює — попри те, що окремі частини
-// (символи, лямбда, cond, рекурсія за вільною координатою) перевірені.
-//
-// Тест не додано навмисно: зелений тест на непрацюючому ланцюзі гірший за
-// його відсутність.
+test "факторіал: повний ланцюг від людської проєкції до числа" {
+    const translator = @import("translator.zig");
+    const source =
+        "(визначити факт (функція (н) (за-умовою ((менше? н 2) 1) " ++
+        "(так (помножити н (факт (відняти н 1))))))) (факт 5)";
+
+    var trits: [8192]translator.Trit = undefined;
+    const length = try translator.Translator.translate(source, trits[0..]);
+
+    var kernel = Kernel{};
+    var cursor: usize = 0;
+    var last: ?*Value = null;
+    while (try kernel.read(trits[0..length], &cursor)) |form| {
+        last = try kernel.eval(form, null);
+    }
+    try std.testing.expectEqual(@as(i64, 120), try Kernel.asNumber(last.?));
+}
+
+test "факторіал на трьох аргументах — рекурсія не одноразова" {
+    const translator = @import("translator.zig");
+    const cases = [_]struct { source: []const u8, expected: i64 }{
+        .{ .source = "(визначити ф (функція (н) (за-умовою ((менше? н 2) 1) (так (помножити н (ф (відняти н 1))))))) (ф 1)", .expected = 1 },
+        .{ .source = "(визначити ф (функція (н) (за-умовою ((менше? н 2) 1) (так (помножити н (ф (відняти н 1))))))) (ф 4)", .expected = 24 },
+        .{ .source = "(визначити ф (функція (н) (за-умовою ((менше? н 2) 1) (так (помножити н (ф (відняти н 1))))))) (ф 7)", .expected = 5040 },
+    };
+    for (cases) |case| {
+        var trits: [8192]translator.Trit = undefined;
+        const length = try translator.Translator.translate(case.source, trits[0..]);
+        var kernel = Kernel{};
+        var cursor: usize = 0;
+        var last: ?*Value = null;
+        while (try kernel.read(trits[0..length], &cursor)) |form| {
+            last = try kernel.eval(form, null);
+        }
+        try std.testing.expectEqual(case.expected, try Kernel.asNumber(last.?));
+    }
+}
