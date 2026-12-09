@@ -20,3 +20,11 @@ ops:
   "1101": "evaluate every element of a list, left to right"
   "1110": "build a proper list from evaluated arguments"
   "1111": "concatenate lists into one proper list"
+
+# Verified SENS-native definition overlay. Bodies remain inert table data
+# until the exact identity and admission checks pass.
+definitions:
+  1000: (перше (перше x))
+  1001: (перше (решта x))
+  0110: (решта (перше x))
+  0111: (решта (решта x))
