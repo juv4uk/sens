@@ -10,15 +10,31 @@ DOMAINS = [1, 3, 4, 5, 6, 8, 9]  # ті самі, що індексує пере
 
 
 def bare_cell(line, marker):
+    """Клітинка поверхні. ПОРОЖНІЙ СПИСОК `()` означає «поверхні немає».
+
+    Раніше тут стояв пошук першої дужки, і `(sym ())` читалось як «(» —
+    через що я назвав артефактом таблиці те, що було моєю ж помилкою
+    розбору.
+    """
     at = line.find(marker)
     if at < 0:
         return None
     start = at + len(marker)
-    stop = line.find(")", start)
-    if stop < 0:
-        return None
+    depth = 0
+    stop = start
+    while stop < len(line):
+        ch = line[stop]
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            if depth == 0:
+                break
+            depth -= 1
+        stop += 1
     value = line[start:stop].strip()
-    return value or None
+    if not value or value == "()":
+        return None
+    return value
 
 
 index = collections.defaultdict(set)
