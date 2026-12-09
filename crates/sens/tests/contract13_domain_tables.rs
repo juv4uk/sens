@@ -156,3 +156,44 @@ fn c13_sens_reads_the_d4_file_and_executes_the_table_definition() {
         .unwrap_or_else(|error| panic!("SENS file-reader/table execution failed: {error:?}"));
     assert_eq!(result.value.to_string(), "20");
 }
+
+#[test]
+fn c13_d5_definitions_execute_from_the_table() {
+    let (table, core) = domain_table_and_core(5);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (визначити зворот-до (функція (значення-аргументів накопичувач) (обчислити (перше (решта (означення-за-назвою таблиця \"зворот-до\")))))) \
+         (визначити зворот (функція (значення) (обчислити (перше (решта (означення-за-назвою таблиця \"зворот\")))))) \
+         (визначити нуль-перевірка (функція (значення) (обчислити (перше (решта (означення-за-назвою таблиця \"нуль?\")))))) \
+         (за-умовою \
+           ((однакові? (зворот (як-є (а б в))) (як-є (в б а))) \
+            (за-умовою ((нуль-перевірка 0) (хибне? (нуль-перевірка 5))) (так ні))) \
+           (так ні))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("D5 def із таблиці не виконався: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "1",
+        "зворот із таблиці має дати (в б а), а нуль? — істину лише для нуля"
+    );
+}
+
+#[test]
+fn c13_d6_definition_executes_from_the_table() {
+    let (table, core) = domain_table_and_core(6);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (визначити відобразити (функція (дія значення) (обчислити (перше (решта (означення-за-назвою таблиця \"відобразити\")))))) \
+         (відобразити (функція (з) (решта з)) (як-є ((а б) (в г))))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("D6 def із таблиці не виконавсь: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "((б) (г))",
+        "відобразити з таблиці має дати саме ((б) (г))"
+    );
+}
