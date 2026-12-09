@@ -13,7 +13,7 @@ Use `Environment::untrusted()` for untrusted input. By default it denies:
 - registered host capabilities;
 - exact host capabilities.
 
-An empty allowlist means deny all. Access is opened only through explicit allowlist builders. A clock can be granted separately through `with_monotonic_clock()`. `Environment::root()` keeps its existing trusted behavior. `Environment::untrusted_tcp(allowed_processes)` remains a separate compatibility profile with an exact process allowlist.
+An empty allowlist means deny all. Access is opened only through explicit allowlist builders. A clock can be granted separately through `with_monotonic_clock()`. `Environment::root()` keeps its existing trusted behavior. `Environment::untrusted_tcp(allowed_processes)` remains a separate compatibility profile with an exact process allowlist, but without filesystem/network rights or an inherited monotonic clock.
 
 This is a **per-session capability policy, not an OS sandbox**. The embedding process retains its user's permissions; hostile code also requires OS isolation.
 
