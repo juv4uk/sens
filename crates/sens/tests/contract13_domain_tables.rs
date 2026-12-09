@@ -406,9 +406,9 @@ fn c13_sens_reader_resolves_d1_d3_surfaces_to_exact_coordinates() {
     let core = std::fs::read_to_string(root.join("core.sx"))
         .expect("SENS domain-table core source must be present");
     let cases = [
-        (1u32, "так", "\\"1\\""),
-        (2u32, "відкрити", "\\"10\\""),
-        (3u32, "перше", "\\"100\\""),
+        (1u32, "так", "\"1\""),
+        (2u32, "відкрити", "\"10\""),
+        (3u32, "перше", "\"100\""),
     ];
 
     for (domain, surface, expected) in cases {
