@@ -40,7 +40,7 @@ fn c13_all_four_nonempty_d4_definitions_execute_from_the_table() {
 #[test]
 fn c13_projection_names_resolve_to_one_coordinate_and_unknown_names_fail_closed() {
     let (table, core) = domain_table_and_core(4);
-    for name in ["друге", "cadr", "CADR"] {
+    for name in ["друге", "ādi-śeṣa", "cadr", "CADR"] {
         let program = format!(
             "(визначити таблиця (як-є {table})) {core} (координата-за-назвою таблиця \"{name}\")"
         );
@@ -63,7 +63,7 @@ fn c13_projection_names_resolve_to_one_coordinate_and_unknown_names_fail_closed(
 #[test]
 fn c13_definition_lookup_accepts_every_surface_projection() {
     let (table, core) = domain_table_and_core(4);
-    for name in ["друге", "cadr", "CADR"] {
+    for name in ["друге", "ādi-śeṣa", "cadr", "CADR"] {
         let program = format!(
             "(визначити таблиця (як-є {table})) {core} (визначити x (список 10 20 30)) (обчислити (перше (решта (означення-за-назвою таблиця \"{name}\"))))"
         );
