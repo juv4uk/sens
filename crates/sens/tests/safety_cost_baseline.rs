@@ -538,8 +538,10 @@ fn core_plus_table_resolves_an_operation_to_its_definition() {
     // Таблиця — це валідний SENS-вираз, тож її можна покласти прямо в програму.
     // Таблицю треба ЦИТУВАТИ: у клітинках `def` лежать вирази з вільним `x`,
     // а `(semantics …)` — не виклик. Без `як-є` SENS спробує їх обчислити.
+    // Ключ передаємо цитованими даними, як біти в самій таблиці: обчислений
+    // числовий літерал має іншу доменну ширину і `тотожне?` його не ототожнює.
     let program = format!(
-        "(визначити таблиця (як-є {table})) {core} (означення таблиця 1001)"
+        "(визначити таблиця (як-є {table})) {core} (означення таблиця (як-є 1001))"
     );
     let mut session = sens::Session::bare();
     let result = sens::eval_program(&program, &mut session)
@@ -555,14 +557,82 @@ fn core_plus_table_resolves_an_operation_to_its_definition() {
 fn core_returns_nil_for_an_unknown_key() {
     let (table, core) = domain_core_and_table(4);
     let program = format!(
-        "(визначити таблиця (як-є {table})) {core} (порожнє? (знайти-рядок (рядки-таблиці таблиця) 11111111))"
+        "(визначити таблиця (як-є {table})) {core} (порожнє? (знайти-рядок (рядки-таблиці таблиця) (як-є 11111111)))"
     );
     let mut session = sens::Session::bare();
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("невідомий ключ дав помилку: {error:?}"));
     assert_eq!(
-        result.value,
-        sens::Value::Bool(true),
-        "невідомий ключ має явно дати true для перевірки порожнього результату"
+        result.value.to_string(),
+        "1",
+        "невідомий ключ має явно дати D1:1 для перевірки порожнього результату"
     );
+}
+
+// --- D5: def із таблиці виконується зі ЗНАЧЕННЯМ (хвиля 4) ----------------
+
+fn d5_definition(bits: &str) -> String {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/domains/d5.sx");
+    let source = std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("не читається {}: {error}", path.display()));
+    let expressions = sens::parse(&source).expect("SENS не розібрав таблицю D5");
+    let sens::ExprKind::List(items) = &expressions[0].kind else {
+        panic!("таблиця мусить бути списком");
+    };
+    for row in items[1..].iter() {
+        let sens::ExprKind::List(cells) = &row.kind else { continue };
+        let key = source[cells[0].span.start..cells[0].span.end].trim();
+        if key != bits {
+            continue;
+        }
+        for cell in cells.iter() {
+            let sens::ExprKind::List(pair) = &cell.kind else { continue };
+            let is_def = matches!(&pair[0].kind, sens::ExprKind::Symbol(name) if &**name == "def");
+            if !is_def {
+                continue;
+            }
+            let sens::ExprKind::List(body) = &pair[1].kind else { continue };
+            assert!(!body.is_empty(), "D5 {bits} мусить нести def");
+            // Span усього виразу (з зовнішньою дужкою), не лише першого елемента.
+            let start = pair[1].span.start;
+            let end = pair[1].span.end;
+            return source[start..end].to_string();
+        }
+        panic!("рядок D5 {bits} не має клітинки def");
+    }
+    panic!("рядок D5 {bits} відсутній у таблиці");
+}
+
+#[test]
+fn sens_reads_its_own_domain_table_d5() {
+    assert_eq!(domain_table_rows(5), 32, "Д5 має 32 рядки");
+}
+
+#[test]
+fn d5_definitions_from_the_table_execute_with_exact_values() {
+    // Тіла дослівно з визначень core4 (зворот-до :364, зворот :377, нуль? :386);
+    // параметри — як у тих визначеннях. Тест доводить ЗНАЧЕННЯ, не лише «не впало».
+    let reverse_to = d5_definition("10101");
+    let reverse = d5_definition("10100");
+    let zero = d5_definition("01000");
+    let binds = format!(
+        "(визначити зворот-до (функція (значення-аргументів накопичувач) {reverse_to})) \
+         (визначити зворот (функція (значення) {reverse})) \
+         (визначити нуль-перевірка (функція (значення) {zero}))"
+    );
+    let eval_tail = |tail: &str| -> String {
+        let program = format!("{binds} {tail}");
+        let mut session = sens::Session::bare();
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("D5 def із таблиці не виконався: {error:?}"));
+        result.value.to_string()
+    };
+    assert_eq!(
+        eval_tail("(зворот (як-є (а б в)))"),
+        "(в б а)",
+        "зворот із таблиці має дати саме (в б а)"
+    );
+    assert_eq!(eval_tail("(нуль-перевірка 0)"), "1", "нуль? для нуля");
+    assert_eq!(eval_tail("(нуль-перевірка 5)"), "0", "нуль? для пʼяти");
 }
