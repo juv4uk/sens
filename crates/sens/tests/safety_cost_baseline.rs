@@ -554,8 +554,8 @@ fn core_plus_table_resolves_an_operation_to_its_definition() {
 
 #[test]
 fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
-    // The host supplies only raw filesystem access. File decoding, table loading,
-    // row lookup and def extraction are requested through SENS source functions.
+    // Keep every stage separate so the regression identifies the failing
+    // boundary instead of hiding it inside one large eval_program call.
     static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
     INSTALL_HOST.call_once(sens_host::install);
 
@@ -571,17 +571,37 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains/core.sx")
     ).expect("SENS core source must be readable");
 
-    let program = format!(
-        "(визначити таблиця (перше (читати-всі (читати-файл \"{}\")))) {core} (визначити x (список 10 20 30)) (обчислити (перше (решта (означення таблиця \"1001\"))))",
+    let mut session = sens::Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+
+    // Stage 1: owner-supplied D24 byte probe; preserve as an independent witness.
+    let byte_probe = format!(
+        "((функція (байт) (список байт (кодова-одиниця-кодування-юнікод-8-у-допустимому-діапазоні? байт кодування-число-нуль кодування-число-двісті-п'ятдесят-п'ять) (це-допустимий-байт-кодування-юнікод-8? байт) (кодування-юнікод-8-ціла-остача байт кодування-число-один))) (перше (читати-байти-файла \"{}\")))",
         table_path
     );
-    let mut session = sens::Session::bare();
-    sens::load_core_library(&mut session)
-        .expect("SENS core bootstrap must load");
-    sens::load_fs_library(&mut session)
-        .expect("SENS file-text library must load");
+    // The UTF-8 module has a path-pinned source reader: it lifts these D10
+    // call heads and all integer projections to exact D24 before evaluation.
+    // Parse the real module plus this one probe, then execute only the final
+    // form so the already-loaded UTF8 bootstrap is not redefined.
+    let utf8_source = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/utf8.lisp")
+    ).expect("SENS UTF-8 source must be readable");
+    let pinned_probe_source = format!("{utf8_source}\n{byte_probe}");
+    let mut pinned_forms = sens::parse_mixed_exact_domain_utf8_source(
+        "lib/utf8.lisp",
+        &pinned_probe_source
+    ).unwrap_or_else(|error| panic!("UTF-8 pinned reader rejected D24 probe: {error:?}"));
+    let probe_form = pinned_forms.pop().expect("D24 probe form must be present");
+    let byte_probe_result = sens::eval_parsed_expressions(&[probe_form], &mut session)
+        .unwrap_or_else(|error| panic!("D24 byte probe failed: {error:?}"));
+    eprintln!(
+        "C13 UTF8 byte probe (expected first byte 59): {:#?} / {}",
+        byte_probe_result.value,
+        byte_probe_result.value
+    );
 
-    // Isolate the file-reader boundary first: expose the exact Value it returns.
+    // Stage 2: host byte transport plus SENS UTF-8 decoding.
     let read_probe = format!("(читати-файл \"{}\")", table_path);
     let read_result = sens::eval_program(&read_probe, &mut session)
         .unwrap_or_else(|error| panic!("SENS читати-файл failed: {error:?}"));
@@ -591,18 +611,33 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
     };
     assert!(
         sens_file_text.contains("(domain-table-4"),
-        "SENS читати-файл must return the D4 source text, not another projection"
+        "SENS reader must return the D4 source text"
     );
 
-    let result = sens::eval_program(&program, &mut session)
-        .unwrap_or_else(|error| panic!("SENS file-read/table execution failed: {error:?}"));
+    // Stage 3: SENS read-all parses the actual file into inert table data.
+    let table_load = format!(
+        "(визначити таблиця (перше (читати-всі (читати-файл \"{}\"))))",
+        table_path
+    );
+    sens::eval_program(&table_load, &mut session)
+        .unwrap_or_else(|error| panic!("SENS read-all failed on d4.sx: {error:?}"));
+
+    // Stage 4: load the SENS-authored table operations separately.
+    sens::eval_program(&core, &mut session)
+        .unwrap_or_else(|error| panic!("SENS domain core failed to load: {error:?}"));
+
+    // Stage 5: look up and execute the exact D4:1001 definition.
+    let result = sens::eval_program(
+        "(визначити x (список 10 20 30)) (обчислити (перше (решта (означення таблиця \"1001\"))))",
+        &mut session,
+    )
+    .unwrap_or_else(|error| panic!("SENS table lookup/execution failed: {error:?}"));
     assert_eq!(
         result.value.to_string(),
         "20",
-        "SENS must read the actual d4.sx file, extract its def and execute it"
+        "SENS must execute the definition read from the actual d4.sx file"
     );
 }
-
 #[test]
 fn core_returns_nil_for_an_unknown_key() {
     let (table, core) = domain_core_and_table(4);
@@ -763,4 +798,38 @@ fn the_whole_program_becomes_one_trit_stream() {
         "(\"ok\" (\"1\" \"0\" \"0\" \"1\" \"2\" \"1\" \"0\" \"0\" \"0\" \"2\"))",
         "два слова: 1001 і 1000, кожне закрите розділювачем 2"
     );
+}
+
+// --- Насіння self-hosting: SENS читає й виконує ВЛАСНУ бібліотеку --------
+//
+// `lib/core4.lisp` — 7 746 рядків, 1 224 топ-рівневі форми. Це не фікстура:
+// це код, на якому мова стоїть. Якщо SENS розбирає його своїм читачем і
+// виконує означення з нього — джерело мови вже не потребує іншої мови.
+
+#[test]
+fn sens_reads_its_own_standard_library_source() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/core4.lisp");
+    let source = std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("не читається {}: {error}", path.display()));
+    let expressions = sens::parse(&source)
+        .unwrap_or_else(|error| panic!("SENS не розібрав власну бібліотеку: {error:?}"));
+    assert!(
+        expressions.len() > 1000,
+        "core4.lisp мусить дати понад 1000 форм, отримали {}",
+        expressions.len()
+    );
+}
+
+#[test]
+fn sens_executes_a_definition_read_from_its_own_table() {
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (визначити тіло (перше (решта (означення-за-назвою таблиця \"друге\")))) \
+         (визначити x (список 10 20 30)) (обчислити тіло)"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("означення з таблиці не виконалось: {error:?}"));
+    assert_eq!(result.value.to_string(), "20", "«друге» від (10 20 30) = 20");
 }

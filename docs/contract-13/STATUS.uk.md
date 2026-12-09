@@ -53,6 +53,47 @@
 
 Збереження означень тепер має CI-гейт `python3 scripts/derive_ladder_definitions.py --check` (доданий PR #6636). Він перевіряє, що наявні похідні тіла не зникли; це **регресійний count/preservation gate**, не доказ закону, доказу, точних залежностей або admission для кожного рядка.
 
+### 2.3. Merge checkpoint після PR #6643 · main@f792246 · 9 грудня 2026 · історичний зріз
+
+Поточна вершина main: f792246391cdf58ed1bdc244db83ce5cdc00efaf.
+
+- **PR #6643 злито.** Виправлено роль цитати: аргумент форми як-є тепер є даними, а не викликом. Автор повідомив zig test translator.zig — 29/29. Це вузький Zig witness; Cargo у PR не запускався через відсутній Rust toolchain.
+- Після quote-fix реальні d1.sx, d4.sx і d11.sx доходять до другого блокера: UnknownTextGlyph у латинських значеннях en, lisp і semantics; Sanskrit transliteration також використовує латинські гліфи. Чинна D7 не має латинських літер. Повний self-reader залишається NOT_VERIFIED.
+- Не розширювати ратифіковану D7 мовчки. Інтеграторська рекомендація для owner review: семантичний Language Image має зберігати executable поля — exact identity, SENS-native поверхню, role/kind/signature, def, law/proof, dependencies, admission, capabilities/resources та provenance. Пояснювальні/сумісні проєкції, які не представимі через чинний D7, лишаються похідним довідковим шаром і не надають aliases/callability. Якщо такі метадані мають читатися runtime, потрібен окремий SENS-owned byte/text metadata contract і його resource proof.
+- CI для merge SHA: run 48237228652 на f792246 на момент checkpoint IN_PROGRESS; synthetic tools PASS, retention guard PASS, Miri та Rust/Zig/SENS job ще виконуються; ручні platform jobs SKIPPED. Zig 29/29 з PR не замінює exact-head Cargo/CI.
+- Незалежні push runs захищені комітом d0a09ba3d4d58e8b97f9ef9bd34692b2f7cc8547: CI, Lisp mint і release не мають спільних concurrency-груп; retention guard перевіряє всі кореневі workflow. Run 48236394316 та 48236880533 існували як окремі push-запуски; перший завершився RED через D24 probe з невідомим символом байт, а не через guard.
+- PR #6638 — лише draft path census, не архівація: 3 782 candidate paths мають NOT_CLASSIFIED; snapshot знято з main@f112b3e, це не актуальний execution census. Жоден старий тест ще не перенесено, жоден C12 gate не замінено.
+
+Цей checkpoint не ратифікує Contract 13, не змінює CURRENT.md, D7, C12 production compiler чи T5M route.
+
+### 2.4. Self-load witness checkpoint · main@7ac4116 · історичний зріз
+
+Поточна вершина main: 7ac4116d8b42dd5f2499f1074382a1edafc5e937.
+
+- **Новий C13 self-load witness:** crates/sens/tests/contract13_domain_tables.rs додає sens_loads_its_whole_library_with_one_sequencing_form. Він виконує один SENS-вираз `(обчислити-список (читати-всі (читати-файл "lib/core4.lisp")))`, після якого в тій самій сесії викликає `(тотожність 42)`. Це перевіряє читання всіх top-level форм як даних і їхнє послідовне виконання власною формою мови, без Rust/Zig циклу над формами.
+- **Межа доказу:** тест усе ще створює Session через Rust harness, викликає load_core_library/load_fs_library і ставить sens_host byte-I/O adapter. Тобто доведено SENS-рівневу послідовність завантаження бібліотеки поверх наявного bootstrap, але не нуль-T5M bootstrap, не standalone compiler і не ESP32 self-boot.
+- Exact-head CI для 7ac4116 — [run 48238182333](https://github.com/juv4uk/sens/actions/runs/48238182333), на момент checkpoint IN_PROGRESS; synthetic tools PASS, Miri і Rust/Zig/SENS job ще виконуються, фізична платформа/WASI jobs SKIPPED. Не маркувати новий witness PASS до завершення цього run.
+- PR #6643 лишається окремим reader/translator fix: quote/data-role 29/29 за локальним Zig звітом, але його exact-head CI #48237228652 RED у C12 D24 byte probe. Діагноз зафіксований у #6604/#6607: pinned Rust reader для lib/utf8.lisp піднімає D8/D9, не D10 predicate head; це C12 bridge, не доказ відсутнього визначення й не C13 acceptance.
+- D7/crosswalk blocker не зник: повний Language Image self-reader усе ще зупиняється на латинських en/lisp/semantics/Sanskrit-transliteration metadata. Рекомендація Domain Table 2 proposal: SENS-native executable table + похідний non-authoritative human crosswalk; D7 не змінювати неявно.
+- Правило незалежних push runs лишається в main з d0a09ba; кожен push має окремий workflow, guard у CI активний. PR #6638 досі є лише draft path census (3 782 NOT_CLASSIFIED candidates), не повним execution census і не виконаною архівацією.
+- Coding-subagent session/agent ID не підтверджено. Злитий PR #6643 та commit 7ac4116 — реальні зміни в репозиторії, але їх не приписувати неіснуючим запущеним субагентам.
+
+Наступна залежність: завершити SENS-native D1–D3 Language Image/public reader contract (#6602), перенести лише точні SENS-native definitions і proof/dependency data (#6603), потім переключити whole-program Translator (#6605). Після затвердженого producer artifact compiler lane #6606 може довести standalone executable + actual run + independent SENS oracle parity. Тільки після цього — platform/device proof #6620.
+
+### 2.5. Поточний checkpoint · main@34dc539 · 9 грудня 2026
+
+Поточна вершина main: 34dc539f75ee3f591c60d72b2cbff68d16c8fcfe.
+
+- **C13 винесено в окремий job:** `.github/workflows/ci.yml` тепер має `contract13-language`, незалежний від `sens-and-mechanisms`/C12 `safety_cost_baseline`. Старий job більше не запускає ті самі C13 targets повторно; `zig test translator.zig` перенесено із загального історичного Zig transport step у C13 slice.
+- Новий `scripts/check-contract13-language.sh` запускає з `--no-fail-fast` чотири Rust acceptance targets (`contract13_domain_tables`, `contract13_trit_accumulator`, `contract13_language_contract_reader`, `filesystem_contract13`), а потім окремо `zig test translator.zig`. Він повертає RED, якщо впав будь-який із них; PASS з'являється лише після завершення всіх.
+- C13 job має власний exact-SHA checkout і retention guard. У першому run [48238806729](https://github.com/juv4uk/sens/actions/runs/48238806729) на цьому SHA retention guard вже SUCCESS, ізольований C13 witness slice був IN_PROGRESS; job ще не мав завершеного результату на момент запису.
+- Це розділяє спостережуваність доказів: C12 safety RED більше не може приховати, чи виконалися C13 domain-table, trit accumulator, public reader, filesystem і Zig translator tests. Воно **не** робить старі C12 тести історичними автоматично та не ратифікує C13.
+- Поточні архітектурні блокери без змін: повний self-reader не читає Latin crosswalk metadata поза чинною D7; `translator.zig` ще має host `@embedFile`/index і не є SENS-owned whole-program Translator; compiler C12 path лишається T5M; self-load witness `7ac4116` досі використовує preloaded core/FS bootstrap та host byte adapter.
+- Жоден старий тест не видалено й не архівовано фізично. PR #6638 — лише path census із 3 782 `NOT_CLASSIFIED` кандидатами, не execution census і не завершена міграційна карта.
+- Реальних coding-subagent sessions/agent IDs не підтверджено. Паралельні PR/commits — реальні repo contributions, але не доказ запуску subagent. Незаклеймлені lanes мають лишатися READY/UNCLAIMED до реального claim, exact base SHA, write-set і test plan.
+
+Наступний порядок: #6602 стабілізує SENS-readable table schema/public reader; #6603 переносить лише exact SENS definitions із laws/proofs/dependencies; #6605 переводить whole-program Translator на цей reader та один atomic logical ProgramTritStream; #6606 створює незалежний executable compiler consumer; #6607 історизує C12 snapshots і веде replacement coverage окремо; #6620 доводить той самий Language Image на конкретній ESP32 платі.
+
 ## 3. Самочитання таблиць — що доведено, а що ні
 
 Є три рівні доказу, які не можна плутати.
