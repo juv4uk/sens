@@ -53,6 +53,19 @@
 
 Збереження означень тепер має CI-гейт `python3 scripts/derive_ladder_definitions.py --check` (доданий PR #6636). Він перевіряє, що наявні похідні тіла не зникли; це **регресійний count/preservation gate**, не доказ закону, доказу, точних залежностей або admission для кожного рядка.
 
+### 2.3. Поточний інтеграторський checkpoint · main@f792246 · 9 грудня 2026
+
+Поточна вершина main: f792246391cdf58ed1bdc244db83ce5cdc00efaf.
+
+- **PR #6643 злито.** Виправлено роль цитати: аргумент форми як-є тепер є даними, а не викликом. Автор повідомив zig test translator.zig — 29/29. Це вузький Zig witness; Cargo у PR не запускався через відсутній Rust toolchain.
+- Після quote-fix реальні d1.sx, d4.sx і d11.sx доходять до другого блокера: UnknownTextGlyph у латинських значеннях en, lisp і semantics; Sanskrit transliteration також використовує латинські гліфи. Чинна D7 не має латинських літер. Повний self-reader залишається NOT_VERIFIED.
+- Не розширювати ратифіковану D7 мовчки. Інтеграторська рекомендація для owner review: семантичний Language Image має зберігати executable поля — exact identity, SENS-native поверхню, role/kind/signature, def, law/proof, dependencies, admission, capabilities/resources та provenance. Пояснювальні/сумісні проєкції, які не представимі через чинний D7, лишаються похідним довідковим шаром і не надають aliases/callability. Якщо такі метадані мають читатися runtime, потрібен окремий SENS-owned byte/text metadata contract і його resource proof.
+- CI для merge SHA: run 48237228652 на f792246 на момент checkpoint IN_PROGRESS; synthetic tools PASS, retention guard PASS, Miri та Rust/Zig/SENS job ще виконуються; ручні platform jobs SKIPPED. Zig 29/29 з PR не замінює exact-head Cargo/CI.
+- Незалежні push runs захищені комітом d0a09ba3d4d58e8b97f9ef9bd34692b2f7cc8547: CI, Lisp mint і release не мають спільних concurrency-груп; retention guard перевіряє всі кореневі workflow. Run 48236394316 та 48236880533 існували як окремі push-запуски; перший завершився RED через D24 probe з невідомим символом байт, а не через guard.
+- PR #6638 — лише draft path census, не архівація: 3 782 candidate paths мають NOT_CLASSIFIED; snapshot знято з main@f112b3e, це не актуальний execution census. Жоден старий тест ще не перенесено, жоден C12 gate не замінено.
+
+Цей checkpoint не ратифікує Contract 13, не змінює CURRENT.md, D7, C12 production compiler чи T5M route.
+
 ## 3. Самочитання таблиць — що доведено, а що ні
 
 Є три рівні доказу, які не можна плутати.
