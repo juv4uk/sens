@@ -226,8 +226,36 @@ def verify_source_balance() -> int:
             where = f", зайва ')' у рядку {negative_line}" if negative_line else ""
             print(f"  [FAIL] {path.name}: баланс дужок {depth:+d}{where}")
         else:
-            print(f"  [OK] {path.name}: збалансований")
+            problems += 1 if _check_projection_count(path, text) else 0
     return problems
+
+
+def _check_projection_count(path: Path, text: str) -> int:
+    """Кожен рядок dN.lisp мусить мати рівно 6 проєкцій.
+
+    ЦЕ ВИМОГА `crates/sens/build.rs:180`:
+        "row must contain bits and six projections"
+    Порушення валить збірку з assert `left == right` (8 != 7).
+
+    Саме так упав мій перший варіант виправлення san: я додав сьому
+    клітинку (iast ...), і build.rs цього не прийняв. IAST живе в
+    knowledge/d7-keyboard-v2-ratified.json — там йому й місце.
+    """
+    bad = 0
+    for line in text.split("\n"):
+        stripped = line.strip()
+        if not re.match(r"^\([01]{7}\s", stripped):
+            continue
+        count = len(re.findall(r"\((ук|укр|san|en|LISP|sym)\s", stripped))
+        if count != 6:
+            bad += 1
+            if bad <= 3:
+                print(f"  [FAIL] {path.name}: {count} проєкцій замість 6 "
+                      f"(build.rs:180): {stripped[:70]}")
+    if bad:
+        return bad
+    print(f"  [OK] {path.name}: збалансований, по 6 проєкцій у рядку")
+    return 0
 
 
 def verify_bodies_parse() -> int:
