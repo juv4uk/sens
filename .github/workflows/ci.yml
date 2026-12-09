@@ -98,6 +98,13 @@ jobs:
         run: bash scripts/check-cml-export-contract.sh
       - name: Плоский семантичний реєстр відповідає джерелу
         run: python3 scripts/generate-flat-semantic-registry.py --check
+      # Дешевий статичний гейт безпеки: коштує нуль у час виконання.
+      # Гарантії Rust діють рівно там, де немає `unsafe`, тож бюджет `unsafe`
+      # і обовʼязковий `// SAFETY:` — це вимірювана величина ризику.
+      # Базис зафіксовано на поточному стані: зменшувати можна вільно,
+      # зростання потребує окремого рішення й правки docs/safety/unsafe-budget.json.
+      - name: Бюджет unsafe і обґрунтування кожного блоку
+        run: python3 scripts/check_unsafe_budget.py
       # Крок 1 доктрини CML: SENS-owned exact-domain export мусить відтворюватися
       # з ратифікованих таблиць. D10/D11 навмисно без чинної ратифікації, тому
       # --allow-unratified: їхня відсутність відома й задокументована, а дрейф
