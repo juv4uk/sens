@@ -581,6 +581,19 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
     sens::load_fs_library(&mut session)
         .expect("SENS file-text library must load");
 
+    // Isolate the file-reader boundary first: expose the exact Value it returns.
+    let read_probe = format!("(читати-файл \"{}\")", table_path);
+    let read_result = sens::eval_program(&read_probe, &mut session)
+        .unwrap_or_else(|error| panic!("SENS читати-файл failed: {error:?}"));
+    let sens_file_text = match read_result.value {
+        sens::Value::String(text) => text,
+        other => panic!("SENS читати-файл повернув не текст: {other:#?}"),
+    };
+    assert!(
+        sens_file_text.contains("(domain-table-4"),
+        "SENS читати-файл must return the D4 source text, not another projection"
+    );
+
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("SENS file-read/table execution failed: {error:?}"));
     assert_eq!(
