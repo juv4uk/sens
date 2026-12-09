@@ -69,6 +69,7 @@ O(n) на токен — це не повільніше, це непридатн
 from __future__ import annotations
 
 import argparse
+import re
 import struct
 import sys
 from pathlib import Path
@@ -80,7 +81,11 @@ except ImportError:
     sys.exit(0)
 
 ROOT = Path(__file__).resolve().parents[1]
-YAML_DIR = ROOT / "lib" / "domains" / "yaml"
+# ЄДИНЕ ДЖЕРЕЛО ТАБЛИЦЬ — `lib/domains/dN.yaml` (лінія A, уже на main).
+# Раніше тут був `lib/domains/yaml/`, тобто ДРУГА КОПІЯ тих самих даних.
+# Дві копії — це та сама вада, через яку 14 тіл із 725 обрізались:
+# правиш одну, а читається інша.
+YAML_DIR = ROOT / "lib" / "domains"
 MAGIC = b"SDB1"
 VERSION = 1
 EMPTY = 0xFFFF
@@ -90,8 +95,100 @@ EMPTY = 0xFFFF
 ENTRY_SIZE = 5
 
 
+def load_mechanisms() -> list[tuple[int, str, str]]:
+    """Механізми з Rust: координата D3 -> вид.
+
+    Таблиця `lib/domains/dN.yaml` описує ЛИШЕ назви й семантику; що саме
+    координата РОБИТЬ — оголошено в `eval/canon.rs`. Тому механізми беруться
+    звідти, а не з таблиці: інакше два джерела розійшлися б.
+    """
+    source = ROOT / "crates" / "sens" / "src" / "eval" / "canon.rs"
+    if not source.exists():
+        return []
+    text = source.read_text(encoding="utf-8")
+    found: list[tuple[int, str, str]] = []
+    # Групи регулярки: 1 — біти, 2 — номер домену, 3 — вид механізму.
+    for bits, domain, kind in re.findall(
+            r"0b([01]+)\s*=>\s*Some\(D(\d+)PrimitiveKind::(\w+)\)", text):
+        found.append((int(domain), bits, kind))
+    return found
+
+
+def load_routes() -> list[tuple[int, str, str]]:
+    """Маршрути D3 з Rust: SpecialForm чи ValueCall."""
+    source = ROOT / "crates" / "sens" / "src" / "eval" / "canon.rs"
+    if not source.exists():
+        return []
+    text = source.read_text(encoding="utf-8")
+    block = re.search(r"fn route_kind_for_sid.*?\n}", text, re.S)
+    if not block:
+        return []
+    routes: list[tuple[int, str, str]] = []
+    for line in block.group(0).split("\n"):
+        match = re.search(r"((?:0b[01]+\s*\|?\s*)+)=>\s*Some\(SidRouteKind::(\w+)\)", line)
+        if not match:
+            continue
+        kind = match.group(2)
+        for bits in re.findall(r"0b([01]+)", match.group(1)):
+            routes.append((3, bits, kind))
+    return routes
+
+
+def parse_domain_table(path: Path) -> tuple[int, dict[str, str]]:
+    """Розібрати `lib/domains/dN.yaml` у (домен, {координата: укр. назва}).
+
+    ФОРМАТ ЦИХ ФАЙЛІВ — НЕ YAML, І ЦЕ ВАРТО ЗНАТИ.
+    Рядки — це рядки з роздільником `|`:
+
+        0000 | застосувати | застосувати | prayoga | apply | APPLY | "№" | call a... |
+
+    Колонка `semantics` містить `: ` усередині тексту («evaluate a conditional: …»),
+    тому `yaml.safe_load` на 4 із 11 файлів падає з `mapping values are not
+    allowed here`. Генератор `.sx` цього не бачить, бо ріже по `|`.
+
+    Тут читаємо так само, як генератор: по роздільнику, без YAML-бібліотеки.
+    """
+    text = path.read_text(encoding="utf-8")
+    domain_match = re.search(r"^domain:\s*(\d+)", text, re.M)
+    if not domain_match:
+        raise ValueError(f"{path.name}: немає рядка `domain:`")
+    domain = int(domain_match.group(1))
+
+    width = domain
+    names: dict[str, str] = {}
+    for line in text.split("\n"):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "|" not in stripped:
+            continue
+        cells = [cell.strip() for cell in stripped.split("|")]
+        bits = cells[0]
+        if not bits or set(bits) - {"0", "1"} or len(bits) != width:
+            continue
+        # колонки: bits | ук | укр | san | en | lisp | sym | semantics | def
+        name = cells[1] if len(cells) > 1 else ""
+        if not name and len(cells) > 2:
+            name = cells[2]
+        if name:
+            names[bits] = name
+    return domain, names
+
+
 def load_tables() -> tuple[dict[int, dict[str, str]], list[tuple[int, str, str]],
                            list[tuple[int, str, str]]]:
+    """Повертає (домен -> назви, механізми, маршрути).
+
+    Механізми й маршрути беруться з Rust-коду: вони там оголошені, і таблиця
+    мусить з ними збігатися.
+    """
+    tables: dict[int, dict[str, str]] = {}
+    for path in sorted(YAML_DIR.glob("d*.yaml")):
+        domain, names = parse_domain_table(path)
+        tables[domain] = names
+    return tables, load_mechanisms(), load_routes()
+
+
+def _old_load_tables() -> tuple[dict[int, dict[str, str]], list[tuple[int, str, str]],
+                                list[tuple[int, str, str]]]:
     """Повертає (домен -> назви, механізми, маршрути).
 
     Механізм каже, ЩО координата робить; маршрут — ЯК її викликати.
@@ -115,14 +212,33 @@ def load_tables() -> tuple[dict[int, dict[str, str]], list[tuple[int, str, str]]
 
 
 def load_bodies() -> list[tuple[int, str, str]]:
-    """Тіла визначень: (домен, координата, тіло)."""
+    """Тіла визначень: (домен, координата, тіло).
+
+    ТІЛА БЕРУТЬСЯ З ПЕРШОДЖЕРЕЛА `lib/`, А НЕ З КОЛОНКИ `def`.
+
+    Колонка `def` у `lib/domains/dN.yaml` існує, але заповнена лише в 4 рядках
+    із 2 558. Тримати 725 тіл у другій копії таблиці — це та сама вада, через
+    яку 14 тіл обрізались. Тому тіла витягуються з `lib/*.lisp` тим самим
+    кодом, що й у `migrate_definitions_to_yaml.py`, і прив'язуються до
+    координати через таблицю (ім'я -> координата).
+    """
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from migrate_definitions_to_yaml import collapse, index_definitions  # noqa: E402
+
+    definitions = index_definitions()
+    if not definitions:
+        return []
+
     bodies: list[tuple[int, str, str]] = []
     for path in sorted(YAML_DIR.glob("d*.yaml")):
-        document = yaml.safe_load(path.read_text(encoding="utf-8"))
-        for key, entry in (document.get("definitions") or {}).items():
-            body = entry.get("body") or ""
-            if body:
-                bodies.append((document["domain"], key, body))
+        domain, names = parse_domain_table(path)
+        for bits, name in names.items():
+            if name not in definitions:
+                continue
+            source_file, body = definitions[name]
+            collapsed = collapse(body)
+            if collapsed:
+                bodies.append((domain, bits, collapsed))
     return bodies
 
 
