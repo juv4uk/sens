@@ -554,3 +554,42 @@ fn tail_recursion_walks_the_whole_library_without_growing_the_stack() {
     // Обхід має дійти до кінця списку — 1 224 форми, жодного переповнення.
     assert_eq!(result.value.to_string(), "t");
 }
+
+#[test]
+fn sens_loads_its_whole_library_with_one_sequencing_form() {
+    // **Завантажувач бібліотеки — один вираз, і він належить самій мові.**
+    //
+    // D4:1101 `обчислити-список` — «обчислити кожен елемент списку, зліва
+    // направо». Це і є форма послідовності, якої бракувало: читаємо ВЕСЬ
+    // `core4.lisp` як дані й обчислюємо кожну форму по черзі.
+    //
+    // Жодного Rust-циклу, жодного Zig, жодного T5M-образу в цьому шляху.
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/core4.lisp")
+        .canonicalize()
+        .expect("Core4 source path must exist")
+        .to_string_lossy()
+        .replace('\\', "/")
+        .replace('"', "\\\"");
+
+    let program = format!(
+        r#"(обчислити-список (читати-всі (читати-файл "{}"))) (тотожність 42)"#,
+        path
+    );
+
+    let mut session = Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+
+    let result = sens::eval_program(&program, &mut session).unwrap_or_else(|error| {
+        panic!("мова не завантажила власну бібліотеку одним виразом: {error:?}")
+    });
+    assert_eq!(
+        result.value.to_string(),
+        "42",
+        "після завантаження власної бібліотеки «тотожність» мусить працювати"
+    );
+}
