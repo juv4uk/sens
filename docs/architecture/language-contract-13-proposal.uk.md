@@ -146,6 +146,8 @@ Language Image — один версійований логічний артеф
 - Format-only T5M тести лишити як historical decoder/import tests; не використовувати їх як C13 acceptance.
 - Не архівувати/вимикати тест до збереження доказів та створення replacement witness. Старий production gate лишається до окремого cutover рішення.
 
+Операційний порядок знімка, migration-map.tsv, replacement witnesses та переходу C12→історія винесено до [docs/test-archive-plan.uk.md](../test-archive-plan.uk.md). Цей план не виконує cutover сам собою.
+
 ## 9. Вибіркові рішення з історії Lisp
 
 Зберігаємо дешеві композиційні рішення: S-expressions, просте ядро, явні функціональні визначення, лексичні області видимості, замикання, передбачуване обчислення та невеликий контрольований compile-time етап лише за доведеного закону.
