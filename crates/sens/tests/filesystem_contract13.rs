@@ -43,7 +43,7 @@ fn c13_file_text_io_uses_sens_utf8_decoder_and_preserves_rejections() {
     let valid = sens::eval_program(&valid_program, &mut session)
         .unwrap_or_else(|error| panic!("valid UTF-8 file read failed: {error:?}"));
     match valid.value {
-        Value::String(text) => assert_eq!(&*text, "Привіт, SENS!"),
+        Value::String(ref text) => assert_eq!(&**text, "Привіт, SENS!"),
         other => panic!("valid UTF-8 must produce a SENS string, got {other:#?}"),
     }
 
