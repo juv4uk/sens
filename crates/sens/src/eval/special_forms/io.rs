@@ -10,15 +10,28 @@ use crate::eval::{closures, evaluate, lower};
 use crate::{Environment, ErrorKind, Expr, LanguageError, Span, Value};
 use std::rc::Rc;
 
+/// Чи є у структурі хоч один D1 `PredicateBit`.
+///
+/// **Ітеративно, не рекурсивно.** Рекурсивна редакція росла на стек на кожен
+/// елемент списку: глибокий список давав переповнення стеку — abort, а не
+/// `LanguageError`. `Value::drop` у `value.rs` уже зроблено ітеративним із тієї
+/// самої причини; тут та сама дисципліна.
+///
+/// Явний стек замість рекурсії коштує одну `Vec` і не має межі глибини.
 fn contains_predicate_bit(value: &Value) -> bool {
-    match value {
-        Value::DomainIdentity(crate::DomainIdentity::D1(_)) => true,
-        Value::Pair(node) => {
-            contains_predicate_bit(&node.head) || contains_predicate_bit(&node.tail)
+    let mut worklist = vec![value];
+    while let Some(current) = worklist.pop() {
+        match current {
+            Value::DomainIdentity(crate::DomainIdentity::D1(_)) => return true,
+            Value::Pair(node) => {
+                worklist.push(&node.head);
+                worklist.push(&node.tail);
+            }
+            Value::Vector(values) => worklist.extend(values.iter()),
+            _ => {}
         }
-        Value::Vector(values) => values.iter().any(contains_predicate_bit),
-        _ => false,
     }
+    false
 }
 
 pub(crate) fn write_to_string_values(
