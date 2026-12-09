@@ -392,6 +392,26 @@ impl Environment {
         self
     }
 
+    /// Мінімальний deny-by-default профіль для недовіреного джерела.
+    ///
+    /// Забороняє процеси, файлову систему, TCP connect/listen та всі
+    /// зареєстровані/exact host capabilities. Доступ можна відкрити лише
+    /// явними allowlist builder-ами.
+    ///
+    /// Це політика можливостей сесії, НЕ OS sandbox: процес-вбудовувач
+    /// зберігає права свого користувача. Ресурсні бюджети активуються окремо
+    /// після довіреного Core bootstrap через
+    /// `activate_untrusted_runtime_limits()`.
+    pub fn untrusted() -> Self {
+        Self::root()
+            .with_process_allowlist(Vec::new())
+            .with_host_capability_allowlist(Vec::new())
+            .with_fs_read_roots(Vec::new())
+            .with_fs_write_roots(Vec::new())
+            .with_tcp_connect_allowlist(Vec::new())
+            .with_tcp_listen_allowlist(Vec::new())
+    }
+
     /// Недовірений TCP-сеанс: лише явно названі процеси можуть отримати
     /// host-виклик; файли, сокети, модель і точні island-механізми заборонені.
     pub fn untrusted_tcp(allowed_processes: Vec<String>) -> Self {
