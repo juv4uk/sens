@@ -69,6 +69,11 @@ pub const Binding = struct {
 
 /// Маленьке ядро. Уся памʼять — усередині, без allocator.
 pub const Kernel = struct {
+    /// Капсула драбини. За замовчуванням — вбудована в образ, але її можна
+    /// передати ЗЗОВНІ: тоді таблиці лежать у флеші чи на карті, а не в
+    /// коді. Саме це робить «перекинути таблиці на пристрій» буквальним.
+    capsule_data: []const u8 = capsule.capsule,
+
     arena: [8192]Value = undefined,
     used: usize = 0,
     bindings: [512]Binding = undefined,
@@ -176,8 +181,7 @@ pub const Kernel = struct {
 
     /// Що капсула каже про цю координату.
     pub fn definitionOf(self: *Kernel, key: u16, scratch: []capsule.Coordinate) ?capsule.Definition {
-        _ = self;
-        var cursor = capsule.begin(capsule.capsule) catch return null;
+        var cursor = capsule.begin(self.capsule_data) catch return null;
         while (true) {
             const width = cursor.byte() catch return null;
             const value = cursor.u16le() catch return null;
@@ -810,4 +814,40 @@ test "третє від списку з трьох елементів — це �
         last = try kernel.eval(form, null);
     }
     try std.testing.expectEqual(@as(i64, 3), try Kernel.asNumber(last.?));
+}
+
+test "капсулу можна передати ЗЗОВНІ — тоді таблиці лежать у даних, не в коді" {
+    // Той самий вміст, але переданий як звичайний зріз, ніби він прийшов
+    // з флеша пристрою.
+    const external = capsule.capsule;
+
+    var kernel = Kernel{ .capsule_data = external };
+    const member_key: u16 = (5 << 12) | 0b11101;
+
+    var scratch: [8]capsule.Coordinate = undefined;
+    const definition = kernel.definitionOf(member_key, &scratch) orelse
+        return error.TestUnexpectedResult;
+    try std.testing.expect(definition == .trits);
+
+    // І функція з цієї капсули справді виконується.
+    const cons_key: u16 = (3 << 12) | 0b111;
+    const list_key: u16 = (4 << 12) | 0b1110;
+    const inner_args = try kernel.cons(
+        try kernel.alloc(.{ .number = 2 }),
+        try kernel.cons(try kernel.alloc(.{ .number = 3 }), try kernel.nil()),
+    );
+    const inner = try kernel.cons(try kernel.alloc(.{ .coordinate = list_key }), inner_args);
+    const outer_args = try kernel.cons(try kernel.alloc(.{ .number = 1 }), try kernel.cons(inner, try kernel.nil()));
+    const list = try kernel.cons(try kernel.alloc(.{ .coordinate = cons_key }), outer_args);
+    const args = try kernel.cons(try kernel.alloc(.{ .number = 2 }), try kernel.cons(list, try kernel.nil()));
+    const form = try kernel.cons(try kernel.alloc(.{ .coordinate = member_key }), args);
+
+    const result = try kernel.eval(form, null);
+    try std.testing.expectEqual(@as(i64, 1), try Kernel.asNumber(result));
+}
+
+test "порожня капсула ззовні не прикидається робочою" {
+    var kernel = Kernel{ .capsule_data = "" };
+    var scratch: [8]capsule.Coordinate = undefined;
+    try std.testing.expect(kernel.definitionOf((5 << 12) | 0b11101, &scratch) == null);
 }
