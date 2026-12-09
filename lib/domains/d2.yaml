@@ -1,0 +1,12 @@
+# Самодостатня таблиця драбини доменів · Д2
+# Джерело: lib/domains/d2.lisp (лишається джерелом істини).
+# Колонки: bits | ук | укр | san | en | lisp | sym | semantics | def
+# semantics — що операція ЗНАЧИТЬ; def — виконуване SENS-означення (де є).
+domain: 2
+width: 2
+columns: bits | ук | укр | san | en | lisp | sym | semantics | def
+rows:
+  00 | пропуск | пропуск | antarāla | separator |  |  | display separator emitted between fields of a printed form | 
+  01 | закрити | закрити | samāpana | close |  |  | display token that closes a form | 
+  10 | відкрити | відкрити | udghāṭana | open |  |  | display token that opens a form | 
+  11 | крапка | крапка | bindu | dot |  |  | display dot separating the head of a pair from its tail | 

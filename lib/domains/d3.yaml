@@ -1,0 +1,16 @@
+# Самодостатня таблиця драбини доменів · Д3
+# Джерело: lib/domains/d3.lisp (лишається джерелом істини).
+# Колонки: bits | ук | укр | san | en | lisp | sym | semantics | def
+# semantics — що операція ЗНАЧИТЬ; def — виконуване SENS-означення (де є).
+domain: 3
+width: 3
+columns: bits | ук | укр | san | en | lisp | sym | semantics | def
+rows:
+  000 |  |  |  |  |  |  | structural placeholder: this coordinate carries no surface in any projection | 
+  001 | як-є | як-є | svarūpa | quote | QUOTE | "'" | return the argument unevaluated, as data | 
+  010 | атом? | атом? | aṇu | atom? | ATOM | .? | true when the value is an atom rather than a cons | 
+  011 | решта | решта | śeṣa | cdr | CDR | :р | tail of a cons: everything after its first element | 
+  100 | перше | перше | ādi | car | CAR | :п | head of a cons: its first element | 
+  101 | тотожне? | тотожне? | abheda | eq? | EQ | =? | true when two values are the identical atom or the same cons cell | 
+  110 | за-умовою | за-умовою | krama | cond | COND | ?: | evaluate the first clause whose test is true, then its body | 
+  111 | сполучити | сполучити | saṃyuj | cons | CONS | +: | build a new pair from a head and a tail | 
