@@ -20,7 +20,7 @@
 | Rust · механізм | Packed/decoded exact-width слова без приписування їм функцій SENS | `crates/sens/examples/byte_pack_bench.rs` | 9 проб, фізичні байти, біти, raw p50/p90 ns/word |
 | Rust · енергія механізму | Пакет справжніх D3 `owner_residency()` lookup; **без** перевірки мовної істини | `benchmarks/measurement-triad/src/bin/rapl_mechanism.rs` | Linux RAPL package, сирі µJ, тривалість, `J/lookup`; BLOCKED без лічильника |
 | Zig · коридор | Той самий файл, 512 фізичних копій; порівняння байтів поза таймером | `benchmarks/mechanism/zig-byte-copy-bench.zig` | 1 прогрів + 11 проб, p50/p90/min/max наносекунд на batch |
-| Zig · коридор | Справжній T5M encode/decode, фізична byte parity, від'ємні кадри | `bench_t5m.zig`, `bench_t5m_test.zig`, `research/zig-codecs/tests.zig` | 11 адаптивних проб T5M, ns/op, перевірки кодеків |
+| Zig · коридор | Справжній T5M encode/decode, фізична byte parity, від'ємні кадри | `bench_t5m.zig`, `research/zig-codecs/tests.zig` | 11 адаптивних проб T5M, ns/op, перевірки кодеків |
 | SENS · логіка | Нативний SENS закон структури та хибний мутант через `--t5m-files`; два реальні D1-вердикти | `tests/semantic/бенчмарк-структура-{law,mutant}.lisp`, `scripts/prove-бенчмарк-структура.sh` | 11 виконань, p50/p90 мкс повного процесу, позитив/негатив |
 
 ## Відтворення локально
@@ -44,7 +44,6 @@ export SENS_ROOT="$PWD"
 # Zig 0.16: фізичний коридор, тести БАЙТІВ, не функцій
 zig test -O ReleaseFast -lc benchmarks/mechanism/zig-byte-copy-bench.zig
 zig test -lc research/zig-codecs/tests.zig
-zig test -O ReleaseFast -lc bench_t5m_test.zig
 zig run -O ReleaseFast -lc bench_t5m.zig
 
 # SENS: лише виконуваний власний закон + негативний мутант

@@ -34,9 +34,13 @@ provenance, а не живими посиланнями, і тому не бло
 
 ## Свідомо НЕ перенесено (відкладено з причиною)
 
-- `bench_t5m_test.zig` — заготовка без тестів, але на неї посилаються ручні
-  workflow `program-bit-measure.yml` і `sens-performance.yml`; переносити
-  можна лише разом із заміною цих посилань.
+- `bench_t5m_test.zig` — перенесено хвилею 2 (2026-12-09) разом із правками
+  workflow: рядок `zig test … bench_t5m_test.zig` видалено з
+  `program-bit-measure.yml`, блок із `t5m-tests.log` видалено з
+  `sens-performance.yml` (активний `bench_t5m.zig` там лишено), згадки
+  прибрано з `benchmarks/triad-rust-zig-sens/README.md`. Файл у архіві
+  інертний: його відносні імпорти (`bench_t5m.zig`, `benchmarks/lists.sens`)
+  після переміщення не резолвляться — це свідомо прийнято для архівної копії.
 - `bench_t5m.zig`, `research/zig-codecs/translator_bench.zig` та інші
   bench-файли з посиланнями у workflow/скриптах — активний контур вимірів.
 - Семантичні стеми лише `.sens` у `tests/semantic/` (92) — потрібна
