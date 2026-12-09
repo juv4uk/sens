@@ -210,14 +210,17 @@ fn c13_all_984_derived_cadr_family_definitions_match_their_projection_paths() {
             });
             let remaining_depth = 9 - letters.len();
             let expected = complete_pair_tree(remaining_depth, path_index);
+            let expected_source = format!("(як-є {expected})");
+            let expected_value = sens::eval_program(&expected_source, &mut session)
+                .unwrap_or_else(|error| panic!("D{domain}:{key} {name} expected subtree is invalid: {error:?}"));
             let expression = format!(
                 "(обчислити (перше (решта (означення таблиця \"{key}\"))))"
             );
             let result = sens::eval_program(&expression, &mut session)
                 .unwrap_or_else(|error| panic!("D{domain}:{key} {name} did not execute: {error:?}"));
             assert_eq!(
-                result.value.to_string(),
-                expected,
+                result.value,
+                expected_value.value,
                 "D{domain}:{key} {name} must follow selector path {letters}"
             );
             verified += 1;
