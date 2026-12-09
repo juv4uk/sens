@@ -661,9 +661,12 @@ impl Server {
 }
 
 fn is_valid_symbol_name(name: &str) -> bool {
+    // `is_some_and` замість `next().unwrap()`: попередня версія не панікувала
+    // лише тому, що `!name.is_empty()` стояло першим і коротке замикання
+    // рятувало. Порядок умов тут — не те, на що варто спиратись.
     !name.is_empty()
         && name.bytes().all(is_symbol_byte)
-        && !name.bytes().next().unwrap().is_ascii_digit()
+        && name.bytes().next().is_some_and(|first| !first.is_ascii_digit())
 }
 
 fn is_symbol_byte(b: u8) -> bool {

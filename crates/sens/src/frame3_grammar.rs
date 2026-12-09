@@ -55,18 +55,23 @@ impl ExactWord {
     /// Exact typed restoration, with no lossy 8-bit cast for W9.
     pub fn to_binary_source(self) -> crate::BinarySourceWord {
         use crate::{BinarySourceWord, Bit1, Bit2, Bit3, Bit4, Bit5, Bit6, Bit7, Bit8, Bit9};
-        // Private fields and the checked constructor make these valid.
+        // Інваріант: `bits < 2^width` і `1 <= width <= 9`. Його встановлює
+        // `ExactWord::new`, але прямі літерали `ExactWord { width, bits }`
+        // усередині модуля його обходять — тож тут це перевірка, а не доказ.
+        // Повідомлення називає саме інваріант: без нього збій не дає жодної
+        // підказки, яке поле було поза межами.
+        const INVARIANT: &str = "ExactWord invariant violated: bits must be < 2^width";
         match self.width {
-            1 => BinarySourceWord::W1(Bit1::new(self.bits as u8).unwrap()),
-            2 => BinarySourceWord::W2(Bit2::new(self.bits as u8).unwrap()),
-            3 => BinarySourceWord::W3(Bit3::new(self.bits as u8).unwrap()),
-            4 => BinarySourceWord::W4(Bit4::new(self.bits as u8).unwrap()),
-            5 => BinarySourceWord::W5(Bit5::new(self.bits as u8).unwrap()),
-            6 => BinarySourceWord::W6(Bit6::new(self.bits as u8).unwrap()),
-            7 => BinarySourceWord::W7(Bit7::new(self.bits as u8).unwrap()),
-            8 => BinarySourceWord::W8(Bit8::new(self.bits as u8).unwrap()),
-            9 => BinarySourceWord::W9(Bit9::new(self.bits).unwrap()),
-            _ => unreachable!("checked exact word width"),
+            1 => BinarySourceWord::W1(Bit1::new(self.bits as u8).expect(INVARIANT)),
+            2 => BinarySourceWord::W2(Bit2::new(self.bits as u8).expect(INVARIANT)),
+            3 => BinarySourceWord::W3(Bit3::new(self.bits as u8).expect(INVARIANT)),
+            4 => BinarySourceWord::W4(Bit4::new(self.bits as u8).expect(INVARIANT)),
+            5 => BinarySourceWord::W5(Bit5::new(self.bits as u8).expect(INVARIANT)),
+            6 => BinarySourceWord::W6(Bit6::new(self.bits as u8).expect(INVARIANT)),
+            7 => BinarySourceWord::W7(Bit7::new(self.bits as u8).expect(INVARIANT)),
+            8 => BinarySourceWord::W8(Bit8::new(self.bits as u8).expect(INVARIANT)),
+            9 => BinarySourceWord::W9(Bit9::new(self.bits).expect(INVARIANT)),
+            _ => panic!("ExactWord invariant violated: width must be 1..=9, got {}", self.width),
         }
     }
 }

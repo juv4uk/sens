@@ -273,7 +273,9 @@ impl<'a> JsonParser<'a> {
         let mut code: u32 = 0;
         for _ in 0..4 {
             let digit = match self.bump() {
-                Some(b) if b.is_ascii_hexdigit() => (b as char).to_digit(16).unwrap(),
+                Some(b) if b.is_ascii_hexdigit() => (b as char)
+                    .to_digit(16)
+                    .expect("is_ascii_hexdigit admits only 0-9a-fA-F"),
                 _ => return Err(self.error("invalid \\u escape: expected 4 hex digits")),
             };
             code = code * 16 + digit;

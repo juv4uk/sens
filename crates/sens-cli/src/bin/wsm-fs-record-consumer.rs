@@ -129,7 +129,12 @@ fn main() {
     let mut session = Session {
         environment: Environment::root(),
     };
-    load_core_library(&mut session).unwrap();
+    // Явна відмова з кодом виходу, як у сусідньому bootstrap нижче: CLI не
+    // мусить падати панікою там, де є що сказати користувачеві.
+    if let Err(error) = load_core_library(&mut session) {
+        eprintln!("wsm-fs-record-consumer: core library load failed: {error}");
+        std::process::exit(1);
+    }
     if let Err(error) = sens_cli::bootstrap_f6_t5m_libraries(&mut session) {
         eprintln!("wsm-fs-record-consumer: physical F6 bootstrap failed: {error}");
         std::process::exit(1);
@@ -159,7 +164,9 @@ fn main() {
             std::process::exit(1)
         })
         .value;
-    let accepted_bit = sens::PredicateBit::from_word(sens::Bit1::new(1).unwrap());
+    let accepted_bit = sens::PredicateBit::from_word(
+        sens::Bit1::new(1).expect("one is a valid one-bit word"),
+    );
     if verdict != Value::DomainIdentity(DomainIdentity::D1(accepted_bit)) {
         // Re-run only this immutable SENS reconstruction on failure so CI
         // captures the exact semantic result/reason, not just a D1:0 summary.

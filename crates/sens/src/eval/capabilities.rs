@@ -92,10 +92,22 @@ pub fn register_evaluated_capability(name: &str, arity: usize, handler: Evaluate
 }
 
 /// Remove one previously installed capability.
+///
+/// Отруєний замок тут НЕ проковтується. Раніше стояло `if let Ok(..)`, і це
+/// давало fail-open: якщо замок отруєно, виклик тихо не робив нічого, а
+/// caller вважав, що здатність знято. Для моделі здатностей це найгірший
+/// різновид відмови — **здатність, яку вважають відкликаною, лишається
+/// чинною**.
+///
+/// Паніка теж не годиться: відкликання здатності потрібне саме тоді, коли
+/// щось уже пішло не так. Тому отруєння обробляється явно — `into_inner()`
+/// дає доступ до мапи попри позначку. Для `remove` це безпечно: операція
+/// зачіпає один ключ і не залежить від узгодженості інших записів.
 pub fn unregister_capability(name: &str) {
-    if let Ok(mut map) = registry().write() {
-        map.remove(name);
-    }
+    registry()
+        .write()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .remove(name);
 }
 
 /// Attach a host mechanism to one exact SENS function.
@@ -109,10 +121,15 @@ pub fn register_sens_capability(sens: CoreDomainIdentity, handler: SensHostFn) {
 }
 
 /// Detach a host mechanism without changing the function itself.
+///
+/// Те саме, що в `unregister_capability`: отруєння обробляється явно, а не
+/// проковтується, бо «тихо не зняли механізм» — це fail-open у безпеці
+/// здатностей. Зняття відбувається завжди.
 pub fn unregister_sens_capability(sens: CoreDomainIdentity) {
-    if let Ok(mut map) = sens_registry().write() {
-        map.remove(&sens);
-    }
+    sens_registry()
+        .write()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .remove(&sens);
 }
 
 /// Compatibility projection: true only when the richer lookup observes the
