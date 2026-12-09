@@ -429,7 +429,7 @@ fn c13_sens_read_all_preserves_core4_top_level_definitions() {
         .canonicalize()
         .expect("Core4 source path must exist")
         .to_string_lossy()
-        .replace('\\\\', "/")
+        .replace('\\', "/")
         .replace('"', "\\\"");
 
     let mut session = Session::bare();
