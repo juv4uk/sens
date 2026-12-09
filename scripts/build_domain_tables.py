@@ -326,6 +326,13 @@ def verify_devanagari() -> int:
     return problems
 
 
+def _skip_comment(text: str, index: int) -> int:
+    """Перескочити `;`-коментар до кінця РЯДКА. Повертає новий індекс."""
+    while index < len(text) and text[index] != "\n":
+        index += 1
+    return index
+
+
 def _body_parse_error(text: str) -> str | None:
     """Повертає текст помилки або None, якщо тіло розбирається.
 
@@ -345,12 +352,11 @@ def _body_parse_error(text: str) -> str | None:
         elif char == '"':
             in_string = not in_string
         elif char == ";" and not in_string:
-            while index < len(text) and text[index] != "\n":
-                index += 1
+            index = _skip_comment(text, index)
             continue
-        elif char == "(" and not in_string:
+        elif not in_string and char == "(":
             stack += 1
-        elif char == ")" and not in_string:
+        elif not in_string and char == ")":
             stack -= 1
             if stack < 0:
                 return "зайва ')'"

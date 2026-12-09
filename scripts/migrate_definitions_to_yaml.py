@@ -79,6 +79,59 @@ def strip_comments(text: str) -> str:
     return "".join(out)
 
 
+def _newlines_to_spaces(text: str) -> str:
+    """Замінити переводи рядків на пробіли ПОЗА рядковими літералами."""
+    out: list[str] = []
+    in_string = False
+    escaped = False
+    for char in text:
+        if escaped:
+            out.append(char)
+            escaped = False
+            continue
+        if char == "\\" and in_string:
+            out.append(char)
+            escaped = True
+            continue
+        if char == '"':
+            in_string = not in_string
+            out.append(char)
+            continue
+        out.append(" " if (not in_string and char in "\n\r\t") else char)
+    return "".join(out)
+
+
+def _squeeze_spaces(text: str) -> str:
+    """Стиснути повторні пробіли ПОЗА рядковими літералами."""
+    out: list[str] = []
+    in_string = False
+    escaped = False
+    previous_space = False
+    for char in text:
+        if escaped:
+            out.append(char)
+            escaped = False
+            previous_space = False
+            continue
+        if char == "\\" and in_string:
+            out.append(char)
+            escaped = True
+            continue
+        if char == '"':
+            in_string = not in_string
+            out.append(char)
+            previous_space = False
+            continue
+        if not in_string and char == " ":
+            if previous_space:
+                continue
+            previous_space = True
+        else:
+            previous_space = False
+        out.append(char)
+    return "".join(out)
+
+
 def collapse(text: str) -> str:
     """Згорнути тіло в один рядок, не чіпаючи вміст рядкових літералів.
 
@@ -91,55 +144,9 @@ def collapse(text: str) -> str:
     читач S-виразів: він відмовився їх розібрати через незакриті дужки.
     Коментарі — документація, не код; відкидати їх безпечно.
     """
-    # 1. зняти коментарі (поза рядками), зберігаючи перехід рядка як межу
-    text = strip_comments(text)
-
-    # 2. згорнути пробіли й переводи рядків поза рядками
-    single: list[str] = []
-    in_string = False
-    escaped = False
-    for char in text:
-        if escaped:
-            single.append(char)
-            escaped = False
-            continue
-        if char == "\\" and in_string:
-            single.append(char)
-            escaped = True
-            continue
-        if char == '"':
-            in_string = not in_string
-            single.append(char)
-            continue
-        single.append(" " if (not in_string and char in "\n\r\t") else char)
-
-    result = []
-    in_string = False
-    escaped = False
-    previous_space = False
-    for char in "".join(single):
-        if escaped:
-            result.append(char)
-            escaped = False
-            previous_space = False
-            continue
-        if char == "\\" and in_string:
-            result.append(char)
-            escaped = True
-            continue
-        if char == '"':
-            in_string = not in_string
-            result.append(char)
-            previous_space = False
-            continue
-        if not in_string and char == " ":
-            if previous_space:
-                continue
-            previous_space = True
-        else:
-            previous_space = False
-        result.append(char)
-    return "".join(result).strip()
+    without_comments = strip_comments(text)
+    single_line = _newlines_to_spaces(without_comments)
+    return _squeeze_spaces(single_line).strip()
 
 
 def tokens(text: str) -> list[str]:
