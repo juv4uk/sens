@@ -430,12 +430,14 @@ fn expect_byte_list(value: &Value, limit: Option<usize>, span: Span) -> Result<V
         match current {
             Value::Nil => return Ok(bytes),
             Value::Pair(node) => {
-                if limit.is_some_and(|maximum| bytes.len() >= maximum) {
-                    return Err(LanguageError::new(
-                        ErrorKind::OutOfMemory,
-                        format!("записати-байти-файла: configured byte limit exceeded ({maximum})"),
-                        span,
-                    ));
+                if let Some(maximum) = limit {
+                    if bytes.len() >= maximum {
+                        return Err(LanguageError::new(
+                            ErrorKind::OutOfMemory,
+                            format!("записати-байти-файла: configured byte limit exceeded ({maximum})"),
+                            span,
+                        ));
+                    }
                 }
                 // SENS arithmetic now returns exactly qualified D24+ numbers.
                 // The FS host transports raw bytes only: decode 0..255 at
