@@ -947,7 +947,7 @@ const Parser = struct {
         const separator = try d2Word("пропуск");
         const close = try d2Word("закрити");
         const dot = try d2Word("крапка");
-        const head_role: TokenRole = if (role == .quoted) .quoted else .call_head;
+        const head_role: TokenRole = if (role == .quoted or role == .datum) role else .call_head;
         const item_role: TokenRole = if (role == .quoted) .quoted else .datum;
 
         const head_start = self.cursor;
@@ -1471,4 +1471,22 @@ test "односимвольний кириличний параметр роз�
         const length = try Translator.translate(source, output[0..]);
         try std.testing.expect(length > 0);
     }
+}
+
+test "список у позиції даних не вимагає викличного голови" {
+    var output: [2048]Trit = undefined;
+    // `(а б)` під `як-є` — дані: `а` не мусить бути доменною поверхнею.
+    // Те саме для вкладеної форми у позиції аргументу.
+    _ = try Translator.translate("(як-є (а б))", output[0..]);
+    _ = try Translator.translate("(додати 1 (а б))", output[0..]);
+}
+
+test "виклик на верхньому рівні досі падає fail-closed" {
+    var output: [2048]Trit = undefined;
+    // Межа послаблення: голів верхньорівневого виклику мусить бути поверхнею
+    // або зв'язаним іменем. Позиція даних цього не скасовує.
+    try std.testing.expectError(
+        error.UnresolvedCallHead,
+        Translator.translate("(невідома-голова)", output[0..]),
+    );
 }
