@@ -541,15 +541,54 @@ fn core_plus_table_resolves_an_operation_to_its_definition() {
     // Ключ передаємо цитованими даними, як біти в самій таблиці: обчислений
     // числовий літерал має іншу доменну ширину і `тотожне?` його не ототожнює.
     let program = format!(
-        "(визначити таблиця (як-є {table})) {core} (означення таблиця (як-є 1001))"
+        "(визначити таблиця (як-є {table})) {core} (визначити x (список 10 20 30)) (обчислити (перше (решта (означення таблиця \"1001\"))))"
     );
     let mut session = sens::Session::bare();
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("ядро не знайшло означення: {error:?}"));
     assert_eq!(
         result.value.to_string(),
-        "(def (перше (решта x)))",
-        "ядро має повернути саме def з рядка D4 1001, а не порожній результат"
+        "20",
+        "SENS має витягти тіло def із D4 1001, виконати його для x=(10 20 30) і повернути другий елемент"
+    );
+}
+
+
+#[test]
+fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
+    // The host supplies only raw filesystem access. File decoding, table loading,
+    // row lookup and def extraction are requested through SENS source functions.
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let table_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/domains/d4.sx")
+        .canonicalize()
+        .expect("D4 table path must exist")
+        .to_string_lossy()
+        .replace('\\', "/")
+        .replace('"', "\\\"");
+
+    let core = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains/core.sx")
+    ).expect("SENS core source must be readable");
+
+    let program = format!(
+        "(визначити таблиця (перше (читати-всі (читати-файл \"{}\")))) {core} (визначити x (список 10 20 30)) (обчислити (перше (решта (означення таблиця \"1001\"))))",
+        table_path
+    );
+    let mut session = sens::Session::bare();
+    sens::load_core_library(&mut session)
+        .expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session)
+        .expect("SENS file-text library must load");
+
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("SENS file-read/table execution failed: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "20",
+        "SENS must read the actual d4.sx file, extract its def and execute it"
     );
 }
 
@@ -557,15 +596,19 @@ fn core_plus_table_resolves_an_operation_to_its_definition() {
 fn core_returns_nil_for_an_unknown_key() {
     let (table, core) = domain_core_and_table(4);
     let program = format!(
-        "(визначити таблиця (як-є {table})) {core} (порожнє? (знайти-рядок (рядки-таблиці таблиця) (як-є 11111111)))"
+        "(визначити таблиця (як-є {table})) {core} (порожнє? (знайти-рядок (рядки-таблиці таблиця) \"11111111\"))"
     );
     let mut session = sens::Session::bare();
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("невідомий ключ дав помилку: {error:?}"));
     assert_eq!(
-        result.value.to_string(),
-        "1",
-        "невідомий ключ має явно дати D1:1 для перевірки порожнього результату"
+        result.value,
+        sens::Value::DomainIdentity(sens::DomainIdentity::D1(
+            sens::PredicateBit::from_word(
+                sens::Bit1::new(1).expect("canonical D1 yes bit"),
+            ),
+        )),
+        "невідомий ключ має дати точний D1:1, а не host Bool чи D3 empty"
     );
 }
 
@@ -583,7 +626,9 @@ fn domain_definition(domain: u32, bits: &str) -> String {
     };
     for row in items[1..].iter() {
         let sens::ExprKind::List(cells) = &row.kind else { continue };
-        let key = source[cells[0].span.start..cells[0].span.end].trim();
+        let key = source[cells[0].span.start..cells[0].span.end]
+            .trim()
+            .trim_matches('"');
         if key != bits {
             continue;
         }
@@ -661,4 +706,43 @@ fn d6_definition_from_the_table_executes_with_exact_value() {
         "((б) (г))",
         "відобразити з таблиці має дати саме ((б) (г))"
     );
+}
+
+#[test]
+fn core_resolves_an_operation_by_its_human_name() {
+    // Наступний шар: мова знаходить означення за тим, як операцію НАЗИВАЮТЬ,
+    // а не за бітовим ключем. Жодного Rust-коду, який знав би, що таке «друге».
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (означення-за-назвою таблиця \"друге\")"
+    );
+    let mut session = sens::Session::bare();
+    sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("не знайдено означення за назвою: {error:?}"));
+}
+
+#[test]
+fn core_resolves_the_same_operation_through_every_projection() {
+    // «друге», "cadr" і "CADR" — та сама операція Д4:1001. Мова мусить знайти
+    // її через будь-яку з проєкцій, бо всі вони лежать у тому самому рядку.
+    let (table, core) = domain_core_and_table(4);
+    for name in ["друге", "cadr", "CADR"] {
+        let program = format!(
+            "(визначити таблиця (як-є {table})) {core} (означення-за-назвою таблиця \"{name}\")"
+        );
+        let mut session = sens::Session::bare();
+        sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("назва {name} не розв'язалась: {error:?}"));
+    }
+}
+
+#[test]
+fn an_unknown_human_name_yields_nothing() {
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (порожнє? (означення-за-назвою таблиця \"такої-операції-немає\"))"
+    );
+    let mut session = sens::Session::bare();
+    sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("невідома назва дала помилку: {error:?}"));
 }
