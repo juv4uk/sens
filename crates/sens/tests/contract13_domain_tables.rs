@@ -195,7 +195,7 @@ fn c13_all_984_derived_cadr_family_definitions_match_their_projection_paths() {
         // from the same independent path oracle and compare the whole value.
         let tree = complete_pair_tree(9, 0);
         let setup = format!(
-            "(визначити таблиця (як-є {table})) {core} (визначити x {tree})"
+            "(визначити таблиця (як-є {table})) {core} (визначити x (як-є {tree}))"
         );
         let mut session = Session::bare();
         sens::eval_program(&setup, &mut session)
