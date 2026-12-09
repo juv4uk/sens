@@ -13,13 +13,40 @@
 | Артефакт | Поточний стан | Межа доказу |
 |---|---|---|
 | `lib/domains/d1.sx` … `d11.sx` | Усі 11 файлів присутні; 2558 рядків (D1–D10 повні, D11 512/2048) | Це повний набір серіалізованих координат, але не повний semantic/proof image |
-| `lib/domains/core.sx` | SENS-визначення пошуку за ключем/назвою та витягання `def` | Працює в тестовому evaluator harness; public file-reader closure ще не доведено |
+| `lib/domains/core.sx` | SENS-визначення пошуку за ключем/назвою, витягання `def` і перша стадія route→trits | Є public file-reader witnesses для D4 та тестові маршрути; Domain Table 2 validation і повний typed multi-domain Translator ще не доведені |
 | `lib/domains/semantics/dN.yaml` | Overlay значень/описів для частини D1–D6; 126 описаних операцій | Опис `semantics` не є законом/доказом і не є виконавчим `def` |
 | D4 definition overlay | Чотири композиційні тіла в `semantics/d4.yaml` → `d4.yaml` → `d4.sx` | Вони виконувалися в попередніх harness-свідках; канонічне походження й admission ще потребують schema v2 |
 | `scripts/check_domain_tables_selfsufficient.py` | Структурний gate: ключ, проєкція, явне `def`, без доменних ключів у core, кількість рядків | Перевіряє форму, не повноту законів/доказів/допусків і не виконання кожного `def` |
 | `docs/test-archive-plan.uk.md` | План evidence-preserving історизації додано та пов’язано з пропозицією | Жоден старий тест ще не архівовано і жоден C12 gate не вимкнено |
 | `crates/sens/tests/contract13_domain_tables.rs` | Окремий C13 integration suite: D4, alias/unknown, усі 984 похідні `c[ad]+r`, parser-compatibility 11 `.sx`, file-reader D4 | Exact-head CI на поточному образі ще очікує; Rust harness надає fixtures/Session, lookup і виконання `def` робить SENS |
 
+### 2.1. Історичний reader checkpoint · main@d0c9ff5 · 9 грудня 2026
+
+Це історичний зріз до filesystem capability та нових тестів нижче, не поточний стан `main`.
+
+- `crates/sens/tests/contract13_domain_tables.rs::c13_sens_public_reader_loads_all_eleven_domain_images` викликає самі SENS `читати-файл` і `читати-всі` для кожного `d1.sx … d11.sx`; перевіряє рівно одну top-level форму й коректний корінь `domain-table-N`.
+- `c13_sens_reader_resolves_d1_d3_surfaces_to_exact_coordinates` читає файли тим самим SENS-шляхом і перевіряє `так → "1"`, `відкрити → "10"`, `перше → "100"` разом із відмовою на невідомій проєкції.
+- Існуючий D4 file-reader witness читає фактичний `d4.sx`, дістає `def` через SENS `core.sx` і виконує його з очікуваним результатом. D4 projection witness тепер також перевіряє Sanskrit `ādi-śeṣa`.
+- Тест у `safety_cost_baseline.rs` переведено на SENS `читати-файл`/`читати-всі` для читання власного `lib/core4.lisp`; це доводить reader path на великому файлі, але не повне самокомпілювання.
+- Exact-head run [48224824048](https://github.com/juv4uk/sens/actions/runs/48224824048) на `d0c9ff5` ще виконується на момент запису. Тому нові file-reader/surface witnesses мають статус **PENDING exact-head CI**, не PASS. Раніші run-и підтверджують, що C13 D4 route і unknown-name negative проходили у своїх попередніх exact-head наборах, але це не повний workflow PASS.
+
+**Точна межа доказу:** SENS тепер реально відкриває та розбирає всі одинадцять поточних `.sx` файлів і знаходить кілька поверхонь. Це ще не означає, що вона перевіряє Domain Table 2 schema, manifest/root digest, всі ключі/дублікати/ambiguity, закони, proof closure, ресурси та admission кожного рядка. До цих перевірок таблиці лишаються v1 migration images, а не завершений C13 Language Image.
+
+Машинно-читабельний проєкт контракту доданий як `contracts/language-contract-13-proposal.lisp`, а кандидатна схема описана в `docs/contract-13/DOMAIN-TABLE-2-DRAFT.uk.md`. Обидва артефакти мають статус PROPOSAL; Contract 12.0 лишається production authority.
+### 2.2. Актуальний checkpoint · main@c84ed15 · 9 грудня 2026
+
+Поточний перевірений `main`: `c84ed15987aa238842f359001a36f059581a6b75`.
+
+- Public SENS reader через `читати-файл`/`читати-всі` відкриває всі 11 поточних `dN.sx`; C13 свідки перевіряють один top-level form і `domain-table-N` root. D1–D3 lookup witness перевіряє точні ширини `так → "1"`, `відкрити → "10"`, `перше → "100"` і fail-closed на невідомій проєкції.
+- Окремі C13 свідки перевіряють витягнення та виконання D4 `def`, завантаження означення `тотожність` із власного `lib/core4.lisp` тим самим SENS reader-ом, довгий 64-координатний маршрут (320 тритів) та читання inert `language-contract-13-proposal.lisp`.
+- Новий `crates/sens/tests/filesystem_contract13.rs` перевіряє три випадки через SENS `lib/fs.lisp` + `lib/utf8.lisp`: коректний UTF-8 текст, некоректні байти з явною відмовою `invalid-utf8`, та відсутній файл із host capability error. Host надає сирі байти; UTF-8 validation/encode/decode виконує SENS.
+- Поточні low-level host bindings — `читати-байти-файла` та `записати-байти-файла`; legacy `читати-сирий-текст-файла` ще зареєстрований у `sens-host`, але `lib/fs.lisp` має переходити на байтовий контракт. Ці імена не отримують вигаданих D1–D11 координат.
+- Кандидатний Domain Table 2 тепер має верхньорівневий `capabilities` каталог. Окремі IDs `filesystem.read-bytes/1` і `filesystem.write-bytes/1` мають surface, request/result, effect, permissions, resources, adapter і provenance. Машинний C13 proposal також має окремий capability namespace, source role `capability-call` і target adapter policy. Обидва документи — PROPOSAL, не ратифіковані.
+- CI `.github/workflows/ci.yml` виконує чотири окремі C13 integration targets: `contract13_domain_tables`, `contract13_trit_accumulator`, `contract13_language_contract_reader`, `filesystem_contract13`.
+- Exact-head run [48226339231](https://github.com/juv4uk/sens/actions/runs/48226339231) на `c84ed15` ще **IN_PROGRESS**: workspace compile та Miri тривають; синтетичні інструменти PASS; C13 крок і filesystem test ще не завершилися; Native/WASI, друга платформа та фізичне утримання flash позначені SKIPPED. Отже C13 filesystem witnesses поки **PENDING**, не PASS.
+- C12 census відкрито окремим draft PR [#6638](https://github.com/juv4uk/sens/pull/6638): 3,782 candidate paths з exact blob SHA/bytes/category і `NOT_CLASSIFIED`. Це інвентар, не архів: старі тести та workflow ще не переміщені/вимкнені, жоден invariant не позначений REPROVED.
+
+**Поточна межа:** SENS уже читає власні файли й сам виконує UTF-8 decode та domain definitions, але Language Image v2 не має реалізованої перевірки повної схеми/digest/law-proof/dependency/admission closure. Capability catalog поки schema design; host adapter є низькорівневим bootstrap transport, а повний target-neutral resolver/ESP32 adapter proof ще відсутній.
 Поточні кількості таблиць: D1=2, D2=4, D3=8, D4=16, D5=32, D6=64, D7=128, D8=256, D9=512, D10=1024, D11=512 — разом 2,558 рядків. D11 навмисно неповний (512 із 2,048).
 
 У таблицях зараз **988 непорожніх `def`**: чотири D4-композиції плюс **984 похідні селектори** родини `c[ad]+r` (D5=8, D6=16, D8=64, D9=128, D10=256, D11=512; D7 є окремим Text7-доменом і не входить у цю родину). Генератор `scripts/derive_ladder_definitions.py` механічно перетворює `a → перше`, `d → решта`; `domains_yaml_to_sens.py` зберігає наявні `def` при генерації. Це композиційні визначення, не 984 окремі примітиви.
@@ -28,11 +55,15 @@
 
 ## 3. Самочитання таблиць — що доведено, а що ні
 
-Тест `the_whole_ladder_is_readable_by_sens_alone` зараз викликає `sens::parse(&source)` з Rust test harness для кожного `.sx`. Це доводить, що чинний SENS parser може розібрати синтаксис кожного файла. Це **не** доводить, що виконувана SENS-програма сама відкриває 11 файлів, перевіряє schema/digest/dependency closure і завантажує їх як Language Image.
+Є три рівні доказу, які не можна плутати.
 
-File-reader має окремий перехідний шлях: `sens-host` надає raw UTF-8 read capability, а `lib/fs.lisp` інтерпретує транспортний статус. Попередні випробування виявили, що `як-є decoded` утворює D2/W7-структуру, а не атом; також не можна додатково цитувати звичайний рядковий маркер. Останнє виправлення повернуло host status як `Value::String` і порівнює його з прямим літералом `"decoded"` (коміти `1cc8e2f6`, `210699a0`, `3e121e05`). `lib/fs.sens` перегенеровано commit `81e505b6`. Поточні exact-head CI `48218445390` ще йдуть на SHA до mint; для остаточного file-reader proof потрібен CI checkout на/після `81e505b6`. Не підміняти SENS reader розбором `std::fs` у Rust тесті.
+1. `the_whole_ladder_is_readable_by_sens_alone` викликає `sens::parse(&source)` з Rust harness для кожного `.sx`: це лише parser compatibility.
+2. C13 public-reader tests запускають самі SENS `читати-файл` і `читати-всі` над реальними `d1.sx … d11.sx`, перевіряють кожен `domain-table-N` root і окремі українські проєкції D1–D3. D4 witness дістає фактичний `def` із прочитаного файла та виконує його SENS-кодом. Окремий Core4 witness завантажує перше власне означення через SENS reader і викликає `тотожність` у тій самій сесії.
+3. `filesystem_contract13.rs` перевіряє публічний шлях файлового тексту: host передає raw bytes, а SENS-код із `lib/utf8.lisp` декодує валідний UTF-8, відхиляє пошкоджені байти та зберігає помилку для відсутнього файла. Це bootstrap host capability witness, не повний каталог усіх зовнішніх capability.
 
-Для справжнього self-reader acceptance потрібні: SENS читає реальний файл; валідовує версію схеми, digest, exact `(domain,width,bits)`, дублікати, проєкції, закони, докази, залежності й ресурси; знаходить definition; перевіряє її статуси; виконує позитивний випадок і відмовляє на негативному/не допущеному.
+**Що ще НЕ доведено:** SENS ще не читає/перевіряє повну Domain Table 2 schema, manifest/root digest проти довіреної межі, усі widths/leading zeroes/дублі, ambiguity кожної surface, закони/proofs/dependency closure, незалежні стани resident/callable/implemented/executable/admitted та resource bounds кожного запису. Не підміняти ці перевірки Rust parser або структурним Python gate-ом.
+
+Capability catalog відокремлено від доменної тотожності: `filesystem.read-bytes/1` та `filesystem.write-bytes/1` — versioned external contracts, не D-координати. SENS володіє UTF-8 перетворенням; host/ESP32 adapters мають лише реалізовувати дозволений байтовий транспорт. Поточний каталог — схема-пропозиція, не runtime resolver.
 
 ## 4. Авторитет таблиць і визначення функцій
 

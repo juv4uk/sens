@@ -40,7 +40,7 @@ fn c13_all_four_nonempty_d4_definitions_execute_from_the_table() {
 #[test]
 fn c13_projection_names_resolve_to_one_coordinate_and_unknown_names_fail_closed() {
     let (table, core) = domain_table_and_core(4);
-    for name in ["друге", "cadr", "CADR"] {
+    for name in ["друге", "ādi-śeṣa", "cadr", "CADR"] {
         let program = format!(
             "(визначити таблиця (як-є {table})) {core} (координата-за-назвою таблиця \"{name}\")"
         );
@@ -63,7 +63,7 @@ fn c13_projection_names_resolve_to_one_coordinate_and_unknown_names_fail_closed(
 #[test]
 fn c13_definition_lookup_accepts_every_surface_projection() {
     let (table, core) = domain_table_and_core(4);
-    for name in ["друге", "cadr", "CADR"] {
+    for name in ["друге", "ādi-śeṣa", "cadr", "CADR"] {
         let program = format!(
             "(визначити таблиця (як-є {table})) {core} (визначити x (список 10 20 30)) (обчислити (перше (решта (означення-за-назвою таблиця \"{name}\"))))"
         );
@@ -231,6 +231,47 @@ fn c13_all_984_derived_cadr_family_definitions_match_their_projection_paths() {
 }
 
 #[test]
+fn c13_sens_public_reader_loads_all_eleven_domain_images() {
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let mut session = Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
+    for domain in 1..=11u32 {
+        let path = root
+            .join(format!("d{domain}.sx"))
+            .canonicalize()
+            .unwrap_or_else(|error| panic!("D{domain}: table path must exist: {error}"))
+            .to_string_lossy()
+            .replace('\\', "/")
+            .replace('"', "\\\"");
+
+        // SENS reads the file and insists that it contains exactly one table form.
+        let program = format!(
+            "(визначити форми (читати-всі (читати-файл \"{}\"))) \
+             (за-умовою \
+               ((порожнє? форми) ()) \
+               ((порожнє? (решта форми)) (перше форми)) \
+               (так ()))",
+            path
+        );
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("D{domain}: SENS reader rejected table image: {error:?}"));
+
+        let expected = format!("(domain-table-{domain}");
+        let rendered = result.value.to_string();
+        assert!(
+            rendered.starts_with(&expected),
+            "D{domain}: expected exactly one table expression beginning {expected:?}, got {}",
+            rendered.chars().take(80).collect::<String>()
+        );
+    }
+}
+
+#[test]
 fn c13_each_serialized_domain_table_is_one_parseable_sens_expression() {
     // Parser compatibility only: this does not claim public SENS file-reader closure.
     for domain in 1..=11u32 {
@@ -312,5 +353,147 @@ fn c13_unknown_coordinate_fails_without_publishing_partial_trits() {
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("unknown coordinate should be a result: {error:?}"));
     assert_eq!(result.value.to_string(), "(\"error\" ())");
+}
+
+
+
+#[test]
+fn c13_sens_reader_resolves_d1_d3_surfaces_to_exact_coordinates() {
+    // The data tables are opened by the SENS file-reader. Rust supplies only
+    // the test harness and the SENS source file for the current table core.
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
+    let core = std::fs::read_to_string(root.join("core.sx"))
+        .expect("SENS domain-table core source must be present");
+    let cases = [
+        (1u32, "так", "\"1\""),
+        (2u32, "відкрити", "\"10\""),
+        (3u32, "перше", "\"100\""),
+    ];
+
+    for (domain, surface, expected) in cases {
+        let path = root
+            .join(format!("d{domain}.sx"))
+            .canonicalize()
+            .unwrap_or_else(|error| panic!("D{domain}: table path unavailable: {error}"))
+            .to_string_lossy()
+            .replace('\\', "/")
+            .replace('"', "\\\"");
+
+        let program = format!(
+            "(визначити таблиця (перше (читати-всі (читати-файл \"{}\")))) {core} (координата-за-назвою таблиця \"{}\")",
+            path, surface
+        );
+        let mut session = Session::bare();
+        sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+        sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("D{domain}: projection {surface} failed: {error:?}"));
+        assert_eq!(
+            result.value.to_string(),
+            expected,
+            "D{domain}: projection {surface} must preserve its exact coordinate width"
+        );
+
+        let unknown = "(координата-за-назвою таблиця \"невідома-проєкція\")";
+        let rejected = sens::eval_program(unknown, &mut session)
+            .unwrap_or_else(|error| panic!("D{domain}: unknown projection raised: {error:?}"));
+        assert!(
+            matches!(rejected.value, Value::Nil),
+            "D{domain}: unknown projection must not mint a coordinate"
+        );
+    }
+}
+
+fn c13_is_core4_define_form(value: &Value) -> bool {
+    let Value::Pair(form) = value else {
+        return false;
+    };
+    matches!(
+        &form.head,
+        Value::DomainIdentity(identity)
+            if matches!(identity, sens::DomainIdentity::D4(_))
+                && identity.packed_bits() == 0b0011
+    )
+}
+
+#[test]
+fn c13_sens_read_all_preserves_core4_top_level_definitions() {
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/core4.lisp")
+        .canonicalize()
+        .expect("Core4 source path must exist")
+        .to_string_lossy()
+        .replace('\\', "/")
+        .replace('"', "\\\"");
+
+    let mut session = Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+
+    // Only the filesystem boundary is host-provided. SENS invokes read-all,
+    // then the witness inspects exact Value structure rather than display text.
+    let program = format!("(читати-всі (читати-файл \"{}\"))", path);
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("SENS read-all rejected core4.lisp: {error:?}"));
+
+    let mut remaining = &result.value;
+    let mut top_level_forms = 0usize;
+    let mut define_forms = 0usize;
+    while let Value::Pair(node) = remaining {
+        top_level_forms += 1;
+        if c13_is_core4_define_form(&node.head) {
+            define_forms += 1;
+        }
+        remaining = &node.tail;
+    }
+
+    assert!(
+        matches!(remaining, Value::Nil),
+        "read-all must return a proper top-level form list"
+    );
+    assert!(
+        top_level_forms > 1000,
+        "SENS read-all must return the complete Core4 form sequence; found {top_level_forms} forms"
+    );
+    assert!(
+        define_forms > 1000,
+        "SENS read-all must preserve exact D4:0011 DEFINE heads; found {define_forms} definitions"
+    );
+}
+
+#[test]
+fn c13_sens_loads_and_executes_a_core4_definition_via_its_reader() {
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/core4.lisp")
+        .canonicalize()
+        .expect("Core4 source path must exist")
+        .to_string_lossy()
+        .replace('\\', "/")
+        .replace('"', "\\\"");
+
+    let program = format!(
+        r#"(обчислити (перше (читати-всі (читати-файл "{}")))) (тотожність 42)"#,
+        path
+    );
+    let mut session = Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("SENS could not load and execute Core4's first definition: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "42",
+        "the definition read from Core4 must be installed and callable in the same session"
+    );
 }
 
