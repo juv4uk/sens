@@ -424,13 +424,11 @@ impl Environment {
                 "процес-запустити-сирий".to_owned(),
             ]
         };
-        Self::root()
+        // Derive from the complete closed profile so new host channels
+        // (for example monotonic time) are not accidentally inherited.
+        Self::untrusted()
             .with_process_allowlist(allowed_processes)
             .with_host_capability_allowlist(allowed_host)
-            .with_fs_read_roots(Vec::new())
-            .with_fs_write_roots(Vec::new())
-            .with_tcp_connect_allowlist(Vec::new())
-            .with_tcp_listen_allowlist(Vec::new())
     }
 
     /// Host-механізм — не значення та не семантика SENS.
