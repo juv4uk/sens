@@ -560,22 +560,19 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
     INSTALL_HOST.call_once(sens_host::install);
 
     let table_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../lib/domains/d4.sx");
-    let table_path = table_path
+        .join("../../lib/domains/d4.sx")
         .canonicalize()
         .expect("D4 table path must exist")
         .to_string_lossy()
-        .replace('\\\\', "/")
-        .replace('"', "\\\\"");
+        .replace('\\', "/")
+        .replace('"', "\\\"");
 
     let core = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains/core.sx")
     ).expect("SENS core source must be readable");
 
     let program = format!(
-        "(визначити таблиця (перше (читати-всі (читати-файл \\"{}\\")))) {core} \\
-         (визначити x (список 10 20 30)) \\
-         (обчислити (перше (решта (означення таблиця \\"1001\\"))))",
+        "(визначити таблиця (перше (читати-всі (читати-файл \"{}\")))) {core} (визначити x (список 10 20 30)) (обчислити (перше (решта (означення таблиця \"1001\"))))",
         table_path
     );
     let mut session = sens::Session::bare();
