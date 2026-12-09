@@ -96,9 +96,24 @@ fn assertNumericBufferFitsEveryCandidate() void {
     }
 }
 
+// Дешеві гарантії для звужувальних перетворень.
+//
+// `@intCast` у Safe панікує, а у Fast — невизначена поведінка. Там, де
+// значення обмежене константою, надійніше перевірити саму константу на
+// компіляції: тоді перетворення доказово безпечне й коштує нуль.
+fn assertNarrowingCastsAreSafe() void {
+    if (domain_tables.len + 1 > std.math.maxInt(u8)) {
+        @compileError("номер домену не вміщається в u8");
+    }
+    if (domain_lookup_capacity > std.math.maxInt(u64)) {
+        @compileError("domain_lookup_capacity не вміщається в u64");
+    }
+}
+
 comptime {
     assertDomainTablesAreExact();
     assertNumericBufferFitsEveryCandidate();
+    assertNarrowingCastsAreSafe();
 }
 
 pub const Error = error{
@@ -563,7 +578,9 @@ fn parseUnsignedDecimal(digits: []const u8) Error!u256 {
         if (!std.ascii.isDigit(digit)) return error.UnsupportedNumericLiteral;
         const multiplied = @mulWithOverflow(value, @as(u256, 10));
         if (multiplied[1] != 0) return error.NumericOverflow;
-        const added = @addWithOverflow(multiplied[0], @as(u256, @intCast(digit - '0')));
+        // digit уже перевірено isDigit, тому значення 0..9: розширюємо, а не
+        // звужуємо — рантайм-перевірці @intCast тут нема чого робити.
+        const added = @addWithOverflow(multiplied[0], @as(u256, digit - '0'));
         if (added[1] != 0) return error.NumericOverflow;
         value = added[0];
     }
@@ -674,7 +691,7 @@ fn parseExactRational(token: []const u8) Error!ExactRational {
             if (!std.ascii.isDigit(digit)) return error.UnsupportedNumericLiteral;
             const multiplied = @mulWithOverflow(exponent, @as(usize, 10));
             if (multiplied[1] != 0) return error.NumericOverflow;
-            const added = @addWithOverflow(multiplied[0], @as(usize, @intCast(digit - '0')));
+            const added = @addWithOverflow(multiplied[0], @as(usize, digit - '0'));
             if (added[1] != 0) return error.NumericOverflow;
             exponent = added[0];
             if (exponent > numeric_max_width) return error.NumericOverflow;
