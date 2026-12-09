@@ -99,7 +99,22 @@ fn put_canonical_compiler_len(out: &mut Vec<u8>, len: usize) {
     out.extend_from_slice(&(len as u64).to_le_bytes());
 }
 
-fn encode_canonical_compiler_value(value: &Value, out: &mut Vec<u8>) -> Result<(), String> {
+/// Кодує `Value` у канонічні байти для хешу доказового артефакту.
+///
+/// `depth` — межа **симетрична до декодера**. `decode_value` уже має
+/// `MAX_CANONICAL_COMPILER_DEPTH`, а кодер не мав жодної: плоский список на
+/// мільйон комірок давав мільйон кадрів стеку — abort, а не `Err`. Тобто
+/// round-trip був захищений в один бік.
+fn encode_canonical_compiler_value(
+    value: &Value,
+    out: &mut Vec<u8>,
+    depth: usize,
+) -> Result<(), String> {
+    if depth > MAX_CANONICAL_COMPILER_DEPTH {
+        return Err(format!(
+            "canonical compiler-value encoding exceeds {MAX_CANONICAL_COMPILER_DEPTH} levels"
+        ));
+    }
     match value {
         Value::Nil => out.push(0x00),
         Value::DomainIdentity(identity) => {
@@ -130,8 +145,8 @@ fn encode_canonical_compiler_value(value: &Value, out: &mut Vec<u8>) -> Result<(
         }
         Value::Pair(node) => {
             out.push(0x04);
-            encode_canonical_compiler_value(&node.head, out)?;
-            encode_canonical_compiler_value(&node.tail, out)?;
+            encode_canonical_compiler_value(&node.head, out, depth + 1)?;
+            encode_canonical_compiler_value(&node.tail, out, depth + 1)?;
         }
         other => {
             return Err(format!(
@@ -149,7 +164,7 @@ fn encode_canonical_compiler_value(value: &Value, out: &mut Vec<u8>) -> Result<(
 /// Pair, and owns no compiler meaning or backend policy.
 pub fn compiler_evidence_canonical_bytes(value: &Value) -> Result<Vec<u8>, String> {
     let mut encoded = Vec::new();
-    encode_canonical_compiler_value(value, &mut encoded)?;
+    encode_canonical_compiler_value(value, &mut encoded, 0)?;
     Ok(encoded)
 }
 
