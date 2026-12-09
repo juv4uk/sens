@@ -126,6 +126,9 @@ jobs:
       # Образ капабіліті мусить відповідати Rust-хосту й лишатися SENS-читабельним.
       - name: Образ капабіліті відповідає хосту
         run: python3 scripts/extract_capabilities.py --check
+      # Мовний образ (lib/image) мусить відповідати довіднику (lib/domains).
+      - name: Мовний образ відповідає довіднику
+        run: python3 scripts/build_language_image.py --check
       # Крок 1 доктрини CML: SENS-owned exact-domain export мусить відтворюватися
       # з ратифікованих таблиць. D10/D11 навмисно без чинної ратифікації, тому
       # --allow-unratified: їхня відсутність відома й задокументована, а дрейф
