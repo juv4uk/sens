@@ -475,8 +475,12 @@ pub(crate) mod fasl {
                         if *remaining > 0 {
                             break;
                         }
+                        // Закриття списку мусить знайти на вершині стека саме
+                        // відкритий список: кількість елементів уже звірена
+                        // лічильником `remaining`, тож інший варіант означав би
+                        // дефект самого стека, а не вхідних даних.
                         let Some(Open::List { items, .. }) = stack.pop() else {
-                            unreachable!()
+                            unreachable!("open stack top is not the list being closed")
                         };
                         done = fasl_expr(ExprKind::List(items.into()));
                     }
@@ -485,8 +489,10 @@ pub(crate) mod fasl {
                             *head = Some(done);
                             break;
                         }
+                        // Голова пари вже заповнена попереднім кроком, і стек
+                        // мусить тримати саме цю пару.
                         let Some(Open::Pair { head: Some(head) }) = stack.pop() else {
-                            unreachable!()
+                            unreachable!("open stack top is not the pair whose head was just filled")
                         };
                         done = fasl_expr(ExprKind::Pair(Rc::new(head), Rc::new(done)));
                     }
@@ -754,8 +760,12 @@ pub(crate) mod wire {
                         if *remaining > 0 {
                             break;
                         }
+                        // Закриття списку мусить знайти на вершині стека саме
+                        // відкритий список: кількість елементів уже звірена
+                        // лічильником `remaining`, тож інший варіант означав би
+                        // дефект самого стека, а не вхідних даних.
                         let Some(Open::List { items, .. }) = stack.pop() else {
-                            unreachable!()
+                            unreachable!("open stack top is not the list being closed")
                         };
                         done = expr(ExprKind::List(items.into()));
                     }
@@ -764,8 +774,10 @@ pub(crate) mod wire {
                             *head = Some(done);
                             break;
                         }
+                        // Голова пари вже заповнена попереднім кроком, і стек
+                        // мусить тримати саме цю пару.
                         let Some(Open::Pair { head: Some(head) }) = stack.pop() else {
-                            unreachable!()
+                            unreachable!("open stack top is not the pair whose head was just filled")
                         };
                         done = expr(ExprKind::Pair(Rc::new(head), Rc::new(done)));
                     }

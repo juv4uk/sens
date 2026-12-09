@@ -97,7 +97,9 @@ pub(super) fn invoke(
         0b001110 => d5(0b01010), // ADD1 = D5 PLUS(x, 1)
         0b001111 => d5(0b01011), // SUB1 = D5 DIFFERENCE(x, 1)
         0b010010 => d5(0b01011), // NEG = D5 DIFFERENCE(0, x)
-        _ => unreachable!(),
+        // Виклик допускають лише три D6-тотожності; будь-яка інша —
+        // дефект маршрутизації, а не вхідних даних.
+        other => unreachable!("D6 unary arithmetic admits only ADD1/SUB1/NEG, got {other:#08b}"),
     };
 
     Some(

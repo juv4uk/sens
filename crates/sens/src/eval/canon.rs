@@ -878,3 +878,90 @@ pub(crate) fn bind_language_definition(name: &str, value: &Value, environment: &
     }
     environment.bind_code_slot_once(sid, value.clone());
 }
+
+#[cfg(test)]
+mod d9_admission_agreement_tests {
+    //! Узгодженість двох списків D9.
+    //!
+    //! `DomainIdentity::core_operation()` (`domain_identity.rs`) і
+    //! `d9_primitive_kind()` (тут) описують різні, але **вкладені** набори:
+    //!
+    //!   * `core_operation` допускає сім явних кодів ПЛЮС усю родину
+    //!     CAR/CDR-селекторів (`bits >> 6 == 0b011 | 0b100`), тобто 135 значень;
+    //!   * `d9_primitive_kind` — лише сім, що мають конкретний механізм.
+    //!
+    //! Тому рівність тут **не** є інваріантом, і перша версія цього тесту
+    //! помилялась саме на цьому (CI: 128 розбіжностей `core_operation=true,
+    //! d9_primitive_kind=false`).
+    //!
+    //! Справжній інваріант — **вкладеність**: якщо механізм є, то носій
+    //! мусить бути. Саме вона охороняє `lower.rs`:
+    //!
+    //!     has_d9_mechanism(identity)  =>  core_operation().is_some()
+    //!
+    //! Якщо колись з'явиться код у `d9_primitive_kind` без відповідного
+    //! допуску в `core_operation`, `lower.rs` панікуватиме на користувацькому
+    //! джерелі. Цей тест робить таку розбіжність неможливою непоміченою.
+
+    use super::{d9_primitive_kind, has_d9_mechanism};
+    use crate::{Bit9, CoreD9, DomainIdentity};
+
+    fn d9(bits: u16) -> DomainIdentity {
+        let word = Bit9::new(bits).expect("bits < 512 is a valid nine-bit word");
+        DomainIdentity::D9(CoreD9::from_word(word))
+    }
+
+    #[test]
+    fn every_mechanism_has_a_core_carrier() {
+        let mut orphans = Vec::new();
+        for bits in 0..512u16 {
+            let identity = d9(bits);
+            if has_d9_mechanism(identity) && identity.core_operation().is_none() {
+                orphans.push(format!("D9:{bits:09b}"));
+            }
+        }
+        assert!(
+            orphans.is_empty(),
+            "механізм без носія — `lower.rs` панікуватиме:\n{}",
+            orphans.join("\n")
+        );
+    }
+
+    #[test]
+    fn the_admitted_mechanism_set_has_exactly_seven_members() {
+        // Коментар у `has_d9_mechanism` каже «сім ратифікованих D9-механізмів».
+        // Якщо число зміниться, це мусить бути свідомим рішенням.
+        let admitted = (0..512u16).filter(|bits| has_d9_mechanism(d9(*bits))).count();
+        assert_eq!(admitted, 7, "ратифікований набір механізмів D9 мусить містити сім кодів");
+    }
+
+    #[test]
+    fn the_selector_family_is_a_strict_superset_of_the_mechanisms() {
+        // Документує фактичне співвідношення: носіїв більше, ніж механізмів,
+        // і різниця — саме родина селекторів. Якщо ця рівність колись
+        // порушиться, зміниться і сенс вкладеності вище.
+        let carriers = (0..512u16)
+            .filter(|bits| d9(*bits).core_operation().is_some())
+            .count();
+        let mechanisms = (0..512u16).filter(|bits| has_d9_mechanism(d9(*bits))).count();
+        assert!(
+            carriers > mechanisms,
+            "носіїв ({carriers}) мусить бути більше за механізми ({mechanisms})"
+        );
+        assert_eq!(carriers, 7 + 128, "сім явних кодів плюс 128 селекторів");
+    }
+
+    #[test]
+    fn primitive_kind_agrees_with_has_d9_mechanism() {
+        // `has_d9_mechanism` — це просто `d9_primitive_kind(..).is_some()`.
+        // Перевіряємо на всьому просторі, щоб обгортка не розійшлася з тілом.
+        for bits in 0..512u16 {
+            let identity = d9(bits);
+            assert_eq!(
+                has_d9_mechanism(identity),
+                d9_primitive_kind(identity).is_some(),
+                "D9:{bits:09b}: обгортка й тіло розійшлися"
+            );
+        }
+    }
+}
