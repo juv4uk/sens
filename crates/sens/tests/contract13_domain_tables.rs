@@ -142,7 +142,6 @@ fn complete_pair_tree(depth: usize, leaf_index: usize) -> String {
 #[test]
 fn c13_all_984_derived_cadr_family_definitions_match_their_projection_paths() {
     let domains_and_expected = [(5u32, 8usize), (6, 16), (8, 64), (9, 128), (10, 256), (11, 512)];
-    let tree = complete_pair_tree(9, 0);
     let mut verified = 0usize;
 
     for (domain, expected_count) in domains_and_expected {
@@ -154,6 +153,10 @@ fn c13_all_984_derived_cadr_family_definitions_match_their_projection_paths() {
             "D{domain}: generated c[ad]+r entry count drifted"
         );
 
+        // One full tree supports every path, but a selector shorter than nine
+        // steps returns a subtree rather than a leaf. Build the expected subtree
+        // from the same independent path oracle and compare the whole value.
+        let tree = complete_pair_tree(9, 0);
         let setup = format!(
             "(визначити таблиця (як-є {table})) {core} (визначити x {tree})"
         );
@@ -166,7 +169,9 @@ fn c13_all_984_derived_cadr_family_definitions_match_their_projection_paths() {
             let path_index = letters.bytes().fold(0usize, |value, letter| {
                 (value << 1) | usize::from(letter == b'd')
             });
-            let expected = (1000 + path_index).to_string();
+            let remaining_depth = 9 - letters.len();
+            let first_leaf = path_index << remaining_depth;
+            let expected = complete_pair_tree(remaining_depth, first_leaf);
             let expression = format!(
                 "(обчислити (перше (решта (означення таблиця \"{key}\"))))"
             );
