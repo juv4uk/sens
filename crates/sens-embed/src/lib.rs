@@ -101,8 +101,9 @@ fn invoke_nullary(
         ));
     }
     let mut raw_result = SENS_EMBED_NIL;
-    // SAFETY: registration requires a valid callback and a context that remains
-    // valid until this session releases the host binding; the output pointer is local.
+    // SAFETY: registration keeps callback/context valid until the binding is
+    // released. raw_result is a live, uniquely borrowed local valid only for this
+    // call; the callback must not retain its pointer or re-enter this session.
     let status = unsafe { callback(context, &mut raw_result) };
     if status != 0 {
         return Err(sens::LanguageError::new(
@@ -155,8 +156,9 @@ fn invoke_unary(
     }
 
     let mut raw_result = SENS_EMBED_NIL;
-    // SAFETY: registration requires a valid callback and a context that remains
-    // valid until this session releases the host binding; the output pointer is local.
+    // SAFETY: registration keeps callback/context valid until the binding is
+    // released. raw_result is a live, uniquely borrowed local valid only for this
+    // call; the callback must not retain its pointer or re-enter this session.
     let status = unsafe { callback(context, token, &mut raw_result) };
     if status != 0 {
         return Err(sens::LanguageError::new(
