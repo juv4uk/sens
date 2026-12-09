@@ -2,7 +2,8 @@ name: SENS CI
 # Єдиний центральний workflow SENS (підготовка контракту 13, 2026-12-09).
 # Автоматично (push/PR у main): лише job sens-and-mechanisms — швидкий гейт
 # механізмів і REPL на стандартному ubuntu-24.04, без бенчмарк-проб.
-# Вручну (workflow_dispatch, suite): full — повний набір mechanisms-job,
+# Вручну (workflow_dispatch, suite): full — mechanisms-job плюс research-tools
+# і miri-value-drop (у автоматиці вони вимкнені, щоб авто-гейт лишався швидким),
 # bench-pilot — T01/sphere вимірювання, wasi-runtime-pilot,
 # artifact-retention-probe. Релізні гейти живуть у release*.yml і тут не дублюються.
 
@@ -11,6 +12,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
       suite:
@@ -23,6 +25,10 @@ on:
           - wasi-runtime-pilot
           - artifact-retention-probe
         default: full
+
+concurrency:
+  group: sens-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -67,7 +73,7 @@ jobs:
       - name: Safety baseline — runtime witnesses
         run: cargo test --locked -p sens --lib --test safety_cost_baseline
       - name: Contract 13 — domain table witnesses (proposal)
-        run: cargo test --locked -p sens --test contract13_domain_tables
+        run: cargo test --locked -p sens --test contract13_domain_tables --test contract13_trit_accumulator --test contract13_language_contract_reader --test filesystem_contract13
       - name: Перевірити, що поверхня паніки не зросла
         run: python3 scripts/panic_audit.py
       - name: Перевірити LSP framing bounds
@@ -267,7 +273,7 @@ jobs:
         run: bash scripts/prove-repl-environment.sh "$PWD/target/debug/sens"
 
   research-tools:
-    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'full'
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
     name: Інструменти досліду · синтетичні перевірки
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -462,7 +468,7 @@ jobs:
 
 
   miri-value-drop:
-    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'full'
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
     name: Miri — production Value::drop
     runs-on: ubuntu-24.04
     timeout-minutes: 20
