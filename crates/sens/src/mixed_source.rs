@@ -483,6 +483,89 @@ pub fn parse_mixed_exact_domain_fs_fixture_source(
 /// Parse only the language-owned UTF-8 module through the exact-domain reader.
 /// D9 heads are materialized only on this pinned path; execution still requires
 /// a concrete callable mechanism previously attached to that exact identity.
+/// Lift only the D10 helper call heads concretely defined by the pinned
+/// UTF-8 Lisp module. Exact coordinates come from the generated binding table;
+/// a missing binding is a parse error, never a width/name guess.
+fn lift_pinned_utf8_d10_calls(
+    source: &str,
+    expression: Expr,
+    depth: u32,
+) -> Result<Expr, LanguageError> {
+    const UTF8_D10_CALLS: [&str; 7] = [
+        "це-допустимий-байт-кодування-юнікод-8?",
+        "це-байт-продовження-кодування-юнікод-8?",
+        "наявні-два-байти-продовження-кодування-юнікод-8?",
+        "усі-елементи-є-байтами-кодування-юнікод-8?",
+        "другий-байт-трибайтової-послідовності-кодування-юнікод-8-коректний?",
+        "кодова-одиниця-кодування-юнікод-8-у-допустимому-діапазоні?",
+        "другий-байт-чотирибайтової-послідовності-кодування-юнікод-8-коректний?",
+    ];
+    if depth > MAX_STRUCTURE_DEPTH {
+        return Err(LanguageError::new(
+            ErrorKind::Parse,
+            "pinned UTF-8 D10 source exceeds structure depth",
+            expression.span,
+        ));
+    }
+    let Expr { kind, span } = expression;
+    let ExprKind::List(items) = kind else {
+        return Ok(Expr { kind, span });
+    };
+    if items.is_empty() {
+        return Ok(Expr {
+            kind: ExprKind::List(items),
+            span,
+        });
+    }
+
+    let mut lifted = items.to_vec();
+    let spelling = source_spelling(source, &lifted[0]);
+    if is_legacy_w8_quote_head(source, &lifted[0])
+        || is_exact_quote(&lifted[0])
+        || spelling == Some("'")
+        || spelling == Some("як-є")
+    {
+        // Quoted source data is inert; a D10 spelling inside quote is not a call.
+        return Ok(Expr {
+            kind: ExprKind::List(items),
+            span,
+        });
+    }
+
+    if let Some(name) = spelling.filter(|name| UTF8_D10_CALLS.contains(name)) {
+        let identity = crate::semantic_registry::d10_binding_identity_for_definition(name)
+            .filter(|identity| matches!(identity, DomainIdentity::D10(_)))
+            .ok_or_else(|| {
+                LanguageError::new(
+                    ErrorKind::Parse,
+                    format!("UTF-8 D10 call has no concrete exact binding: {name}"),
+                    lifted[0].span,
+                )
+            })?;
+        lifted[0] = Expr {
+            kind: ExprKind::DomainIdentity(identity),
+            span: lifted[0].span,
+        };
+    } else if matches!(&lifted[0].kind, ExprKind::List(_)) {
+        lifted[0] = lift_pinned_utf8_d10_calls(source, lifted[0].clone(), depth + 1)?;
+    }
+
+    let skip_binding = is_legacy_w8_define_head(source, &items[0])
+        || is_legacy_w8_lambda_head(source, &items[0])
+        || is_legacy_w8_macro_head(source, &items[0])
+        || is_exact_d4_binding_head(&items[0]);
+    for (index, item) in lifted.iter_mut().enumerate().skip(1) {
+        if skip_binding && index == 1 {
+            continue;
+        }
+        *item = lift_pinned_utf8_d10_calls(source, item.clone(), depth + 1)?;
+    }
+    Ok(Expr {
+        kind: ExprKind::List(Rc::from(lifted.into_boxed_slice())),
+        span,
+    })
+}
+
 fn lift_pinned_utf8_d9_strings(
     source: &str,
     expression: Expr,
@@ -547,6 +630,7 @@ pub fn parse_mixed_exact_domain_utf8_source(
         .into_iter()
         .map(|expr| lift_pinned_d8_io(source, expr, 0, false))
         .map(|expr| expr.and_then(|expr| lift_pinned_d9_language_calls(source, expr, 0, false)))
+        .map(|expr| expr.and_then(|expr| lift_pinned_utf8_d10_calls(source, expr, 0)))
         .map(|expr| expr.and_then(|expr| lift_pinned_utf8_d9_strings(source, expr, 0)))
         .map(|expr| expr.and_then(|expr| expand_pinned_utf8_let_star(source, expr, 0)))
         .map(|expr| expr.and_then(qualify_pinned_utf8_numbers))

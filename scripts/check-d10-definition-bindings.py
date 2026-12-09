@@ -45,6 +45,21 @@ def render() -> str:
     rows = concrete_d10_rows()
     if not rows:
         fail("бібліотеки SENS не мають конкретних D10-визначень для binding")
+
+    # Required concrete bindings for the path-pinned UTF-8 reader.
+    required_utf8 = {
+        "0010100001": "це-допустимий-байт-кодування-юнікод-8?",
+        "0010100010": "це-байт-продовження-кодування-юнікод-8?",
+        "0010101011": "наявні-два-байти-продовження-кодування-юнікод-8?",
+        "0010101111": "усі-елементи-є-байтами-кодування-юнікод-8?",
+        "0010110010": "другий-байт-трибайтової-послідовності-кодування-юнікод-8-коректний?",
+        "0010111011": "кодова-одиниця-кодування-юнікод-8-у-допустимому-діапазоні?",
+        "0010111101": "другий-байт-чотирибайтової-послідовності-кодування-юнікод-8-коректний?",
+    }
+    for bits, name in required_utf8.items():
+        row = rows.get(bits)
+        if row is None or name not in names(row):
+            fail(f"UTF-8 D10 definition lacks exact binding {bits} / {name!r}")
     seen: dict[str, str] = {}
     for bits, row in rows.items():
         if len(bits) != 10 or set(bits) - {"0", "1"}:
