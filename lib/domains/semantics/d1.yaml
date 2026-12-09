@@ -1,0 +1,8 @@
+# Hand-authored semantics overlay for D1.
+# Merged into lib/domains/d1.yaml by scripts/domains_to_yaml.py.
+# One line per coordinate; the text is the meaning of the op, not its name.
+schema: sens.domain-semantics/1
+domain: D1
+ops:
+  "0": "false and the empty list at once: the canonical NIL constant, not a function"
+  "1": "true: the canonical T constant, not a function"
