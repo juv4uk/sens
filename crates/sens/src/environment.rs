@@ -319,6 +319,19 @@ impl Environment {
         self
     }
 
+    /// Remaining cons cells in this session's finite budget.
+    ///
+    /// None means this dimension is intentionally unbounded (the trusted
+    /// compatibility profile). A returned Some(n) is a snapshot: hosts should
+    /// use it to bound input materialization, then let cons_list atomically
+    /// charge the final SENS cells.
+    pub fn remaining_cons_budget(&self) -> Option<usize> {
+        let state = self.2.borrow();
+        state
+            .cons_limit
+            .map(|limit| limit.saturating_sub(state.cons_count))
+    }
+
     /// Opts this session into a bounded print transcript: at most `limit`
     /// lines are retained, evicting oldest-first. `output_take_new` still
     /// returns only the lines the consumer has not seen yet. Without this
