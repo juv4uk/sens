@@ -539,22 +539,30 @@ fn core_plus_table_resolves_an_operation_to_its_definition() {
     // Таблицю треба ЦИТУВАТИ: у клітинках `def` лежать вирази з вільним `x`,
     // а `(semantics …)` — не виклик. Без `як-є` SENS спробує їх обчислити.
     let program = format!(
-        "(визначити таблиця (як-є {table})) {core} (означення таблиця \"1001\")"
+        "(визначити таблиця (як-є {table})) {core} (означення таблиця 1001)"
     );
     let mut session = sens::Session::bare();
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("ядро не знайшло означення: {error:?}"));
-    let _ = result;
+    assert_eq!(
+        result.value.to_string(),
+        "(def (перше (решта x)))",
+        "ядро має повернути саме def з рядка D4 1001, а не порожній результат"
+    );
 }
 
 #[test]
 fn core_returns_nil_for_an_unknown_key() {
     let (table, core) = domain_core_and_table(4);
     let program = format!(
-        "(визначити таблиця (як-є {table})) {core} (порожнє? (знайти-рядок (рядки-таблиці таблиця) \"11111111\"))"
+        "(визначити таблиця (як-є {table})) {core} (порожнє? (знайти-рядок (рядки-таблиці таблиця) 11111111))"
     );
     let mut session = sens::Session::bare();
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("невідомий ключ дав помилку: {error:?}"));
-    let _ = result;
+    assert_eq!(
+        result.value,
+        sens::Value::Bool(true),
+        "невідомий ключ має явно дати true для перевірки порожнього результату"
+    );
 }
