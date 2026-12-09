@@ -290,6 +290,23 @@ mod untrusted_session_policy_tests {
         assert!(matches!(result, Some(Err(error)) if error.kind == ErrorKind::MechanismUnavailable));
     }
 
+
+    #[test]
+    fn untrusted_tcp_grants_only_the_exact_process_exception() {
+        let environment = Environment::untrusted_tcp(vec!["git".to_owned()]);
+
+        assert!(environment.is_process_allowed("git"));
+        assert!(!environment.is_process_allowed("sh"));
+        assert!(environment.is_host_capability_allowed("process-run-raw"));
+        assert!(!environment.is_host_capability_allowed("read-file"));
+        assert!(!environment.are_exact_host_capabilities_allowed());
+        assert!(environment.monotonic_nanoseconds().is_none());
+        assert_eq!(environment.fs_read_roots(), Some(Vec::new()));
+        assert_eq!(environment.fs_write_roots(), Some(Vec::new()));
+        assert!(!environment.is_tcp_connect_allowed("127.0.0.1", 80));
+        assert!(!environment.is_tcp_listen_allowed("127.0.0.1", 8080));
+    }
+
     #[test]
     fn disables_exact_capabilities_and_every_host_boundary() {
         let environment = Environment::untrusted();
