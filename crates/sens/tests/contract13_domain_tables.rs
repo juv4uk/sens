@@ -231,6 +231,47 @@ fn c13_all_984_derived_cadr_family_definitions_match_their_projection_paths() {
 }
 
 #[test]
+fn c13_sens_public_reader_loads_all_eleven_domain_images() {
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let mut session = Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
+    for domain in 1..=11u32 {
+        let path = root
+            .join(format!("d{domain}.sx"))
+            .canonicalize()
+            .unwrap_or_else(|error| panic!("D{domain}: table path must exist: {error}"))
+            .to_string_lossy()
+            .replace('\\', "/")
+            .replace('"', "\\\"");
+
+        // SENS reads the file and insists that it contains exactly one table form.
+        let program = format!(
+            "(визначити форми (читати-всі (читати-файл \"{}\"))) \
+             (за-умовою \
+               ((порожнє? форми) ()) \
+               ((порожнє? (решта форми)) (перше форми)) \
+               (так ()))",
+            path
+        );
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("D{domain}: SENS reader rejected table image: {error:?}"));
+
+        let expected = format!("(domain-table-{domain}");
+        let rendered = result.value.to_string();
+        assert!(
+            rendered.starts_with(&expected),
+            "D{domain}: expected exactly one table expression beginning {expected:?}, got {}",
+            rendered.chars().take(80).collect::<String>()
+        );
+    }
+}
+
+#[test]
 fn c13_each_serialized_domain_table_is_one_parseable_sens_expression() {
     // Parser compatibility only: this does not claim public SENS file-reader closure.
     for domain in 1..=11u32 {
