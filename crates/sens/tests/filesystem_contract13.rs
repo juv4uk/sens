@@ -1,5 +1,7 @@
 use sens::{Environment, Session, Value};
-use std::path::{Path, PathBuf};
+use std::path::Path;
+
+mod c13_source_fs;
 
 fn source_path(path: &Path) -> String {
     path.to_string_lossy()
@@ -8,20 +10,7 @@ fn source_path(path: &Path) -> String {
 }
 
 fn load_sens_text_io(session: &mut Session) {
-    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
-    INSTALL_HOST.call_once(sens_host::install);
-
-    let library = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../lib");
-    let utf8_source = std::fs::read_to_string(library.join("utf8.lisp"))
-        .expect("SENS UTF-8 source must be readable");
-    let fs_source = std::fs::read_to_string(library.join("fs.lisp"))
-        .expect("SENS filesystem source must be readable");
-
-    sens::load_core_library(session).expect("SENS core bootstrap must load");
-    sens::eval_program(&utf8_source, session)
-        .unwrap_or_else(|error| panic!("SENS UTF-8 library failed: {error:?}"));
-    sens::eval_program(&fs_source, session)
-        .unwrap_or_else(|error| panic!("SENS filesystem library failed: {error:?}"));
+    c13_source_fs::load(session);
 }
 
 #[test]
