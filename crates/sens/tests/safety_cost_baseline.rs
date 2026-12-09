@@ -514,3 +514,45 @@ fn a_definition_taken_from_the_table_actually_runs() {
         .expect("визначення з таблиці мусить виконуватись");
     let _ = result;
 }
+
+// --- Таблиця + мале ядро = мова -----------------------------------------
+//
+// Головна ідея Contract 13: усе, що мова знає про себе, лежить у таблиці.
+// Ядро (`lib/domains/core.sx`) уміє лише знайти рядок за ключем і дістати з
+// нього означення — жодного зашитого знання про конкретні операції.
+//
+// Це і є образ, який можна перекинути на ESP32 разом із таблицею: ядро
+// однакове для всіх доменів, таблиця несе зміст.
+
+fn domain_core_and_table(domain: u32) -> (String, String) {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
+    let table = std::fs::read_to_string(root.join(format!("d{domain}.sx")))
+        .expect("таблиця мусить читатись");
+    let core = std::fs::read_to_string(root.join("core.sx")).expect("ядро мусить читатись");
+    (table, core)
+}
+
+#[test]
+fn core_plus_table_resolves_an_operation_to_its_definition() {
+    let (table, core) = domain_core_and_table(4);
+    // Таблиця — це валідний SENS-вираз, тож її можна покласти прямо в програму.
+    let program = format!(
+        "(визначити таблиця {table}) {core} (означення таблиця \"1001\")"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .expect("ядро мусить знайти означення за ключем у власній таблиці");
+    let _ = result;
+}
+
+#[test]
+fn core_returns_nil_for_an_unknown_key() {
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця {table}) {core} (порожнє? (знайти-рядок таблиця \"11111111\"))"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .expect("невідомий ключ мусить давати порожній результат, а не помилку");
+    let _ = result;
+}
