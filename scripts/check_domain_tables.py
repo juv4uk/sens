@@ -176,6 +176,60 @@ def _parse_error(text: str) -> str | None:
     return None
 
 
+def verify_source_balance() -> int:
+    """Кожен `lib/domains/dN.lisp` мусить бути збалансований.
+
+    НАВІЩО. `crates/sens/build.rs` розбирає ці файли на етапі збірки, і
+    незбалансований файл валить компіляцію з «unexpected close parenthesis».
+
+    Саме цієї перевірки БРАКУВАЛО, коли я правив san у d7.lisp: сканер
+    рахував дужки всередині рядкових літералів, і клітинки 40 (`(`) та 41
+    (`)`) — значення яких і є дужки — зіпсували файл. Чекер цього не бачив,
+    бо перевіряв лише тіла з lib/, а не самі таблиці.
+    """
+    problems = 0
+    for path in sorted(DOMAINS.glob("d*.lisp")):
+        text = path.read_text(encoding="utf-8")
+        depth = 0
+        in_string = in_comment = escaped = False
+        negative_line = 0
+        line_no = 1
+        for char in text:
+            if char == "\n":
+                line_no += 1
+                in_comment = False
+                continue
+            if in_comment:
+                continue
+            if escaped:
+                escaped = False
+                continue
+            if char == "\\" and in_string:
+                escaped = True
+                continue
+            if char == '"':
+                in_string = not in_string
+                continue
+            if in_string:
+                continue
+            if char == ";":
+                in_comment = True
+                continue
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+                if depth < 0 and not negative_line:
+                    negative_line = line_no
+        if depth != 0 or negative_line:
+            problems += 1
+            where = f", зайва ')' у рядку {negative_line}" if negative_line else ""
+            print(f"  [FAIL] {path.name}: баланс дужок {depth:+d}{where}")
+        else:
+            print(f"  [OK] {path.name}: збалансований")
+    return problems
+
+
 def verify_bodies_parse() -> int:
     """Тіла з `lib/` мусять розбиратися як S-вирази.
 
@@ -369,13 +423,15 @@ def main() -> int:
 
     print("1. Форма таблиць")
     failures = verify_table_shape()
-    print("2. Тіла з lib/ розбираються")
+    print("2. Джерела dN.lisp збалансовані")
+    failures += verify_source_balance()
+    print("3. Тіла з lib/ розбираються")
     failures += verify_bodies_parse()
-    print("3. Деванагарі проти Rust")
+    print("4. Деванагарі проти Rust")
     failures += verify_devanagari(tables)
-    print("4. Механізми проти Rust")
+    print("5. Механізми проти Rust")
     failures += verify_mechanisms_against_rust()
-    print("5. Твердження Rust-коментаря про D8")
+    print("6. Твердження Rust-коментаря про D8")
     failures += verify_rust_comment_claims(tables)
 
     print()
