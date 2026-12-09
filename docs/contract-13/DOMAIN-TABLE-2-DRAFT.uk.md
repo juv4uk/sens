@@ -43,13 +43,26 @@
       (entry …)))
   (capabilities
     (capability
-      (id filesystem.read-text)
-      (arity 1)
-      (inputs ((path utf8-path)))
-      (outputs (result utf8-text-or-error))
+      (id "filesystem.read-bytes/1")
+      (surfaces (ук "читати-байти-файла") (en "read-file-bytes"))
+      (request (arity 1) (path utf8-path))
+      (result (bytes byte-sequence) (errors (io-error permission-denied)))
       (effect filesystem-read)
-      (permissions (host-filesystem-scope))
-      (resources (max-bytes …) (max-steps …))
+      (policy (allowed-roots profile-defined) (max-bytes profile-defined))
+      (adapters
+        ((target host) (binding "sens-host") (state implemented))
+        ((target esp32) (binding not-verified) (state not-verified)))
+      (provenance …))
+    (capability
+      (id "filesystem.write-bytes/1")
+      (surfaces (ук "записати-байти-файла") (en "write-file-bytes"))
+      (request (arity 2) (path utf8-path) (bytes byte-sequence))
+      (result (status written-or-error))
+      (effect filesystem-write)
+      (policy (allowed-roots profile-defined) (max-bytes profile-defined))
+      (adapters
+        ((target host) (binding "sens-host") (state implemented))
+        ((target esp32) (binding not-verified) (state not-verified)))
       (provenance …)))
   (laws …)
   (proofs …))
@@ -110,7 +123,7 @@
 | `proof` | Посилання на proof record усередині цього Language Image, з digest і verifier/proof kind |
 | `dependencies` | Повні точні ідентичності всіх викликаних/потрібних записів. Імена без домену й ширини заборонені |
 | `state` | Незалежні стани resident/callable/implemented/executable/admitted |
-| `capabilities` | Точні ID контрактів із верхньорівневого каталогу; це посилання на зовнішні ефекти, а не визначення ефекту в рядку домену. Відсутня можливість означає NOT_SUPPORTED, а не іншу семантику |
+| `capabilities` | Точні ID контрактів із верхньорівневого каталогу (не domain identity); це посилання на зовнішні ефекти, а не визначення ефекту в рядку домену. Відсутня реалізація означає NOT_SUPPORTED, невідома декларація — NOT_VERIFIED |
 | `resources` | Явні межі кроків, пам'яті, глибини, довжини вводу та числової ширини |
 | `provenance` | Шлях, старий SHA/діапазон, міграційна класифікація та source digest. Provenance пояснює походження, але не надає семантичної влади |
 
@@ -138,16 +151,19 @@
 
 ## 4.1. Окремий каталог зовнішніх capabilities
 
-`domains` і `capabilities` — два різні простори Language Image.
+`domains` і `capabilities` — два різні простори Language Image. Каталог capability є частиною того самого довіреного образу, але не доменною драбиною.
 
 - `domains` містить мовні значення й чисті операції з точною ідентичністю `(domain,width,bits)`. Файлова система, мережа, годинник, процеси та GPIO не отримують вигаданих координат D1–D11.
-- Верхньорівневий `capabilities` описує зовнішні ефекти. Кожен запис має стабільний ID, точну арність, форми та домени входів/виходів, клас ефекту, дозволи/обсяг доступу, ресурсні межі, помилки й provenance.
-- Поле `capabilities` усередині доменного `entry` лише посилається на потрібні ID або має явний стан `not-verified`. Воно не містить handler чи прихованого виконавчого коду.
-- Bootstrap-ядро перевіряє, чи capability присутня в довіреному профілі, чи дозволена поточним host/device Environment і чи вкладається виклик у resource budget. Дозвіл не може бути самостійно наданий SENS-програмою.
-- Платформний adapter реалізує вже описаний контракт: desktop, WASI та ESP32 можуть мати різну доступність. Adapter не визначає SENS-семантику й не створює альтернативної таблиці операцій.
-- Якщо capability відсутня або заборонена, повертається стабільна помилка на кшталт `CAPABILITY_UNAVAILABLE` / `CAPABILITY_DENIED`; заборонено мовчки переходити до Rust/Zig name resolver чи іншої host-семантики.
+- Верхньорівневий `capabilities` описує зовнішні ефекти. Кожен запис мусить мати стабільний versioned ID, людські проєкції, арність, request/result schema, effect class, помилки, дозволи/обсяг доступу, resource bounds, target adapters та provenance.
+- Приклад початкових capability, які вже потрібні файловій бібліотеці: `filesystem.read-bytes/1` (`читати-байти-файла`) і `filesystem.write-bytes/1` (`записати-байти-файла`). Це не доменні координати. Старе `читати-сирий-текст-файла` не є канонічним text API для C13.
+- Host adapter передає лише сирі байти й зберігає байти. UTF-8 validation, decode і encode належать SENS-бібліотеці (`lib/utf8.lisp`); саме SENS визначає, чи текст валідний. Адаптер не повертає прихованого готового `String`, якщо контракт вимагає raw bytes.
+- Поле `capabilities` усередині доменного `entry` лише посилається на потрібні ID або має явний стан `not-verified`. Воно не містить handler чи прихованого виконавчого коду. Функція, яка використовує I/O, залежить окремо від domain identities та capability IDs.
+- Translator розпізнає роль `capability-call` окремо від `call-head` звичайної доменної операції. Він розв'язує її тільки через верхньорівневий каталог; доменна таблиця не може підмінити відсутню capability.
+- Bootstrap-ядро перевіряє, чи ID присутній у digest-перевіреному Language Image, чи реалізований адаптер для поточного target, чи дозволений запит поточним host/device Environment і чи вкладається виклик у resource budget. Дозвіл не може бути самостійно наданий SENS-програмою.
+- Адаптер desktop/WASI/ESP32 реалізує той самий зовнішній контракт, але доступність може відрізнятися. Відсутня реалізація — `NOT_SUPPORTED`; невідома або не перевірена capability — `NOT_VERIFIED`; заборонений запит — `CAPABILITY_DENIED`. Жодного мовчазного fallback на Rust/Zig name resolver.
+- Низькорівневий adapter binding може бути реалізований у платформному runtime (тимчасово Rust/C/Zig), але він лише переносить bytes/подію. Він не визначає мову, не розбирає SENS source та не вирішує людські назви.
 
-Таким чином один і той самий Language Image може працювати на host та ESP32. Платформи відрізняються лише наявними адаптерами й дозволами, а не мовним значенням операцій.
+Таким чином один і той самий Language Image може працювати на host та ESP32. Платформи відрізняються лише наявними адаптерами й дозволами, а не мовним значенням операцій. Профіль ESP32 може чесно не підтримувати частину capability, не змінюючи значення SENS-програми.
 
 ## 5. Manifest, digest та довіра
 
@@ -212,7 +228,7 @@ Bootstrap kernel повинен мати обмежені RAM/stack/depth/step b
 1. Точні імена полів/атомів і чи фізично це один файл чи manifest + domain files.
 2. Canonical serializer, digest/signature algorithm та trust-root rotation.
 3. Нормативна система law/proof records і точні класи definition/kernel binding.
-4. Значення source roles, signature type algebra та capability/resource schema.
+4. Значення source roles, signature type algebra, binary byte-sequence representation та capability/resource schema.
 5. Логічний TritStream framing/EOF, значення трита 2 та спосіб збереження domain identity.
 6. Які profiles є обов'язковими для desktop, host-neutral ядра та ESP32.
 
