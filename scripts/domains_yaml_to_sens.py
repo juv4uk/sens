@@ -58,11 +58,15 @@ def to_sens(domain: int, rows: list[list[str]]) -> str:
         f"(domain-table-{domain}",
     ]
     for fields in rows:
-        fields = fields + [""] * (7 - len(fields))
-        bits, uk, ukr, san, en, lisp, sym = fields[:7]
+        fields = fields + [""] * (9 - len(fields))
+        bits, uk, ukr, san, en, lisp, sym, semantics, definition = fields[:9]
+        # `def` — НЕ рядок, а виконуваний SENS-вираз: його не екрануємо в лапки.
+        # Саме тому таблиця самодостатня: SENS читає її й може виконати.
+        definition_part = f" (def {definition})" if definition else " (def ())"
         out.append(
-            "  (%s (ук %s) (укр %s) (san %s) (en %s) (lisp %s) (sym %s))"
-            % (bits, quote(uk), quote(ukr), quote(san), quote(en), quote(lisp), quote(sym))
+            "  (%s (ук %s) (укр %s) (san %s) (en %s) (lisp %s) (sym %s) (semantics %s)%s)"
+            % (bits, quote(uk), quote(ukr), quote(san), quote(en), quote(lisp),
+               quote(sym), quote(semantics), definition_part)
         )
     out.append(")")
     return "\n".join(out) + "\n"

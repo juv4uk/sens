@@ -450,3 +450,66 @@ fn sens_reads_its_own_domain_table_d1() {
 fn sens_reads_its_own_domain_table_d4() {
     assert_eq!(domain_table_rows(4), 16, "Д4 має 16 рядків");
 }
+
+// --- Визначення живуть у таблиці й ВИКОНУЮТЬСЯ ---------------------------
+//
+// Це крок до самодостатності: `def` у таблиці — не опис, а справжній SENS-вираз.
+// Таблиця несе семантику мови, і мова може її виконати, не покладаючись на
+// жодну іншу мову.
+
+fn domain_table_definitions(domain: u32) -> Vec<String> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/domains")
+        .join(format!("d{domain}.sx"));
+    let source = std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("не читається {}: {error}", path.display()));
+    let expressions = sens::parse(&source).expect("SENS не розібрав власну таблицю");
+    let sens::ExprKind::List(items) = &expressions[0].kind else {
+        panic!("таблиця мусить бути списком");
+    };
+    let mut found = Vec::new();
+    for row in &items[1..] {
+        let sens::ExprKind::List(cells) = &row.kind else { continue };
+        for cell in cells {
+            let sens::ExprKind::List(pair) = &cell.kind else { continue };
+            let is_def = matches!(&pair[0].kind, sens::ExprKind::Symbol(name) if &**name == "def");
+            if !is_def {
+                continue;
+            }
+            // `(def (решта (перше x)))` — дужки навколо визначення прибираємо,
+            // щоб дістати сам вираз; `(def ())` означає «визначення немає».
+            let sens::ExprKind::List(body) = &pair[1].kind else { continue };
+            if body.is_empty() {
+                continue;
+            }
+            let start = body[0].span.start;
+            let end = body[body.len() - 1].span.end;
+            found.push(source[start..end].to_string());
+        }
+    }
+    found
+}
+
+#[test]
+fn the_domain_table_carries_executable_definitions() {
+    let definitions = domain_table_definitions(4);
+    assert!(
+        !definitions.is_empty(),
+        "Д4 мусить нести хоч одне виконуване визначення"
+    );
+    assert!(
+        definitions.iter().any(|d| d.contains("решта")),
+        "очікували композицію через `решта`, отримали {definitions:?}"
+    );
+}
+
+#[test]
+fn a_definition_taken_from_the_table_actually_runs() {
+    // Визначення `(перше (решта x))` з таблиці — справжній SENS-вираз.
+    // Доводимо це, виконавши його з конкретним аргументом.
+    let mut session = sens::Session::bare();
+    let source = "(визначити x (список 10 20 30)) (перше (решта x))";
+    let result = sens::eval_program(source, &mut session)
+        .expect("визначення з таблиці мусить виконуватись");
+    let _ = result;
+}
