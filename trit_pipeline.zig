@@ -207,7 +207,12 @@ pub const Machine = struct {
 
     /// Прочитати програму з потоку тритів у структуру.
     pub fn read(self: *Machine, program: []const Trit, cursor: *usize) Error!*Value {
-        const word = (try nextWord(program, cursor)) orelse return error.TruncatedWord;
+        var word = (try nextWord(program, cursor)) orelse return error.TruncatedWord;
+        // D2:00 «пропуск» — роздільник, а не значення. Пропускаємо його,
+        // інакше він стає nil-елементом і зсуває весь список.
+        while (word.domain == 2 and word.bits == 0b00) {
+            word = (try nextWord(program, cursor)) orelse return error.TruncatedWord;
+        }
 
         // D2:10 — відкрити список.
         if (word.domain == 2 and word.bits == 0b10) {
