@@ -513,3 +513,44 @@ fn c13_sens_loads_and_executes_a_core4_definition_via_its_reader() {
     );
 }
 
+
+#[test]
+fn tail_recursion_walks_the_whole_library_without_growing_the_stack() {
+    // **Питання, від якого залежить завантажувач.** Щоб пройти 1 224 форми
+    // `core4.lisp` у SENS, потрібен цикл. У SENS цикл — це хвостова рекурсія,
+    // і вона працює лише якщо оцінювач справді трамплінить хвостовий виклик.
+    //
+    // Цей тест відповідає на питання прямо: обійти ВЕСЬ список форм
+    // хвостовою рекурсією. Якщо стек не росте — завантажувач у SENS можливий
+    // без жодного Rust-циклу.
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/core4.lisp")
+        .canonicalize()
+        .expect("Core4 source path must exist")
+        .to_string_lossy()
+        .replace('\\', "/")
+        .replace('"', "\\\"");
+
+    let program = format!(
+        r#"(визначити пройти
+             (функція (форми)
+               (за-умовою
+                 ((порожнє? форми) так)
+                 (так (пройти (решта форми))))))
+           (пройти (читати-всі (читати-файл "{}")))"#,
+        path
+    );
+
+    let mut session = Session::bare();
+    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
+    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+
+    let result = sens::eval_program(&program, &mut session).unwrap_or_else(|error| {
+        panic!("хвостовий обхід усіх форм Core4 не вдався: {error:?}")
+    });
+    // Обхід має дійти до кінця списку — 1 224 форми, жодного переповнення.
+    assert_eq!(result.value.to_string(), "t");
+}
