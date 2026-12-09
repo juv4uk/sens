@@ -9,7 +9,7 @@ Use `Environment::untrusted()` for untrusted source. By default it denies proces
 
 Permissions are granted only through explicit allowlist builders. An empty allowlist means deny all. `Environment::root()` retains its existing trusted behavior.
 
-`Environment::untrusted_tcp(allowed_processes)` remains as a compatibility profile: it allows only the exact process names supplied by the host and grants no filesystem or TCP rights.
+`Environment::untrusted_tcp(allowed_processes)` remains as a compatibility profile: it allows only the exact process names supplied by the host and grants no filesystem or TCP rights or inherited monotonic clock.
 
 This is a per-session policy, not an OS sandbox: the embedding process retains its user's permissions. Hostile code also needs OS isolation and system CPU/RAM limits.
 
