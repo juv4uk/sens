@@ -76,6 +76,7 @@ mod bootstrap_measurement;
 #[allow(dead_code)]
 mod domain_owner_generated;
 pub mod domain_projection_catalog;
+pub mod domain_table_v2;
 mod environment;
 mod error;
 pub(crate) mod eval;
