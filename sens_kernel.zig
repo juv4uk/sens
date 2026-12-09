@@ -141,6 +141,27 @@ pub const Kernel = struct {
         };
     }
 
+    /// Тотожність значень. Числа порівнюються за значенням, списки —
+    /// поелементно; порожній список тотожний лише порожньому.
+    fn equalValues(left: *Value, right: *Value) bool {
+        return switch (left.*) {
+            .nil => right.* == .nil,
+            .number => |a| switch (right.*) {
+                .number => |b| a == b,
+                else => false,
+            },
+            .coordinate => |a| switch (right.*) {
+                .coordinate => |b| a == b,
+                else => false,
+            },
+            .closure => left == right,
+            .pair => switch (right.*) {
+                .pair => |b| equalValues(left.pair.head, b.head) and equalValues(left.pair.tail, b.tail),
+                else => false,
+            },
+        };
+    }
+
     fn isNil(value: *Value) bool {
         return value.* == .nil;
     }
@@ -457,6 +478,15 @@ pub const Kernel = struct {
                 const left = try asNumber(try car(args));
                 const right = try asNumber(try car(try cdr(args)));
                 if (left < right) return self.alloc(.{ .number = 1 });
+                return self.nil();
+            },
+            // 8 — тотожне? (D3:101). Координата є в драбині; машина просто
+            // не вміла її виконувати. Це НЕ новий примітив у мові — це
+            // реалізація наявної координати.
+            8 => {
+                const left = try car(args);
+                const right = try car(try cdr(args));
+                if (equalValues(left, right)) return self.alloc(.{ .number = 1 });
                 return self.nil();
             },
             else => return error.NotCallable,
