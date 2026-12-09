@@ -749,19 +749,18 @@ fn a_coordinate_becomes_trits_with_a_closing_separator() {
 
 #[test]
 fn the_whole_program_becomes_one_trit_stream() {
-    // ЦІЛА програма → один потік тритів за один виклик. Це і є «пакує всю
-    // програму зразу»: не по байту, а весь маршрут одразу.
+    // Один виклик SENS формує статусний результат для всього маршруту.
     let (table, core) = domain_core_and_table(4);
     let program = format!(
         "(визначити таблиця (як-є {table})) {core} \
-         (трити-маршруту (координати-програми таблиця (список \"друге\" \"перше-першого\")))"
+         (трити-програми таблиця (список \"друге\" \"перше-першого\"))"
     );
     let mut session = sens::Session::bare();
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("потік тритів не побудувався: {error:?}"));
     assert_eq!(
         result.value.to_string(),
-        "(\"1\" \"0\" \"0\" \"1\" \"2\" \"1\" \"0\" \"0\" \"0\" \"2\")",
+        "(\"ok\" (\"1\" \"0\" \"0\" \"1\" \"2\" \"1\" \"0\" \"0\" \"0\" \"2\"))",
         "два слова: 1001 і 1000, кожне закрите розділювачем 2"
     );
 }
