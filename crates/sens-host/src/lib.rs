@@ -411,7 +411,7 @@ fn evaluate_read_file_utf8_raw(
         ));
     };
     ensure_fs_read_allowed(environment, "читати-сирий-текст-файла", path, span)?;
-    let bytes = read_file_bytes(path, span)?;
+    let bytes = read_file_bytes(path, span, None)?;
     match std::str::from_utf8(&bytes) {
         Ok(text) => Ok(Value::list([
             Value::Symbol(Rc::from("decoded")),
