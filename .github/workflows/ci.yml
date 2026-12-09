@@ -65,6 +65,8 @@ jobs:
         run: 'cargo test --locked -p sens-lsp --lib transport::tests:: -- --nocapture'
       - name: Перевірити обмеження raw process output під час capture
         run: 'cargo test --locked -p sens-host --lib process_raw::bounded_output_tests:: -- --nocapture'
+      - name: Перевірити межі filesystem input materialization
+        run: 'cargo test --locked -p sens-host --lib bounded_host_input_materialization_tests:: -- --nocapture'
       - name: Safety reference corpus — compiler rejections
         env:
           SENS_SAFETY_USE_BUILT_RLIB: "1"
