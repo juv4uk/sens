@@ -315,7 +315,7 @@ pub use eval::{
     eval_exact_domain_program, eval_lowered_expressions, eval_parsed_expressions,
     eval_parsed_expressions_incremental, eval_program, evaluate as eval_expr, EvalResult,
 };
-pub use eval::{exact_arity, read_single_quoted_datum};
+pub use eval::{exact_arity, read_single_quoted_datum, read_single_quoted_datum_with_environment};
 pub(crate) use parser::parse_canonical_value_wire;
 pub use parser::{parse, parse_exact_domain_source};
 pub use presentation::{

@@ -163,3 +163,29 @@ fn exact_values(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod read_all_resource_tests {
+    use super::*;
+
+    #[test]
+    fn read_all_charges_the_outer_result_list_before_building_it() {
+        let environment = Environment::root().with_cons_limit(1);
+        let arguments = [Value::String(Rc::from("1 2"))];
+
+        let error = read_all_values(&arguments, &environment, Span::default())
+            .expect_err("two top-level data forms require two outer cons cells");
+        assert_eq!(error.kind, ErrorKind::OutOfMemory);
+        assert!(error.message.contains("read-all"));
+    }
+
+    #[test]
+    fn read_all_succeeds_when_the_outer_list_fits_the_budget() {
+        let environment = Environment::root().with_cons_limit(2);
+        let arguments = [Value::String(Rc::from("1 2"))];
+
+        let value = read_all_values(&arguments, &environment, Span::default())
+            .expect("two top-level forms fit a two-cell budget");
+        assert!(matches!(value, Value::Pair(_)));
+    }
+}

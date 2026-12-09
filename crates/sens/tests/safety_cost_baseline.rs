@@ -406,3 +406,22 @@ fn untrusted_profile_denies_tcp_by_default() {
     assert!(!environment.is_tcp_listen_allowed("0.0.0.0", 8080));
     assert!(!environment.is_process_allowed("/bin/sh"));
 }
+
+
+// --- Untrusted datum reader shares the caller's cons budget ---------------
+
+#[test]
+fn session_aware_datum_reader_charges_quoted_pairs() {
+    let environment = Environment::root().with_cons_limit(1);
+    let error = sens::read_single_quoted_datum_with_environment("(1 2)", &environment)
+        .expect_err("quoted list construction must consume the session cons budget");
+    assert_eq!(error.kind, sens::ErrorKind::OutOfMemory);
+}
+
+#[test]
+fn session_aware_datum_reader_allows_atomic_data_without_cons_budget() {
+    let environment = Environment::root().with_cons_limit(0);
+    let value = sens::read_single_quoted_datum_with_environment("1", &environment)
+        .expect("an atom does not allocate a cons cell");
+    assert!(matches!(value, Value::Number(_, _) | Value::Rational(_)));
+}
