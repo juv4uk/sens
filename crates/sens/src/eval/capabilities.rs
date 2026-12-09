@@ -226,3 +226,94 @@ pub(crate) fn dispatch_sens_capability(
         ))),
     }
 }
+
+
+#[cfg(test)]
+mod untrusted_session_policy_tests {
+    use super::{dispatch_capability_from, Environment, HostHandler};
+    use crate::{ErrorKind, Expr, LanguageError, Span, Value};
+    use std::collections::BTreeMap;
+    use std::sync::RwLock;
+
+    fn must_not_run(
+        _arguments: &[Expr],
+        _environment: &Environment,
+        _span: Span,
+    ) -> Result<Value, LanguageError> {
+        panic!("a denied host handler must never run");
+    }
+
+    fn evaluated_must_not_run(
+        _arguments: &[(Value, Span)],
+        _environment: &Environment,
+        _span: Span,
+    ) -> Result<Value, LanguageError> {
+        panic!("a denied evaluated host handler must never run");
+    }
+
+    #[test]
+    fn denies_raw_handler_before_invocation() {
+        let handlers = RwLock::new(BTreeMap::from([(
+            "read-file".to_owned(),
+            HostHandler::Raw(must_not_run),
+        )]));
+        let environment = Environment::untrusted();
+        let result = dispatch_capability_from(
+            &handlers,
+            "read-file",
+            &[],
+            &environment,
+            Span::default(),
+        );
+        assert!(matches!(result, Some(Err(error)) if error.kind == ErrorKind::MechanismUnavailable));
+    }
+
+    #[test]
+    fn denies_evaluated_handler_before_arity_or_argument_evaluation() {
+        let handlers = RwLock::new(BTreeMap::from([(
+            "write-file".to_owned(),
+            HostHandler::Evaluated {
+                arity: 1,
+                handler: evaluated_must_not_run,
+            },
+        )]));
+        let environment = Environment::untrusted();
+
+        // Wrong arity would otherwise produce Arity. Policy must win first.
+        let result = dispatch_capability_from(
+            &handlers,
+            "write-file",
+            &[],
+            &environment,
+            Span::default(),
+        );
+        assert!(matches!(result, Some(Err(error)) if error.kind == ErrorKind::MechanismUnavailable));
+    }
+
+    #[test]
+    fn disables_exact_capabilities_and_every_host_boundary() {
+        let environment = Environment::untrusted();
+
+        assert!(!environment.are_exact_host_capabilities_allowed());
+        assert!(!environment.is_process_allowed("/bin/sh"));
+        assert!(!environment.is_tcp_connect_allowed("127.0.0.1", 80));
+        assert!(!environment.is_tcp_listen_allowed("127.0.0.1", 8080));
+        assert_eq!(environment.fs_read_roots(), Some(Vec::new()));
+        assert_eq!(environment.fs_write_roots(), Some(Vec::new()));
+        assert!(!environment.is_host_capability_allowed("read-file"));
+    }
+
+    #[test]
+    fn explicit_allowlist_is_the_only_way_to_open_a_boundary() {
+        let environment = Environment::untrusted()
+            .with_process_allowlist(vec!["git".to_owned()])
+            .with_host_capability_allowlist(vec!["process-run-raw".to_owned()]);
+
+        assert!(environment.is_process_allowed("git"));
+        assert!(!environment.is_process_allowed("sh"));
+        assert!(environment.is_host_capability_allowed("process-run-raw"));
+        assert!(!environment.is_host_capability_allowed("read-file"));
+        assert_eq!(environment.fs_read_roots(), Some(Vec::new()));
+        assert_eq!(environment.fs_write_roots(), Some(Vec::new()));
+    }
+}
