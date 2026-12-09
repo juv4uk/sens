@@ -194,6 +194,9 @@ pub const Kernel = struct {
                     scratch[op] = .{ .width = op_width, .bits = op_bits };
                 }
                 definition = .{ .composition = scratch[0..arity] };
+            } else if (kind == 4) {
+                const length = cursor.u16le() catch return null;
+                definition = .{ .source = cursor.slice(length) catch return null };
             } else if (kind == 3) {
                 const arity = cursor.byte() catch return null;
                 if (arity > scratch.len) return null;
@@ -400,6 +403,22 @@ pub const Kernel = struct {
                     }
                 }
                 return current;
+            },
+            .source => |text| {
+                // Визначення ТЕКСТОМ МОВОЮ SENS: таблиця описує мову тією
+                // самою мовою. Перекладаємо його тут-таки й застосовуємо.
+                const translator = @import("translator.zig");
+                var trits: [4096]translator.Trit = undefined;
+                const length = translator.Translator.translate(text, trits[0..]) catch
+                    return error.NotCallable;
+
+                var cursor: usize = 0;
+                var last: ?*Value = null;
+                while (try self.read(trits[0..length], &cursor)) |form| {
+                    last = try self.eval(form, env);
+                }
+                const bound = last orelse return error.NotCallable;
+                return self.apply(bound, args, env);
             },
             .none => {
                 // Вільна координата як функція: шукаємо в середовищі.
@@ -676,29 +695,33 @@ test "список у потоці тритів: (список 1 2) дає дв�
     try std.testing.expect(Kernel.isNil(try Kernel.cdr(tail)));
 }
 
-test "значення-у-списку? лишається без визначення: капсула каже kind 0" {
+test "MEMBER виконується з визначення, що лежить ТЕКСТОМ у капсулі" {
     var kernel = Kernel{};
     const member_key: u16 = (5 << 12) | 0b11101; // Д5:11101 «значення-у-списку?»
 
-    // Те, що неможливо виразити сімома примітивами, не вигадано: у капсулі
-    // для MEMBER стоїть kind 0. Тест фіксує САМЕ ЦЕ, а не «працює».
+    // Визначення MEMBER більше не kind 0: у капсулі лежить SENS-програма.
     var scratch: [8]capsule.Coordinate = undefined;
     const definition = kernel.definitionOf(member_key, &scratch) orelse
         return error.TestUnexpectedResult;
-    try std.testing.expect(definition == .none);
+    try std.testing.expect(definition == .source);
 
-    // (значення-у-списку? 2 (список 1 2)): список обчислюється (kind 3), а
-    // виклик MEMBER доходить до вільної координати й дає Unbound.
+    // (значення-у-списку? 2 (сполучити 1 (список 2 3))) -> істина
+    const cons_key: u16 = (3 << 12) | 0b111;
     const list_key: u16 = (4 << 12) | 0b1110;
+
     const inner_args = try kernel.cons(
-        try kernel.alloc(.{ .number = 1 }),
-        try kernel.cons(try kernel.alloc(.{ .number = 2 }), try kernel.nil()),
+        try kernel.alloc(.{ .number = 2 }),
+        try kernel.cons(try kernel.alloc(.{ .number = 3 }), try kernel.nil()),
     );
     const inner = try kernel.cons(try kernel.alloc(.{ .coordinate = list_key }), inner_args);
-    const args = try kernel.cons(try kernel.alloc(.{ .number = 2 }), try kernel.cons(inner, try kernel.nil()));
+    const outer_args = try kernel.cons(try kernel.alloc(.{ .number = 1 }), try kernel.cons(inner, try kernel.nil()));
+    const list = try kernel.cons(try kernel.alloc(.{ .coordinate = cons_key }), outer_args);
+
+    const args = try kernel.cons(try kernel.alloc(.{ .number = 2 }), try kernel.cons(list, try kernel.nil()));
     const form = try kernel.cons(try kernel.alloc(.{ .coordinate = member_key }), args);
 
-    try std.testing.expectError(error.Unbound, kernel.eval(form, null));
+    const result = try kernel.eval(form, null);
+    try std.testing.expectEqual(@as(i64, 1), try Kernel.asNumber(result));
 }
 test "порожній список читається як nil, а не як координата D3:000" {
     // Перекладач кодує `()` одним словом D3:000 (d3EmptyWord), а не парою

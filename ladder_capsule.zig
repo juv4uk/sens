@@ -58,6 +58,9 @@ pub const Definition = union(enum) {
     /// kind 3: двомісна композиція. Кожен крок знає, до ЯКОГО аргумента
     /// він застосовується.
     applied: []const Step,
+    /// kind 4: визначення ТЕКСТОМ МОВОЮ SENS. Таблиця описує мову тією
+    /// самою мовою — це найвищий рівень самодостатності.
+    source: []const u8,
 };
 
 pub const Coordinate = struct {
@@ -162,6 +165,11 @@ pub fn resolve(data: []const u8, lang: Lang, surface: []const u8, scratch: []Coo
                 }
                 definition = .{ .composition = scratch[0..arity] };
             },
+            // kind 4 — визначення текстом мовою SENS.
+            4 => {
+                const length = try cursor.u16le();
+                definition = .{ .source = try cursor.slice(length) };
+            },
             3 => {
                 const arity = try cursor.byte();
                 if (arity > scratch.len) return error.Truncated;
@@ -218,6 +226,9 @@ pub fn countEntries(data: []const u8) Error!usize {
                 _ = try cursor.byte();
                 _ = try cursor.u16le();
             }
+        } else if (kind == 4) {
+            const length = try cursor.u16le();
+            _ = try cursor.slice(length);
         }
         entries += 1;
     }
@@ -283,11 +294,22 @@ test "двомісна композиція несе індекс аргумен
 
 test "те, що примітивами не виражається, лишається kind 0" {
     var scratch: [8]Coordinate = undefined;
-    // APPEND, MEMBER, ASSOC вимагають рекурсії та розгалуження — у капсулі
-    // для них чесно немає визначення, а не вигадане.
-    const surfaces = [_][]const u8{ "приєднати", "значення-у-списку?", "знайти-за-ключем" };
+    // APPEND і ASSOC вимагають рекурсії та розгалуження, і поки для них
+    // чесно немає визначення, а не вигадане.
+    const surfaces = [_][]const u8{ "приєднати", "знайти-за-ключем" };
     for (surfaces) |surface| {
         const found = try resolve(capsule, .uk, surface, &scratch);
         try std.testing.expect(found.definition == .none);
     }
+}
+
+test "MEMBER несе визначення ТЕКСТОМ МОВОЮ SENS (kind 4)" {
+    var scratch: [8]Coordinate = undefined;
+    const found = try resolve(capsule, .uk, "значення-у-списку?", &scratch);
+    try std.testing.expect(found.definition == .source);
+    const source = found.definition.source;
+    // Текст мусить бути справжньою SENS-програмою, а не позначкою.
+    try std.testing.expect(std.mem.startsWith(u8, source, "(визначити "));
+    try std.testing.expect(std.mem.indexOf(u8, source, "за-умовою") != null);
+    try std.testing.expect(std.mem.indexOf(u8, source, "значення-у-списку?") != null);
 }
