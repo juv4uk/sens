@@ -298,8 +298,10 @@ mod untrusted_session_policy_tests {
     }
 
     #[test]
-    fn untrusted_session_disables_exact_host_capabilities() {
-        assert!(!Environment::untrusted().are_exact_host_capabilities_allowed());
+    fn untrusted_session_disables_exact_host_capabilities_and_clock() {
+        let environment = Environment::untrusted();
+        assert!(!environment.are_exact_host_capabilities_allowed());
+        assert!(environment.monotonic_nanoseconds().is_none());
     }
 
     #[test]
@@ -310,6 +312,13 @@ mod untrusted_session_policy_tests {
         assert!(environment.is_host_capability_allowed("процес-запустити-сирий"));
         assert!(!environment.is_host_capability_allowed("read-file"));
         assert!(!environment.are_exact_host_capabilities_allowed());
+        assert!(environment.is_process_allowed("trusted-helper"));
+        assert!(!environment.is_process_allowed("other-helper"));
+        assert!(environment.monotonic_nanoseconds().is_none());
+        assert_eq!(environment.fs_read_roots(), Some(Vec::new()));
+        assert_eq!(environment.fs_write_roots(), Some(Vec::new()));
+        assert!(!environment.is_tcp_connect_allowed("127.0.0.1", 80));
+        assert!(!environment.is_tcp_listen_allowed("127.0.0.1", 8080));
     }
 
     #[test]
