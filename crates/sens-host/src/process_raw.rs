@@ -96,7 +96,7 @@ fn read_bounded_process_stream<R: Read>(
             }
         };
 
-        let reserved = budget.total_bytes.fetch_update(
+        let reserved = budget.total_bytes.try_update(
             Ordering::AcqRel,
             Ordering::Acquire,
             |total| {
