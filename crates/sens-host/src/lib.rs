@@ -1030,7 +1030,7 @@ pub fn install() {
     );
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_arch = "wasm32")))]
 mod bounded_fs_materialization_tests {
     use super::{read_dir, read_file_bytes};
     use sens::Span;
@@ -1081,9 +1081,9 @@ mod bounded_fs_materialization_tests {
     #[test]
     fn read_dir_stops_after_one_sentinel_entry_beyond_budget() {
         let directory = temporary_directory("bounded-dir");
-        fs::write(directory.join("a"), []).expect("create first entry");
-        fs::write(directory.join("b"), []).expect("create second entry");
-        fs::write(directory.join("c"), []).expect("create third entry");
+        fs::write(directory.join("a"), b"").expect("create first entry");
+        fs::write(directory.join("b"), b"").expect("create second entry");
+        fs::write(directory.join("c"), b"").expect("create third entry");
         let path_text = directory.to_string_lossy();
 
         assert!(
