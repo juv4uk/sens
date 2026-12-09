@@ -71,6 +71,10 @@
 
 Якщо тіло не має доведеного exact identity або залежності не доступні — `definition ()` і статус `NOT_VERIFIED`, без fallback.
 
+## Наявна основа self-reader
+
+У `lib/repl-core.lisp` вже є SENS-native функції для обходу назв/кодів із переданої `domain-table-1`, вибору таблиці з каталогу і перевірки структури/полів. `scripts/check-trilingual-surface.lisp` також читає файли таблиць як дані SENS і перевіряє їх самим SENS. Формат v1 має розвинути ці механізми, а не створювати другу реалізацію.
+
 ## Self-reader
 
 Сам SENS повинен:
