@@ -15,10 +15,18 @@
 const std = @import("std");
 const capsule = @import("ladder_capsule.zig");
 
+/// Трити. Оголошені ТУТ, а не взяті з перекладача: ядро не має тягнути
+/// перекладач лише заради типу — інакше в образ влінковується вся його вага.
+pub const Trit = enum(u2) {
+    zero = 0,
+    one = 1,
+    separator = 2,
+};
+
 pub const Word = struct { domain: u8, bits: u16 };
 
 /// Прочитати наступне слово потоку. Домен = ширина.
-pub fn nextWord(program: []const @import("translator.zig").Trit, cursor: *usize) Error!?Word {
+pub fn nextWord(program: []const Trit, cursor: *usize) Error!?Word {
     if (cursor.* >= program.len) return null;
     var width: u8 = 0;
     var value: u16 = 0;
@@ -194,9 +202,9 @@ pub const Kernel = struct {
                     scratch[op] = .{ .width = op_width, .bits = op_bits };
                 }
                 definition = .{ .composition = scratch[0..arity] };
-            } else if (kind == 4) {
+            } else if (kind == 5) {
                 const length = cursor.u16le() catch return null;
-                definition = .{ .source = cursor.slice(length) catch return null };
+                definition = .{ .trits = cursor.slice(length) catch return null };
             } else if (kind == 3) {
                 const arity = cursor.byte() catch return null;
                 if (arity > scratch.len) return null;
@@ -226,7 +234,7 @@ pub const Kernel = struct {
     ///
     /// Домен слова = його ширина — саме тому потік самодостатній і не
     /// потребує обрамлення. Дужки вже стали словами домену D2.
-    pub fn read(self: *Kernel, program: []const @import("translator.zig").Trit, cursor: *usize) Error!?*Value {
+    pub fn read(self: *Kernel, program: []const Trit, cursor: *usize) Error!?*Value {
         var word = (try nextWord(program, cursor)) orelse return null;
         // D2:00 «пропуск» — роздільник, а не значення.
         while (word.domain == 2 and word.bits == 0b00) {
@@ -404,17 +412,24 @@ pub const Kernel = struct {
                 }
                 return current;
             },
-            .source => |text| {
-                // Визначення ТЕКСТОМ МОВОЮ SENS: таблиця описує мову тією
-                // самою мовою. Перекладаємо його тут-таки й застосовуємо.
-                const translator = @import("translator.zig");
-                var trits: [4096]translator.Trit = undefined;
-                const length = translator.Translator.translate(text, trits[0..]) catch
-                    return error.NotCallable;
+            .trits => |bytes| {
+                // Визначення, СКОМПІЛЬОВАНЕ заздалегідь: таблиця описує мову
+                // тією самою мовою, але ядро читає готові трити. Перекладач
+                // сюди не влінковується — саме тому образ під ESP32 малий.
+                var trits: [4096]Trit = undefined;
+                if (bytes.len > trits.len) return error.NotCallable;
+                for (bytes, 0..) |byte, index| {
+                    trits[index] = switch (byte) {
+                        0 => .zero,
+                        1 => .one,
+                        2 => .separator,
+                        else => return error.NotCallable,
+                    };
+                }
 
                 var cursor: usize = 0;
                 var last: ?*Value = null;
-                while (try self.read(trits[0..length], &cursor)) |form| {
+                while (try self.read(trits[0..bytes.len], &cursor)) |form| {
                     last = try self.eval(form, env);
                 }
                 const bound = last orelse return error.NotCallable;
@@ -614,8 +629,16 @@ test "факторіал: повний ланцюг від людської пр
         "(визначити факт (функція (н) (за-умовою ((менше? н 2) 1) " ++
         "(так (помножити н (факт (відняти н 1))))))) (факт 5)";
 
-    var trits: [8192]translator.Trit = undefined;
-    const length = try translator.Translator.translate(source, trits[0..]);
+    var translated: [8192]translator.Trit = undefined;
+    const length = try translator.Translator.translate(source, translated[0..]);
+    var trits: [8192]Trit = undefined;
+    for (translated[0..length], 0..) |trit, index| {
+        trits[index] = switch (trit) {
+            .zero => .zero,
+            .one => .one,
+            .separator => .separator,
+        };
+    }
 
     var kernel = Kernel{};
     var cursor: usize = 0;
@@ -634,8 +657,16 @@ test "факторіал на трьох аргументах — рекурсі
         .{ .source = "(визначити ф (функція (н) (за-умовою ((менше? н 2) 1) (так (помножити н (ф (відняти н 1))))))) (ф 7)", .expected = 5040 },
     };
     for (cases) |case| {
-        var trits: [8192]translator.Trit = undefined;
-        const length = try translator.Translator.translate(case.source, trits[0..]);
+        var translated: [8192]translator.Trit = undefined;
+        const length = try translator.Translator.translate(case.source, translated[0..]);
+        var trits: [8192]Trit = undefined;
+        for (translated[0..length], 0..) |trit, index| {
+            trits[index] = switch (trit) {
+                .zero => .zero,
+                .one => .one,
+                .separator => .separator,
+            };
+        }
         var kernel = Kernel{};
         var cursor: usize = 0;
         var last: ?*Value = null;
@@ -680,8 +711,16 @@ test "список у потоці тритів: (список 1 2) дає дв�
     const translator = @import("translator.zig");
     const source = "(список 1 2)";
 
-    var trits: [4096]translator.Trit = undefined;
-    const length = try translator.Translator.translate(source, trits[0..]);
+    var translated: [4096]translator.Trit = undefined;
+    const length = try translator.Translator.translate(source, translated[0..]);
+    var trits: [4096]Trit = undefined;
+    for (translated[0..length], 0..) |trit, index| {
+        trits[index] = switch (trit) {
+            .zero => .zero,
+            .one => .one,
+            .separator => .separator,
+        };
+    }
 
     var kernel = Kernel{};
     var cursor: usize = 0;
@@ -703,7 +742,7 @@ test "MEMBER виконується з визначення, що лежить �
     var scratch: [8]capsule.Coordinate = undefined;
     const definition = kernel.definitionOf(member_key, &scratch) orelse
         return error.TestUnexpectedResult;
-    try std.testing.expect(definition == .source);
+    try std.testing.expect(definition == .trits);
 
     // (значення-у-списку? 2 (сполучити 1 (список 2 3))) -> істина
     const cons_key: u16 = (3 << 12) | 0b111;
@@ -728,8 +767,16 @@ test "порожній список читається як nil, а не як к
     // D2:10 D2:01. У капсулі ця координата має kind 0, тому як координата
     // вона давала error.Unbound. Читач мусить зробити з неї nil.
     const translator = @import("translator.zig");
-    var trits: [64]translator.Trit = undefined;
-    const length = try translator.Translator.translate("()", trits[0..]);
+    var translated: [64]translator.Trit = undefined;
+    const length = try translator.Translator.translate("()", translated[0..]);
+    var trits: [64]Trit = undefined;
+    for (translated[0..length], 0..) |trit, index| {
+        trits[index] = switch (trit) {
+            .zero => .zero,
+            .one => .one,
+            .separator => .separator,
+        };
+    }
 
     var kernel = Kernel{};
     var cursor: usize = 0;
@@ -745,8 +792,16 @@ test "третє від списку з трьох елементів — це �
     const translator = @import("translator.zig");
     const source = "(третє (сполучити 1 (сполучити 2 (сполучити 3 ()))))";
 
-    var trits: [4096]translator.Trit = undefined;
-    const length = try translator.Translator.translate(source, trits[0..]);
+    var translated: [4096]translator.Trit = undefined;
+    const length = try translator.Translator.translate(source, translated[0..]);
+    var trits: [4096]Trit = undefined;
+    for (translated[0..length], 0..) |trit, index| {
+        trits[index] = switch (trit) {
+            .zero => .zero,
+            .one => .one,
+            .separator => .separator,
+        };
+    }
 
     var kernel = Kernel{};
     var cursor: usize = 0;
