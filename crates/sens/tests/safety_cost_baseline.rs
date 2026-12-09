@@ -463,29 +463,37 @@ fn domain_table_definitions(domain: u32) -> Vec<String> {
         .join(format!("d{domain}.sx"));
     let source = std::fs::read_to_string(&path)
         .unwrap_or_else(|error| panic!("не читається {}: {error}", path.display()));
-    let expressions = sens::parse(&source).expect("SENS не розібрав власну таблицю");
-    let sens::ExprKind::List(items) = &expressions[0].kind else {
+    let expressions = sens::parse(&source)
+        .unwrap_or_else(|error| panic!("SENS не розібрав власну таблицю: {error:?}"));
+    let Some(table_expression) = expressions.first() else {
+        panic!("таблиця не містить top-level виразу");
+    };
+    let sens::ExprKind::List(items) = &table_expression.kind else {
         panic!("таблиця мусить бути списком");
     };
+
     let mut found = Vec::new();
-    for row in items[1..].iter() {
+    for row in items.iter().skip(1) {
         let sens::ExprKind::List(cells) = &row.kind else { continue };
-        // `cells` — це `&Rc<[Expr]>`; `Rc<[T]>` не є ітератором, потрібен `.iter()`.
         for cell in cells.iter() {
             let sens::ExprKind::List(pair) = &cell.kind else { continue };
-            let is_def = matches!(&pair[0].kind, sens::ExprKind::Symbol(name) if &**name == "def");
+            let Some(field) = pair.first() else { continue };
+            let Some(value) = pair.get(1) else { continue };
+            let is_def =
+                matches!(&field.kind, sens::ExprKind::Symbol(name) if &**name == "def");
             if !is_def {
                 continue;
             }
-            // `(def (решта (перше x)))` — дужки навколо визначення прибираємо,
-            // щоб дістати сам вираз; `(def ())` означає «визначення немає».
-            let sens::ExprKind::List(body) = &pair[1].kind else { continue };
-            if body.is_empty() {
+
+            // `(def ())` означає відсутність визначення. Для непорожнього
+            // тіла відновлюємо зовнішні дужки: spans дітей не містять їх.
+            let sens::ExprKind::List(body) = &value.kind else { continue };
+            let (Some(first), Some(last)) = (body.first(), body.last()) else {
                 continue;
-            }
-            let start = body[0].span.start;
-            let end = body[body.len() - 1].span.end;
-            found.push(source[start..end].to_string());
+            };
+            let start = first.span.start;
+            let end = last.span.end;
+            found.push(format!("({})", source[start..end].trim()));
         }
     }
     found
@@ -506,13 +514,26 @@ fn the_domain_table_carries_executable_definitions() {
 
 #[test]
 fn a_definition_taken_from_the_table_actually_runs() {
-    // Визначення `(перше (решта x))` з таблиці — справжній SENS-вираз.
-    // Доводимо це, виконавши його з конкретним аргументом.
+    // Це окремий Rust/bootstrap witness: тіло береться з рядка `def` у D4,
+    // а не дублюється в тестовій програмі. Публічний SENS reader доводиться
+    // іншим тестом `core_plus_table_resolves_an_operation_to_its_definition`.
+    let definitions = domain_table_definitions(4);
+    let definition = definitions
+        .iter()
+        .find(|definition| definition == " (перше (решта x))" || definition == "(перше (решта x))")
+        .expect("D4 має містити визначення для другого елемента списку");
+
+    let source = format!(
+        "(визначити x (список 10 20 30)) (обчислити {definition})"
+    );
     let mut session = sens::Session::bare();
-    let source = "(визначити x (список 10 20 30)) (перше (решта x))";
-    let result = sens::eval_program(source, &mut session)
-        .expect("визначення з таблиці мусить виконуватись");
-    let _ = result;
+    let result = sens::eval_program(&source, &mut session)
+        .unwrap_or_else(|error| panic!("витягнуте визначення не виконалось: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "20",
+        "витягнутий із D4 def має повернути другий елемент"
+    );
 }
 
 // --- Таблиця + мале ядро = мова -----------------------------------------
