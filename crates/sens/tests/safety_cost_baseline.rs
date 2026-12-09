@@ -584,13 +584,8 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
     // Isolate the first D24+ byte and every SENS predicate used by UTF-8 admission.
     // The D4 source starts with ';' (0x3B); its host carrier must be exact D24.
     let byte_probe = format!(
-        "(визначити байт (перше (читати-байти-файла \"{path}\"))) \\
-         (список байт \\
-           (кодова-одиниця-кодування-юнікод-8-у-допустимому-діапазоні? \\
-             байт кодування-число-нуль кодування-число-двісті-п'ятдесят-п'ять) \\
-           (це-допустимий-байт-кодування-юнікод-8? байт) \\
-           (кодування-юнікод-8-ціла-остача байт кодування-число-один))",
-        path = table_path
+        "(визначити байт (перше (читати-байти-файла \"{}\"))) (список байт (кодова-одиниця-кодування-юнікод-8-у-допустимому-діапазоні? байт кодування-число-нуль кодування-число-двісті-п'ятдесят-п'ять) (це-допустимий-байт-кодування-юнікод-8? байт) (кодування-юнікод-8-ціла-остача байт кодування-число-один))",
+        table_path
     );
     let byte_probe_result = sens::eval_program(&byte_probe, &mut session)
         .unwrap_or_else(|error| panic!("D24 byte probe failed: {error:?}"));
