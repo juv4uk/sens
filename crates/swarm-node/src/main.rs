@@ -727,7 +727,7 @@ fn spawn_heartbeat(node: &Arc<Node>) {
         let stale: Vec<String> = node
             .last_seen
             .lock()
-            .unwrap()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .iter()
             .filter(|(id, seen)| {
                 now.duration_since(**seen) > STALE_PEER_TIMEOUT && !in_flight.contains(*id)
@@ -754,7 +754,7 @@ fn spawn_heartbeat(node: &Arc<Node>) {
         });
         drop(trains);
         for id in legacy_done {
-            let already = node.caught_up_with.lock().unwrap().contains(&id);
+            let already = node.caught_up_with.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).contains(&id);
             if !already {
                 info!("swarm-node: legacy peer {id} train idle past window, marking caught up");
                 mark_caught_up(&node, &id);
@@ -1201,7 +1201,7 @@ fn register_peer(
         let is_new = node
             .peer_addrs
             .lock()
-            .unwrap()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .insert(their_node.to_string(), (their_ip.to_string(), their_port))
             .is_none();
         if is_new {
@@ -1346,7 +1346,7 @@ fn send_peer_list(node: &Arc<Node>, recipient_id: &str, stream: &mut TcpStream) 
     let entries: Vec<Sexp> = node
         .peer_addrs
         .lock()
-        .unwrap()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
         .iter()
         .filter(|(id, _)| id.as_str() != recipient_id)
         .map(|(id, (ip, port))| {
@@ -3207,9 +3207,9 @@ fn handle_metrics(node: &Arc<Node>, stream: &mut TcpStream) {
         .len();
     let uptime_secs = node.started_at.elapsed().as_secs();
     let bootstrap_peers = node.bootstrap_expected;
-    let synced_peers = node.caught_up_with.lock().unwrap().len();
-    let auto_sync_paths = node.auto_sync_paths.lock().unwrap().len();
-    let task_syncs_completed = node.auto_sync_snapshots.lock().unwrap().len();
+    let synced_peers = node.caught_up_with.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).len();
+    let auto_sync_paths = node.auto_sync_paths.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).len();
+    let task_syncs_completed = node.auto_sync_snapshots.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).len();
 
     send(
         stream,

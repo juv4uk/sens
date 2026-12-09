@@ -155,7 +155,9 @@ fn parse_guard_reference(file_path: &Path) -> Result<Vec<TopicEntry>, String> {
         };
         if line == ")" || line == "))" {
             if !entry.topic.is_empty() {
-                entries.push(current.take().unwrap());
+                // `current` заповнюється на відкритті запису й очищається тут;
+                // `is_empty()` вище вже відсіяла порожній випадок.
+                entries.push(current.take().expect("entry is non-empty by the guard above"));
             }
             continue;
         }
@@ -313,7 +315,12 @@ fn main() {
     let check_inbox = args.iter().any(|a| a == "--check-inbox");
 
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let repo_root = manifest_dir.parent().unwrap().parent().unwrap(); // sens/
+    // `CARGO_MANIFEST_DIR` — це `<repo>/crates/sens-cli`, тож два `parent()`
+    // завжди є. Якщо ні — зламано саму збірку, і повідомлення має це назвати.
+    let repo_root = manifest_dir
+        .parent()
+        .and_then(|crates| crates.parent())
+        .expect("CARGO_MANIFEST_DIR is <repo>/crates/sens-cli"); // sens/
     let guard_ref_path = repo_root.join("knowledge/guard-reference.lisp");
     let inbox_path = repo_root.join("../../ecosystem/knowledge/guard-reference-inbox.mylog");
 
