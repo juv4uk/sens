@@ -58,12 +58,36 @@ TWO_ARG = {
 # функцію, гірше за чесну відсутність.
 UNEXPRESSED = {"APPEND", "MEMBER", "ASSOC"}
 
+# ВИЗНАЧЕННЯ ТЕКСТОМ МОВОЮ SENS (kind 4).
+#
+# Чому саме так: ці функції потребують розгалуження й обходу списку. Замість
+# вигадувати новий формат кроку — дозволяємо таблиці тримати визначення
+# ТЕКСТОМ МОВОЮ, яку описує та сама таблиця. Мова описує себе собою.
+#
+# Формат: (визначити <ім'я> (функція (параметри) тіло))
+SENS_DEFINITIONS = {
+    # MEMBER (D5:11101) — чи є x у списку l.
+    "MEMBER": (
+        (5, 0b11101),
+        "(визначити значення-у-списку? (функція (х л) "
+        "(за-умовою ((порожнє? л) ні) "
+        "((тотожне? х (перше л)) так) "
+        "(так (значення-у-списку? х (решта л))))))",
+    ),
+}
+
 
 def definition_for(width, bits, lisp_name):
     """Що робить ця координата."""
     key = (width, bits)
     if key in PRIMITIVES:
         return struct.pack("<BB", 1, PRIMITIVES[key])
+    if lisp_name in SENS_DEFINITIONS:
+        expected, source = SENS_DEFINITIONS[lisp_name]
+        if expected != key:
+            raise SystemExit(f"{lisp_name}: у таблиці {key}, а текст для {expected}")
+        data = source.encode("utf-8")
+        return struct.pack("<BH", 4, len(data)) + data
     if lisp_name in TWO_ARG:
         # Fail-closed: координата мусить збігатися з тим, що каже таблиця.
         expected, steps = TWO_ARG[lisp_name]
@@ -95,6 +119,7 @@ def main():
     entries = 0
     with_def = 0
     two_arg = 0
+    text_def = 0
     unexpressed = []
     for d in range(1, 12):
         text = pathlib.Path(f"lib/domains/d{d}.lisp").read_text(encoding="utf-8")
@@ -119,6 +144,8 @@ def main():
                 with_def += 1
             if definition[0] == 3:
                 two_arg += 1
+            if definition[0] == 4:
+                text_def += 1
             if lisp_name in UNEXPRESSED and definition[0] == 0:
                 unexpressed.append(lisp_name)
             out += struct.pack("<BHB", len(bits_text), value, len(cells))
@@ -128,7 +155,7 @@ def main():
             out += definition
             entries += 1
     pathlib.Path("lib/domains/capsule.bin").write_bytes(bytes(out))
-    print(f"координат: {entries} | з визначенням: {with_def} | двомісних (kind 3): {two_arg}")
+    print(f"координат: {entries} | з визначенням: {with_def} | двомісних (kind 3): {two_arg} | текстом (kind 4): {text_def}")
     print(f"без визначення, хоч назва відома: {', '.join(unexpressed) or '—'}")
     print(f"капсула: {len(out)} байт ({len(out)/1024:.1f} КіБ)")
 
