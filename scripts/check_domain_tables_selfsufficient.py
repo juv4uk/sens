@@ -36,11 +36,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DOMAINS = ROOT / "lib" / "domains"
 CORE = DOMAINS / "core.sx"
+BUDGET = ROOT / "docs" / "safety" / "domain-ladder-budget.json"
 
 KEY = re.compile(r'^\s*\(\s*"?([01]{4,16})"?\s')
 KEY_IN_CORE = re.compile(r'"[01]{4,16}"|\b[01]{8,16}\b')
 PROJECTION = re.compile(r"\((ук|укр|en|san|LISP|sym)\s")
 DEF_FIELD = re.compile(r"\(def\s")
+SEMANTICS_FIELD = re.compile(r"\(semantics\s")
+EMPTY_SEMANTICS = re.compile(r"\(semantics\s*\(\s*\)\s*\)")
 EMPTY_DEF = re.compile(r"\(def\s*\(\)\s*\)")
 
 
@@ -71,7 +74,10 @@ def surface_names(path: Path) -> set[str]:
 
 def check() -> tuple[list[str], dict]:
     failures: list[str] = []
-    stats = {"tables": 0, "rows": 0, "with_def": 0, "empty_def": 0, "missing_def": 0}
+    stats = {
+        "tables": 0, "rows": 0, "with_def": 0, "empty_def": 0, "missing_def": 0,
+        "with_semantics": 0, "empty_semantics": 0, "missing_semantics": 0,
+    }
 
     all_surfaces: set[str] = set()
     for path in table_files():
@@ -83,6 +89,13 @@ def check() -> tuple[list[str], dict]:
         for number, line in rows:
             if not PROJECTION.search(line):
                 failures.append(f"{path.name}:{number} рядок без жодної людської проєкції")
+            if not SEMANTICS_FIELD.search(line):
+                stats["missing_semantics"] += 1
+                failures.append(f"{path.name}:{number} немає поля (semantics …)")
+            elif EMPTY_SEMANTICS.search(line):
+                stats["empty_semantics"] += 1
+            else:
+                stats["with_semantics"] += 1
             if not DEF_FIELD.search(line):
                 stats["missing_def"] += 1
                 failures.append(f"{path.name}:{number} немає поля (def …)")
@@ -144,6 +157,12 @@ def main() -> int:
         f"з означенням: {stats['with_def']}, явно порожніх: {stats['empty_def']}, "
         f"без поля def: {stats['missing_def']}"
     )
+    if stats["rows"]:
+        covered = stats["with_semantics"]
+        print(
+            f"описано semantics: {covered} із {stats['rows']} рядків "
+            f"({covered * 100 / stats['rows']:.1f} %)"
+        )
 
     if args.report:
         for failure in failures:
@@ -157,6 +176,26 @@ def main() -> int:
         if len(failures) > 20:
             print(f"  … ще {len(failures) - 20}; повний перелік: --report")
         return 1
+
+    # Поріг: кількість виконуваних означень і описаних semantics не може
+    # зменшуватись. Це храповик проти тихого відкату: одного разу генерація
+    # таблиці з джерела, де означень не було, уже знищила всі виконувані `def`.
+    if BUDGET.exists():
+        import json
+
+        floor = json.loads(BUDGET.read_text(encoding="utf-8"))
+        dropped = []
+        if stats["with_def"] < floor.get("with_def", 0):
+            dropped.append(f"виконуваних def: {floor.get('with_def', 0)} → {stats['with_def']}")
+        if stats["with_semantics"] < floor.get("with_semantics", 0):
+            dropped.append(
+                f"описаних semantics: {floor.get('with_semantics', 0)} → {stats['with_semantics']}"
+            )
+        if dropped:
+            print("DOMAIN-LADDER-REGRESSED")
+            for item in dropped:
+                print("  - " + item)
+            return 1
 
     print("DOMAIN-TABLES-OK: таблиці замкнені, ядро не знає конкретних операцій")
     return 0

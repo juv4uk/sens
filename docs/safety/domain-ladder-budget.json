@@ -1,0 +1,6 @@
+{
+  "schema": "sens-domain-ladder-budget/v1",
+  "note": "Поріг для scripts/check_domain_tables_selfsufficient.py. Кількість виконуваних def і описаних semantics не може зменшуватись.",
+  "with_def": 0,
+  "with_semantics": 2544
+}
