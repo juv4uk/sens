@@ -784,8 +784,8 @@ fn sens_reads_its_own_standard_library_source_through_sens_reader() {
         .canonicalize()
         .expect("Core4 source path must exist")
         .to_string_lossy()
-        .replace('\\\\', "/")
-        .replace('"', "\\\\"");
+        .replace('\\', "/")
+        .replace('"', "\\\"");
 
     let mut session = sens::Session::bare();
     sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
