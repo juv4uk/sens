@@ -1,0 +1,14 @@
+; Самодостатня таблиця драбини доменів · Д3
+; ЗГЕНЕРОВАНО з lib/domains/d3.lisp — не редагувати вручну.
+; Колонки: bits ук укр san en LISP sym semantics def
+
+(domain-table-3
+  ("000" (ук ()) (укр ()) (san ()) (en ()) (LISP ()) (sym ()) (semantics ()) (def ()))
+  ("001" (ук "як-є") (укр "як-є") (san "svarūpa") (en "quote") (LISP "QUOTE") (sym "'") (semantics ()) (def ()))
+  ("010" (ук "атом?") (укр "атом?") (san "aṇu") (en "atom?") (LISP "ATOM") (sym ".?") (semantics ()) (def ()))
+  ("011" (ук "решта") (укр "решта") (san "śeṣa") (en "cdr") (LISP "CDR") (sym ":р") (semantics ()) (def ()))
+  ("100" (ук "перше") (укр "перше") (san "ādi") (en "car") (LISP "CAR") (sym ":п") (semantics ()) (def ()))
+  ("101" (ук "тотожне?") (укр "тотожне?") (san "abheda") (en "eq?") (LISP "EQ") (sym "=?") (semantics ()) (def ()))
+  ("110" (ук "за-умовою") (укр "за-умовою") (san "krama") (en "cond") (LISP "COND") (sym "?:") (semantics ()) (def ()))
+  ("111" (ук "сполучити") (укр "сполучити") (san "saṃyuj") (en "cons") (LISP "CONS") (sym "+:") (semantics ()) (def ()))
+)
