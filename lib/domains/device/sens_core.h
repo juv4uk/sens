@@ -557,90 +557,91 @@ static inline sens_error sens_eval_args(sens_arena *arena, sens_env_pool *pool,
     return SENS_OK;
 }
 
-static inline sens_error sens_eval(sens_arena *arena, sens_env_pool *pool,
-                                   sens_env *env, sens_value *expr,
-                                   sens_value **out) {
-    if (!expr) { *out = NULL; return SENS_OK; }
-
-    /* 1. Самозначущі: число, nil. */
-    if (expr->tag == V_INT || expr->tag == V_NIL) { *out = expr; return SENS_OK; }
-
-    /* 2. Символ: пошук у середовищі, інакше — механізм із таблиці. */
-    if (expr->tag == V_SYM) {
-        sens_value *bound = sens_env_lookup(env, expr->u.sym.name, expr->u.sym.len);
-        if (bound) { *out = bound; return SENS_OK; }
-        /* не зв'язаний — лишаємо як є; застосування розбереться */
-        *out = expr;
-        return SENS_OK;
+/* Спеціальні форми винесено окремо: `sens_eval` був 157 рядків, і його
+   складність заважала і читанню, і перевірці. Кожна частина тепер
+   незалежна й перевірювана окремо. */
+static inline sens_error sens_eval_cond(sens_arena *arena, sens_env_pool *pool,
+                                        sens_env *env, sens_value *args,
+                                        sens_value **out) {
+    for (sens_value *clause = args; clause && clause->tag == V_CONS;
+         clause = clause->u.cons.cdr) {
+        sens_value *pair = clause->u.cons.car;
+        if (!pair || pair->tag != V_CONS) return SENS_ERR_TYPE;
+        sens_value *test = NULL;
+        sens_error err = sens_eval(arena, pool, env, pair->u.cons.car, &test);
+        if (err != SENS_OK) return err;
+        if (!sens_truthy(test)) continue;
+        sens_value *branch = pair->u.cons.cdr;
+        if (!branch || branch->tag != V_CONS) return SENS_ERR_TYPE;
+        return sens_eval(arena, pool, env, branch->u.cons.car, out);
     }
+    *out = NULL;   /* жодна гілка не спрацювала — nil */
+    return SENS_OK;
+}
 
-    if (expr->tag != V_CONS) return SENS_ERR_TYPE;
+static inline sens_error sens_eval_lambda(sens_arena *arena, sens_env *env,
+                                          sens_value *args, sens_value **out) {
+    if (!args || args->tag != V_CONS) return SENS_ERR_ARITY;
+    sens_value *closure = sens_alloc(arena);
+    if (!closure) return SENS_ERR_ARENA;
+    closure->tag = V_CLOSURE;
+    closure->u.closure.params = args->u.cons.car;
+    closure->u.closure.body = (args->u.cons.cdr && args->u.cons.cdr->tag == V_CONS)
+                              ? args->u.cons.cdr : NULL;
+    closure->u.closure.env = env;
+    *out = closure;
+    return SENS_OK;
+}
 
-    sens_value *head = expr->u.cons.car;
-    sens_value *args = expr->u.cons.cdr;
+static inline sens_error sens_eval_define(sens_arena *arena, sens_env_pool *pool,
+                                          sens_env *env, sens_value *args,
+                                          sens_value **out) {
+    if (!args || args->tag != V_CONS) return SENS_ERR_ARITY;
+    sens_value *name = args->u.cons.car;
+    if (name->tag != V_SYM) return SENS_ERR_TYPE;
+    sens_value *value_expr = (args->u.cons.cdr && args->u.cons.cdr->tag == V_CONS)
+                             ? args->u.cons.cdr->u.cons.car : NULL;
+    sens_value *value = NULL;
+    sens_error err = sens_eval(arena, pool, env, value_expr, &value);
+    if (err != SENS_OK) return err;
+    /* ВАЖЛИВО: вузол додається в ГОЛОВУ, але `env` передано за значенням —
+       зв'язування діє лише в цьому обчисленні. Глобальні визначення
+       компілятор ставить у корінь програми. */
+    if (!sens_env_bind(pool, name, value, env)) return SENS_ERR_ARENA;
+    *out = name;
+    return SENS_OK;
+}
 
-    /* 3. `як-є` — повернути аргумент як ДАНІ, не обчислюючи. */
-    if (sens_symbol_is(head, "як-є")) {
-        *out = (args && args->tag == V_CONS) ? args->u.cons.car : NULL;
-        return SENS_OK;
-    }
-
-    /* 4. `за-умовою` — перша гілка, чий предикат істинний. */
-    if (sens_symbol_is(head, "за-умовою")) {
-        for (sens_value *clause = args; clause && clause->tag == V_CONS;
-             clause = clause->u.cons.cdr) {
-            sens_value *pair = clause->u.cons.car;
-            if (!pair || pair->tag != V_CONS) return SENS_ERR_TYPE;
-            sens_value *test = NULL;
-            sens_error err = sens_eval(arena, pool, env, pair->u.cons.car, &test);
-            if (err != SENS_OK) return err;
-            if (sens_truthy(test)) {
-                sens_value *branch = pair->u.cons.cdr;
-                if (!branch || branch->tag != V_CONS) return SENS_ERR_TYPE;
-                return sens_eval(arena, pool, env, branch->u.cons.car, out);
-            }
-        }
-        *out = NULL;   /* жодна гілка не спрацювала — nil */
-        return SENS_OK;
-    }
-
-    /* 5. `функція` — створити замикання, НЕ обчислюючи тіла. */
-    if (sens_symbol_is(head, "функція")) {
-        if (!args || args->tag != V_CONS) return SENS_ERR_ARITY;
-        sens_value *params = args->u.cons.car;
-        sens_value *body = (args->u.cons.cdr && args->u.cons.cdr->tag == V_CONS)
-                           ? args->u.cons.cdr : NULL;
-        sens_value *closure = sens_alloc(arena);
-        if (!closure) return SENS_ERR_ARENA;
-        closure->tag = V_CLOSURE;
-        closure->u.closure.params = params;
-        closure->u.closure.body = body;
-        closure->u.closure.env = env;
-        *out = closure;
-        return SENS_OK;
-    }
-
-    /* 6. `визначити` — зв'язати ім'я зі значенням у ПОТОЧНОМУ середовищі.
-          Повертає саме ім'я, як у Ліспі. */
-    if (sens_symbol_is(head, "визначити")) {
-        if (!args || args->tag != V_CONS) return SENS_ERR_ARITY;
-        sens_value *name = args->u.cons.car;
+static inline sens_error sens_eval_closure(sens_arena *arena, sens_env_pool *pool,
+                                           sens_value *function, sens_value **flat,
+                                           uint32_t n, sens_value **out) {
+    sens_env *inner = function->u.closure.env;
+    uint32_t index = 0;
+    for (sens_value *p = function->u.closure.params; p && p->tag == V_CONS;
+         p = p->u.cons.cdr) {
+        if (index >= n) return SENS_ERR_ARITY;
+        sens_value *name = p->u.cons.car;
         if (name->tag != V_SYM) return SENS_ERR_TYPE;
-        sens_value *value_expr = (args->u.cons.cdr && args->u.cons.cdr->tag == V_CONS)
-                                 ? args->u.cons.cdr->u.cons.car : NULL;
-        sens_value *value = NULL;
-        sens_error inner = sens_eval(arena, pool, env, value_expr, &value);
-        if (inner != SENS_OK) return inner;
-        /* ВАЖЛИВО: вузол середовища додається в ГОЛОВУ списку, але `env`
-           передано за значенням — тому зв'язування діє лише в цьому
-           обчисленні. Для глобальних визначень компілятор ставить
-           визначення в корінь програми й передає кореневе середовище. */
-        if (!sens_env_bind(pool, name, value, env)) return SENS_ERR_ARENA;
-        *out = name;
-        return SENS_OK;
+        inner = sens_env_bind(pool, name, flat[index], inner);
+        if (!inner) return SENS_ERR_ARENA;
+        index++;
     }
+    if (index != n) return SENS_ERR_ARITY;
 
-    /* 7. Застосування: обчислити голову й аргументи, потім застосувати. */
+    /* тіло: список виразів; значення — останній */
+    sens_value *result = NULL;
+    for (sens_value *p = function->u.closure.body; p && p->tag == V_CONS;
+         p = p->u.cons.cdr) {
+        sens_error err = sens_eval(arena, pool, inner, p->u.cons.car, &result);
+        if (err != SENS_OK) return err;
+    }
+    *out = result;
+    return SENS_OK;
+}
+
+static inline sens_error sens_eval_apply(sens_arena *arena, sens_env_pool *pool,
+                                         sens_env *env, sens_value *head,
+                                         sens_value *args, sens_value **out) {
     sens_value *function = NULL;
     sens_error err = sens_eval(arena, pool, env, head, &function);
     if (err != SENS_OK) return err;
@@ -661,34 +662,46 @@ static inline sens_error sens_eval(sens_arena *arena, sens_env_pool *pool,
         return sens_apply(arena, function->u.prim.domain, function->u.prim.coordinate,
                           flat, (uint8_t)n, out);
     }
-
-    /* 8. Замикання: зв'язати параметри з аргументами й виконати тіло. */
     if (function && function->tag == V_CLOSURE) {
-        sens_env *inner = function->u.closure.env;
-        sens_value *params = function->u.closure.params;
-        uint32_t index = 0;
-        for (sens_value *p = params; p && p->tag == V_CONS; p = p->u.cons.cdr) {
-            if (index >= n) return SENS_ERR_ARITY;
-            sens_value *name = p->u.cons.car;
-            if (name->tag != V_SYM) return SENS_ERR_TYPE;
-            inner = sens_env_bind(pool, name, flat[index], inner);
-            if (!inner) return SENS_ERR_ARENA;
-            index++;
-        }
-        if (index != n) return SENS_ERR_ARITY;
+        return sens_eval_closure(arena, pool, function, flat, n, out);
+    }
+    return SENS_ERR_UNBOUND;
+}
 
-        /* тіло: список виразів; значення — останній */
-        sens_value *result = NULL;
-        for (sens_value *p = function->u.closure.body;
-             p && p->tag == V_CONS; p = p->u.cons.cdr) {
-            sens_error inner_err = sens_eval(arena, pool, inner, p->u.cons.car, &result);
-            if (inner_err != SENS_OK) return inner_err;
-        }
-        *out = result;
+static inline sens_error sens_eval(sens_arena *arena, sens_env_pool *pool,
+                                   sens_env *env, sens_value *expr,
+                                   sens_value **out) {
+    if (!expr) { *out = NULL; return SENS_OK; }
+
+    /* Самозначущі: число, nil. */
+    if (expr->tag == V_INT || expr->tag == V_NIL) { *out = expr; return SENS_OK; }
+
+    /* Символ: пошук у середовищі; не зв'язаний лишається як є. */
+    if (expr->tag == V_SYM) {
+        sens_value *bound = sens_env_lookup(env, expr->u.sym.name, expr->u.sym.len);
+        *out = bound ? bound : expr;
         return SENS_OK;
     }
 
-    return SENS_ERR_UNBOUND;
+    if (expr->tag != V_CONS) return SENS_ERR_TYPE;
+
+    sens_value *head = expr->u.cons.car;
+    sens_value *args = expr->u.cons.cdr;
+
+    if (sens_symbol_is(head, "як-є")) {
+        *out = (args && args->tag == V_CONS) ? args->u.cons.car : NULL;
+        return SENS_OK;
+    }
+    if (sens_symbol_is(head, "за-умовою")) {
+        return sens_eval_cond(arena, pool, env, args, out);
+    }
+    if (sens_symbol_is(head, "функція")) {
+        return sens_eval_lambda(arena, env, args, out);
+    }
+    if (sens_symbol_is(head, "визначити")) {
+        return sens_eval_define(arena, pool, env, args, out);
+    }
+    return sens_eval_apply(arena, pool, env, head, args, out);
 }
 
 #endif /* SENS_CORE_H */
