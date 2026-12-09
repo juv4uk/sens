@@ -536,12 +536,14 @@ fn domain_core_and_table(domain: u32) -> (String, String) {
 fn core_plus_table_resolves_an_operation_to_its_definition() {
     let (table, core) = domain_core_and_table(4);
     // Таблиця — це валідний SENS-вираз, тож її можна покласти прямо в програму.
+    // Таблицю треба ЦИТУВАТИ: у клітинках `def` лежать вирази з вільним `x`,
+    // а `(semantics …)` — не виклик. Без `як-є` SENS спробує їх обчислити.
     let program = format!(
-        "(визначити таблиця {table}) {core} (означення таблиця \"1001\")"
+        "(визначити таблиця (як-є {table})) {core} (означення таблиця \"1001\")"
     );
     let mut session = sens::Session::bare();
     let result = sens::eval_program(&program, &mut session)
-        .expect("ядро мусить знайти означення за ключем у власній таблиці");
+        .unwrap_or_else(|error| panic!("ядро не знайшло означення: {error:?}"));
     let _ = result;
 }
 
@@ -549,10 +551,10 @@ fn core_plus_table_resolves_an_operation_to_its_definition() {
 fn core_returns_nil_for_an_unknown_key() {
     let (table, core) = domain_core_and_table(4);
     let program = format!(
-        "(визначити таблиця {table}) {core} (порожнє? (знайти-рядок таблиця \"11111111\"))"
+        "(визначити таблиця (як-є {table})) {core} (порожнє? (знайти-рядок таблиця \"11111111\"))"
     );
     let mut session = sens::Session::bare();
     let result = sens::eval_program(&program, &mut session)
-        .expect("невідомий ключ мусить давати порожній результат, а не помилку");
+        .unwrap_or_else(|error| panic!("невідомий ключ дав помилку: {error:?}"));
     let _ = result;
 }
