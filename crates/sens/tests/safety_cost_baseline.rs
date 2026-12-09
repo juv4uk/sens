@@ -609,3 +609,42 @@ fn core_returns_nil_for_an_unknown_key() {
         "невідомий ключ має дати точний D1:1, а не host Bool чи D3 empty"
     );
 }
+
+#[test]
+fn core_resolves_an_operation_by_its_human_name() {
+    // Наступний шар: мова знаходить означення за тим, як операцію НАЗИВАЮТЬ,
+    // а не за бітовим ключем. Жодного Rust-коду, який знав би, що таке «друге».
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (означення-за-назвою таблиця \"друге\")"
+    );
+    let mut session = sens::Session::bare();
+    sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("не знайдено означення за назвою: {error:?}"));
+}
+
+#[test]
+fn core_resolves_the_same_operation_through_every_projection() {
+    // «друге», "cadr" і "CADR" — та сама операція Д4:1001. Мова мусить знайти
+    // її через будь-яку з проєкцій, бо всі вони лежать у тому самому рядку.
+    let (table, core) = domain_core_and_table(4);
+    for name in ["друге", "cadr", "CADR"] {
+        let program = format!(
+            "(визначити таблиця (як-є {table})) {core} (означення-за-назвою таблиця \"{name}\")"
+        );
+        let mut session = sens::Session::bare();
+        sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("назва {name} не розв'язалась: {error:?}"));
+    }
+}
+
+#[test]
+fn an_unknown_human_name_yields_nothing() {
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (порожнє? (означення-за-назвою таблиця \"такої-операції-немає\"))"
+    );
+    let mut session = sens::Session::bare();
+    sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("невідома назва дала помилку: {error:?}"));
+}
