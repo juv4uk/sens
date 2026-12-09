@@ -294,9 +294,10 @@ test "двомісна композиція несе індекс аргумен
 
 test "те, що примітивами не виражається, лишається kind 0" {
     var scratch: [8]Coordinate = undefined;
-    // APPEND і ASSOC вимагають рекурсії та розгалуження, і поки для них
-    // чесно немає визначення, а не вигадане.
-    const surfaces = [_][]const u8{ "приєднати", "знайти-за-ключем" };
+    // Координати, чиїх визначень у таблиці НЕМАЄ взагалі — і це видно, а не
+    // замовчується. Порожній список тут не випадковий: після появи kind 4
+    // APPEND, ASSOC і MEMBER переїхали в таблицю текстом мовою SENS.
+    const surfaces = [_][]const u8{ "макрос", "мітка" };
     for (surfaces) |surface| {
         const found = try resolve(capsule, .uk, surface, &scratch);
         try std.testing.expect(found.definition == .none);
