@@ -7,6 +7,8 @@
 
 use sens::{Session, Value};
 
+mod c13_source_fs;
+
 #[test]
 fn c13_sens_public_reader_loads_the_contract_proposal_as_one_data_form() {
     static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
@@ -21,8 +23,7 @@ fn c13_sens_public_reader_loads_the_contract_proposal_as_one_data_form() {
         .replace('"', "\\\"");
 
     let mut session = Session::bare();
-    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
-    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+    c13_source_fs::load(&mut session);
 
     // Rust only provides the filesystem capability. SENS opens the file and
     // parses its content through the language-owned read-all operation.
@@ -74,7 +75,7 @@ fn c13_core4_library_is_evaluated_form_by_form_by_sens_repl_after_c12_bootstrap(
 
     let mut session = Session::bare();
     sens::load_core_library(&mut session).expect("C12 core bootstrap must load");
-    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+    c13_source_fs::load_after_core(&mut session);
     sens::load_meta_evaluator_library_from_source(&mut session, &meta_eval_source)
         .expect("SENS meta-evaluator source must load");
     sens::eval_program(&repl_source, &mut session)
