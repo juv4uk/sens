@@ -601,7 +601,11 @@ fn core_returns_nil_for_an_unknown_key() {
         .unwrap_or_else(|error| panic!("невідомий ключ дав помилку: {error:?}"));
     assert_eq!(
         result.value,
-        sens::Value::Bool(true),
-        "невідомий ключ має явно дати true для перевірки порожнього результату"
+        sens::Value::DomainIdentity(sens::DomainIdentity::D1(
+            sens::PredicateBit::from_word(
+                sens::Bit1::new(1).expect("canonical D1 yes bit"),
+            ),
+        )),
+        "невідомий ключ має дати точний D1:1, а не host Bool чи D3 empty"
     );
 }
