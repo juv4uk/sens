@@ -292,6 +292,22 @@ fn buildDomainIndex() [domain_lookup_capacity]DomainIndexEntry {
 
 const domain_lookup = buildDomainIndex();
 
+/// Допущені D8-поверхні із механізмом у mint (semantic_registry.rs
+/// `admitted_d8_uk_callable_bits`): лише вони кодуються прямим словом;
+/// інші D8-голови mint кадрує як символне ім'я (Text7-рамка).
+const admitted_d8_surfaces = [_][]const u8{
+    "символ-за-кодом", "модульна-остача", "код-символу", "прочитати",
+    "текст-у-символ", "символ-у-текст", "значення-у-текст", "однакові?",
+    "поділити", "/", ":", "частка+остача",
+};
+
+fn isAdmittedD8Surface(text: []const u8) bool {
+    for (admitted_d8_surfaces) |admitted| {
+        if (std.mem.eql(u8, admitted, text)) return true;
+    }
+    return false;
+}
+
 fn domainSurface(token: []const u8) Error!?ResolvedWord {
     const hash = surfaceHash(token);
     var slot: usize = @intCast(hash % @as(u64, @intCast(domain_lookup_capacity)));
@@ -1136,6 +1152,11 @@ const Parser = struct {
         }
 
         if (try domainSurface(token_text)) |word_value| {
+            // D8 без допущеного механізму mint кадрує як символ, не як слово.
+            if (word_value.domain == 8 and !isAdmittedD8Surface(token_text)) {
+                try self.text7(token_text);
+                return;
+            }
             // D10/D11 residency alone never grants a free executable identity.
             if (word_value.domain >= 10) {
                 if (role == .call_head) return error.UnresolvedCallHead;
@@ -1178,8 +1199,10 @@ const Parser = struct {
             const glyph = try findD7GlyphQuoted(text);
             if (glyph.length == text.len) {
                 if (try domainSurface(text)) |word_value| {
-                    try self.sink.resolvedWord(word_value);
-                    return;
+                    if (!(word_value.domain == 8 and !isAdmittedD8Surface(text))) {
+                        try self.sink.resolvedWord(word_value);
+                        return;
+                    }
                 }
                 try self.sink.word(glyph.bits);
                 return;
@@ -1658,6 +1681,11 @@ test "F7: раціонал тримає незалежні ширини чисе
 
 test "F2: dotted параметри lambda кадруються як mint пари" {
     try expectTranslation("(функція (а . б) а)", "1020010200210210211001102012112102010110020120120021021100110201201");
+}
+
+test "D8-голова без допущеного механізму кадрується як символ, не як слово" {
+    // Еталон — слова свіжого mint для `(додатне? ні)` (sens-trit open).
+    try expectTranslation("(додатне? ні)", "10210211011002002110101020021101100200211001102002110111020021111001200211101002002010011020120020201");
 }
 
 /// CLI підготовки контракту 13: `translator.zig <вхід.lisp>` друкує
