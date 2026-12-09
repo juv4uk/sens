@@ -572,7 +572,7 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
     ).expect("SENS core source must be readable");
 
     let program = format!(
-        "(визначити таблиця (перше (читати-всі (читати-файл \"{}\")))) {core} (визначити x (список 10 20 30)) (обчислити (перше (решта (означення таблиця \"1001\"))))",
+        "(визначити таблиця (перше (читати-всі (друге (читати-файл \"{}\"))))) {core} (визначити x (список 10 20 30)) (обчислити (перше (решта (означення таблиця \"1001\"))))",
         table_path
     );
     let mut session = sens::Session::bare();
