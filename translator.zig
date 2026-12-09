@@ -2,12 +2,15 @@
 //!
 //! Translator лише знаходить уже визначені exact-domain слова та виводить
 //! їхні біти з розділювачем-тритом 2. Він не створює кодів, не перевіряє
-//! допуск до виконання, не обчислює програму й не пакує байти.
+//! допуск до виконання і не обчислює програму. Базовий translate лишає
+//! трити логічними; translatePacked потоково пакує трити цілої програми
+//! в байти (підготовка контракту 13, див. docs/translator/CONTRACT-13-TRANSITION.uk.md).
 //!
 //! Таблиці доменів лишаються єдиним джерелом відповідностей. D2 є структурою,
 //! D7 — текстовими клітинками, D12+ — окремою точною числовою драбиною.
 //!
-//! Пам'ять належить викликачеві: жодного allocator, C ABI чи сторонньої бібліотеки.
+//! Пам'ять належить викликачеві: жодного allocator у Translator API,
+//! C ABI чи сторонньої бібліотеки; arena є лише в CLI-обгортці main.
 
 const std = @import("std");
 const domain_tables = [_][]const u8{
@@ -1143,6 +1146,40 @@ pub const Translator = struct {
         @memcpy(output[0..length], staging[0..length]);
         return length;
     }
+
+    /// Пакує трити цілої програми одним потоком: групи по 5 тритів у байт
+    /// (base-3 ранг), фінальна неповна група доповнюється розділювачем 2.
+    /// Жодного проміжного розширення та окремого пакування частин програми:
+    /// вхід — увесь already-перекладений потік, вихід — спаковані байти.
+    pub fn packTrits(trits: []const Trit, out_bytes: []u8) Error!usize {
+        if (trits.len == 0) return error.EmptyProgram;
+        const byte_len = (trits.len + 4) / 5;
+        if (byte_len > out_bytes.len) return error.OutputTooSmall;
+        var byte_index: usize = 0;
+        while (byte_index < byte_len) : (byte_index += 1) {
+            var value: u8 = 0;
+            var slot: usize = 0;
+            while (slot < 5) : (slot += 1) {
+                const index = byte_index * 5 + slot;
+                const digit: u8 = if (index < trits.len) @intFromEnum(trits[index]) else @intFromEnum(Trit.separator);
+                value = value * 3 + digit;
+            }
+            out_bytes[byte_index] = value;
+        }
+        return byte_len;
+    }
+
+    /// Перекладає людську проєкцію цілої програми в трити й одразу потоково
+    /// пакує їх у байти. Обидва буфери належать викликачеві; staging може
+    /// містити частковий результат лише до першої помилки.
+    pub fn translatePacked(
+        source: []const u8,
+        trit_staging: []Trit,
+        out_bytes: []u8,
+    ) Error!usize {
+        const length = try translate(source, trit_staging);
+        return packTrits(trit_staging[0..length], out_bytes);
+    }
 };
 
 fn expectTranslation(source: []const u8, expected: []const u8) !void {
@@ -1397,5 +1434,76 @@ test "односимвольний кириличний параметр роз�
     for ([_][]const u8{ "(функція (б) 5)", "(функція (н) 5)", "(функція (ні) 5)", "(функція (так) 5)" }) |source| {
         const length = try Translator.translate(source, output[0..]);
         try std.testing.expect(length > 0);
+    }
+}
+
+test "packTrits пакує трити цілої програми групами по 5 в один потік" {
+    var out_bytes: [4]u8 = undefined;
+
+    // [1] доповнюється до [1,2,2,2,2]: ранг 81+54+18+6+2 = 161.
+    const one = [_]Trit{.one};
+    try std.testing.expectEqual(@as(usize, 1), try Translator.packTrits(&one, &out_bytes));
+    try std.testing.expectEqual(@as(u8, 161), out_bytes[0]);
+
+    // [0,0,0] доповнюється до [0,0,0,2,2]: ранг 8.
+    const empty = [_]Trit{ .zero, .zero, .zero };
+    try std.testing.expectEqual(@as(usize, 1), try Translator.packTrits(&empty, &out_bytes));
+    try std.testing.expectEqual(@as(u8, 8), out_bytes[0]);
+
+    // Рівно 5 тритів — без доповнення: [1,2,0,0,0] має ранг 135.
+    const five = [_]Trit{ .one, .separator, .zero, .zero, .zero };
+    try std.testing.expectEqual(@as(usize, 1), try Translator.packTrits(&five, &out_bytes));
+    try std.testing.expectEqual(@as(u8, 135), out_bytes[0]);
+
+    try std.testing.expectError(error.EmptyProgram, Translator.packTrits(one[0..0], &out_bytes));
+    try std.testing.expectError(error.OutputTooSmall, Translator.packTrits(&five, out_bytes[0..0]));
+}
+
+test "translatePacked переводить людську проєкцію одразу в спаковані байти" {
+    var staging: [64]Trit = undefined;
+    var out_bytes: [8]u8 = undefined;
+    // «так» = трит [1], «()» = [0,0,0], між словами розділювач 2:
+    // потік [1,2,0,0,0] пакується в один байт рангу 135.
+    const written = try Translator.translatePacked("так ()", staging[0..], out_bytes[0..]);
+    try std.testing.expectEqual(@as(usize, 1), written);
+    try std.testing.expectEqual(@as(u8, 135), out_bytes[0]);
+}
+
+/// CLI підготовки контракту 13: `translator.zig <вхід.lisp>` друкує
+/// спаковані байти цілої програми у stdout (напр. `> out.sens`).
+/// Помилка перекладу або входу завершує процес кодом 1 без часткового виходу
+/// на stdout до завершення всього перекладу.
+pub fn main(init: std.process.Init) void {
+    const base = init.arena.allocator();
+    const argv = init.minimal.args.toSlice(base) catch {
+        std.debug.print("translator: не вдалося прочитати аргументи\n", .{});
+        std.process.exit(1);
+    };
+    if (argv.len != 2) {
+        std.debug.print("використання: translator.zig <вхід.lisp>\n", .{});
+        std.process.exit(1);
+    }
+    const source = std.Io.Dir.cwd().readFileAlloc(init.io, argv[1], base, .limited(16 * 1024 * 1024)) catch {
+        std.debug.print("translator: не вдалося прочитати вхідний файл (fail-closed)\n", .{});
+        std.process.exit(1);
+    };
+
+    var trit_capacity: usize = source.len * 16 + 1024;
+    while (true) {
+        const staging = base.alloc(Trit, trit_capacity) catch std.process.exit(1);
+        const out_bytes = base.alloc(u8, trit_capacity / 5 + 1) catch std.process.exit(1);
+        const written = Translator.translatePacked(source, staging, out_bytes) catch |err| {
+            if (err == error.OutputTooSmall) {
+                trit_capacity *= 2;
+                continue;
+            }
+            std.debug.print("translator: помилку перекладу не виправлено ({s}); fail-closed\n", .{@errorName(err)});
+            std.process.exit(1);
+        };
+        var buffer: [8192]u8 = undefined;
+        var stdout = std.Io.File.stdout().writer(init.io, &buffer);
+        stdout.interface.writeAll(out_bytes[0..written]) catch std.process.exit(1);
+        stdout.interface.flush() catch std.process.exit(1);
+        return;
     }
 }
