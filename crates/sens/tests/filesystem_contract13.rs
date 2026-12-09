@@ -1,0 +1,72 @@
+use sens::{Session, Value};
+use std::path::{Path, PathBuf};
+
+fn source_path(path: &Path) -> String {
+    path.to_string_lossy()
+        .replace('\\', "/")
+        .replace('"', "\\\"")
+}
+
+fn load_sens_text_io(session: &mut Session) {
+    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
+    INSTALL_HOST.call_once(sens_host::install);
+
+    let library = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../lib");
+    let utf8_source = std::fs::read_to_string(library.join("utf8.lisp"))
+        .expect("SENS UTF-8 source must be readable");
+    let fs_source = std::fs::read_to_string(library.join("fs.lisp"))
+        .expect("SENS filesystem source must be readable");
+
+    sens::load_core_library(session).expect("SENS core bootstrap must load");
+    sens::eval_program(&utf8_source, session)
+        .unwrap_or_else(|error| panic!("SENS UTF-8 library failed: {error:?}"));
+    sens::eval_program(&fs_source, session)
+        .unwrap_or_else(|error| panic!("SENS filesystem library failed: {error:?}"));
+}
+
+#[test]
+fn c13_file_text_io_uses_sens_utf8_decoder_and_preserves_rejections() {
+    let root = std::env::temp_dir().join(format!("sens-c13-file-utf8-{}", std::process::id()));
+    std::fs::create_dir_all(&root).expect("temporary directory must be created");
+
+    let valid_path = root.join("valid.txt");
+    let invalid_path = root.join("invalid.bin");
+    let missing_path = root.join("missing.txt");
+    std::fs::write(&valid_path, "Привіт, SENS!").expect("valid UTF-8 fixture must be written");
+    std::fs::write(&invalid_path, [0xffu8, 0xfeu8])
+        .expect("invalid UTF-8 fixture must be written");
+
+    let mut session = Session::bare();
+    load_sens_text_io(&mut session);
+
+    let valid_program = format!("(читати-файл \"{}\")", source_path(&valid_path));
+    let valid = sens::eval_program(&valid_program, &mut session)
+        .unwrap_or_else(|error| panic!("valid UTF-8 file read failed: {error:?}"));
+    match valid.value {
+        Value::String(text) => assert_eq!(&*text, "Привіт, SENS!"),
+        other => panic!("valid UTF-8 must produce a SENS string, got {other:#?}"),
+    }
+
+    let invalid = source_path(&invalid_path);
+    let invalid_program = format!(
+        "(визначити результат (читати-файл \"{invalid}\")) \
+         (список \
+           (однакові? (перше результат) (як-є rejected)) \
+           (однакові? (перше (решта результат)) (як-є invalid-utf8)))"
+    );
+    let rejected = sens::eval_program(&invalid_program, &mut session)
+        .unwrap_or_else(|error| panic!("invalid UTF-8 must return a SENS rejection: {error:?}"));
+    assert_eq!(
+        rejected.value.to_string(),
+        "(так так)",
+        "invalid UTF-8 must never be exposed as a successful text value"
+    );
+
+    let missing_program = format!("(читати-файл \"{}\")", source_path(&missing_path));
+    assert!(
+        sens::eval_program(&missing_program, &mut session).is_err(),
+        "a missing file must remain an explicit host capability error"
+    );
+
+    std::fs::remove_dir_all(&root).expect("temporary filesystem fixtures must be removed");
+}
