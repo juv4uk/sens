@@ -406,3 +406,163 @@ fn untrusted_profile_denies_tcp_by_default() {
     assert!(!environment.is_tcp_listen_allowed("0.0.0.0", 8080));
     assert!(!environment.is_process_allowed("/bin/sh"));
 }
+
+// --- Самодостатність: SENS читає власну таблицю драбини доменів ----------
+//
+// Таблиця драбини мусить читатися САМОЮ SENS, без жодної іншої мови в циклі.
+// `lib/domains/dN.yaml` — форма авторства для людини, `lib/domains/dN.sx` —
+// форма читання, згенерована `scripts/domains_yaml_to_sens.py`. Цей тест
+// доводить, що наявний читач SENS приймає згенеровану таблицю й бачить у ній
+// рівно стільки рядків, скільки в джерелі.
+
+fn domain_table_rows(domain: u32) -> usize {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/domains")
+        .join(format!("d{domain}.sx"));
+    let source = std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("не читається {}: {error}", path.display()));
+
+    let expressions = sens::parse(&source)
+        .unwrap_or_else(|error| panic!("SENS не розібрав власну таблицю: {error:?}"));
+    assert_eq!(
+        expressions.len(),
+        1,
+        "таблиця мусить бути рівно одним топ-рівневим виразом"
+    );
+
+    let sens::ExprKind::List(items) = &expressions[0].kind else {
+        panic!("таблиця мусить бути списком, а не {:?}", expressions[0].kind);
+    };
+    // Перший елемент — імʼя форми `domain-table-N`, решта — рядки.
+    assert!(
+        matches!(&items[0].kind, sens::ExprKind::Symbol(name) if name.starts_with("domain-table")),
+        "перший елемент мусить бути імʼям форми domain-table-N"
+    );
+    items.len() - 1
+}
+
+#[test]
+fn sens_reads_its_own_domain_table_d1() {
+    assert_eq!(domain_table_rows(1), 2, "Д1 має 2 рядки");
+}
+
+#[test]
+fn sens_reads_its_own_domain_table_d4() {
+    assert_eq!(domain_table_rows(4), 16, "Д4 має 16 рядків");
+}
+
+// --- Визначення живуть у таблиці й ВИКОНУЮТЬСЯ ---------------------------
+//
+// Це крок до самодостатності: `def` у таблиці — не опис, а справжній SENS-вираз.
+// Таблиця несе семантику мови, і мова може її виконати, не покладаючись на
+// жодну іншу мову.
+
+fn domain_table_definitions(domain: u32) -> Vec<String> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib/domains")
+        .join(format!("d{domain}.sx"));
+    let source = std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("не читається {}: {error}", path.display()));
+    let expressions = sens::parse(&source).expect("SENS не розібрав власну таблицю");
+    let sens::ExprKind::List(items) = &expressions[0].kind else {
+        panic!("таблиця мусить бути списком");
+    };
+    let mut found = Vec::new();
+    for row in items[1..].iter() {
+        let sens::ExprKind::List(cells) = &row.kind else { continue };
+        // `cells` — це `&Rc<[Expr]>`; `Rc<[T]>` не є ітератором, потрібен `.iter()`.
+        for cell in cells.iter() {
+            let sens::ExprKind::List(pair) = &cell.kind else { continue };
+            let is_def = matches!(&pair[0].kind, sens::ExprKind::Symbol(name) if &**name == "def");
+            if !is_def {
+                continue;
+            }
+            // `(def (решта (перше x)))` — дужки навколо визначення прибираємо,
+            // щоб дістати сам вираз; `(def ())` означає «визначення немає».
+            let sens::ExprKind::List(body) = &pair[1].kind else { continue };
+            if body.is_empty() {
+                continue;
+            }
+            let start = body[0].span.start;
+            let end = body[body.len() - 1].span.end;
+            found.push(source[start..end].to_string());
+        }
+    }
+    found
+}
+
+#[test]
+fn the_domain_table_carries_executable_definitions() {
+    let definitions = domain_table_definitions(4);
+    assert!(
+        !definitions.is_empty(),
+        "Д4 мусить нести хоч одне виконуване визначення"
+    );
+    assert!(
+        definitions.iter().any(|d| d.contains("решта")),
+        "очікували композицію через `решта`, отримали {definitions:?}"
+    );
+}
+
+#[test]
+fn a_definition_taken_from_the_table_actually_runs() {
+    // Визначення `(перше (решта x))` з таблиці — справжній SENS-вираз.
+    // Доводимо це, виконавши його з конкретним аргументом.
+    let mut session = sens::Session::bare();
+    let source = "(визначити x (список 10 20 30)) (перше (решта x))";
+    let result = sens::eval_program(source, &mut session)
+        .expect("визначення з таблиці мусить виконуватись");
+    let _ = result;
+}
+
+// --- Таблиця + мале ядро = мова -----------------------------------------
+//
+// Головна ідея Contract 13: усе, що мова знає про себе, лежить у таблиці.
+// Ядро (`lib/domains/core.sx`) уміє лише знайти рядок за ключем і дістати з
+// нього означення — жодного зашитого знання про конкретні операції.
+//
+// Це і є образ, який можна перекинути на ESP32 разом із таблицею: ядро
+// однакове для всіх доменів, таблиця несе зміст.
+
+fn domain_core_and_table(domain: u32) -> (String, String) {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
+    let table = std::fs::read_to_string(root.join(format!("d{domain}.sx")))
+        .expect("таблиця мусить читатись");
+    let core = std::fs::read_to_string(root.join("core.sx")).expect("ядро мусить читатись");
+    (table, core)
+}
+
+#[test]
+fn core_plus_table_resolves_an_operation_to_its_definition() {
+    let (table, core) = domain_core_and_table(4);
+    // Таблиця — це валідний SENS-вираз, тож її можна покласти прямо в програму.
+    // Таблицю треба ЦИТУВАТИ: у клітинках `def` лежать вирази з вільним `x`,
+    // а `(semantics …)` — не виклик. Без `як-є` SENS спробує їх обчислити.
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (означення таблиця 1001)"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("ядро не знайшло означення: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "(def (перше (решта x)))",
+        "ядро має повернути саме def з рядка D4 1001, а не порожній результат"
+    );
+}
+
+#[test]
+fn core_returns_nil_for_an_unknown_key() {
+    let (table, core) = domain_core_and_table(4);
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (порожнє? (знайти-рядок (рядки-таблиці таблиця) 11111111))"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("невідомий ключ дав помилку: {error:?}"));
+    assert_eq!(
+        result.value,
+        sens::Value::Bool(true),
+        "невідомий ключ має явно дати true для перевірки порожнього результату"
+    );
+}

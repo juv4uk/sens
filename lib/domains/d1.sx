@@ -1,0 +1,8 @@
+; Самодостатня таблиця драбини доменів · Д1
+; ЗГЕНЕРОВАНО з lib/domains/d1.yaml — не редагувати вручну.
+; Колонки: bits ук укр san en lisp sym
+
+(domain-table-1
+  (0 (ук "ні") (укр "ні") (san "na") (en "no") (lisp "NIL") (sym "") (semantics "false and the empty list at once: the canonical NIL constant, not a function") (def ()))
+  (1 (ук "так") (укр "так") (san "ām") (en "yes") (lisp "T") (sym "") (semantics "true: the canonical T constant, not a function") (def ()))
+)
