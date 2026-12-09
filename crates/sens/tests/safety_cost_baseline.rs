@@ -571,12 +571,13 @@ fn core_returns_nil_for_an_unknown_key() {
 
 // --- D5: def із таблиці виконується зі ЗНАЧЕННЯМ (хвиля 4) ----------------
 
-fn d5_definition(bits: &str) -> String {
+fn domain_definition(domain: u32, bits: &str) -> String {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../lib/domains/d5.sx");
+        .join("../../lib/domains")
+        .join(format!("d{domain}.sx"));
     let source = std::fs::read_to_string(&path)
         .unwrap_or_else(|error| panic!("не читається {}: {error}", path.display()));
-    let expressions = sens::parse(&source).expect("SENS не розібрав таблицю D5");
+    let expressions = sens::parse(&source).expect("SENS не розібрав таблицю домену");
     let sens::ExprKind::List(items) = &expressions[0].kind else {
         panic!("таблиця мусить бути списком");
     };
@@ -593,15 +594,15 @@ fn d5_definition(bits: &str) -> String {
                 continue;
             }
             let sens::ExprKind::List(body) = &pair[1].kind else { continue };
-            assert!(!body.is_empty(), "D5 {bits} мусить нести def");
+            assert!(!body.is_empty(), "D{domain} {bits} мусить нести def");
             // Span усього виразу (з зовнішньою дужкою), не лише першого елемента.
             let start = pair[1].span.start;
             let end = pair[1].span.end;
             return source[start..end].to_string();
         }
-        panic!("рядок D5 {bits} не має клітинки def");
+        panic!("рядок D{domain} {bits} не має клітинки def");
     }
-    panic!("рядок D5 {bits} відсутній у таблиці");
+    panic!("рядок D{domain} {bits} відсутній у таблиці");
 }
 
 #[test]
@@ -613,9 +614,9 @@ fn sens_reads_its_own_domain_table_d5() {
 fn d5_definitions_from_the_table_execute_with_exact_values() {
     // Тіла дослівно з визначень core4 (зворот-до :364, зворот :377, нуль? :386);
     // параметри — як у тих визначеннях. Тест доводить ЗНАЧЕННЯ, не лише «не впало».
-    let reverse_to = d5_definition("10101");
-    let reverse = d5_definition("10100");
-    let zero = d5_definition("01000");
+    let reverse_to = domain_definition(5, "10101");
+    let reverse = domain_definition(5, "10100");
+    let zero = domain_definition(5, "01000");
     let binds = format!(
         "(визначити зворот-до (функція (значення-аргументів накопичувач) {reverse_to})) \
          (визначити зворот (функція (значення) {reverse})) \
@@ -635,4 +636,29 @@ fn d5_definitions_from_the_table_execute_with_exact_values() {
     );
     assert_eq!(eval_tail("(нуль-перевірка 0)"), "1", "нуль? для нуля");
     assert_eq!(eval_tail("(нуль-перевірка 5)"), "0", "нуль? для пʼяти");
+}
+
+// --- D6: def із таблиці виконується зі ЗНАЧЕННЯМ (хвиля 6) ----------------
+
+#[test]
+fn sens_reads_its_own_domain_table_d6() {
+    assert_eq!(domain_table_rows(6), 64, "Д6 має 64 рядки");
+}
+
+#[test]
+fn d6_definition_from_the_table_executes_with_exact_value() {
+    // Тіло дослівно з core4:499, параметри (дія значення) — як у визначенні.
+    let map_def = domain_definition(6, "101000");
+    let program = format!(
+        "(визначити відобразити (функція (дія значення) {map_def})) \
+         (відобразити (функція (з) (решта з)) (як-є ((а б) (в г))))"
+    );
+    let mut session = sens::Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("D6 def із таблиці не виконався: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "((б) (г))",
+        "відобразити з таблиці має дати саме ((б) (г))"
+    );
 }
