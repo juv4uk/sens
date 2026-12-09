@@ -9,11 +9,11 @@ Für nicht vertrauenswürdige Quellen verwenden Sie `Environment::untrusted()`. 
 
 - das Starten externer Prozesse;
 - Datei-Lese- und Schreibzugriffe;
-- TCP connect und listen;
+- TCP connect und listen;\n- die monotone Uhr;
 - registrierte Host-Capabilities;
 - exakte Host-Capabilities.
 
-Eine leere Allowlist verweigert alles. Zugriff wird nur über explizite Allowlist-Builder freigegeben. `Environment::root()` behält das bisherige Verhalten für vertrauenswürdige Sitzungen. `Environment::untrusted_tcp(allowed_processes)` bleibt ein separater Kompatibilitätsmodus mit exakter Prozess-Allowlist.
+Eine leere Allowlist verweigert alles. Zugriff wird nur über explizite Allowlist-Builder freigegeben. Eine Zeitquelle kann separat über `with_monotonic_clock()` bereitgestellt werden. `Environment::root()` behält das bisherige Verhalten für vertrauenswürdige Sitzungen. `Environment::untrusted_tcp(allowed_processes)` bleibt ein separater Kompatibilitätsmodus mit exakter Prozess-Allowlist.
 
 Dies ist eine **Sitzungsrichtlinie, keine OS-Sandbox**. Der einbettende Prozess behält die Rechte seines Benutzers; feindlicher Code benötigt zusätzlich OS-Isolation.
 
