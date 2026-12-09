@@ -394,6 +394,9 @@ pub(crate) fn exact_small_integer_quotient(width: usize, a: i64, b: i64) -> Opti
         // SAFETY: b != 0, обидва операнди <= 48 знакових бітів,
         // тому IDIV не переповнить i64, &mut remainder придатний для запису.
         let mut remainder = 0_i64;
+        // SAFETY: b != 0 and both inputs were range-checked to at most 48
+        // signed bits, so IDIV cannot overflow i64. The remainder is a live,
+        // uniquely borrowed writable local for this synchronous ABI call.
         let quotient = unsafe { sens_i64_divrem_exact(a, b, &mut remainder) };
         (remainder == 0).then_some(quotient)
     }

@@ -42,6 +42,8 @@ jobs:
           test "$actual" = "$EXPECTED_SHA"
           echo "CHECKOUT_SHA_VERIFIED=$actual"
       - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Safety lint semantics — isolated rustc probes
+        run: python3 research/safety-lab-2026-12-09/check_unsafe_lints.py
       - uses: ./.github/actions/install-zig
       - name: Safety language reference corpus — before SENS build
         run: python3 research/safety-lab-2026-12-09/run_reference_tests.py --out "$RUNNER_TEMP/sens-safety-language-reference.json"
@@ -55,6 +57,8 @@ jobs:
           retention-days: 14
       - name: Перевірити компіляцію workspace
         run: cargo check --locked --workspace
+      - name: Документація unsafe-блоків ядра та C ABI
+        run: cargo clippy --locked -p sens-embed --lib -- -D clippy::undocumented_unsafe_blocks
       - name: Зібрати REPL SENS
         run: cargo build --locked -p sens-cli --bin sens
       - name: Safety baseline — runtime witnesses
@@ -268,6 +272,8 @@ jobs:
           python3 -m py_compile research/safety-lab-2026-12-09/run_reference_tests.py
           python3 -m py_compile research/safety-lab-2026-12-09/run_miri_tests.py
           python3 -m py_compile benchmarks/safety-reference/run.py
+          python3 -m py_compile research/safety-lab-2026-12-09/check_unsafe_boundary.py research/safety-lab-2026-12-09/check_unsafe_lints.py
+          python3 research/safety-lab-2026-12-09/check_unsafe_boundary.py
       # Вимірювання на реальному раннері — лише ручний запуск.
       # Тут є /usr/bin/time, cc і rustc, яких немає в пісочниці агента.
       # Обсяг обмежений: 8192 копії, три повтори, один корпус.

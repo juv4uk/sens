@@ -1,3 +1,7 @@
+#![deny(unsafe_op_in_unsafe_fn)]
+#![deny(clippy::missing_safety_doc)]
+#![deny(clippy::undocumented_unsafe_blocks)]
+
 //! Stateful C ABI embedding boundary for the canonical sens evaluator.
 //!
 //! This crate is deliberately a transport boundary only.  Parsing, bootstrap,
@@ -97,6 +101,8 @@ fn invoke_nullary(
         ));
     }
     let mut raw_result = SENS_EMBED_NIL;
+    // SAFETY: registration requires a valid callback and a context that remains
+    // valid until this session releases the host binding; the output pointer is local.
     let status = unsafe { callback(context, &mut raw_result) };
     if status != 0 {
         return Err(sens::LanguageError::new(
@@ -149,6 +155,8 @@ fn invoke_unary(
     }
 
     let mut raw_result = SENS_EMBED_NIL;
+    // SAFETY: registration requires a valid callback and a context that remains
+    // valid until this session releases the host binding; the output pointer is local.
     let status = unsafe { callback(context, token, &mut raw_result) };
     if status != 0 {
         return Err(sens::LanguageError::new(
