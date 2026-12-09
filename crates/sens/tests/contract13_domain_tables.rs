@@ -36,6 +36,29 @@ fn c13_all_four_nonempty_d4_definitions_execute_from_the_table() {
     }
 }
 
+
+#[test]
+fn c13_projection_names_resolve_to_one_coordinate_and_unknown_names_fail_closed() {
+    let (table, core) = domain_table_and_core(4);
+    for name in ["друге", "cadr", "CADR"] {
+        let program = format!(
+            "(визначити таблиця (як-є {table})) {core} (координата-за-назвою таблиця \"{name}\")"
+        );
+        let mut session = Session::bare();
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("{name}: coordinate lookup failed: {error:?}"));
+        assert_eq!(result.value.to_string(), "\"1001\"", "{name} must resolve to D4:1001");
+    }
+
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} (координата-за-назвою таблиця \"невідома-операція\")"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("unknown coordinate lookup errored: {error:?}"));
+    assert!(matches!(result.value, Value::Nil), "unknown projection must not mint a coordinate");
+}
+
 #[test]
 fn c13_each_serialized_domain_table_is_one_parseable_sens_expression() {
     // Parser compatibility only: this does not claim public SENS file-reader closure.
