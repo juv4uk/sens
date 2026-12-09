@@ -357,7 +357,7 @@ fn evaluate_write_file_bytes(
         ));
     };
     let bytes_value = eval_expr(&arguments[1], environment)?;
-    let bytes = expect_byte_list(&bytes_value, arguments[1].span)?;
+    let bytes = expect_byte_list(&bytes_value, environment.fs_write_byte_limit(), arguments[1].span)?;
     ensure_fs_write_allowed(environment, "записати-байти-файла", path, span)?;
     write_file_bytes(path, &bytes, span)?;
     Ok(bytes_value)
@@ -423,13 +423,20 @@ fn evaluate_read_file_utf8_raw(
     }
 }
 
-fn expect_byte_list(value: &Value, span: Span) -> Result<Vec<u8>, LanguageError> {
+fn expect_byte_list(value: &Value, limit: Option<usize>, span: Span) -> Result<Vec<u8>, LanguageError> {
     let mut bytes = Vec::new();
     let mut current = value;
     loop {
         match current {
             Value::Nil => return Ok(bytes),
             Value::Pair(node) => {
+                if limit.is_some_and(|maximum| bytes.len() >= maximum) {
+                    return Err(LanguageError::new(
+                        ErrorKind::OutOfMemory,
+                        format!("записати-байти-файла: configured byte limit exceeded ({maximum})"),
+                        span,
+                    ));
+                }
                 // SENS arithmetic now returns exactly qualified D24+ numbers.
                 // The FS host transports raw bytes only: decode 0..255 at
                 // this I/O boundary, never turn decimal host values into the
