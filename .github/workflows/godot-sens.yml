@@ -73,24 +73,6 @@ jobs:
             "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
           unzip -q godot.zip
           chmod +x Godot_v4.7.2-stable_linux.x86_64
-      - name: Дозволити адаптеру брати godot із crates.io
-        # Кореневий .cargo/config.toml замінює crates.io на каталог vendor/.
-        # Це правильно для workspace, але gdext там немає, тож крок 3 падав:
-        #   error: no matching package named `godot` found
-        # Локальний config проєкту адаптера повертає справжній реєстр.
-        # Крок 1 (sens-embed) і далі користується vendor — він у workspace.
-        run: |
-          set -euo pipefail
-          mkdir -p integrations/godot-sens/.cargo
-          printf '%s\n' \
-            '[source.crates-io]' \
-            'replace-with = "crates-io-direct"' \
-            '' \
-            '[source.crates-io-direct]' \
-            'registry = "sparse+https://index.crates.io/"' \
-            > integrations/godot-sens/.cargo/config.toml
-          cat integrations/godot-sens/.cargo/config.toml
-
       - name: Виконати сценарій приймання G1
         # Автор проєкту написав цей сценарій і позначив «не запускався —
         # немає Rust-тулчейну й Godot». Тут є і те, і те, тому цей job
