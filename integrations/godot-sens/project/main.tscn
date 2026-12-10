@@ -1,9 +1,12 @@
-[gd_scene load_steps=2 format=3]
-
-
+[gd_scene load_steps=1 format=3]
 
 [node name="Main" type="Node2D"]
 
 [node name="SensRunner" type="SensRunner" parent="."]
 script_path = "res://programs/g1-set-property.sens"
 property_name = "position:x"
+
+[node name="SensError" type="SensRunner" parent="."]
+script_path = "res://programs/g1-error-diagnostic.sens"
+property_name = "position:y"
+expect_error = true
