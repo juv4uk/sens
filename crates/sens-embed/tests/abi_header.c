@@ -10,13 +10,21 @@ _Static_assert(sizeof(((SensEmbedEvalDiagnostic *)0)->physical_word_start) == si
                "physical word coordinates must remain u64");
 
 typedef int32_t (*SensEmbedRegisterNullaryAsciiSurfaceSignature)(
-    SensEmbedSession *,
-    const char *,
-    SensEmbedNullaryFn,
-    void *);
+    SensEmbedSession *, const char *, SensEmbedNullaryFn, void *);
+typedef int32_t (*SensEmbedRegisterUnaryAsciiSurfaceSignature)(
+    SensEmbedSession *, const char *, const char *, SensEmbedUnaryFn, void *);
+typedef int32_t (*SensEmbedBindHandleAsciiSurfaceSignature)(
+    SensEmbedSession *, const char *, const char *, uint64_t);
+
 static SensEmbedRegisterNullaryAsciiSurfaceSignature const
     sens_embed_register_nullary_ascii_surface_signature =
         &sens_embed_register_nullary_ascii_surface;
+static SensEmbedRegisterUnaryAsciiSurfaceSignature const
+    sens_embed_register_unary_ascii_surface_signature =
+        &sens_embed_register_unary_ascii_surface;
+static SensEmbedBindHandleAsciiSurfaceSignature const
+    sens_embed_bind_host_handle_ascii_surface_signature =
+        &sens_embed_bind_host_handle_ascii_surface;
 
 typedef int32_t (*SensEmbedEvalT5mSignature)(
     SensEmbedSession *,
@@ -35,6 +43,8 @@ void sens_embed_abi_header_compile_witness(void) {
 
     (void)sens_embed_abi_version();
     (void)sens_embed_register_nullary_ascii_surface_signature;
+    (void)sens_embed_register_unary_ascii_surface_signature;
+    (void)sens_embed_bind_host_handle_ascii_surface_signature;
     (void)sens_embed_eval_t5m(
         session,
         physical_bytes,
