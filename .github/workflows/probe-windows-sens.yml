@@ -1,0 +1,136 @@
+# ТИМЧАСОВА проба: що SENS реально робить на Windows.
+#
+# Це не продуктивна перевірка й не замінює жодного наявного workflow.
+# Мета — отримати ДОКАЗ, а не читання коду: чи збирається SENS на
+# windows-latest, чи виконується справжня програма, і чи досяжні
+# host-здатності з .lisp та з .sens.
+#
+# Видаляється після аудиту.
+
+name: ПРОБА · SENS на Windows
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Проба на windows-latest
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Середовище
+        shell: pwsh
+        run: |
+          Write-Host "OS=$env:RUNNER_OS"
+          Write-Host "IMAGE=$env:ImageOS"
+          (Get-CimInstance Win32_OperatingSystem).Caption
+          (Get-CimInstance Win32_Processor).Name
+          Write-Host "PS=$($PSVersionTable.PSVersion)"
+          Write-Host "bash=$((Get-Command bash -ErrorAction SilentlyContinue).Source)"
+          Write-Host "python3=$((Get-Command python3 -ErrorAction SilentlyContinue).Source)"
+          Write-Host "python=$((Get-Command python -ErrorAction SilentlyContinue).Source)"
+
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: ./.github/actions/install-zig
+
+      - name: Чи знайдено Zig
+        shell: pwsh
+        run: |
+          Write-Host "ZIG=$env:ZIG"
+          if ($env:ZIG) { & $env:ZIG version } else { Write-Host "ZIG_UNSET"; zig version }
+
+      - name: Зібрати sens
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --locked -p sens-cli --bin sens 2>&1 | tail -20
+          ls -la target/debug/sens* || true
+
+      - name: Проба A — .lisp з host-здатностями
+        shell: bash
+        run: |
+          set -uo pipefail
+          BIN="$PWD/target/debug/sens.exe"
+          [ -x "$BIN" ] || BIN="$PWD/target/debug/sens"
+          echo "BIN=$BIN"
+          cat > /tmp/probe-cap.lisp <<'LISP'
+          (читати-байти-файла "Cargo.toml")
+          LISP
+          "$BIN" /tmp/probe-cap.lisp; echo "EXIT_A=$?"
+
+      - name: Проба B — фізичний .sens
+        shell: bash
+        run: |
+          set -uo pipefail
+          BIN="$PWD/target/debug/sens.exe"
+          [ -x "$BIN" ] || BIN="$PWD/target/debug/sens"
+          echo "=== .sens файл ==="
+          ls -la lib/canon.sens
+          "$BIN" lib/canon.sens; echo "EXIT_B=$?"
+
+      - name: Проба C — .sens, що просить здатність
+        shell: bash
+        run: |
+          set -uo pipefail
+          BIN="$PWD/target/debug/sens.exe"
+          [ -x "$BIN" ] || BIN="$PWD/target/debug/sens"
+          # Той самий виклик, що в пробі A, але через фізичний носій.
+          # Очікування: UnknownSymbol, бо registry порожній на цій гілці.
+          "$BIN" lib/axioms-d1-principle-five.sens; echo "EXIT_C=$?"
+
+      - name: Проба D — чи є .sens-виклик здатності взагалі можливим
+        shell: bash
+        run: |
+          set -uo pipefail
+          BIN="$PWD/target/debug/sens.exe"
+          [ -x "$BIN" ] || BIN="$PWD/target/debug/sens"
+          echo '=== .lisp: той самий виклик, інший шлях ==='
+          cat > /tmp/probe-cmp.lisp <<'LISP'
+          (читати-байти-файла "Cargo.toml")
+          LISP
+          "$BIN" /tmp/probe-cmp.lisp >/dev/null 2>/tmp/lisp.err; echo "LISP_EXIT=$?"
+          head -3 /tmp/lisp.err || true
+
+      - name: Проба E — наявні prove-скрипти під Git Bash
+        shell: bash
+        run: |
+          set -uo pipefail
+          BIN="$PWD/target/debug/sens.exe"
+          [ -x "$BIN" ] || BIN="$PWD/target/debug/sens"
+          ok=0; fail=0
+          for s in scripts/prove-d3-атом-межа.sh \
+                   scripts/prove-d3-як-є-щит.sh \
+                   scripts/prove-d4-selector-width.sh; do
+            if [ -f "$s" ]; then
+              if bash "$s" "$BIN" >/tmp/out.txt 2>&1; then
+                echo "PROVE_OK $s"; ok=$((ok+1))
+              else
+                echo "PROVE_FAIL $s"; tail -3 /tmp/out.txt; fail=$((fail+1))
+              fi
+            else
+              echo "PROVE_MISSING $s"
+            fi
+          done
+          echo "PROVE_SUMMARY ok=$ok fail=$fail"
+
+      - name: Проба F — чи є `timeout` GNU-версією
+        shell: bash
+        run: |
+          set -uo pipefail
+          command -v timeout || echo "NO_TIMEOUT"
+          timeout --version 2>&1 | head -2 || echo "TIMEOUT_NOT_GNU"
+
+      - name: Підсумок
+        if: always()
+        shell: pwsh
+        run: |
+          Write-Host "PROBE_DONE=1"
