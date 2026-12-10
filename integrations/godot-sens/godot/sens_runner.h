@@ -78,6 +78,7 @@ public:
     int get_free_target_at_frame() const { return free_target_at_frame; }
 
     Node *resolve_handle(uint64_t token);
+    void bind_handles();
     void _ready() override;
     void _process(double delta) override;
     bool run();
