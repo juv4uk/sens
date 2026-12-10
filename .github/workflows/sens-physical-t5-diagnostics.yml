@@ -26,5 +26,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: ./.github/actions/install-zig
       - name: Test physical T5 admission/execution diagnostics
         run: cargo test --locked -p sens --test physical_t5_execution_diagnostics -- --nocapture
