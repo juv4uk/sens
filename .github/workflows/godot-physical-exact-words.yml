@@ -1,0 +1,50 @@
+name: SENS physical embedding ABI
+
+on:
+  push:
+    branches:
+      - godot/physical-exact-words-v7
+    paths:
+      - "crates/sens-embed/**"
+      - "crates/sens-transport/**"
+      - "crates/sens/src/binary_execution.rs"
+      - "crates/sens/src/lib.rs"
+      - "Cargo.lock"
+      - "Cargo.toml"
+      - ".github/workflows/godot-physical-exact-words.yml"
+  pull_request:
+    paths:
+      - "crates/sens-embed/**"
+      - "crates/sens-transport/**"
+      - "crates/sens/src/binary_execution.rs"
+      - "crates/sens/src/lib.rs"
+      - "Cargo.lock"
+      - "Cargo.toml"
+      - ".github/workflows/godot-physical-exact-words.yml"
+
+jobs:
+  physical-embedding:
+    name: Physical T5M → canonical Zig transport → SENS runtime
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact checkout revision
+        shell: bash
+        run: |
+          expected="${{ github.event.pull_request.head.sha || github.sha }}"
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$expected"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.99.0
+      - uses: ./.github/actions/install-zig
+      - name: Verify pinned Zig
+        run: test "$(zig version)" = "0.16.0"
+      - name: Verify decoded exact-word ABI without transport
+        run: cargo test --locked -p sens-embed --no-default-features --test physical_exact_words
+      - name: Verify raw physical T5M through canonical Zig
+        run: cargo test --locked -p sens-embed --features physical-t5m --test physical_exact_words
+      - name: Compile the public C embedding header
+        run: cc -std=c11 -Wall -Wextra -Werror -I crates/sens-embed/include -c crates/sens-embed/tests/abi_header.c -o /tmp/sens-embed-abi-header.o
