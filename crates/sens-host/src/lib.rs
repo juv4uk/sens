@@ -989,6 +989,11 @@ pub fn install() {
         0,
         system_info::evaluate_system_info_raw,
     );
+    register_evaluated_capability(
+        "топологія-процесора-сира",
+        0,
+        system_info::evaluate_cpu_topology_raw,
+    );
     register_evaluated_capability("годинник-моно-сирий", 0, observe_monotonic_nanoseconds);
     #[cfg(not(target_arch = "wasm32"))]
     register_evaluated_capability("читати-енергію-у-мікроджоулях", 0, read_energy_microjoules);

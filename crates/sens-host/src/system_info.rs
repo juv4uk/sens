@@ -146,6 +146,146 @@ fn memory_facts() -> (u64, u64, u64) {
     )
 }
 
+// ── Топологія CPU ──────────────────────────────────────────────────────────
+
+/// Фізичні ядра, пакунки, кеші. `GetLogicalProcessorInformation` повертає
+/// масив записів; кожен каже, до якого відношення він належить.
+#[cfg(windows)]
+fn cpu_topology_facts() -> String {
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct CacheDescriptor {
+        level: u8,
+        associativity: u8,
+        line_size: u16,
+        cache_size: u32,
+        cache_type: u32,
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    union RelationPayload {
+        // Найбільший член — 16 байтів (CACHE_DESCRIPTOR з вирівнюванням або
+        // Reserved[2]). Решта вужчі, тому розмір запису стабільний.
+        cache: CacheDescriptor,
+        reserved: [u64; 2],
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct LogicalProcessorInformation {
+        processor_mask: usize,
+        relationship: u32,
+        payload: RelationPayload,
+    }
+
+    const RELATION_PROCESSOR_CORE: u32 = 0;
+    const RELATION_CACHE: u32 = 2;
+    const RELATION_PROCESSOR_PACKAGE: u32 = 3;
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetLogicalProcessorInformation(
+            buffer: *mut LogicalProcessorInformation,
+            returned_length: *mut u32,
+        ) -> i32;
+    }
+
+    let record = std::mem::size_of::<LogicalProcessorInformation>();
+    // Перший виклик — дізнатись потрібний розмір (повертає 0 і ERROR_INSUFFICIENT_BUFFER).
+    let mut needed: u32 = 0;
+    unsafe {
+        GetLogicalProcessorInformation(std::ptr::null_mut(), &mut needed);
+    }
+    if needed == 0 || (needed as usize) % record != 0 {
+        return "cores=0 packages=0 l2_kb=0 l3_kb=0".to_owned();
+    }
+    let count = needed as usize / record;
+    let mut buffer: Vec<LogicalProcessorInformation> = vec![
+        LogicalProcessorInformation {
+            processor_mask: 0,
+            relationship: 0,
+            payload: RelationPayload { reserved: [0; 2] },
+        };
+        count
+    ];
+    let ok = unsafe { GetLogicalProcessorInformation(buffer.as_mut_ptr(), &mut needed) };
+    if ok == 0 {
+        return "cores=0 packages=0 l2_kb=0 l3_kb=0".to_owned();
+    }
+
+    let mut cores = 0u32;
+    let mut packages = 0u32;
+    let mut l2_bytes = 0u64;
+    let mut l3_bytes = 0u64;
+    for entry in &buffer {
+        match entry.relationship {
+            RELATION_PROCESSOR_CORE => cores += 1,
+            RELATION_PROCESSOR_PACKAGE => packages += 1,
+            RELATION_CACHE => {
+                let cache = unsafe { entry.payload.cache };
+                match cache.level {
+                    2 => l2_bytes += cache.cache_size as u64,
+                    3 => l3_bytes += cache.cache_size as u64,
+                    _ => {}
+                }
+            }
+            _ => {}
+        }
+    }
+    format!(
+        "cores={cores} packages={packages} l2_kb={} l3_kb={}",
+        l2_bytes / 1024,
+        l3_bytes / 1024
+    )
+}
+
+#[cfg(not(windows))]
+fn cpu_topology_facts() -> String {
+    // На Linux фізичні ядра рахуються за унікальними (physical id, core id).
+    let mut pairs = std::collections::BTreeSet::new();
+    let mut packages = std::collections::BTreeSet::new();
+    if let Ok(text) = std::fs::read_to_string("/proc/cpuinfo") {
+        let mut physical = String::new();
+        let mut core = String::new();
+        for line in text.lines() {
+            if let Some(value) = line.strip_prefix("physical id") {
+                physical = value.trim_start_matches([':', ' ']).to_owned();
+            } else if let Some(value) = line.strip_prefix("core id") {
+                core = value.trim_start_matches([':', ' ']).to_owned();
+            } else if line.starts_with("processor") {
+                if !physical.is_empty() {
+                    packages.insert(physical.clone());
+                    pairs.insert((physical.clone(), core.clone()));
+                }
+                physical.clear();
+                core.clear();
+            }
+        }
+    }
+    format!(
+        "cores={} packages={} l2_kb=0 l3_kb=0",
+        pairs.len(),
+        packages.len()
+    )
+}
+
+/// `cpu-topology-raw` — фізичні ядра, пакунки, кеші.
+pub fn evaluate_cpu_topology_raw(
+    arguments: &[(Value, Span)],
+    _environment: &Environment,
+    span: Span,
+) -> Result<Value, LanguageError> {
+    if !arguments.is_empty() {
+        return Err(LanguageError::new(
+            ErrorKind::Arity,
+            "cpu-topology-raw expects exactly zero arguments",
+            span,
+        ));
+    }
+    Ok(Value::String(Rc::from(cpu_topology_facts().as_str())))
+}
+
 // ── Capability ─────────────────────────────────────────────────────────────
 
 /// `system-info-raw` — один рядок фактів про хост.
@@ -208,6 +348,31 @@ mod tests {
             .and_then(|value| value.parse().ok())
             .expect("logical_cpus present");
         assert!(value > 0, "logical_cpus should be positive, got {value}");
+    }
+
+    #[test]
+    fn topology_reports_cores() {
+        let text = cpu_topology_facts();
+        for key in ["cores=", "packages=", "l2_kb=", "l3_kb="] {
+            assert!(text.contains(key), "missing {key} in {text}");
+        }
+        let cores: u32 = text
+            .split_whitespace()
+            .find_map(|pair| pair.strip_prefix("cores="))
+            .and_then(|value| value.parse().ok())
+            .expect("cores present");
+        assert!(cores > 0, "cores should be positive, got {cores}");
+    }
+
+    #[test]
+    fn topology_rejects_arguments() {
+        let environment = Environment::root();
+        let result = evaluate_cpu_topology_raw(
+            &[(Value::Nil, Span::default())],
+            &environment,
+            Span::default(),
+        );
+        assert!(result.is_err(), "arity must be enforced");
     }
 
     #[test]
