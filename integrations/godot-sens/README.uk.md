@@ -21,6 +21,7 @@
 | `check-abi-header.py` | звірка `sens_embed.h` ↔ Rust-код `sens-embed` |
 | `error-mapping.json` | відображення 10 `ErrorKind` у діагностику Godot |
 | `check-error-mapping.py` | звірка таблиці помилок ↔ `error.rs` |
+| `check-lifecycle.py` | статична перевірка витоків і подвійного звільнення |
 
 ## Програма-зразок
 
