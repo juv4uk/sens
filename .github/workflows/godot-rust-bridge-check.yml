@@ -1,0 +1,26 @@
+name: Godot Rust bridge compile check
+
+on:
+  push:
+    branches:
+      - fix/godot-lifecycle-helper-scope
+    paths:
+      - "integrations/godot-sens/**"
+      - ".github/workflows/godot-rust-bridge-check.yml"
+  pull_request:
+    paths:
+      - "integrations/godot-sens/**"
+      - ".github/workflows/godot-rust-bridge-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  godot-rust-bridge:
+    name: Compile excluded Godot Rust adapter
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Compile Godot 4.7 Rust GDExtension
+        run: cargo check --manifest-path integrations/godot-sens/Cargo.toml
