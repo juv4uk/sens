@@ -749,3 +749,69 @@ fn raw_t5m_size_limit_fails_closed_before_decode() {
         sens_embed::sens_embed_session_free(session);
     }
 }
+
+
+#[cfg(feature = "physical-t5m")]
+struct RawGlobalCapabilityCleanup;
+
+#[cfg(feature = "physical-t5m")]
+impl Drop for RawGlobalCapabilityCleanup {
+    fn drop(&mut self) {
+        sens::unregister_capability("sens-embed-raw-global-policy-probe");
+    }
+}
+
+#[cfg(feature = "physical-t5m")]
+#[test]
+fn raw_t5m_denies_process_global_named_capability_by_default() {
+    const SURFACE: &str = "sens-embed-raw-global-policy-probe";
+    sens::register_capability(SURFACE, global_probe);
+    let _cleanup = RawGlobalCapabilityCleanup;
+
+    // Physical form equivalent to (SURFACE): outer D2 call, nested D2/W7
+    // Text7 call head, then its closing word. The capability exists only in
+    // the process-global registry; the embedding session has no local binding.
+    let text = sens::Text7::from_ascii_projection(SURFACE)
+        .expect("ASCII host capability surface is a valid Text7 identifier");
+    let mut records = Vec::new();
+    push_record(&mut records, 2, &[1, 0]); // outer D2 call
+    push_record(&mut records, 2, &[1, 0]); // D2-framed Text7 call head
+    for &cell in text.cells() {
+        push_record(&mut records, 7, &d7_bits(cell));
+    }
+    push_record(&mut records, 2, &[0, 1]); // close Text7 head
+    push_record(&mut records, 2, &[0, 1]); // close outer call
+    let physical = encode_t5m_from_exact_word_records(&records);
+
+    unsafe {
+        let session = sens_embed::sens_embed_session_new();
+        assert!(!session.is_null());
+        let mut diagnostic = sens_embed::SensEmbedEvalDiagnostic::default();
+        assert_eq!(
+            sens_embed::sens_embed_eval_t5m(
+                session, physical.as_ptr(), physical.len(), &mut diagnostic
+            ),
+            0,
+            "a valid diagnostic output pointer must be accepted"
+        );
+        let message = CStr::from_ptr(diagnostic.value_or_message)
+            .to_string_lossy()
+            .into_owned();
+        assert_eq!(
+            diagnostic.status,
+            sens_embed::SENS_EMBED_RESULT_LANGUAGE_ERROR,
+            "raw physical code must not reach a process-global host capability: {message:?}"
+        );
+        assert_eq!(
+            diagnostic.error_kind,
+            sens_embed::SENS_EMBED_ERROR_MECHANISM_UNAVAILABLE,
+            "the deny-by-default session policy must return the SENS capability denial"
+        );
+        assert!(
+            message.contains("host capability forbidden by session policy"),
+            "the original SENS denial diagnostic must be preserved, got {message:?}"
+        );
+        sens_embed::sens_embed_eval_diagnostic_free(&mut diagnostic);
+        sens_embed::sens_embed_session_free(session);
+    }
+}
