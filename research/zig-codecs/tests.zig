@@ -78,3 +78,8 @@ test {
 test {
     _ = @import("domain_pack.zig");
 }
+
+// Domain-aware admission: rejected domains must not be materialized or resolved.
+test {
+    _ = @import("domain_stage_admission.zig");
+}
