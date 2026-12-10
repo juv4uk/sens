@@ -74,7 +74,7 @@ The ABI v9 candidate's `new_session()` follows the safe order: root Environment 
 
 `eval_program` must not be called on arbitrary raw `.sens` bytes. Nor is `sens_embed_eval_binary()` a physical T5M decoder: in the current ABI v6 it evaluates UTF-8 source and then serializes the result.
 
-The physical reader preserves exact width and bits. D1–D10 identities are admitted only as exact domain coordinates; numeric D12+ words retain their exact numeric-domain qualification. Unknown widths are rejected rather than reinterpreted as a language function because of width alone. SENS admission, lowering, and evaluation remain inside `sens`.
+The physical reader preserves exact width and bits. D1–D10 identities are admitted only as exact domain coordinates; the physical ABI test explicitly checks that an 11-bit D11 coordinate is not misclassified as a number; numeric D12+ words retain their exact numeric-domain qualification. Unsupported widths are rejected rather than reinterpreted as a language function because of width alone. SENS admission, lowering, and evaluation remain inside `sens`.
 
 ## 3. Named external host capability — recommended G1 permission route
 
@@ -162,9 +162,9 @@ A session constructed with only `Session::bare()` or `Environment::root()` is un
 
 ## 6. Diagnostics and same-carrier parity
 
-The SENS error surface already includes `LanguageError { kind, message, span }` and `ErrorKind` variants such as `Parse`, `UnknownSymbol`, `Arity`, `Type`, `InvalidForm`, `MechanismUnavailable`, `OutOfMemory`, numeric overflow and division-by-zero errors. `EvalResult` carries the final `Value` and accumulated output.
+The SENS error surface already includes `LanguageError { kind, message, span }` and `ErrorKind` variants such as `Parse`, `UnknownSymbol`, `Arity`, `Type`, `InvalidForm`, `MechanismUnavailable`, `OutOfMemory`, numeric overflow and division-by-zero errors. `EvalResult` carries the final `Value` and accumulated output. The current public ABI exposes the message and mapped error category; the v9 physical diagnostic additionally preserves D2-form and physical-word coordinates.
 
-The ABI v9 candidate extends this with a C-stable structured diagnostic:
+The ABI v9 candidate extends this with a C-stable structured diagnostic (see [`sens-embed/include/sens_embed.h`](https://github.com/juv4uk/sens/blob/46b9c4a0763882b569bb50fe2f4e011fcaf2ee37/crates/sens-embed/include/sens_embed.h) and [`sens-embed/src/lib.rs`](https://github.com/juv4uk/sens/blob/46b9c4a0763882b569bb50fe2f4e011fcaf2ee37/crates/sens-embed/src/lib.rs)):
 
 - result status: OK / invalid input / language error / panic / invalid argument;
 - exact SENS error category;
@@ -198,6 +198,8 @@ Observed passing physical/runtime tests include:
 - `untrusted_embedding_profile_bounds_cons_count`.
 
 The suite also tests `physical_d4_apply_invokes_only_the_session_local_host_callable` and `explicit_per_session_host_callable_still_works_under_deny_by_default`. Those are positive witnesses for the per-session callable alternative in §3.2; they are not a physical D7/Text7 named-dispatch witness.
+
+**Parity limitation:** `standalone_eval_from_same_t5m_bytes()` in this test file decodes the same bytes with the shared Zig transport and calls the public SENS `PhysicalT5Program` directly. This is a useful independent *embedding-entrypoint* oracle, but it is not a separate `sens-cli` process/command. The G1 fixture runner also depends on `sens-embed` (see its `Cargo.toml`), so the current Node x=42 parity log is standalone-host-vs-Godot using the same ABI, not yet the independent CLI/reference result required by #6658. A CLI/reference command must execute the same physical `.sens` file and have its exact output/error compared before claiming the full parity criterion PASS.
 
 Still required for the recommended named-dispatch route:
 
