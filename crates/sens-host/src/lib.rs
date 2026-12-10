@@ -994,6 +994,15 @@ pub fn install() {
         0,
         system_info::evaluate_cpu_topology_raw,
     );
+    // Із джерела SENS доступна ЛИШЕ повністю кирилична поверхня:
+    // проєкція D7 «Uk» не має латинських гліфів, тому «адаптери-gpu-сирі»
+    // дає «Uk has no current D7 v2 glyph at byte 17» (перевірено прогоном
+    // 48669046344). Латинський варіант лишаємо для C ABI та документації.
+    register_evaluated_capability(
+        "відеоадаптери-сирі",
+        0,
+        system_info::evaluate_gpu_adapters_raw,
+    );
     register_evaluated_capability(
         "адаптери-gpu-сирі",
         0,

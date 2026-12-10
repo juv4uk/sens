@@ -131,6 +131,7 @@ jobs:
           case "$OUT" in
             *overflowed*) echo "::error::STACK_OVERFLOW"; exit 1 ;;
             *"gpus="*) echo "S0.7=PASS" ;;
+            *"D7 v2 glyph"*) echo "::error::NAME_NOT_CYRILLIC"; exit 1 ;;
             *) echo "::error::EXPECTED_GPU"; exit 1 ;;
           esac
 
