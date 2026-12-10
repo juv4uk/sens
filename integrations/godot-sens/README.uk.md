@@ -20,11 +20,13 @@
 > SENS_G2_DONE NODE=CharacterInput FRAMES=10 POS=5.0    ; рух лише з вводом
 > SENS_G2_HANDLE NODE=SensRunner TOKEN=1 POS=42.0       ; свій handle
 > SENS_G2_HANDLE NODE=Target     TOKEN=2 POS=7.0        ; SENS рухає ЦІЛЬ
+> SENS_G2_LIFETIME freed frame=1
+> SENS_G2_DEAD_HANDLE token=2                           ; без падіння
 > ```
 >
 > Базова ревізія `main`: `d72f9f0e44c1b6473ce341c253ed1d36dca4bf75`
-> Ревізія прогону: `6d7f190e226bc96dfd6078d3e4bd590f8e4efd6c`
-> Прогін: https://github.com/juv4uk/sens/actions/runs/48478813758
+> Ревізія прогону: `58662d4e3c5211e9e850a8b05b05bfad8dc86a75`
+> Прогін: https://github.com/juv4uk/sens/actions/runs/48488690595
 
 ---
 
@@ -328,6 +330,22 @@ SENS_G2_HANDLE NODE=Target     TOKEN=2 POS=7.0
 
 `resolve_handle(token)` повертає `nullptr` для невідомого або мертвого
 handle, і це стає **звичайною помилкою SENS**, а не панікою мосту.
+
+### 10.3 Час життя handle — доведено
+
+Вузол тримається як **`ObjectID`**, а не сирий вказівник. Коли Godot звільняє
+вузол, `ObjectDB::get_instance` повертає `nullptr`, і це стає **звичайною
+помилкою SENS**, а не use-after-free.
+
+```
+SENS_G2_LIFETIME freed frame=1
+SENS_G2_DEAD_HANDLE token=2
+SENS_G2_DONE NODE=SensLifetime FRAMES=3 POS=2.0
+```
+
+Кадр 1: ціль жива, SENS рухає її на 2. Далі хост звільняє ціль. Кадр 2:
+handle мертвий → механізм відмовляє зі `status -2` **до будь-якого запису**,
+SENS перетворює це на звичайну помилку. **Процес не впав.**
 
 ### Що ще НЕ зроблено в G2
 
