@@ -1,0 +1,18 @@
+name: "D10 CLOS method-class oracle — excluded by Rust/Zig/SENS language policy"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy-exclusion:
+    name: Foreign-language tests/oracles excluded (NOT_VERIFIED)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record exclusion; do not claim evidence
+        run: |
+          echo "FOREIGN_LANGUAGE_TEST=EXCLUDED_BY_POLICY"
+          echo "NATIVE_EQUIVALENT=NOT_VERIFIED"
+          echo "NO_PASS_CLAIM=MADE"

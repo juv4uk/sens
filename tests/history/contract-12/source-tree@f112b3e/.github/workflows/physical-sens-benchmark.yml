@@ -1,0 +1,18 @@
+# Owner policy: only Rust, Zig, and SENS test/benchmark execution is admissible.
+name: Current physical SENS performance benchmarks (excluded)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy-exclusion:
+    name: Python-driven physical benchmark excluded (NOT_VERIFIED)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Report exclusion without asserting a result
+        run: |
+          echo "PYTHON_BENCHMARKS=EXCLUDED_BY_LANGUAGE_POLICY native_equivalent=NOT_VERIFIED"
+          echo "NO_PERFORMANCE_CLAIM=MADE"

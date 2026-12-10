@@ -1,0 +1,19 @@
+name: D9 gauge S4
+
+on:
+  workflow_dispatch:
+
+jobs:
+  gauge-s4:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: GPU runner identity
+        run: nvidia-smi || true
+      - name: Verify S2 geometry
+        run: python3 scripts/check-d9-geometry-s2.py
+      - name: Verify S3 semantic-law boundary
+        run: python3 scripts/check-d9-geometry-laws-s3.py
+      - name: Reproduce full S4 candidate
+        run: python3 scripts/check-d9-gauge-s4.py

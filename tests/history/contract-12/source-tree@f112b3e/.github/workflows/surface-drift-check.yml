@@ -1,0 +1,27 @@
+name: Surface Drift Check
+
+on:
+  workflow_dispatch:
+jobs:
+  drift-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check runtime names against numeric authority
+        run: python3 scripts/check_surface_coverage.py
+
+      - name: Check UK / EN / SA parity from numeric identities
+        run: python3 scripts/check_trilingual_surface.py
+
+      - name: Check numeric identity and symbolic separation
+        run: python3 scripts/check_semantic_registry.py
+
+      - name: Report
+        if: always()
+        run: |
+          echo "Surface drift check complete."
+          echo "Meaning comes first; human-language surfaces are peers."
+          echo "Shared punctuation belongs to sym, not to a human language."
+          echo "semantic-registry.lisp is the sole numeric surface authority."
+          echo "uk-sa-coverage.lisp is historical audit only."
