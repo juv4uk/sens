@@ -1,0 +1,4 @@
+demo/bin/
+*.o
+parity_harness
+capability_contract_test
