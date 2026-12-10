@@ -236,7 +236,7 @@ G1 не потребує повного Script Editor plugin: простий run
 
 ---
 
-**Поточний результат станом на 10.12.2026:** аудит семантичної влади, публічної SENS embedding-поверхні, T5M фізичного шляху та Godot Rust API виконано на main@d72f9f0e44c1b6473ce341c253ed1d36dca4bf75. Це research evidence, не G0 PASS. Жодного working Godot extension, runtime embedding, language registration, Node mutation, parity witness або platform support ще не заявлено. Наступний доказовий крок — compile/load smoke для ScriptLanguageExtension + ScriptExtension, потім G1 runner із фізичним .sens.
+**Історичний початковий зріз (main@d72f9f0e44c1b6473ce341c253ed1d36dca4bf75, 10.12.2026):** на цьому попередньому знімку було виконано дослідницький аудит семантичної влади, публічної SENS embedding-поверхні, T5M фізичного шляху та Godot Rust API. Це датований стан, а не поточний вердикт. Актуальна координаторська звірка й подальші exact-head результати наведені в розділі 9 нижче.
 
 
 ---
