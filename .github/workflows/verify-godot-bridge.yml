@@ -194,4 +194,13 @@ jobs:
             echo "НЕМАЄ відхилення мертвого handle"
             grep "SENS_G2_" /tmp/godot.log | tail -5 || true
             exit 1; }
+          # G2 · сигнали: SENS реагує на подію сцени.
+          grep -q "SENS_G2_SIGNAL_CONNECTED" /tmp/godot.log || {
+            echo "НЕМАЄ підключення до сигналу"; exit 1; }
+          test "$(grep -c 'SENS_G2_SIGNAL n=' /tmp/godot.log || true)" -ge 2 || {
+            echo "менше двох спрацювань сигналу"
+            grep "SENS_G2_SIGNAL" /tmp/godot.log || true
+            exit 1; }
+          grep -q "SENS_G2_SIGNAL_ERROR" /tmp/godot.log && {
+            echo "є SENS_G2_SIGNAL_ERROR"; exit 1; } || true
           echo "GODOT_VERTICAL_SLICE=PASS"

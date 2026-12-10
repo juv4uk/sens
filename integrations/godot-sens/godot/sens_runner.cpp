@@ -75,6 +75,9 @@ void SensRunner::_bind_methods() {
                          &SensRunner::set_free_target_at_frame);
     ClassDB::bind_method(D_METHOD("get_free_target_at_frame"),
                          &SensRunner::get_free_target_at_frame);
+    ClassDB::bind_method(D_METHOD("set_signal_source", "path"), &SensRunner::set_signal_source);
+    ClassDB::bind_method(D_METHOD("get_signal_source"), &SensRunner::get_signal_source);
+    ClassDB::bind_method(D_METHOD("on_timeout"), &SensRunner::on_timeout);
 
     ADD_PROPERTY(PropertyInfo(Variant::STRING, "script_path"), "set_script_path",
                  "get_script_path");
@@ -93,6 +96,8 @@ void SensRunner::_bind_methods() {
                  "get_target_path");
     ADD_PROPERTY(PropertyInfo(Variant::INT, "free_target_at_frame"), "set_free_target_at_frame",
                  "get_free_target_at_frame");
+    ADD_PROPERTY(PropertyInfo(Variant::STRING, "signal_source"), "set_signal_source",
+                 "get_signal_source");
 }
 
 SensRunner::SensRunner() {
@@ -108,7 +113,74 @@ SensRunner::~SensRunner() {
     }
 }
 
+void SensRunner::on_timeout() {
+    run_signal();
+}
+
+// G2 · один сигнал. Хост повідомляє СТАН, рішення ухвалює SENS.
+bool SensRunner::run_signal() {
+    bind_handles();
+    Ref<FileAccess> file = FileAccess::open(script_path, FileAccess::READ);
+    if (file.is_null()) {
+        UtilityFunctions::print("SENS_G2_SIGNAL_ERROR=no script");
+        return false;
+    }
+    const std::string body = file->get_as_text().utf8().get_data();
+    const std::string prelude =
+        "(визначити вузол-х " + std::to_string((int)get_position().x) + ")\n" +
+        "(визначити подія 1)\n";
+    const std::string source = prelude + body;
+
+    if (session == nullptr) {
+        session = sens_embed_session_new();
+        if (session == nullptr) {
+            return false;
+        }
+    }
+    if (sens_embed_bind_host_handle(session, "цей-вузол", "Node", 1) != 0) {
+        return false;
+    }
+    if (sens_embed_register_unary(session, "godot-встановити-властивість", "Node",
+                                  &SensRunner::on_set_property, &bridge) != 0) {
+        return false;
+    }
+
+    bridge.invoked = false;
+    char *result = sens_embed_eval(session, source.c_str());
+    if (result == nullptr) {
+        UtilityFunctions::print("SENS_G2_SIGNAL_ERROR=eval NULL");
+        return false;
+    }
+    const String text = String::utf8(result);
+    sens_embed_free_string(result);
+    if (text.begins_with("error:")) {
+        UtilityFunctions::print(vformat("SENS_G2_SIGNAL_ERROR=%s", text.split("\n")[0]));
+        return false;
+    }
+    if (!bridge.invoked) {
+        UtilityFunctions::print("SENS_G2_SIGNAL_ERROR=no intent");
+        return false;
+    }
+
+    set_indexed(NodePath(property_name), text.to_float());
+    signal_count += 1;
+    UtilityFunctions::print(vformat("SENS_G2_SIGNAL n=%d POS=%s",
+                                    signal_count, String::num(get_position().x)));
+    return true;
+}
+
 void SensRunner::_ready() {
+    if (!signal_source.is_empty()) {
+        // Підключення до сигналу сцени. Семантики тут немає: лише доставка.
+        Node *source = get_node_or_null(NodePath(signal_source));
+        if (source != nullptr) {
+            source->connect("timeout", callable_mp(this, &SensRunner::on_timeout));
+            UtilityFunctions::print("SENS_G2_SIGNAL_CONNECTED");
+        } else {
+            UtilityFunctions::print("SENS_G2_SIGNAL_ERROR=source not found");
+        }
+        return;
+    }
     if (per_frame) {
         // У кадровому режимі _ready нічого не виконує: програма йде щокадру.
         set_process(true);
