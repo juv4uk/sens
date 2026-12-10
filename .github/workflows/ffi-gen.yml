@@ -1,0 +1,46 @@
+# SENS · генератор FFI-оголошень із PE-експортів
+#
+# Вузький набір: крейт чистий (нуль unsafe, нуль залежностей), тож
+# перевіряється на звичайному ubuntu — Windows тут не потрібен.
+#
+# Окремий файл, бо ci.yml не запускає нові тестові цілі.
+
+name: SENS · FFI declarations from PE exports
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'crates/sens-ffi-gen/**'
+      - '.github/workflows/ffi-gen.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ffi-gen:
+    name: Розбір PE-експортів
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: ./.github/actions/install-zig
+
+      - name: Перевірити крейт
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked -p sens-ffi-gen 2>&1 | tail -60
+
+      - name: Заборона unsafe
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -rn 'unsafe' crates/sens-ffi-gen/src/ ; then
+            echo "FFI_GEN_UNSAFE_FOUND"; exit 1
+          fi
+          echo "FFI_GEN_NO_UNSAFE=PASS"
