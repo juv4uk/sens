@@ -119,6 +119,21 @@ jobs:
             *) echo "::error::EXPECTED_TOPOLOGY"; exit 1 ;;
           esac
 
+      - name: S0.7 — адаптери GPU (DXGI)
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          BIN="$PWD/target/debug/sens.exe"
+          OUT="$("$BIN" examples/win-host/gpu-adapters.lisp 2>&1)"; RC=$?
+          echo "EXIT_GPU=$RC"
+          echo "OUT_GPU=$OUT"
+          case "$OUT" in
+            *overflowed*) echo "::error::STACK_OVERFLOW"; exit 1 ;;
+            *"gpus="*) echo "S0.7=PASS" ;;
+            *) echo "::error::EXPECTED_GPU"; exit 1 ;;
+          esac
+
       - name: Підсумок
         if: always()
         shell: pwsh
