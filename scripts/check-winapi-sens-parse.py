@@ -25,8 +25,9 @@ AUDIT = ROOT / "translator-audit.zig"
 
 def main() -> int:
     sources = sorted(WINAPI.glob("*.sx"))
+    sources += sorted((ROOT / "examples" / "windows-host").glob("*.sens"))
     if not sources:
-        print(f"немає .sx у {WINAPI.relative_to(ROOT)}")
+        print("немає .sx або .sens — нічого перевіряти")
         return 2
 
     zig = shutil.which("zig")
