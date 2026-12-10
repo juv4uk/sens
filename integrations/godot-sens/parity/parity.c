@@ -18,6 +18,7 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "sens_embed.h"
 
@@ -42,6 +43,54 @@ static int32_t move_by_one(void *context, uint64_t token, uint32_t *out_result) 
     state->position_x += 1.0;
     *out_result = SENS_EMBED_TRUE;
     return 0;
+}
+
+/* Шлях до ТІЄЇ САМОЇ програми, яку виконує Godot. Перекривається змінною
+ * оточення, щоб свідок можна було запускати з будь-якого каталогу. */
+static const char *program_path(void) {
+    const char *from_env = getenv("SENS_G1_PROGRAM");
+    return from_env != NULL ? from_env : "integrations/godot-sens/project/node.sens";
+}
+
+/* Читає весь файл у купу, яку звільнює викликач.
+ *
+ * Навіщо читати файл, а не тримати рядок у коді: місія вимагає, щоб поза
+ * Godot виконувалася ТА САМА програма. Захардкоджена копія розходиться з
+ * оригіналом при першій же правці — і критерій №6 стає порожнім. */
+static char *read_program(void) {
+    const char *path = program_path();
+    FILE *file = fopen(path, "rb");
+    if (file == NULL) {
+        printf("FAIL cannot open program: %s\n", path);
+        return NULL;
+    }
+    if (fseek(file, 0, SEEK_END) != 0) {
+        fclose(file);
+        printf("FAIL cannot seek program: %s\n", path);
+        return NULL;
+    }
+    long size = ftell(file);
+    if (size < 0 || size > 1048576) {
+        fclose(file);
+        printf("FAIL program size out of range: %ld\n", size);
+        return NULL;
+    }
+    rewind(file);
+    char *buffer = (char *)malloc((size_t)size + 1u);
+    if (buffer == NULL) {
+        fclose(file);
+        printf("FAIL cannot allocate program buffer\n");
+        return NULL;
+    }
+    size_t read = fread(buffer, 1, (size_t)size, file);
+    fclose(file);
+    if (read != (size_t)size) {
+        free(buffer);
+        printf("FAIL short read: %zu of %ld\n", read, size);
+        return NULL;
+    }
+    buffer[size] = '\0';
+    return buffer;
 }
 
 static int check(int condition, const char *what) {
@@ -75,7 +124,10 @@ int main(void) {
             session, "вузол-пересунути-на-одиницю", "Node", move_by_one, &state);
         failures += check(reg == 0, "register_unary(move_by_one, kind=Node)");
 
-        char *out = sens_embed_eval(session, "(вузол-пересунути-на-одиницю вузол)");
+        char *program = read_program();
+        failures += check(program != NULL, "program file read from disk");
+        char *out = program != NULL ? sens_embed_eval(session, program) : NULL;
+        free(program);
         failures += check(out != NULL, "eval returned non-NULL");
         if (out != NULL) {
             failures += check(strncmp(out, "error: ", 7) != 0,
