@@ -18,6 +18,8 @@
 | `capabilities.contract.json` | машиночитоме оголошення capabilities моста |
 | `check-capability-contract.py` | звірка контракт ↔ міст ↔ скрипти |
 | `check-abi-header.py` | звірка `sens_embed.h` ↔ Rust-код `sens-embed` |
+| `error-mapping.json` | відображення 10 `ErrorKind` у діагностику Godot |
+| `check-error-mapping.py` | звірка таблиці помилок ↔ `error.rs` |
 
 ## Програма-зразок
 
