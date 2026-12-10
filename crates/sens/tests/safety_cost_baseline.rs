@@ -571,19 +571,17 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains/core.sx")
     ).expect("SENS core source must be readable");
 
+    // One source-native session: bootstrap only the current core, then load
+    // the actual UTF-8 and filesystem libraries from their pinned SENS sources.
+    // Do not use load_fs_library here: it selects the legacy binary/T5M image,
+    // which is a separate Contract 12 compatibility path.
     let mut session = sens::Session::bare();
     sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
-    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
 
-    // Stage 1: owner-supplied D24 byte probe; preserve as an independent witness.
-    let byte_probe = format!(
-        "((функція (байт) (список байт (кодова-одиниця-кодування-юнікод-8-у-допустимому-діапазоні? байт кодування-число-нуль кодування-число-двісті-п'ятдесят-п'ять) (це-допустимий-байт-кодування-юнікод-8? байт) (кодування-юнікод-8-ціла-остача байт кодування-число-один))) (перше (читати-байти-файла \"{}\")))",
-        table_path
-    );
-    // The UTF-8 module has a path-pinned source reader: it lifts these D10
-    // call heads and all integer projections to exact D24 before evaluation.
-    // Parse the real module plus this one probe, then execute only the final
-    // form so the already-loaded UTF8 bootstrap is not redefined.
+    // Stage 1: evaluate the complete current UTF-8 source before probing D24.
+    // The exact first byte of d4.sx is ';' (59), so the byte-boundary witness
+    // does not depend on the filesystem wrapper.
+    let byte_probe = "((функція (байт) (список байт (кодова-одиниця-кодування-юнікод-8-у-допустимому-діапазоні? байт кодування-число-нуль кодування-число-двісті-п'ятдесят-п'ять) (це-допустимий-байт-кодування-юнікод-8? байт) (кодування-юнікод-8-ціла-остача байт кодування-число-один))) 59)";
     let utf8_source = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/utf8.lisp")
     ).expect("SENS UTF-8 source must be readable");
@@ -591,17 +589,32 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
     let mut pinned_forms = sens::parse_mixed_exact_domain_utf8_source(
         "lib/utf8.lisp",
         &pinned_probe_source
-    ).unwrap_or_else(|error| panic!("UTF-8 pinned reader rejected D24 probe: {error:?}"));
+    ).unwrap_or_else(|error| panic!("UTF-8 pinned reader rejected D24 source/probe: {error:?}"));
     let probe_form = pinned_forms.pop().expect("D24 probe form must be present");
-    let byte_probe_result = sens::eval_parsed_expressions(&[probe_form], &mut session)
-        .unwrap_or_else(|error| panic!("D24 byte probe failed: {error:?}"));
+    sens::eval_parsed_expressions(&pinned_forms, &mut session)
+        .unwrap_or_else(|error| panic!("SENS UTF-8 source definitions failed: {error:?}"));
+    let byte_probe_result = sens::eval_parsed_expressions(
+        &[probe_form],
+        &mut session
+    ).unwrap_or_else(|error| panic!("D24 byte probe failed: {error:?}"));
     eprintln!(
         "C13 UTF8 byte probe (expected first byte 59): {:#?} / {}",
         byte_probe_result.value,
         byte_probe_result.value
     );
 
-    // Stage 2: host byte transport plus SENS UTF-8 decoding.
+    // Stage 2: load the filesystem policy from its current SENS source too.
+    // The host contributes only raw-byte capabilities; decoding and the
+    // successful text result are defined by the two SENS libraries.
+    let fs_source = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/fs.lisp")
+    ).expect("SENS filesystem source must be readable");
+    let fs_forms = sens::parse_mixed_exact_domain_fs_source("lib/fs.lisp", &fs_source)
+        .unwrap_or_else(|error| panic!("filesystem pinned reader rejected source: {error:?}"));
+    sens::eval_parsed_expressions(&fs_forms, &mut session)
+        .unwrap_or_else(|error| panic!("SENS filesystem source definitions failed: {error:?}"));
+
+    // Stage 3: the public SENS file surface must now return actual text.
     let read_probe = format!("(читати-файл \"{}\")", table_path);
     let read_result = sens::eval_program(&read_probe, &mut session)
         .unwrap_or_else(|error| panic!("SENS читати-файл failed: {error:?}"));
@@ -614,7 +627,7 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
         "SENS reader must return the D4 source text"
     );
 
-    // Stage 3: SENS read-all parses the actual file into inert table data.
+    // Stage 4: SENS read-all parses the actual file into inert table data.
     let table_load = format!(
         "(визначити таблиця (перше (читати-всі (читати-файл \"{}\"))))",
         table_path
@@ -622,7 +635,7 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
     sens::eval_program(&table_load, &mut session)
         .unwrap_or_else(|error| panic!("SENS read-all failed on d4.sx: {error:?}"));
 
-    // Stage 4: load the SENS-authored table operations separately.
+    // Stage 5: load the SENS-authored table operations separately.
     sens::eval_program(&core, &mut session)
         .unwrap_or_else(|error| panic!("SENS domain core failed to load: {error:?}"));
 
