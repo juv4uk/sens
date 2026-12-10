@@ -172,8 +172,14 @@ jobs:
             echo "НЕМАЄ CharacterMove POS=10"
             grep "SENS_G2_" /tmp/godot.log || true
             exit 1; }
-          test "$(grep -c 'SENS_G2_ERROR=' /tmp/godot.log || true)" -eq 0 || {
-            echo "є SENS_G2_ERROR="; exit 1; }
+          # ЄДИНА допустима помилка — очікуване відхилення мертвого handle.
+          ERRORS=$(grep -c 'SENS_G2_ERROR=' /tmp/godot.log || true)
+          test "$ERRORS" -eq 1 || {
+            echo "очікувалась 1 помилка (мертвий handle), отримано $ERRORS"
+            grep 'SENS_G2_ERROR=' /tmp/godot.log || true
+            exit 1; }
+          grep 'SENS_G2_ERROR=' /tmp/godot.log | grep -q "status -2" || {
+            echo "єдина помилка — не відхилення handle"; exit 1; }
           # G2 · два handle: SENS рухає ЦІЛЬ, а не себе.
           grep -q "SENS_G2_HANDLE NODE=Target TOKEN=2 POS=7" /tmp/godot.log || {
             echo "НЕМАЄ руху цілі через TOKEN=2"
