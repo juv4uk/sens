@@ -55,8 +55,8 @@ jobs:
           cargo build --locked -p sens-cli --bin sens 2>&1 | tail -20
           ls -la target/debug/sens* || true
 
-      - name: Проба A
-        continue-on-error: true — .lisp з host-здатностями
+      - name: Проба A — .lisp з host-здатностями
+        continue-on-error: true
         shell: bash
         run: |
           set -uo pipefail
@@ -68,8 +68,8 @@ jobs:
           LISP
           "$BIN" /tmp/probe-cap.lisp; echo "EXIT_A=$?"
 
-      - name: Проба B
-        continue-on-error: true — фізичний .sens
+      - name: Проба B — фізичний .sens
+        continue-on-error: true
         shell: bash
         run: |
           set -uo pipefail
@@ -79,8 +79,8 @@ jobs:
           ls -la lib/canon.sens
           "$BIN" lib/canon.sens; echo "EXIT_B=$?"
 
-      - name: Проба C
-        continue-on-error: true — .sens, що просить здатність
+      - name: Проба C — .sens, що просить здатність
+        continue-on-error: true
         shell: bash
         run: |
           set -uo pipefail
@@ -90,8 +90,8 @@ jobs:
           # Очікування: UnknownSymbol, бо registry порожній на цій гілці.
           "$BIN" lib/axioms-d1-principle-five.sens; echo "EXIT_C=$?"
 
-      - name: Проба D
-        continue-on-error: true — чи є .sens-виклик здатності взагалі можливим
+      - name: Проба D — чи є .sens-виклик здатності взагалі можливим
+        continue-on-error: true
         shell: bash
         run: |
           set -uo pipefail
@@ -104,8 +104,8 @@ jobs:
           "$BIN" /tmp/probe-cmp.lisp >/dev/null 2>/tmp/lisp.err; echo "LISP_EXIT=$?"
           head -3 /tmp/lisp.err || true
 
-      - name: Проба E
-        continue-on-error: true — наявні prove-скрипти під Git Bash
+      - name: Проба E — наявні prove-скрипти під Git Bash
+        continue-on-error: true
         shell: bash
         run: |
           set -uo pipefail
@@ -127,8 +127,8 @@ jobs:
           done
           echo "PROVE_SUMMARY ok=$ok fail=$fail"
 
-      - name: Проба F
-        continue-on-error: true — чи є `timeout` GNU-версією
+      - name: Проба F — чи є `timeout` GNU-версією
+        continue-on-error: true
         shell: bash
         run: |
           set -uo pipefail
