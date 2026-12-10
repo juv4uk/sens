@@ -260,6 +260,10 @@ impl SensScriptNode {
             if let Some(message) = text.strip_prefix("error: ") {
                 self.last_diagnostic = GString::from(format!("SENS: {message}"));
             } else {
+                // Токен, який шукає `project/run-g1.sh`. Без нього сценарій
+                // приймання не міг пройти навіть із бездоганним мостом:
+                // він чекав рядок, якого ніхто не друкував.
+                godot_print!("SENS-G1-OK");
                 self.last_diagnostic = GString::from(text);
             }
         }
