@@ -88,22 +88,28 @@ Rust лишається допустимою альтернативою, але 
 
 ### 4.1 Raw C GDExtension smoke — exact-head FAIL
 
-[PR #6684](https://github.com/juv4uk/sens/pull/6684), current head
-1a9f06b3cbf40250e333f4bea6c2ec5429c80a59.
+[PR #6684](https://github.com/juv4uk/sens/pull/6684), current PR head
+`49a99d3e5d992dc99ab2f1a4884003fe73af16c8`.
 
-Обидва найновіші exact-head workflow завершилися FAIL:
-- [48480822060](https://github.com/juv4uk/sens/actions/runs/48480822060)
-- [48480816419](https://github.com/juv4uk/sens/actions/runs/48480816419)
+The latest GDExtension smoke run for this exact head,
+[48481372655](https://github.com/juv4uk/sens/actions/runs/48481372655),
+finished **FAIL**. The job log confirms:
+- Godot 4.7.2 was downloaded and verified.
+- The GDExtension header was generated and the native library compiled.
+- The editor import process aborted with exit code **134**.
+- A later probe in the same script observed the extension entry and instantiated
+  a live `SensSmokeNode`, but the smoke script correctly returned `SMOKE: FAIL`
+  because the required editor-import stage did not complete cleanly.
 
-Godot 4.7.2 завантажився, C extension скомпілювався (16664 Б),
-рушій знайшов extension і тестовий вузол справді створився. Але
-editor-import процес завершився abort/core dump з кодом 134; runner
-потім показав SMOKE: FAIL. Це не PASS, хоча подальший probe підтвердив
-створення живого SensSmokeNode.
+Earlier attempts on head `1a9f06b3cbf40250e333f4bea6c2ec5429c80a59`
+also failed ([48480822060](https://github.com/juv4uk/sens/actions/runs/48480822060),
+[48480816419](https://github.com/juv4uk/sens/actions/runs/48480816419)).
+Those are historical receipts, not the current PR head.
 
-Raw-C smoke не є обов'язковим runtime-мостом G1: фізичний міст
-окремо реалізується C++ кандидатом #6698. Цей результат залишає
-невирішеним саме raw-C editor-import/lifecycle smoke.
+Raw-C smoke is not the selected G1 runtime bridge: the physical runtime path
+is the separate C++ candidate #6698. The raw-C editor-import/lifecycle failure
+remains open; do not turn the subsequent node-instantiation probe into a PASS.
+
 ### 4.2 ScriptLanguageExtension registration smoke — exact-head PASS
 
 [PR #6667](https://github.com/juv4uk/sens/pull/6667), head
@@ -124,71 +130,86 @@ Draft; його окремий загальний SENS CI run
 [48476903432](https://github.com/juv4uk/sens/actions/runs/48476903432)
 завершився FAIL, тому загальна перевірка цієї гілки ще не зелена.
 
-### 4.3 Physical T5M embedding ABI v9 — окрема частина має PASS
+### 4.3 Physical T5M embedding ABI v9 — попередній exact-head PASS, новий head ще перевіряється
 
-[PR #6679](https://github.com/juv4uk/sens/pull/6679) — Draft, stacked
-на фізичному prerequisite branch; не злито в main.
+[PR #6679](https://github.com/juv4uk/sens/pull/6679) — Draft,
+stacked на фізичному prerequisite branch; не злито в main.
 
-Head 866bea82415dd6f264f39ea83e51f3a5da336fa5 має успішні окремі
-workflow:
-- [ABI v9 exact-head](https://github.com/juv4uk/sens/actions/runs/48480011530) — SUCCESS;
-- [Zig physical transport exact-head](https://github.com/juv4uk/sens/actions/runs/48480011496) — SUCCESS.
+Попередній ABI v9 head
+`866bea82415dd6f264f39ea83e51f3a5da336fa5` мав успішні точні receipts:
+- [48480011530](https://github.com/juv4uk/sens/actions/runs/48480011530) — ABI v9 SUCCESS;
+- [48480011496](https://github.com/juv4uk/sens/actions/runs/48480011496) — Zig physical transport SUCCESS.
 
-Цей кандидат додає обмежений sens_embed_eval_t5m(), викликає спільний
-Zig T5M decoder, передає точні (domain,width,bits) у SENS admission та
-виконує публічний PhysicalT5Program. Він також віддає структуровані
-діагностики з ErrorKind, span і physical word range. У new_session()
-після довіреного Core4 bootstrap встановлюються порожні allowlists для
-host/process/filesystem/TCP і активуються SENS runtime limits.
+Але PR #6679 відтоді пересунуто. Його **поточний head**:
+`46b9c4a0763882b569bb50fe2f4e011fcaf2ee37`.
+Для нового SHA на момент перевірки:
+- [48482321208](https://github.com/juv4uk/sens/actions/runs/48482321208) — transport witness **IN_PROGRESS**;
+- [48482316395](https://github.com/juv4uk/sens/actions/runs/48482316395) — push ABI workflow **QUEUED**;
+- [48482321261](https://github.com/juv4uk/sens/actions/runs/48482321261) — PR ABI workflow **QUEUED**.
 
-Тести ABI/transport — це PASS саме цих компонентів, не доказ живого
-Godot Node.
+Отже, старі PASS не можна переносити на новий head. Поточний ABI v9
+dependency SHA ще не має свіжого завершеного PASS receipt.
 
-### 4.4 Обраний C++ G1 physical T5M bridge — exact head очікує запуску
+ABI v9 додає обмежений `sens_embed_eval_t5m()`, викликає спільний
+Zig T5M decoder, передає точні `(domain,width,bits)` у SENS admission
+та виконує публічний `PhysicalT5Program`. Він також віддає структуровані
+діагностики з `ErrorKind`, span і physical word range. У
+`new_session()` після довіреного Core4 bootstrap встановлюються порожні
+allowlists для host/process/filesystem/TCP і активуються SENS runtime limits.
+
+Тести ABI/transport на попередньому SHA — PASS лише тих компонентів,
+не доказ живого Godot Node і не доказ нового ABI head.
+
+### 4.4 Обраний C++ G1 physical T5M bridge — exact head ще виконується
 
 [PR #6698](https://github.com/juv4uk/sens/pull/6698) — єдиний
 координаторськи обраний C++ G1 bridge та власник write-set
-integrations/godot-sens/g1-cpp/**. Поточний head:
-c3e238bfab79a91e0b6ff0e12bbb9690e8de53a8. PR stacked на ABI v9
-кандидат #6679; поточна base SHA PR #6698 уже узгоджена з
-поточним head цього ABI branch:
-866bea82415dd6f264f39ea83e51f3a5da336fa5.
+`integrations/godot-sens/g1-cpp/**`.
 
-Нові exact-head runs на цьому SHA:
-[push #48481585721](https://github.com/juv4uk/sens/actions/runs/48481585721)
-та [PR #48481594025](https://github.com/juv4uk/sens/actions/runs/48481594025)
-на момент оновлення звіту — QUEUED. Попередні workflow на
-`70d92698145860c7a0c17b060c379fd8b3069e84` не є свідками для нового SHA. Не переносити успіх попередніх
-SHA на поточний head; G1 залишається NOT_VERIFIED до реального
-запуску Godot та повного набору свідків.
+Поточний exact head:
+`09da0432a41453387e54d3f2c5a344b5ac819be4`.
+Він використовує поточну ABI v9 base branch
+`godot/physical-exact-words-v7` на SHA
+`46b9c4a0763882b569bb50fe2f4e011fcaf2ee37`.
+Поточні workflow для цього exact head:
+- [push #48482056825](https://github.com/juv4uk/sens/actions/runs/48482056825) — **IN_PROGRESS**;
+- [PR #48482065052](https://github.com/juv4uk/sens/actions/runs/48482065052) — **IN_PROGRESS**.
 
-Реалізація відповідає явному handle контракту #6659:
-- Godot FileAccess::get_buffer() читає той самий фізичний .sens
+В обох runs за останньою перевіркою завершилися успішно checkout,
+exact-SHA verification, Rust/Zig toolchain setup, генерація фізичних
+fixtures і виконання того самого файлу через standalone SENS ABI.
+У PR run зараз збирається canonical `sens-embed` static library;
+Godot download, C++ build/load, live Node mutation та весь набір
+негативних witness ще не виконані. Тому G1 залишається **NOT_VERIFIED**.
+
+Попередні runs на попередньому head
+`c3e238bfab79a91e0b6ff0e12bbb9690e8de53a8`
+(`48481585721`, `48481594025`) не є receipts для нового SHA.
+Так само не переносити попередні успіхи на актуальний head.
+
+Поточна реалізація відповідає явному handle контракту #6659:
+- Godot `FileAccess::get_buffer()` читає той самий фізичний `.sens`
   як raw bytes; C++ не декодує T5M і не читає його як UTF-8.
 - ABI v9 приймає байти; один shared Zig decoder виконує transport,
   а SENS робить exact-domain admission, physical read, evaluation
   та structured diagnostics.
-- Godot host зв'язує godot-test-node із непрозорим ObjectID token
-  та kind Node, після чого реєструє session-local unary capability
-  godot-node-increment-x.
+- Godot host зв'язує `godot-test-node` із непрозорим ObjectID token
+  та kind `Node`, після чого реєструє session-local unary capability
+  `godot-node-increment-x`.
 - Callback повторно перевіряє main-thread, owner/target liveness,
   instance token, generation, Node2D kind та finite position; саме
-  capability виконує зміну position.x з 41 до 42.
+  capability виконує зміну `position.x` з 41 до 42.
 - SENS незалежно обчислює 40 + 2 = 42. Standalone runner читає
-  той самий фізичний positive.sens і перевіряє такий самий SENS
+  той самий фізичний `positive.sens` і перевіряє такий самий SENS
   result та host side effect.
 
 Негативні сценарії в Godot bridge: unknown capability, відсутня
-реєстрація (deny-by-default), wrong handle kind, stale generation
-та malformed T5M; актуальний PR body також додає mismatched opaque
-Node-handle token (ObjectID XOR 1) як окремий fail-closed випадок.
-У reviewed Godot runner ще не побачив окремого end-to-end свідка wrong
-arity та cross-session token; їх слід розглянути як додаткові негативні
-тести, не оголошуючи наявність без перевірки.
+реєстрація (deny-by-default), wrong handle kind, stale generation,
+mismatched opaque Node-handle token та malformed T5M.
+Це перелік реалізованих кандидатних тестів, не PASS receipt: кожен
+має пройти у поточному exact-head Godot run. Попередній PR #6699
+закритий як дубль; #6698 лишається єдиним активним C++ G1 кандидатом.
 
-Попередній PR #6699 закритий координатором як дубль того самого
-write-set; його nullary/NodePath варіант не є обраною реалізацією.
-Змін із #6699 не зливали. #6698 — єдиний активний C++ G1 кандидат.
 ## 5. Межа SENS: що адаптер має і чого не має робити
 
 Нормативна влада:
@@ -266,12 +287,13 @@ build + run witness.
    ScriptLanguageExtension register/unregister smoke уже має exact-head PASS
    (#6667); новий raw C smoke #6684 очікує свій exact-head run і не є
    блокером фізичного G1.
-2. **G1 ABI:** review та узгодити стек #6680/#6679/#6692; ABI v9 і
-   shared Zig transport мають окремі exact-head PASS, але залежності
-   лишаються Draft і не є частиною main.
+2. **G1 ABI:** review та узгодити stacked залежності #6679 та їхні
+   актуальні receipts; PASS на SHA 866bea… не переноситься на поточний
+   ABI head 46b9c4… (його runs ще queued/in progress).
 3. **G1 Node bridge:** #6698 — єдиний активний C++ bridge, з explicit
-   typed opaque Node handle; завершити exact-head workflow, same-file
-   standalone parity та позитивні/негативні свідки.
+   typed opaque Node handle; поточні exact-head runs на 09da043… ще
+   in progress. Потрібні повний Godot run, same-file standalone parity,
+   live Node mutation та всі позитивні/негативні свідки.
 4. **G2:** розширювати тільки дозволені host capabilities та результатні
    типи після окремого семантичного/ABI рішення. Не додавати примітиви
    для зручності Godot.
@@ -287,7 +309,8 @@ build + run witness.
   workflow залишається NOT_VERIFIED.
 - Для G1 найкращим поточним кандидатом є official godot-cpp + SENS
   embedding C ABI; це не змінює семантику SENS.
-- ABI v9/physical transport має окремі успішні тести на Draft stack.
+- ABI v9/physical transport мав успішні тести на попередньому Draft SHA;
+  поточний dependency head ще не має завершеного PASS.
 - Фізичне виконання SENS-програми всередині Godot — NOT_VERIFIED
   до успішного exact-head run PR #6698; саме він реалізує явний typed
   opaque Node handle з #6659.
