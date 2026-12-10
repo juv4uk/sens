@@ -248,6 +248,17 @@ pub extern "C" fn sens_embed_abi_version() -> u32 {
     SENS_EMBED_ABI_VERSION
 }
 
+/// Convert a host-authored ASCII surface projection through the public SENS
+/// Text7 API. The host never constructs or guesses a canonical wire token.
+unsafe fn canonical_ascii_surface_token(surface: *const c_char) -> Result<CString, i32> {
+    if surface.is_null() {
+        return Err(-1);
+    }
+    let projection = CStr::from_ptr(surface).to_str().map_err(|_| -2)?;
+    let text = sens::Text7::from_ascii_projection(projection).map_err(|_| -2)?;
+    CString::new(text.to_canonical_wire_token()).map_err(|_| -2)
+}
+
 /// Binds an embedding-owned opaque handle. SENS may pass this value to a host
 /// mechanism, but source syntax cannot construct or inspect its token.
 ///
@@ -420,6 +431,65 @@ pub unsafe extern "C" fn sens_embed_register_unary(
         .environment
         .define(surface, sens::Value::host_function(function));
     0
+}
+
+/// Bind an opaque host handle using a plain ASCII SENS Text7 source projection.
+/// SENS validates and canonicalizes the projection; callers must not encode Text7.
+#[no_mangle]
+pub unsafe extern "C" fn sens_embed_bind_host_handle_ascii_surface(
+    session: *mut SensEmbedSession,
+    ascii_surface: *const c_char,
+    kind: *const c_char,
+    token: u64,
+) -> i32 {
+    if session.is_null() || kind.is_null() {
+        return -1;
+    }
+    let canonical = match canonical_ascii_surface_token(ascii_surface) {
+        Ok(value) => value,
+        Err(code) => return code,
+    };
+    unsafe { sens_embed_bind_host_handle(session, canonical.as_ptr(), kind, token) }
+}
+
+/// Register a zero-argument host mechanism using a plain ASCII SENS Text7
+/// source projection. Invalid or unrepresentable projections are rejected
+/// before the session environment is changed.
+#[no_mangle]
+pub unsafe extern "C" fn sens_embed_register_nullary_ascii_surface(
+    session: *mut SensEmbedSession,
+    ascii_surface: *const c_char,
+    callback: Option<SensEmbedNullaryFn>,
+    context: *mut c_void,
+) -> i32 {
+    if session.is_null() || callback.is_none() {
+        return -1;
+    }
+    let canonical = match canonical_ascii_surface_token(ascii_surface) {
+        Ok(value) => value,
+        Err(code) => return code,
+    };
+    unsafe { sens_embed_register_nullary(session, canonical.as_ptr(), callback, context) }
+}
+
+/// Register a one-argument host mechanism using a plain ASCII SENS Text7
+/// source projection. Invalid projections are rejected before session mutation.
+#[no_mangle]
+pub unsafe extern "C" fn sens_embed_register_unary_ascii_surface(
+    session: *mut SensEmbedSession,
+    ascii_surface: *const c_char,
+    kind: *const c_char,
+    callback: Option<SensEmbedUnaryFn>,
+    context: *mut c_void,
+) -> i32 {
+    if session.is_null() || kind.is_null() || callback.is_none() {
+        return -1;
+    }
+    let canonical = match canonical_ascii_surface_token(ascii_surface) {
+        Ok(value) => value,
+        Err(code) => return code,
+    };
+    unsafe { sens_embed_register_unary(session, canonical.as_ptr(), kind, callback, context) }
 }
 
 /// Creates a persistent canonical sens session with the ordinary core
