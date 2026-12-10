@@ -137,6 +137,10 @@ int main(void) {
         failures += check(state.moves == 1, "capability called exactly once");
         failures += check(state.position_x == 1.0, "position advanced by 1.0");
 
+        /* Стан у тому самому форматі, що друкує міст у Godot: сценарій
+         * приймання порівнює ці два рядки, а не лише наявність токенів. */
+        printf("PARITY-STATE moves=%d position_x=%.1f\n", state.moves, state.position_x);
+
         sens_embed_session_free(session);
     }
 

@@ -92,16 +92,29 @@ run_case() {
   check "$label" "$expected" "$?"
 }
 
-echo "=== 1. Godot підтвердив виконання → має пройти ==="
-run_case "успіх" 'echo "SENS-G1-OK"' 'echo "PARITY-OK"' 0
+OK_STATE='echo "SENS-G1-OK"; echo "SENS-G1-STATE moves=1 position_x=1.0"'
+OK_PARITY='echo "PARITY-OK"; echo "PARITY-STATE moves=1 position_x=1.0"'
+
+echo "=== 1. Обидві сторони збігаються → має пройти ==="
+run_case "успіх" "$OK_STATE" "$OK_PARITY" 0
 
 echo
 echo "=== 2. Godot нічого не підтвердив → має впасти ==="
-run_case "без підтвердження" 'echo "щось інше"' 'echo "PARITY-OK"' 1
+run_case "без підтвердження" 'echo "щось інше"' "$OK_PARITY" 1
 
 echo
 echo "=== 3. Parity впав → має впасти ==="
-run_case "parity провалено" 'echo "SENS-G1-OK"' 'echo "PARITY-FAILED"' 1
+run_case "parity провалено" "$OK_STATE" 'echo "PARITY-FAILED"' 1
+
+echo
+echo "=== 4. Стани розійшлися → має впасти ==="
+run_case "стан розійшовся" \
+  'echo "SENS-G1-OK"; echo "SENS-G1-STATE moves=2 position_x=2.0"' \
+  "$OK_PARITY" 1
+
+echo
+echo "=== 5. Одна сторона не надрукувала стан → має впасти ==="
+run_case "без стану" 'echo "SENS-G1-OK"' "$OK_PARITY" 1
 
 echo
 if (( failures == 0 )); then
