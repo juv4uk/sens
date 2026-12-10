@@ -10,7 +10,7 @@ pub fn facts() -> Vec<String> {
     let mut out = Vec::new();
 
     // 0x00000000 — максимальний базовий лист і вендор (EBX,EDX,ECX).
-    let leaf0 = unsafe { __cpuid(0) };
+    let leaf0 = __cpuid(0);
     let mut vendor = Vec::with_capacity(12);
     for register in [leaf0.ebx, leaf0.edx, leaf0.ecx] {
         vendor.extend_from_slice(&register.to_le_bytes());
@@ -22,7 +22,7 @@ pub fn facts() -> Vec<String> {
     out.push(format!("max_basic_leaf={}", leaf0.eax));
 
     // 0x00000001 — сімейство, модель, степінг і прапорці.
-    let leaf1 = unsafe { __cpuid(1) };
+    let leaf1 = __cpuid(1);
     let stepping = leaf1.eax & 0xF;
     let model = (leaf1.eax >> 4) & 0xF;
     let family = (leaf1.eax >> 8) & 0xF;
@@ -48,7 +48,7 @@ pub fn facts() -> Vec<String> {
     // 0x00000007:0 — AVX2, AVX-512 та інші розширення.
     let max_leaf = leaf0.eax;
     if max_leaf >= 7 {
-        let leaf7 = unsafe { __cpuid(7) };
+        let leaf7 = __cpuid(7);
         let ebx = leaf7.ebx;
         for (bit, name) in [
             (5, "avx2"),
@@ -66,11 +66,11 @@ pub fn facts() -> Vec<String> {
     }
 
     // 0x80000000 — максимальний розширений лист і брендовий рядок.
-    let ext0 = unsafe { __cpuid(0x8000_0000) };
+    let ext0 = __cpuid(0x8000_0000);
     if ext0.eax >= 0x8000_0004 {
         let mut brand = Vec::with_capacity(48);
         for leaf in 0x8000_0002..=0x8000_0004 {
-            let data = unsafe { __cpuid(leaf) };
+            let data = __cpuid(leaf);
             for register in [data.eax, data.ebx, data.ecx, data.edx] {
                 brand.extend_from_slice(&register.to_le_bytes());
             }
