@@ -1,0 +1,92 @@
+# Godot × SENS · G0/G1 — вузький відтворюваний набір
+#
+# **Навіщо окремий workflow, а не зміна ci.yml.** Правила задачі #6655
+# забороняють змінювати центральний CI без окремого обґрунтування. Тут окремий
+# вузький набір, який не чіпає жодної наявної перевірки й не замінює її.
+#
+# **Що доводиться:**
+#   1. сторона SENS — здатності моста, політика, відмова, parity (cargo test);
+#   2. сторона рушія — власна мова сценаріїв реєструється в Godot (RESULT=PASS).
+#
+# Обидві половини G1 в одному прогоні. Справжній міст Godot↔SENS ще не
+# написаний — цей workflow доводить, що обидві половини працюють.
+
+name: Godot × SENS
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'crates/sens/tests/godot_bridge_capabilities.rs'
+      - 'docs/integrations/godot-sens/**'
+      - '.github/workflows/godot-sens.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'crates/sens/tests/godot_bridge_capabilities.rs'
+      - 'docs/integrations/godot-sens/**'
+      - '.github/workflows/godot-sens.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sens-side:
+    name: Сторона SENS — здатності моста без рушія
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Підтвердити точний SHA checkout
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA"
+          echo "CHECKOUT_SHA_VERIFIED=$actual"
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: ./.github/actions/install-zig
+      - name: Критерії G1 на стороні SENS
+        run: cargo test --locked -p sens --test godot_bridge_capabilities
+
+  godot-side:
+    name: Сторона рушія — власна мова в Godot 4.7.2
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Завантажити Godot 4.7.2-stable
+        run: |
+          set -euo pipefail
+          curl -sSL -o godot.zip \
+            "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          chmod +x Godot_v4.7.2-stable_linux.x86_64
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --version
+      - name: Зібрати пробу розширення (Zig як C-компілятор)
+        run: |
+          set -euo pipefail
+          pip install ziglang
+          ZIG="$(python3 -c 'import ziglang,os;print(os.path.join(os.path.dirname(ziglang.__file__),"ziglang","zig"))')"
+          chmod +x "$ZIG"
+          cd docs/integrations/godot-sens/smoke
+          ZIG="$ZIG" bash build.sh
+      - name: Зареєструвати власну мову в рушії
+        run: |
+          set -euo pipefail
+          cd docs/integrations/godot-sens/smoke
+          GODOT="$GITHUB_WORKSPACE/Godot_v4.7.2-stable_linux.x86_64" \
+          GODOT_SILENCE_ROOT_WARNING=1 \
+          timeout 120 bash run_ci.sh | tee "$RUNNER_TEMP/godot-smoke.log"
+          grep -q 'RESULT=PASS' "$RUNNER_TEMP/godot-smoke.log"
+          grep -q 'register_err=0' "$RUNNER_TEMP/godot-smoke.log"
+          grep -q 'duplicate_err=32' "$RUNNER_TEMP/godot-smoke.log"
