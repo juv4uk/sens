@@ -53,4 +53,4 @@ jobs:
           unzip -q "$RUNNER_TEMP/godot-4.7.2.zip" -d "$RUNNER_TEMP/godot-4.7.2"
           chmod +x "$RUNNER_TEMP/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64"
       - name: Run real Godot physical G1 scene and standalone parity
-        run: integrations/godot-sens/g1-cpp/run-g1.sh "$RUNNER_TEMP/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64"
+        run: bash integrations/godot-sens/g1-cpp/run-g1.sh "$RUNNER_TEMP/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64"
