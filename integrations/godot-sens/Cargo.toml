@@ -1,0 +1,23 @@
+[package]
+name = "sens-godot"
+version = "0.1.0"
+edition = "2021"
+license-file = "../../LICENSE"
+description = "GDExtension adapter exposing the SENS runtime to Godot (G1 skeleton)"
+
+# УВАГА: цей крейт НЕ входить до members кореневого Cargo.toml.
+# Він не збирається `cargo test --workspace` і не впливає на CI, доки
+# власник не додасть його явно. Це зроблено навмисно: код не компілювався
+# (у середовищі аудиту немає Rust-тулчейну й Godot), і додавання його до
+# воркспейсу зробило б main червоним без жодної перевірки.
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+godot = { version = "0.5.6", features = ["api-4-7"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
