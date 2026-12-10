@@ -626,7 +626,7 @@ fn raw_t5m_d4_apply_registers_ascii_surface_through_sens_text7() {
                 Some(increment_host_counter),
                 (&mut invocation_count as *mut u32).cast(),
             ),
-            -3
+            -2
         );
         assert_eq!(
             sens_embed::sens_embed_register_nullary_ascii_surface(
