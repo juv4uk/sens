@@ -60,10 +60,19 @@ fn physical_sens_file_uses_zig_decode_then_the_existing_sens_runtime() {
         environment: Environment::root(),
     };
     load_core_library(&mut session).expect("trusted Core4 bootstrap");
+    // Match the embedding boundary's complete deny-by-default host policy:
+    // no named capabilities, process launch, filesystem roots, or TCP access.
+    // This transport witness is intentionally standalone and must not create a
+    // more permissive session profile than the Godot embedding will receive.
     session.environment = session
         .environment
         .clone()
-        .with_host_capability_allowlist(Vec::new());
+        .with_host_capability_allowlist(Vec::new())
+        .with_process_allowlist(Vec::new())
+        .with_fs_read_roots(Vec::new())
+        .with_fs_write_roots(Vec::new())
+        .with_tcp_connect_allowlist(Vec::new())
+        .with_tcp_listen_allowlist(Vec::new());
     session.environment.activate_untrusted_runtime_limits();
 
     let result = program.execute(&mut session).expect("SENS runtime execution");
