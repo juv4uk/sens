@@ -288,7 +288,7 @@ PR [#6698](https://github.com/juv4uk/sens/pull/6698) — єдиний власн
 
 Negative witnesses у кандидатові охоплюють невідому capability, відсутню реєстрацію (deny-by-default), неправильний kind handle, застарілу generation, невідповідний opaque handle token та malformed T5M. Вони мають підтвердити відмову без мутації Node.
 
-Для head `c3e238bfab79a91e0b6ff0e12bbb9690e8de53a8` exact-head push [48481585721](https://github.com/juv4uk/sens/actions/runs/48481585721) та PR [48481594025](https://github.com/juv4uk/sens/actions/runs/48481594025) наразі мають статус **QUEUED**. До завершення обох запусків із фактичними логами/маркерами Godot і standalone parity **G1 = NOT_VERIFIED**. Сам код, наявність workflow або успішні залежні component tests не замінюють end-to-end witness.
+Для head `c3e238bfab79a91e0b6ff0e12bbb9690e8de53a8` exact-head push [48481585721](https://github.com/juv4uk/sens/actions/runs/48481585721) та PR [48481594025](https://github.com/juv4uk/sens/actions/runs/48481594025) під час останнього опитування о 05:46 UTC мали статус **IN_PROGRESS**: push-run виконував генерацію фізичних fixtures (step 7), PR-run збирав `sens-embed` (step 9). Обидва вже перевірили точний checkout SHA, Rust 1.99.0 і Zig 0.16.0; C++ build та Godot run ще не досягнуті. До завершення обох exact-head запусків із маркерами Godot, standalone parity й негативними свідками **G1 = NOT_VERIFIED**. Сам код, наявність workflow або успішні залежні component tests не замінюють end-to-end witness.
 
 ### 9.5 Межі та наступні ворота
 
