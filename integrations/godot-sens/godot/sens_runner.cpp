@@ -34,6 +34,12 @@ void SensRunner::_bind_methods() {
     ClassDB::bind_method(D_METHOD("run"), &SensRunner::run);
     ClassDB::bind_method(D_METHOD("set_expect_error", "value"), &SensRunner::set_expect_error);
     ClassDB::bind_method(D_METHOD("get_expect_error"), &SensRunner::get_expect_error);
+    ClassDB::bind_method(D_METHOD("set_per_frame", "value"), &SensRunner::set_per_frame);
+    ClassDB::bind_method(D_METHOD("get_per_frame"), &SensRunner::get_per_frame);
+    ClassDB::bind_method(D_METHOD("set_step", "value"), &SensRunner::set_step);
+    ClassDB::bind_method(D_METHOD("get_step"), &SensRunner::get_step);
+    ClassDB::bind_method(D_METHOD("set_frame_limit", "value"), &SensRunner::set_frame_limit);
+    ClassDB::bind_method(D_METHOD("get_frame_limit"), &SensRunner::get_frame_limit);
 
     ADD_PROPERTY(PropertyInfo(Variant::STRING, "script_path"), "set_script_path",
                  "get_script_path");
@@ -41,6 +47,11 @@ void SensRunner::_bind_methods() {
                  "get_property_name");
     ADD_PROPERTY(PropertyInfo(Variant::BOOL, "expect_error"), "set_expect_error",
                  "get_expect_error");
+    ADD_PROPERTY(PropertyInfo(Variant::BOOL, "per_frame"), "set_per_frame",
+                 "get_per_frame");
+    ADD_PROPERTY(PropertyInfo(Variant::INT, "step"), "set_step", "get_step");
+    ADD_PROPERTY(PropertyInfo(Variant::INT, "frame_limit"), "set_frame_limit",
+                 "get_frame_limit");
 }
 
 SensRunner::SensRunner() {
@@ -57,10 +68,85 @@ SensRunner::~SensRunner() {
 }
 
 void SensRunner::_ready() {
+    if (per_frame) {
+        // У кадровому режимі _ready нічого не виконує: програма йде щокадру.
+        set_process(true);
+        return;
+    }
     const bool ok = run();
     // Негативний тест: успіх означає, що програма ВПАЛА й помилку видно.
     const bool verdict = expect_error ? !ok : ok;
     UtilityFunctions::print(vformat("SENS_G1_RESULT=%s", verdict ? "PASS" : "FAIL"));
+}
+
+// G2 · один кадр. Хост додає прелюдію зі СТАНОМ РУШІЯ, далі — програма
+// користувача. Арифметику виконує SENS; міст лише повідомляє стан і записує
+// результат. Жодного правила мови тут немає.
+bool SensRunner::run_frame() {
+    Ref<FileAccess> file = FileAccess::open(script_path, FileAccess::READ);
+    if (file.is_null()) {
+        UtilityFunctions::push_error(vformat("sens: не прочитано %s", script_path));
+        return false;
+    }
+    const std::string body = file->get_as_text().utf8().get_data();
+
+    const int current_x = (int)get_position().x;
+    const std::string prelude =
+        "(визначити вузол-х " + std::to_string(current_x) + ")\n" +
+        "(визначити крок " + std::to_string(step) + ")\n";
+    const std::string source = prelude + body;
+
+    if (session == nullptr) {
+        session = sens_embed_session_new();
+        if (session == nullptr) {
+            UtilityFunctions::push_error("sens: не створено сеанс");
+            return false;
+        }
+    }
+    if (sens_embed_bind_host_handle(session, "цей-вузол", "Node", 1) != 0) {
+        return false;
+    }
+    if (sens_embed_register_unary(session, "godot-встановити-властивість", "Node",
+                                  &SensRunner::on_set_property, &bridge) != 0) {
+        return false;
+    }
+
+    bridge.invoked = false;
+    char *result = sens_embed_eval(session, source.c_str());
+    if (result == nullptr) {
+        UtilityFunctions::print("SENS_G2_ERROR=eval повернув NULL");
+        return false;
+    }
+    const String text = String::utf8(result);
+    sens_embed_free_string(result);
+    if (text.begins_with("error:")) {
+        UtilityFunctions::print(vformat("SENS_G2_ERROR=%s", text.split("\n")[0]));
+        return false;
+    }
+    if (!bridge.invoked) {
+        UtilityFunctions::print("SENS_G2_ERROR=програма не оголосила намір");
+        return false;
+    }
+
+    set_indexed(NodePath(property_name), text.to_float());
+    frame_count += 1;
+    UtilityFunctions::print(vformat("SENS_G2_FRAME=%d POS=%s",
+                                    frame_count, String(get_position().x)));
+    return true;
+}
+
+void SensRunner::_process(double delta) {
+    (void)delta;
+    if (!per_frame) {
+        return;
+    }
+    if (frame_count >= frame_limit) {
+        UtilityFunctions::print(vformat("SENS_G2_DONE FRAMES=%d POS=%s",
+                                        frame_count, String(get_position().x)));
+        set_process(false);
+        return;
+    }
+    run_frame();
 }
 
 bool SensRunner::run() {
