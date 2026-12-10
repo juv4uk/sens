@@ -549,7 +549,7 @@ fn response_for_exact_words(session: &mut SensEmbedSession, records: &[u8]) -> S
         Ok(result) => result_text(result),
         Err(ExactWordExecutionFailure::InvalidInput(error)) => format!("error: {error}"),
         Err(ExactWordExecutionFailure::Language(error)) =>
-            format!("error: {}", error.into_language_error().message),
+            format!("error: {}", error.error.message),
     }
 }
 
