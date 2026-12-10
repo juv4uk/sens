@@ -2,7 +2,8 @@
 # G0 — Godot API та GDExtension: аудит варіантів
 
 **Дата:** 10.12.2026  
-**Знімок SENS:** main@521a4fcae85d629922a9e5875a392e66647c6690  
+**Початкова база аудиту:** main@521a4fcae85d629922a9e5875a392e66647c6690  
+**Повторна перевірка main:** efa979fd04ec942f2cbf84ce5c0c23e88c056106 (після merge #6701; змінено parity harness/docs, не SENS core)  
 **Задача:** [#6657 — Godot API / GDExtension](https://github.com/juv4uk/sens/issues/6657)  
 **Батьківська координація:** [#6655](https://github.com/juv4uk/sens/issues/6655)
 
@@ -140,15 +141,15 @@ stacked на фізичному prerequisite branch; не злито в main.
 - [48480011530](https://github.com/juv4uk/sens/actions/runs/48480011530) — ABI v9 SUCCESS;
 - [48480011496](https://github.com/juv4uk/sens/actions/runs/48480011496) — Zig physical transport SUCCESS.
 
-Але PR #6679 відтоді пересунуто. Його **поточний head**:
-`46b9c4a0763882b569bb50fe2f4e011fcaf2ee37`.
-Для нового SHA на момент перевірки:
-- [48482321208](https://github.com/juv4uk/sens/actions/runs/48482321208) — transport witness **IN_PROGRESS**;
-- [48482316395](https://github.com/juv4uk/sens/actions/runs/48482316395) — push ABI workflow **QUEUED**;
-- [48482321261](https://github.com/juv4uk/sens/actions/runs/48482321261) — PR ABI workflow **QUEUED**.
+PR #6679 було пересунуто на новий head
+`46b9c4a0763882b569bb50fe2f4e011fcaf2ee37`. На момент повторної перевірки
+всі три receipts для **саме цього SHA** завершилися SUCCESS:
+- [48482321208](https://github.com/juv4uk/sens/actions/runs/48482321208) — PR transport witness;
+- [48482316395](https://github.com/juv4uk/sens/actions/runs/48482316395) — push ABI workflow;
+- [48482321261](https://github.com/juv4uk/sens/actions/runs/48482321261) — PR ABI workflow.
 
-Отже, старі PASS не можна переносити на новий head. Поточний ABI v9
-dependency SHA ще не має свіжого завершеного PASS receipt.
+Отже, поточний ABI v9 + shared Zig transport мають exact-head PASS
+на dependency branch. Це не є доказом живого Godot Node або G1 загалом.
 
 ABI v9 додає обмежений `sens_embed_eval_t5m()`, викликає спільний
 Zig T5M decoder, передає точні `(domain,width,bits)` у SENS admission
@@ -166,26 +167,30 @@ allowlists для host/process/filesystem/TCP і активуються SENS run
 координаторськи обраний C++ G1 bridge та власник write-set
 `integrations/godot-sens/g1-cpp/**`.
 
-Поточний exact head:
-`09da0432a41453387e54d3f2c5a344b5ac819be4`.
-Він використовує поточну ABI v9 base branch
+Поточний exact head під час повторної перевірки:
+`0dfeb23015130f319eccea094d7a0c661eaabfdb`.
+Він використовує ABI v9 base branch
 `godot/physical-exact-words-v7` на SHA
 `46b9c4a0763882b569bb50fe2f4e011fcaf2ee37`.
-Поточні workflow для цього exact head:
-- [push #48482056825](https://github.com/juv4uk/sens/actions/runs/48482056825) — **IN_PROGRESS**;
-- [PR #48482065052](https://github.com/juv4uk/sens/actions/runs/48482065052) — **IN_PROGRESS**.
+Exact-head PR run
+[48482466473](https://github.com/juv4uk/sens/actions/runs/48482466473)
+на `0dfeb...` завершився **FAIL**. Усі попередні кроки пройшли:
+- exact checkout, Rust/Zig toolchain та генерація фізичних fixtures;
+- виконання того самого фізичного файла через standalone SENS ABI;
+- збірка canonical `sens-embed` static library;
+- завантаження Godot 4.7.2 та godot-cpp 10.0.0;
+- build C++ GDExtension, складання Godot test project, import/register extension;
+- запуск фізичної SENS-програми в Godot.
 
-В обох runs за останньою перевіркою завершилися успішно checkout,
-exact-SHA verification, Rust/Zig toolchain setup, генерація фізичних
-fixtures і виконання того самого файлу через standalone SENS ABI.
-У PR run зараз збирається canonical `sens-embed` static library;
-Godot download, C++ build/load, live Node mutation та весь набір
-негативних witness ще не виконані. Тому G1 залишається **NOT_VERIFIED**.
+Крок `Assert positive, parity, and fail-closed witnesses` завершився
+**FAIL**. Отже, хоча physical runtime route фактично дістався виконання
+в Godot, вертикальний acceptance set на цьому SHA не пройшов. Не
+перетворювати успішний build/load/execute на G1 PASS. Причина конкретного
+assertion failure у цьому звіті не виводиться без доступного job log.
 
-Попередні runs на попередньому head
-`c3e238bfab79a91e0b6ff0e12bbb9690e8de53a8`
-(`48481585721`, `48481594025`) не є receipts для нового SHA.
-Так само не переносити попередні успіхи на актуальний head.
+Попередні exact-head runs на `09da0432a41453387e54d3f2c5a344b5ac819be4`
+(`48482056825`, `48482065052`) також завершилися FAIL на acceptance step;
+ще давніші SHA не є receipts для поточного head.
 
 Поточна реалізація відповідає явному handle контракту #6659:
 - Godot `FileAccess::get_buffer()` читає той самий фізичний `.sens`
@@ -309,12 +314,31 @@ build + run witness.
   workflow залишається NOT_VERIFIED.
 - Для G1 найкращим поточним кандидатом є official godot-cpp + SENS
   embedding C ABI; це не змінює семантику SENS.
-- ABI v9/physical transport мав успішні тести на попередньому Draft SHA;
-  поточний dependency head ще не має завершеного PASS.
-- Фізичне виконання SENS-програми всередині Godot — NOT_VERIFIED
-  до успішного exact-head run PR #6698; саме він реалізує явний typed
-  opaque Node handle з #6659.
+- ABI v9/physical transport має exact-head PASS на поточному dependency SHA
+  46b9c4a0763882b569bb50fe2f4e011fcaf2ee37; це не доводить живий Godot Node.
+- Фізичний шлях ABI→Godot досяг виконання на #6698 head 0dfeb..., але
+  exact-head acceptance run 48482466473 завершився FAIL; G1 не PASS.
+- Окремо виявлений semantic blocker: ABI v9 реєструє callable через
+  Environment::define(Value::host_function), оминаючи named capability
+  dispatcher та per-session allowlist. Див. handoff PR #6706.
 - Жодна платформа, крім поточного Linux x86_64 кандидата, не має
   build + run доказу.
 
 Цей звіт не закриває #6657 або G1 автоматично.
+
+## 4.5 Семантичний admission blocker — підтверджений статично
+
+Повторний source review чинного ABI v9 показав, що
+`sens_embed_register_unary()` вставляє `Value::host_function(...)`
+через `Environment::define(surface, ...)`. Це звичайна Environment
+callable binding, яка не проходить SENS
+`dispatch_capability_from` / `Environment::is_host_capability_allowed`.
+Тому порожній allowlist у `new_session()` не обмежує цей окремий шлях.
+
+Це не лише питання API ergonomics: host callback стає доступним через
+projection binding замість SENS зовнішнього named-capability gate.
+Contract 12.0 забороняє `projection-name-as-call-admission`.
+Код і рекомендований спосіб виправлення зафіксовано в
+[Draft PR #6706 — G1 capability bridge contract](https://github.com/juv4uk/sens/pull/6706).
+До переробки цього шляху G1 має статус
+`NOT_VERIFIED / SEMANTIC_ADMISSION_BLOCKED`.
