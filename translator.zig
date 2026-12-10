@@ -752,6 +752,10 @@ const Parser = struct {
     sink: Sink,
     lexical_names: [256][]const u8 = undefined,
     lexical_count: usize = 0,
+    /// Якщо задано — нерозв'язані виклики не кидають помилку, а збираються
+    /// сюди (див. `Translator.audit`). Сам переклад при цьому лишається
+    /// fail-closed: побачити всі проблеми одразу не означає дозволити їх.
+    audit: ?*HeadAudit = null,
 
     fn skipIgnored(self: *Parser) void {
         while (self.cursor < self.source.len) {
@@ -1084,7 +1088,14 @@ const Parser = struct {
         if (try domainSurface(token_text)) |word_value| {
             // D10/D11 residency alone never grants a free executable identity.
             if (word_value.domain >= 10) {
-                if (role == .call_head) return error.UnresolvedCallHead;
+                if (role == .call_head) {
+                    if (self.audit) |report| {
+                        report.add(token_text) catch return error.UnresolvedCallHead;
+                        try self.text7(token_text);
+                        return;
+                    }
+                    return error.UnresolvedCallHead;
+                }
                 try self.text7(token_text);
                 return;
             }
@@ -1111,7 +1122,14 @@ const Parser = struct {
             return;
         }
 
-        if (role == .call_head) return error.UnresolvedCallHead;
+        if (role == .call_head) {
+            if (self.audit) |report| {
+                report.add(token_text) catch return error.UnresolvedCallHead;
+                try self.text7(token_text);
+                return;
+            }
+            return error.UnresolvedCallHead;
+        }
         try self.text7(token_text);
     }
 
@@ -1193,6 +1211,37 @@ fn slicesOverlap(a: []const Trit, b: []const Trit) bool {
 /// Буфер output належить викликачеві. При помилці він може містити частковий
 /// результат, який потрібно відкинути. Успішний виклик повертає кількість тритів.
 /// Між доменними словами додається один Trit.separator; фінального розділювача немає.
+/// Журнал голів, які транслятор не може розв'язати.
+///
+/// Навіщо: скрипт гри звертається до capabilities, яких немає в драбині
+/// (наприклад `вузол-пересунути-на-одиницю`). Звичайний `translate` падає на
+/// ПЕРШІЙ такій голові, тож розробник бачить по одній проблемі за прогін.
+///
+/// `Translator.audit` збирає їх усі за один прохід. Це діагностика, а не
+/// дозвіл: переклад усе одно лишається fail-closed, а список показує, що саме
+/// бракує — чи то забута capability в мості, чи то друкарська помилка.
+pub const HeadAudit = struct {
+    names: [64][]const u8 = undefined,
+    count: usize = 0,
+    truncated: bool = false,
+
+    fn add(self: *HeadAudit, name: []const u8) !void {
+        for (self.names[0..self.count]) |existing| {
+            if (std.mem.eql(u8, existing, name)) return;
+        }
+        if (self.count >= self.names.len) {
+            self.truncated = true;
+            return;
+        }
+        self.names[self.count] = name;
+        self.count += 1;
+    }
+
+    pub fn items(self: *const HeadAudit) []const []const u8 {
+        return self.names[0..self.count];
+    }
+};
+
 pub const Translator = struct {
     /// Перекладає у caller-owned Trit buffer.
     ///
@@ -1202,6 +1251,28 @@ pub const Translator = struct {
         var parser = Parser{
             .source = source,
             .sink = Sink{ .output = output },
+        };
+        try parser.program();
+        return parser.sink.length;
+    }
+
+    /// Перекладає так само, як `translate`, але замість падіння на першій
+    /// нерозв'язаній голові збирає їх у `report` і продовжує.
+    ///
+    /// Повертає довжину перекладу. Якщо `report.count > 0`, програма
+    /// **непридатна до виконання**: нерозв'язані голови закодовані як Text7,
+    /// тобто як дані, а не як виклики. Це навмисно — щоб аудит не міг
+    /// випадково стати дозволом.
+    pub fn audit(
+        source: []const u8,
+        output: []Trit,
+        report: *HeadAudit,
+    ) Error!usize {
+        report.* = HeadAudit{};
+        var parser = Parser{
+            .source = source,
+            .sink = Sink{ .output = output },
+            .audit = report,
         };
         try parser.program();
         return parser.sink.length;
@@ -1667,4 +1738,46 @@ test "ігрова логіка перекладається: функції, у
         };
         try std.testing.expect(length > 0);
     }
+}
+
+test "аудит збирає всі нерозв'язані голови за один прохід" {
+    // Скрипт гри з двома capabilities, яких немає в драбині.
+    const source =
+        "(визначити крок (функція () (вузол-пересунути-на-одиницю вузол)))" ++
+        "(визначити стрибок (функція () (вузол-стрибнути вузол)))" ++
+        "(крок) (стрибок)";
+
+    var output: [8192]Trit = undefined;
+    var report: HeadAudit = .{};
+
+    // Звичайний переклад падає на першій же голові.
+    try std.testing.expectError(
+        error.UnresolvedCallHead,
+        Translator.translate(source, output[0..]),
+    );
+
+    // Аудит доходить до кінця й називає обидві.
+    const length = try Translator.audit(source, output[0..], &report);
+    try std.testing.expect(length > 0);
+    try std.testing.expectEqual(@as(usize, 2), report.count);
+
+    const items = report.items();
+    try std.testing.expectEqualStrings("вузол-пересунути-на-одиницю", items[0]);
+    try std.testing.expectEqualStrings("вузол-стрибнути", items[1]);
+}
+
+test "аудит не повторює ту саму голову двічі" {
+    const source = "(вигадана вузол) (вигадана вузол) (вигадана вузол)";
+    var output: [2048]Trit = undefined;
+    var report: HeadAudit = .{};
+    _ = try Translator.audit(source, output[0..], &report);
+    try std.testing.expectEqual(@as(usize, 1), report.count);
+}
+
+test "аудит чистої програми не знаходить нічого" {
+    var output: [2048]Trit = undefined;
+    var report: HeadAudit = .{};
+    const length = try Translator.audit("(перше (список 1 2))", output[0..], &report);
+    try std.testing.expect(length > 0);
+    try std.testing.expectEqual(@as(usize, 0), report.count);
 }
