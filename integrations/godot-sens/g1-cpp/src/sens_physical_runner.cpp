@@ -146,7 +146,8 @@ Evaluation evaluate_file(
     const String &path,
     bool register_capability,
     const char *handle_kind,
-    int64_t generation_delta
+    int64_t generation_delta,
+    bool mismatch_handle_token = false
 ) {
     Evaluation result;
     if (!Thread::is_main_thread()) {
@@ -187,11 +188,16 @@ Evaluation evaluate_file(
     );
     context.target_instance_id = target->get_instance_id();
 
+    // A dedicated negative witness can bind a deliberately different opaque
+    // token. The callback still expects the real target ObjectID and must reject
+    // the mismatch before touching the live Node.
+    const uint64_t bound_handle_token = context.target_instance_id ^
+        (mismatch_handle_token ? 1ULL : 0ULL);
     const int32_t bound = sens_embed_bind_host_handle_ascii_surface(
         session,
         kNodeHandleSurface,
         handle_kind,
-        context.target_instance_id
+        bound_handle_token
     );
     if (bound != 0) {
         result.message = vformat("sens_embed_bind_host_handle failed: %d", bound);
@@ -372,6 +378,21 @@ bool SensPhysicalRunner::run_all_checks() {
         return false;
     }
     UtilityFunctions::print("GODOT_G1_STALE_GENERATION=PASS");
+
+    // A deliberately altered opaque handle token reaches the typed callback,
+    // which must reject it before the callback can mutate the live Node.
+    target->set_position(Vector2(41.0, 0.0));
+    Evaluation stale_handle_token = evaluate_file(
+        this, target, generation, programs + String("positive.sens"),
+        true, "Node", 0, true
+    );
+    print_diagnostic("stale-handle-token", stale_handle_token);
+    if (stale_handle_token.status != SENS_EMBED_RESULT_LANGUAGE_ERROR ||
+        stale_handle_token.invoked ||
+        std::abs(target->get_position().x - 41.0) > 0.000001) {
+        return false;
+    }
+    UtilityFunctions::print("GODOT_G1_STALE_HANDLE_TOKEN=PASS");
 
     // Malformed T5M is rejected by the canonical Zig decoder, never as UTF-8.
     target->set_position(Vector2(41.0, 0.0));
