@@ -1,0 +1,16 @@
+# Прив'язки до kernel32.dll для SENS Windows host.
+#
+# Кожен рядок мусить мати доказ: або офіційну документацію (doc:), або
+# результат реверс-інжинірингу (rea:). Рядок без доказу генератор відкидає —
+# див. scripts/generate-winapi-bindings.py.
+#
+# Колонки: name | signature | returns | evidence | verified
+# signature — типи в нотації C ABI; ptr — вказівник, розмір платформний.
+dll: kernel32.dll
+rows:
+  GetTickCount | () -> u32 | u32 | doc:sysinfoapi/nf-sysinfoapi-gettickcount | yes
+  GetTickCount64 | () -> u64 | u64 | doc:sysinfoapi/nf-sysinfoapi-gettickcount64 | yes
+  GetSystemInfo | (ptr SystemInfo) -> void | nil | doc:sysinfoapi/nf-sysinfoapi-getsysteminfo | yes
+  GlobalMemoryStatusEx | (ptr MemoryStatusEx) -> i32 | i32 | doc:sysinfoapi/nf-sysinfoapi-globalmemorystatusex | yes
+  GetSystemTimes | (ptr FileTime, ptr FileTime, ptr FileTime) -> i32 | i32 | doc:sysinfoapi/nf-sysinfoapi-getsystemtimes | yes
+  Sleep | (u32) -> void | nil | doc:synchapi/nf-synchapi-sleep | yes
