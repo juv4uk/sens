@@ -68,6 +68,7 @@ typedef union {
 // Захоплені функції рушія
 // ---------------------------------------------------------------------------
 static GDExtensionInterfaceClassdbRegisterExtensionClass6 g_register_class;
+static GDExtensionInterfaceClassdbUnregisterExtensionClass g_unregister_class;
 static GDExtensionInterfaceObjectSetInstance g_set_instance;
 static GDExtensionInterfacePrintError g_print_error;
 static GDExtensionInterfaceStringNameNewWithLatin1Chars g_string_name;
@@ -79,6 +80,7 @@ static SmokeStringName g_parent_name;
 
 // Лічильник створених екземплярів: після запуску сцени мусить бути >= 1.
 static int g_instances_created = 0;
+static int g_class_registered = 0;
 
 typedef struct {
     GDExtensionObjectPtr owner;
@@ -206,7 +208,18 @@ static void smoke_notification(GDExtensionClassInstancePtr instance,
 static void smoke_deinitialize(void *userdata,
                                GDExtensionInitializationLevel level) {
     (void)userdata;
-    (void)level;
+    if (level != SMOKE_LEVEL_SCENE || !g_class_registered) {
+        return;
+    }
+
+    // The extension owns this ClassDB registration and must remove it before
+    // its library is unloaded. Leaving the class registered can abort editor
+    // shutdown after the scene's native instances have been destroyed.
+    if (g_unregister_class != NULL) {
+        g_unregister_class(g_library,
+            (GDExtensionConstStringNamePtr)&g_class_name);
+        g_class_registered = 0;
+    }
 }
 
 static void smoke_initialize(void *userdata,
@@ -216,10 +229,12 @@ static void smoke_initialize(void *userdata,
         return;
     }
 
+    // These are static string literals; let Godot retain the backing storage
+    // for the process lifetime instead of allocating a StringName to leak.
     g_string_name((GDExtensionUninitializedStringNamePtr)&g_class_name,
-                  SMOKE_CLASS, 0);
+                  SMOKE_CLASS, 1);
     g_string_name((GDExtensionUninitializedStringNamePtr)&g_parent_name,
-                  SMOKE_PARENT, 0);
+                  SMOKE_PARENT, 1);
 
     GDExtensionClassCreationInfo6 info;
     memset(&info, 0, sizeof(info));
@@ -237,6 +252,7 @@ static void smoke_initialize(void *userdata,
 
     g_register_class(g_library, (GDExtensionConstStringNamePtr)&g_class_name,
                      (GDExtensionConstStringNamePtr)&g_parent_name, &info);
+    g_class_registered = 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -255,6 +271,8 @@ sens_smoke_init(GDExtensionInterfaceGetProcAddress address,
 
     g_register_class = (GDExtensionInterfaceClassdbRegisterExtensionClass6)
         get_proc(address, "classdb_register_extension_class6");
+    g_unregister_class = (GDExtensionInterfaceClassdbUnregisterExtensionClass)
+        get_proc(address, "classdb_unregister_extension_class");
     g_set_instance = (GDExtensionInterfaceObjectSetInstance)
         get_proc(address, "object_set_instance");
     g_print_error = (GDExtensionInterfacePrintError)
@@ -267,9 +285,9 @@ sens_smoke_init(GDExtensionInterfaceGetProcAddress address,
     // Якщо рушій не дав хоча б одного потрібного входу — відмовляємось
     // голосно. Мовчазна відмова виглядала б як «клас не створився»,
     // і причина загубилась би.
-    if (g_register_class == NULL || g_set_instance == NULL ||
-        g_print_error == NULL || g_string_name == NULL ||
-        g_construct_object == NULL) {
+    if (g_register_class == NULL || g_unregister_class == NULL ||
+        g_set_instance == NULL || g_print_error == NULL ||
+        g_string_name == NULL || g_construct_object == NULL) {
         return 0;
     }
 
