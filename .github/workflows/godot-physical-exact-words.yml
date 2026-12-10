@@ -6,6 +6,7 @@ on:
       - godot/physical-exact-words-v7
     paths:
       - "crates/sens-embed/**"
+      - "Cargo.lock"
       - ".github/workflows/godot-physical-exact-words.yml"
   pull_request:
     paths:
@@ -27,4 +28,4 @@ jobs:
       - name: Verify physical T5M and exact-word embedding
         run: cargo test --locked -p sens-embed --test physical_exact_words
       - name: Compile the public C embedding header
-        run: zig cc -std=c11 -Wall -Wextra -Werror -I crates/sens-embed/include -c crates/sens-embed/tests/abi_header.c -o /tmp/sens-embed-abi-header.o
+        run: cc -std=c11 -Wall -Wextra -Werror -I crates/sens-embed/include -c crates/sens-embed/tests/abi_header.c -o /tmp/sens-embed-abi-header.o
