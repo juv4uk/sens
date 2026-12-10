@@ -22,7 +22,7 @@ constexpr size_t kMaxPhysicalBytes = SENS_EMBED_MAX_T5M_BYTES;
 // Plain ASCII source projections. SENS validates and canonicalizes these through its
 // public Text7 API; the Godot adapter does not encode Text7.
 constexpr const char *kNodeHandleSurface = "godot-test-node";
-constexpr const char *kCommitCapabilitySurface = "godot-commit-node-x";
+constexpr const char *kCommitCapabilitySurface = "godot-node-increment-x";
 
 struct BridgeContext {
     SensPhysicalRunner *owner = nullptr;
@@ -68,6 +68,14 @@ int32_t request_node_x_commit(void *opaque, uint64_t token, uint32_t *out_result
         return -5;
     }
 
+    Vector2 position = context->target->get_position();
+    if (!std::isfinite(position.x) || !std::isfinite(position.y)) {
+        return -6;
+    }
+    // The capability itself performs the authorized Godot side effect.
+    // It is synchronous and occurs only after the handle/lifetime/thread checks.
+    position.x += 1.0;
+    context->target->set_position(position);
     context->invoked = true;
     *out_result = SENS_EMBED_TRUE;
     return 0;
@@ -278,8 +286,8 @@ bool SensPhysicalRunner::run_all_checks() {
     }
     target->set_indexed(NodePath("position:x"), numeric_result);
     const double actual_x = target->get_position().x;
-    if (std::abs(actual_x - 42.0) > 0.000001) {
-        UtilityFunctions::push_error(vformat("SENS G1: Node property mismatch, got %s", actual_x));
+    if (std::abs(actual_x - 1.0) > 0.000001) {
+        UtilityFunctions::push_error(vformat("SENS G1: capability did not increment Node property, got %s", actual_x));
         return false;
     }
     UtilityFunctions::print(vformat("GODOT_G1_POSITIVE=PASS value=%s node_x=%s",
@@ -299,46 +307,54 @@ bool SensPhysicalRunner::run_all_checks() {
     UtilityFunctions::print("GODOT_G1_UNKNOWN_CAPABILITY=PASS");
 
     // Deny-by-default: no callback is registered in this fresh SENS session.
+    target->set_position(Vector2(0.0, 0.0));
     Evaluation denied = evaluate_file(
         this, target, generation, programs + "positive.sens",
         false, "Node", 0
     );
     print_diagnostic("denied", denied);
-    if (denied.status != SENS_EMBED_RESULT_LANGUAGE_ERROR || denied.invoked) {
+    if (denied.status != SENS_EMBED_RESULT_LANGUAGE_ERROR || denied.invoked ||
+        std::abs(target->get_position().x) > 0.000001) {
         return false;
     }
     UtilityFunctions::print("GODOT_G1_DENIED_CAPABILITY=PASS");
 
     // Kind mismatch is rejected by the SENS embedding boundary before callback.
+    target->set_position(Vector2(0.0, 0.0));
     Evaluation wrong_kind = evaluate_file(
         this, target, generation, programs + "positive.sens",
         true, "Texture", 0
     );
     print_diagnostic("wrong-kind", wrong_kind);
-    if (wrong_kind.status != SENS_EMBED_RESULT_LANGUAGE_ERROR || wrong_kind.invoked) {
+    if (wrong_kind.status != SENS_EMBED_RESULT_LANGUAGE_ERROR || wrong_kind.invoked ||
+        std::abs(target->get_position().x) > 0.000001) {
         return false;
     }
     UtilityFunctions::print("GODOT_G1_WRONG_KIND=PASS");
 
     // A generation mismatch models a stale script/session handle and is refused.
+    target->set_position(Vector2(0.0, 0.0));
     Evaluation stale_generation = evaluate_file(
         this, target, generation, programs + "positive.sens",
         true, "Node", -1
     );
     print_diagnostic("stale-generation", stale_generation);
     if (stale_generation.status != SENS_EMBED_RESULT_LANGUAGE_ERROR ||
-        stale_generation.invoked) {
+        stale_generation.invoked ||
+        std::abs(target->get_position().x) > 0.000001) {
         return false;
     }
     UtilityFunctions::print("GODOT_G1_STALE_GENERATION=PASS");
 
     // Malformed T5M is rejected by the canonical Zig decoder, never as UTF-8.
+    target->set_position(Vector2(0.0, 0.0));
     Evaluation malformed = evaluate_file(
         this, target, generation, programs + "malformed.sens",
         false, "Node", 0
     );
     print_diagnostic("malformed", malformed);
-    if (malformed.status != SENS_EMBED_RESULT_INVALID_INPUT || malformed.invoked) {
+    if (malformed.status != SENS_EMBED_RESULT_INVALID_INPUT || malformed.invoked ||
+        std::abs(target->get_position().x) > 0.000001) {
         return false;
     }
     UtilityFunctions::print("GODOT_G1_MALFORMED_T5M=PASS");
