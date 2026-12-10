@@ -36,7 +36,15 @@ starts = [i for i, line in enumerate(lines) if line.startswith("    (")]
 if not starts:
     print(f"CML_EXPORT_FORMS_MISSING {path}", file=sys.stderr)
     raise SystemExit(2)
-block = "\n".join(lines[starts[0] : starts[-1] + 1])
+form_lines = lines[starts[0] : starts[-1] + 1]
+last_form_line = form_lines[-1]
+# render_export() appends "))" after render_forms_block() to close the
+# forms list and root object. Those wrapper bytes are NOT in the producer digest.
+if not last_form_line.endswith("))"):
+    print(f"CML_EXPORT_FORMS_CLOSING_MISSING {path}", file=sys.stderr)
+    raise SystemExit(2)
+form_lines[-1] = last_form_line[:-2]
+block = "\n".join(form_lines)
 
 hash_value = 0xCBF29CE484222325
 for byte in block.encode("utf-8"):
