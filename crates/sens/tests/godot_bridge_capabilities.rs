@@ -347,3 +347,19 @@ fn godot_node_get_property(
     });
     Ok(Value::Bool(true))
 }
+
+#[test]
+fn the_project_g1_script_is_a_real_sens_program() {
+    // Другий справжній файл: той, який проєкт integrations/godot-sens
+    // використовує у своєму сценарії приймання.
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../integrations/godot-sens/project/node.sens");
+    let source = std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("не читається {}: {error}", path.display()));
+    let expressions = sens::parse(&source)
+        .unwrap_or_else(|error| panic!("node.sens не розбирається як SENS: {error:?}"));
+    assert!(
+        !expressions.is_empty(),
+        "node.sens мусить містити щонайменше одну форму"
+    );
+}

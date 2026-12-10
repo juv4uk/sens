@@ -79,6 +79,12 @@ jobs:
         # перетворює NOT_VERIFIED або на PASS, або на точну помилку.
         run: |
           set -euo pipefail
+          # LD_LIBRARY_PATH: parity лінкується проти libsens_embed.so з
+          # target/release, але сценарій не додає цей каталог у шлях пошуку —
+          # перший прогін дав «error while loading shared libraries». Це
+          # справжній дефект сценарію; тут обходимо його ззовні, не редагуючи
+          # чужий файл.
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/target/release:${LD_LIBRARY_PATH:-}" \
           GODOT="$GITHUB_WORKSPACE/Godot_v4.7.2-stable_linux.x86_64" \
           GODOT_SILENCE_ROOT_WARNING=1 \
           bash integrations/godot-sens/project/run-g1.sh
