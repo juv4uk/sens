@@ -135,37 +135,6 @@ jobs:
           command -v timeout || echo "NO_TIMEOUT"
           timeout --version 2>&1 | head -2 || echo "TIMEOUT_NOT_GNU"
 
-      - name: Проба G — розмір стеку в PE-заголовку
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          $exe = "target/debug/sens.exe"
-          if (-not (Test-Path $exe)) { Write-Host "NO_EXE"; exit 0 }
-          $bytes = [IO.File]::ReadAllBytes((Resolve-Path $exe))
-          $pe = [BitConverter]::ToInt32($bytes, 0x3C)
-          $opt = $pe + 24
-          $magic = [BitConverter]::ToUInt16($bytes, $opt)
-          if ($magic -eq 0x20B) {
-            $sizeOfStackReserve = [BitConverter]::ToUInt64($bytes, $opt + 72)
-            Write-Host "PE32+ SizeOfStackReserve=$sizeOfStackReserve bytes"
-            Write-Host "PE_STACK_MB=$([math]::Round($sizeOfStackReserve / 1MB, 2))"
-          } else {
-            Write-Host "NOT_PE32PLUS magic=0x$($magic.ToString('X'))"
-          }
-
-      - name: Проба H — .sens через явний тритовий шлях
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -uo pipefail
-          BIN="$PWD/target/debug/sens.exe"
-          [ -x "$BIN" ] || BIN="$PWD/target/debug/sens"
-          echo "=== чи є sens-trit ==="
-          ls -la target/debug/sens-trit* 2>/dev/null || echo "NO_SENS_TRIT"
-          echo "=== найменший .lisp ==="
-          printf '(додати 1 2)\n' > /tmp/tiny.lisp
-          "$BIN" /tmp/tiny.lisp; echo "TINY_EXIT=$?"
-
       - name: Підсумок
         if: always()
         shell: pwsh
