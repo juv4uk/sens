@@ -8,12 +8,15 @@
 > SENS_G1_VALUE=42
 > SENS_G1_PROPERTY=42.0
 > SENS_G1_RESULT=PASS
+> SENS_G1_ERROR=error: unknown symbol · nevidomyi symvol · unbekanntes Symbol: неіснуюча-функція-сенсу
 > GODOT_VERTICAL_SLICE=PASS
 > ```
 >
+> **Усі 8 кроків місії пройдено.**
+>
 > Базова ревізія `main`: `d72f9f0e44c1b6473ce341c253ed1d36dca4bf75`
-> Ревізія прогону: `51f7e5c4c2140fe1fbc1f46ed4d8c52aa7e38f3b`
-> Прогін: https://github.com/juv4uk/sens/actions/runs/48453350942
+> Ревізія прогону: `53dcfb503fbbe3e5791eb467e0f13af1419edec9`
+> Прогін: https://github.com/juv4uk/sens/actions/runs/48461827304
 
 ---
 
@@ -28,7 +31,7 @@
 | 5. Godot змінює властивість | `set_indexed` у `SensRunner` | **PASS** — `SENS_G1_PROPERTY=42.0` |
 | 6. Те саме поза Godot | `parity/parity.c` | **PASS** — той самий `42` |
 | 7. Недозволена capability відхиляється | parity крок 2 і 3 | **PASS** — обидва |
-| 8. Помилки SENS не ховаються | `run()` друкує текст помилки SENS | частково: шлях є, окремий тест не доданий |
+| 8. Помилки SENS не ховаються | `SENS_G1_ERROR=` у лозі, `expect_error` | **PASS** — діагностика SENS дійшла своїми словами |
 
 Кроки 3, 4, 6, 7 доведені прогоном на `ubuntu-24.04` з Rust stable і
 закріпленим Zig 0.16.0. Кроки 1, 5, 8 потребують рушія.
