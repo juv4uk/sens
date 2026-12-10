@@ -13,6 +13,8 @@
 | `include/sens_embed.h` | C ABI крейта `sens-embed`, з рядками-джерелами |
 | `parity/parity.c` | свідок поза Godot: та сама програма, той самий ABI |
 | `src/lib.rs` | GDExtension-адаптер (скелет, `NOT_VERIFIED`) |
+| `project/` | тестовий проєкт Godot для G1: сцена, `.sens`, маніфест, `run-g1.sh` |
+| `project/check-project.py` | структурна перевірка проєкту без Godot |
 
 ## Програма-зразок
 
@@ -65,6 +67,12 @@ cc -std=c11 -Iintegrations/godot-sens/include \
 
 # 3. GDExtension (після підтвердження API)
 cd integrations/godot-sens && cargo build --release
+```
+
+Сценарій приймання G1 (виконує все перелічене й падає голосно):
+
+```sh
+bash integrations/godot-sens/project/run-g1.sh
 ```
 
 **Жодна з цих команд не виконувалась** у середовищі, де писався цей документ:
