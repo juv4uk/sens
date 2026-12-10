@@ -151,8 +151,9 @@ Godot Node.
 координаторськи обраний C++ G1 bridge та власник write-set
 integrations/godot-sens/g1-cpp/**. Поточний head:
 70d92698145860c7a0c17b060c379fd8b3069e84. PR stacked на ABI v9
-кандидат #6679; його записана base SHA —
-9342de04690b858e075f0a8b8007a787b38877f4.
+кандидат #6679; поточна base SHA PR #6698 уже узгоджена з
+поточним head цього ABI branch:
+866bea82415dd6f264f39ea83e51f3a5da336fa5.
 
 Нові exact-head runs на цьому SHA:
 [push #48481061401](https://github.com/juv4uk/sens/actions/runs/48481061401)
