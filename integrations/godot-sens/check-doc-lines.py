@@ -33,6 +33,7 @@ REFERENCES: list[tuple[str, int, str]] = [
     ("crates/sens/src/environment.rs", 108, "pub struct Environment"),
     ("crates/sens/src/environment.rs", 427, "with_host_capability_allowlist"),
     ("crates/sens/src/environment.rs", 540, "MAX_EVAL_DEPTH"),
+    ("crates/sens-embed/src/lib.rs", 248, "define(surface"),
     # G3-DEVELOPER-EXPERIENCE.uk.md
     ("crates/sens-lsp/src/server.rs", 7, "publishDiagnostics"),
     ("crates/sens-lsp/src/server.rs", 70, "didOpen"),
