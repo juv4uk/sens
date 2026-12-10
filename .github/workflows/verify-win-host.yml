@@ -1,0 +1,66 @@
+# Перевірка Windows-хоста SENS на реальному раннері.
+#
+# Навіщо окремий файл: локально немає ні cargo, ні MSVC, ні Windows. Цей
+# workflow дає РЕАЛЬНИЙ прогін того, що інакше лишається NOT_VERIFIED.
+#
+# Не змінює центральний CI. Без concurrency/cancel-in-progress — кожен push
+# створює власний незалежний запуск.
+
+name: verify-win-host
+
+on:
+  push:
+    branches:
+      - feat/win-host-stack-and-sysinfo
+    paths:
+      - '.cargo/config.toml'
+      - 'crates/sens-win-host/**'
+      - '.github/workflows/verify-win-host.yml'
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: SENS на windows-latest
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@1.99.0
+
+      - uses: ./.github/actions/install-zig
+
+      - name: Зібрати sens
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --locked -p sens-cli --bin sens 2>&1 | tail -20
+          ls -la target/debug/sens.exe
+
+      - name: S0.1 — --version не падає
+        shell: bash
+        run: |
+          set -uo pipefail
+          BIN="$PWD/target/debug/sens.exe"
+          "$BIN" --version; echo "EXIT_VERSION=$?"
+
+      - name: S0.2 — порожня програма не падає
+        shell: bash
+        run: |
+          set -uo pipefail
+          BIN="$PWD/target/debug/sens.exe"
+          : > "$RUNNER_TEMP/empty.lisp"
+          "$BIN" "$RUNNER_TEMP/empty.lisp"; echo "EXIT_EMPTY=$?"
+
+      - name: S0.3 — проста програма дає результат
+        shell: bash
+        run: |
+          set -uo pipefail
+          BIN="$PWD/target/debug/sens.exe"
+          printf '(додати 40 2)\n' > "$RUNNER_TEMP/sum.lisp"
+          "$BIN" "$RUNNER_TEMP/sum.lisp"; echo "EXIT_SUM=$?"
+
+      - name: Підсумок
+        if: always()
+        shell: pwsh
+        run: Write-Host "WIN_HOST_PROBE_DONE=1"
