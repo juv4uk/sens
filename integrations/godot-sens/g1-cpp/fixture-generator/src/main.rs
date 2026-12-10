@@ -13,8 +13,8 @@ use std::{
     rc::Rc,
 };
 
-const CAPABILITY_SURFACE: &str = "godot-node-shift-x-by-one";
-const UNKNOWN_SURFACE: &str = "sens-unknown-node-capability";
+const CAPABILITY_SURFACE: &str = "godot-node-shift-x";
+const UNKNOWN_SURFACE: &str = "sens-unknown-node";
 
 fn d2(bits: &[u8]) -> ExactT5MWord {
     ExactT5MWord::new(2, bits.to_vec()).expect("D2 fixture bits")
