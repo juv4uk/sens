@@ -128,7 +128,7 @@ struct SensScriptNode {
 }
 
 #[godot_api]
-impl NodeVirtual for SensScriptNode {
+impl INode for SensScriptNode {
     fn init(base: Base<Node>) -> Self {
         Self {
             base,
@@ -258,9 +258,9 @@ impl SensScriptNode {
             // розрізняються лише префіксом. Це BOOTSTRAP / TEMPORARY_INTEROP
             // і має бути замінене розширенням ABI (див. G0-EMBEDDING-AUDIT §3.1).
             if let Some(message) = text.strip_prefix("error: ") {
-                self.last_diagnostic = GString::from(format!("SENS: {message}"));
+                self.last_diagnostic = GString::from(&format!("SENS: {message}"));
             } else {
-                self.last_diagnostic = GString::from(text);
+                self.last_diagnostic = GString::from(text.as_str());
             }
         }
     }
