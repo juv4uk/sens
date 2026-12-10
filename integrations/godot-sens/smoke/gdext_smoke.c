@@ -139,6 +139,9 @@ static GDExtensionObjectPtr smoke_create(void *userdata,
     g_set_instance(object, (GDExtensionConstStringNamePtr)&g_class_name,
                    (GDExtensionClassInstancePtr)instance);
     ++g_instances_created;
+    // A positive receipt proves Godot actually invoked create_instance_func;
+    // class registration alone is not enough for this G0 smoke.
+    fprintf(stderr, "SENS_G0_NODE_INSTANCE_CREATED\\n");
     return object;
 }
 
