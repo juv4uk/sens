@@ -86,31 +86,44 @@ Rust лишається допустимою альтернативою, але 
 Знімок перевірено проти GitHub API на 10.12.2026. PR та workflow є
 незлитими кандидатами; статус одного PR не переноситься на інший.
 
-### 4.1 Raw C GDExtension smoke — не прийнято
+### 4.1 Raw C GDExtension smoke — новий exact head очікує перевірки
 
-[PR #6684](https://github.com/juv4uk/sens/pull/6684), head
-17bac76c24399005394623edf2593bb937e5d2e3.
+[PR #6684](https://github.com/juv4uk/sens/pull/6684) тепер має head
+1a9f06b3cbf40250e333f4bea6c2ec5429c80a59. Його найновіші exact-head
+workflow [48480822060](https://github.com/juv4uk/sens/actions/runs/48480822060)
+та [48480816419](https://github.com/juv4uk/sens/actions/runs/48480816419)
+на момент оновлення цього звіту — QUEUED.
 
-Workflow [48480418155](https://github.com/juv4uk/sens/actions/runs/48480418155)
-завершився **FAIL**. Godot 4.7.2 завантажився; C extension скомпілювався;
-під час --headless --editor --quit процес Godot перервався з кодом
-**134**. Пізніший запуск надрукував marker створення вузла, але сценарій
-приймання чесно завершився SMOKE: FAIL. Marker не скасовує аварійного
-завершення попереднього кроку.
+На попередньому head
+17bac76c24399005394623edf2593bb937e5d2e3 workflow
+[48480418155](https://github.com/juv4uk/sens/actions/runs/48480418155)
+завершився FAIL: Godot 4.7.2 та C extension були зібрані, але
+під час --headless --editor --quit Godot завершився abort з кодом
+134. Це історичний результат попереднього SHA, не статус нового head.
 
-Цей smoke навіть після виправлення доводитиме тільки завантаження
-GDExtension і створення custom Node. Він **не** доводить виконання SENS
-і не доводить реєстрацію власного ScriptLanguageExtension.
+Навіть успішний raw-C smoke доводить лише завантаження GDExtension і
+створення custom Node. Він не доводить виконання SENS-програми.
+Для G1 основним є окремий фізичний C++ міст #6698.
 
-### 4.2 ScriptLanguageExtension smoke — ще не прийнято
+### 4.2 ScriptLanguageExtension registration smoke — exact-head PASS
 
-[PR #6667](https://github.com/juv4uk/sens/pull/6667) — Draft C++ smoke
-для SensScriptLanguage : ScriptLanguageExtension та
-Engine.register_script_language().
+[PR #6667](https://github.com/juv4uk/sens/pull/6667), head
+b17c4a5ac6ba9840f7daa767c66f72433c884bcc.
 
-Це правильний окремий G0 test для майбутнього G3, але у перевіреному
-стані немає успішного exact-head свідка завантаження, реєстрації та
-зняття мови. Статус: **NOT_VERIFIED**.
+Dedicated workflow
+[48476902774](https://github.com/juv4uk/sens/actions/runs/48476902774)
+завершився SUCCESS на цьому самому SHA. Усі кроки пройшли:
+завантаження та перевірка Godot 4.7.2, отримання pinned official
+godot-cpp, збірка native language-registration extension,
+завантаження, реєстрація, перелік і звільнення ScriptLanguageExtension.
+
+Це реальний G0 доказ, що нативне розширення може зареєструвати власну
+мову через Engine.register_script_language() і коректно її зняти.
+Він не доводить ScriptExtension, парсинг/виконання .sens, script
+instance на Node, editor workflow чи debugger. PR #6667 лишається
+Draft; його окремий загальний SENS CI run
+[48476903432](https://github.com/juv4uk/sens/actions/runs/48476903432)
+завершився FAIL, тому загальна перевірка цієї гілки ще не зелена.
 
 ### 4.3 Physical T5M embedding ABI v9 — окрема частина має PASS
 
@@ -132,35 +145,48 @@ host/process/filesystem/TCP і активуються SENS runtime limits.
 Тести ABI/transport — це PASS саме цих компонентів, не доказ живого
 Godot Node.
 
-### 4.4 C++ G1 physical T5M bridge — ще виконується
+### 4.4 Обраний C++ G1 physical T5M bridge — exact head очікує запуску
 
-[PR #6699](https://github.com/juv4uk/sens/pull/6699), поточний head на
-час цього звіту:
-f94e29540cc8ce58236e783526f38326091d3a1e.
+[PR #6698](https://github.com/juv4uk/sens/pull/6698) — єдиний
+координаторськи обраний C++ G1 bridge та власник write-set
+integrations/godot-sens/g1-cpp/**. Поточний head:
+70d92698145860c7a0c17b060c379fd8b3069e84. PR stacked на ABI v9
+кандидат #6679; його записана base SHA —
+9342de04690b858e075f0a8b8007a787b38877f4.
 
-Поточний exact-head workflow:
-[48480587791](https://github.com/juv4uk/sens/actions/runs/48480587791) —
-**IN_PROGRESS**. Попередній head довів частину build/link, але це не
-можна переносити як PASS на новий SHA. Приймати G1 можна лише після
-чистого завершення цього exact-head workflow із реальним запуском Godot.
+Нові exact-head runs на цьому SHA:
+[push #48481061401](https://github.com/juv4uk/sens/actions/runs/48481061401)
+та [PR #48481052423](https://github.com/juv4uk/sens/actions/runs/48481052423)
+на момент оновлення звіту — QUEUED. Не переносити успіх попередніх
+SHA на поточний head; G1 залишається NOT_VERIFIED до реального
+запуску Godot та повного набору свідків.
 
-Реалізація вже використовує правильний напрям: Godot FileAccess
-читає фізичний .sens як bytes; адаптер передає bytes в ABI v9;
-T5M не декодується в C++; SENS виконує ту саму фізичну програму, яку
-standalone witness читає з диска; перевіряється зміна Node2D.position.x
-та негативні випадки.
+Реалізація відповідає явному handle контракту #6659:
+- Godot FileAccess::get_buffer() читає той самий фізичний .sens
+  як raw bytes; C++ не декодує T5M і не читає його як UTF-8.
+- ABI v9 приймає байти; один shared Zig decoder виконує transport,
+  а SENS робить exact-domain admission, physical read, evaluation
+  та structured diagnostics.
+- Godot host зв'язує godot-test-node із непрозорим ObjectID token
+  та kind Node, після чого реєструє session-local unary capability
+  godot-node-increment-x.
+- Callback повторно перевіряє main-thread, owner/target liveness,
+  instance token, generation, Node2D kind та finite position; саме
+  capability виконує зміну position.x з 41 до 42.
+- SENS незалежно обчислює 40 + 2 = 42. Standalone runner читає
+  той самий фізичний positive.sens і перевіряє такий самий SENS
+  result та host side effect.
 
-**Виявлена контрактна розбіжність із #6659:** поточна гілка реєструє
-nullary capability на сесію, а цільовий Node визначає через збережений
-NodePath та перевіряє його ObjectID. Це обмежує повноваження
-екземпляром host-сесії, але SENS-програма не отримує явний opaque handle.
-Issue #6659 прямо вимагає explicit handle, наданий host. Для повної
-відповідності потрібен unary capability з очікуваним kind і
-sens_embed_bind_host_handle_ascii_surface(..., token); raw pointer
-залишається лише в host context і ніколи не стає SENS Value. Альтернатива —
-окремо узгодити, що для G1 приймається object-scoped nullary grant; це
-не можна вважати еквівалентом без явного рішення.
+Негативні сценарії в Godot bridge: unknown capability, відсутня
+реєстрація (deny-by-default), wrong handle kind, stale generation
+та malformed T5M; вони мають завершитися без зміни Node. У reviewed
+Godot runner ще не побачив окремого end-to-end свідка wrong arity та
+cross-session token; їх слід розглянути як додаткові негативні тести,
+не оголошуючи наявність без перевірки.
 
+Попередній PR #6699 закритий координатором як дубль того самого
+write-set; його nullary/NodePath варіант не є обраною реалізацією.
+Змін із #6699 не зливали. #6698 — єдиний активний C++ G1 кандидат.
 ## 5. Межа SENS: що адаптер має і чого не має робити
 
 Нормативна влада:
@@ -234,13 +260,16 @@ build + run witness.
 
 ## 7. Рекомендований порядок
 
-1. **G0 API baseline:** закріпити Godot 4.7.2 / API 4.7 / godot-cpp
-   10.0.0-stable як тимчасовий baseline; виправити exact-head C smoke
-   і довести окремий ScriptLanguageExtension registration smoke.
-2. **G1 ABI:** прийняти ABI v9/transport stack після review і його
-   власних exact-head tests; не cherry-pick часткові файли на main.
-3. **G1 Node bridge:** узгодити explicit handle contract із #6659,
-   завершити G1 workflow і зберегти parity/negative evidence.
+1. **G0 baseline:** Godot 4.7.2 / API 4.7 / official godot-cpp 10.0.0-stable.
+   ScriptLanguageExtension register/unregister smoke уже має exact-head PASS
+   (#6667); новий raw C smoke #6684 очікує свій exact-head run і не є
+   блокером фізичного G1.
+2. **G1 ABI:** review та узгодити стек #6680/#6679/#6692; ABI v9 і
+   shared Zig transport мають окремі exact-head PASS, але залежності
+   лишаються Draft і не є частиною main.
+3. **G1 Node bridge:** #6698 — єдиний активний C++ bridge, з explicit
+   typed opaque Node handle; завершити exact-head workflow, same-file
+   standalone parity та позитивні/негативні свідки.
 4. **G2:** розширювати тільки дозволені host capabilities та результатні
    типи після окремого семантичного/ABI рішення. Не додавати примітиви
    для зручності Godot.
@@ -248,18 +277,19 @@ build + run witness.
    script instance lifecycle та Editor DX лише після G1 PASS.
 6. **G4:** окремі platform build + run witnesses; не успадковувати PASS
    Linux на інші платформи.
-
 ## 8. Поточний висновок
 
-- Механізм власної мови в Godot 4.7 **передбачений API**.
-- Для G1 найкращим поточним кандидатом є **official godot-cpp + SENS
-  embedding C ABI**, але це ще не фінальна заява про production binding.
+- Механізм власної мови в Godot 4.7 передбачений API.
+- Нативна реєстрація ScriptLanguageExtension у Godot 4.7.2 — PASS
+  на exact head #6667; повний ScriptExtension/script instance/editor
+  workflow залишається NOT_VERIFIED.
+- Для G1 найкращим поточним кандидатом є official godot-cpp + SENS
+  embedding C ABI; це не змінює семантику SENS.
 - ABI v9/physical transport має окремі успішні тести на Draft stack.
-- Повне виконання фізичної SENS-програми всередині Godot — **NOT_VERIFIED**
-  до завершення exact-head workflow #6699.
-- Відповідність явному opaque Node handle з #6659 ще потребує виправлення
-  або окремого явного узгодження.
-- Жодна платформа, крім поточного Linux x86_64 кандидата, не має build +
-  run доказу.
+- Фізичне виконання SENS-програми всередині Godot — NOT_VERIFIED
+  до успішного exact-head run PR #6698; саме він реалізує явний typed
+  opaque Node handle з #6659.
+- Жодна платформа, крім поточного Linux x86_64 кандидата, не має
+  build + run доказу.
 
-**Цей звіт не закриває #6657, G0 або G1 автоматично.**
+Цей звіт не закриває #6657 або G1 автоматично.
