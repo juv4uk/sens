@@ -90,6 +90,29 @@ else:
     print("  [FAIL] JSON не містить очікуваної діагностики")
     failures += 1
 
+print("5. Без таблиць драбини лінтер каже ПРО ЦЕ, а не оголошує все невідомим")
+# Знайдений дефект: копія лінтера поза репозиторієм не бачила lib/domains,
+# завантажувала нуль поверхень і оголошувала невідомою КОЖНУ поверхню.
+# Сто хибних помилок замість однієї правдивої — саме через таке лінтери
+# вимикають.
+import shutil as _shutil
+import tempfile as _tempfile
+
+with _tempfile.TemporaryDirectory() as _tmp:
+    _copy = Path(_tmp) / "sens-lint.py"
+    _shutil.copyfile(Path(__file__).resolve().parent / "sens-lint.py", _copy)
+    _src = Path(_tmp) / "ok.sens"
+    _src.write_text("(як-є готово)\n", encoding="utf-8")
+    _proc = subprocess.run([sys.executable, str(_copy), str(_src)],
+                           capture_output=True, text=True, check=False)
+    _code = _proc.returncode
+    _out = _proc.stdout + _proc.stderr
+    if _code != 0 and "немає таблиць драбини" in _out:
+        print("  [OK]   відсутня драбина названа прямо")
+    else:
+        print(f"  [FAIL] відсутня драбина не названа (код {_code})")
+        failures += 1
+
 print()
 print("SENS-LINT ТЕСТИ: " + ("PASS" if failures == 0 else f"FAIL ({failures})"))
 sys.exit(0 if failures == 0 else 1)
