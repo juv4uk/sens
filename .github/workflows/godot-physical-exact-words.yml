@@ -6,23 +6,15 @@ on:
       - godot/physical-exact-words-v7
     paths:
       - "crates/sens-embed/**"
-      - "crates/sens-transport/**"
-      - "Cargo.lock"
-      - "crates/sens/src/binary_execution.rs"
-      - "crates/sens/src/lib.rs"
-      - "integrations/godot-sens/include/sens_embed.h"
-      - "integrations/godot-sens/src/lib.rs"
       - ".github/workflows/godot-physical-exact-words.yml"
   pull_request:
     paths:
       - "crates/sens-embed/**"
-      - "integrations/godot-sens/include/sens_embed.h"
-      - "integrations/godot-sens/src/lib.rs"
       - ".github/workflows/godot-physical-exact-words.yml"
 
 jobs:
   physical-embedding:
-    name: Exact words → structured SENS diagnostics → session policy
+    name: Physical T5M → canonical Zig transport → SENS runtime
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
