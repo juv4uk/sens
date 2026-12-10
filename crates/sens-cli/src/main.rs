@@ -167,18 +167,38 @@ fn bootstrap_core(
 /// Lisp libraries or installing host capabilities. A .sens file is bytes,
 /// NEVER legacy textual Lisp or a source string with a new extension.
 fn physical_t5_request(args: &[String]) -> Option<Result<&str, &'static str>> {
-    let (position, path) = args.iter().enumerate().skip(1).find(|(_, argument)| {
-        std::path::Path::new(argument)
+    let mut physical_path = None;
+    let mut host_flags = 0usize;
+    let mut unexpected_argument = false;
+    let mut multiple_physical_paths = false;
+
+    for argument in args.iter().skip(1) {
+        if argument.starts_with("--allow-host=") {
+            host_flags += 1;
+            continue;
+        }
+
+        let is_physical = std::path::Path::new(argument)
             .extension()
             .and_then(|ext| ext.to_str())
-            == Some("sens")
-    })?;
-    if position != 1 || args.len() != 2 {
+            == Some("sens");
+
+        if is_physical {
+            if physical_path.replace(argument.as_str()).is_some() {
+                multiple_physical_paths = true;
+            }
+        } else {
+            unexpected_argument = true;
+        }
+    }
+
+    let path = physical_path?;
+    if host_flags > 1 || unexpected_argument || multiple_physical_paths {
         return Some(Err(
-            "physical .sens accepts exactly one file argument; use sens-trit for explicit Core4 evaluation",
+            "physical .sens accepts one file and at most one --allow-host=... option",
         ));
     }
-    Some(Ok(path.as_str()))
+    Some(Ok(path))
 }
 
 /// Explicit instrumentation mode: its only input is the physical binary.
@@ -1220,4 +1240,34 @@ mod profile_flag_tests {
         let argv = args(&["sens", "--allow-process=cmd.exe"]);
         assert!(allowed_host_capabilities(&argv).is_empty());
     }
+
+    #[test]
+    fn physical_program_accepts_host_flag_before_file() {
+        let argv = args(&["sens", "--allow-host=система-процесорів", "program.sens"]);
+        assert_eq!(super::physical_t5_request(&argv), Some(Ok("program.sens")));
+    }
+
+    #[test]
+    fn physical_program_accepts_host_flag_after_file() {
+        let argv = args(&["sens", "program.sens", "--allow-host=система-процесорів"]);
+        assert_eq!(super::physical_t5_request(&argv), Some(Ok("program.sens")));
+    }
+
+    #[test]
+    fn physical_program_rejects_unrelated_extra_arguments() {
+        let argv = args(&["sens", "--allow-host=система-процесорів", "--unexpected", "program.sens"]);
+        assert!(matches!(super::physical_t5_request(&argv), Some(Err(_))));
+    }
+
+    #[test]
+    fn physical_program_rejects_repeated_host_flags() {
+        let argv = args(&[
+            "sens",
+            "--allow-host=система-процесорів",
+            "--allow-host=система-груп-процесорів",
+            "program.sens",
+        ]);
+        assert!(matches!(super::physical_t5_request(&argv), Some(Err(_))));
+    }
+
 }

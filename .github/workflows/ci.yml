@@ -15,6 +15,7 @@ on:
           - full
           - wasi-runtime-pilot
           - artifact-retention-probe
+          - windows-host-pilot
         default: full
 
 permissions:
@@ -519,3 +520,100 @@ jobs:
       - uses: ./.github/actions/install-zig
       - name: Test production iterative Drop under Miri
         run: cargo +nightly miri test --locked -p sens --lib value_drop_safety_tests::iterative_drop_walks_both_pair_edges_and_shared_nodes
+
+  windows-host-phase0:
+    name: Windows x64 — SENS physical host profile
+    if: >-
+      (github.event_name == 'pull_request' && github.head_ref == 'feat/windows-host-phase0') ||
+      (github.event_name == 'workflow_dispatch' && inputs.suite == 'windows-host-pilot')
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact checkout SHA
+        shell: pwsh
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          $actual = (git rev-parse HEAD).Trim()
+          if ($actual -ne $env:EXPECTED_SHA) { throw "checkout SHA mismatch" }
+          Write-Host "CHECKOUT_SHA_VERIFIED=$actual"
+      - name: Перевірити збереження всіх push workflow
+        run: python3 scripts/check_push_workflow_retention.py
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: ./.github/actions/install-zig
+      - name: Build SENS CLI with the pinned physical transport
+        shell: pwsh
+        run: cargo build --locked -p sens-cli --bin sens --features zig-transport
+      - name: Test Windows host crate
+        shell: pwsh
+        run: cargo test --locked -p sens-win-host
+      - name: Test physical CLI host-flag parsing
+        shell: pwsh
+        run: cargo test --locked -p sens-cli --bin sens profile_flag_tests -- --nocapture
+      - name: Mint and execute a real physical T5M Windows capability witness
+        shell: pwsh
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $binary = Join-Path $env:GITHUB_WORKSPACE "target\debug\sens.exe"
+          $source = Join-Path $env:GITHUB_WORKSPACE "examples\windows\processor-count.lisp"
+          $outDir = Join-Path $env:RUNNER_TEMP "sens-windows-host"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          $program = Join-Path $outDir "processor-count.sens"
+
+          & $binary --t5m-mint $source $program
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $program)) { throw "SENS T5M mint failed" }
+
+          $allowedOutput = @(& $binary "--allow-host=система-процесорів" $program)
+          $allowedExit = $LASTEXITCODE
+          if ($allowedExit -ne 0 -or $allowedOutput.Count -eq 0) { throw "granted .sens execution failed" }
+          $actual = [UInt32]::Parse(([string]$allowedOutput[-1]).Trim(), [Globalization.CultureInfo]::InvariantCulture)
+
+          Add-Type -TypeDefinition @'
+          using System.Runtime.InteropServices;
+          public static class SensWin32Reference {
+              [DllImport("kernel32.dll", EntryPoint = "GetActiveProcessorCount", ExactSpelling = true)]
+              public static extern uint GetActiveProcessorCount(ushort groupNumber);
+          }
+          '@
+          $expected = [SensWin32Reference]::GetActiveProcessorCount([UInt16]::MaxValue)
+          if ($expected -eq 0 -or $actual -ne $expected) { throw "SENS=$actual; Win32=$expected" }
+
+          $noGrant = @(& $binary $program 2>&1)
+          $noGrantExit = $LASTEXITCODE
+          if ($noGrantExit -eq 0 -or (($noGrant -join "`n") -notmatch "unknown Text7 binding")) {
+            throw "physical capability unexpectedly succeeded without a grant"
+          }
+
+          $wrongGrant = @(& $binary "--allow-host=not-a-capability" $program 2>&1)
+          $wrongGrantExit = $LASTEXITCODE
+          if ($wrongGrantExit -eq 0 -or (($wrongGrant -join "`n") -notmatch "host capability forbidden by session policy")) {
+            throw "registered capability was not denied by its session allowlist"
+          }
+
+          @(
+            "checkout_sha=$env:EXPECTED_SHA"
+            "runner=$env:RUNNER_OS-$env:RUNNER_ARCH"
+            "actual=$actual"
+            "win32_reference=$expected"
+            "positive=PASS"
+            "no_grant=PASS"
+            "wrong_grant=PASS"
+          ) | Set-Content -Encoding utf8 (Join-Path $outDir "report.txt")
+          Write-Host "WINDOWS_PHYSICAL_T5M_HOST=PASS processors=$actual"
+      - name: Save the physical Windows witness
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-host-phase0-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/sens-windows-host/
+            target/debug/sens.exe
+          if-no-files-found: warn
+          retention-days: 3

@@ -1,0 +1,400 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/juv4uk/sens/research/rea/windows-ffi/binding-manifest.schema.json",
+  "title": "SENS Windows FFI evidence manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "artifact",
+    "target",
+    "abi",
+    "signature",
+    "effects",
+    "evidence",
+    "validation"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "status": {
+      "enum": [
+        "NOT_VERIFIED",
+        "VERIFIED"
+      ]
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "format",
+        "architecture",
+        "windows_build"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "format": {
+          "enum": [
+            "PE_DLL",
+            "PE_SYS",
+            "PE_EXE",
+            "FIRMWARE",
+            "CAPTURE"
+          ]
+        },
+        "architecture": {
+          "enum": [
+            "x86_64",
+            "aarch64",
+            "x86",
+            "unknown"
+          ]
+        },
+        "windows_build": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "driver_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "module",
+        "symbol"
+      ],
+      "properties": {
+        "module": {
+          "type": "string",
+          "minLength": 1
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ordinal": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "rva": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "abi": {
+      "enum": [
+        "win64",
+        "system",
+        "cdecl",
+        "stdcall",
+        "fastcall",
+        "vectorcall",
+        "unknown"
+      ]
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "return_type",
+        "parameters"
+      ],
+      "properties": {
+        "return_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "type",
+              "direction"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "direction": {
+                "enum": [
+                  "in",
+                  "out",
+                  "inout",
+                  "unknown"
+                ]
+              },
+              "nullable": {
+                "type": "boolean"
+              },
+              "ownership": {
+                "enum": [
+                  "borrowed",
+                  "transferred",
+                  "caller-owned",
+                  "callee-owned",
+                  "unknown"
+                ]
+              },
+              "length_rule": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "structures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "size",
+              "alignment",
+              "fields"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "alignment": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "type",
+                    "offset"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "size": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "effects": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "thread_affinity",
+        "resource_lifetime",
+        "required_rights"
+      ],
+      "properties": {
+        "thread_affinity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resource_lifetime": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required_rights": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "side_effects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "error_channel": {
+          "type": "string"
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "locator",
+          "supports"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "rea-decompiler",
+              "rea-disassembly",
+              "rea-xref",
+              "sdk-header",
+              "microsoft-docs",
+              "runtime-probe",
+              "vendor-docs",
+              "other"
+            ]
+          },
+          "locator": {
+            "type": "string",
+            "minLength": 1
+          },
+          "supports": {
+            "type": "string",
+            "minLength": 1
+          },
+          "excerpt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "analyzed_artifact_sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^([a-fA-F0-9]{64})?$"
+          }
+        }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "positive_tests",
+        "negative_tests",
+        "independent_check"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "NOT_RUN",
+            "PARTIAL",
+            "PASS",
+            "FAIL"
+          ]
+        },
+        "positive_tests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "negative_tests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "independent_check": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tested_windows_build": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tested_architecture": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "VERIFIED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "validation": {
+            "properties": {
+              "status": {
+                "const": "PASS"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

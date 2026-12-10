@@ -1,73 +1,46 @@
 //! Windows-native host capabilities for SENS.
 //!
-//! # Навіщо окремий крейт
-//!
-//! `sens-host` дає переносний шар (файли, процеси, TCP, годинник). Цей крейт
-//! дає **прямий доступ до заліза через Win32** — без сторонніх крейтів, без
-//! `windows-sys`, без SDK-заголовків. Той самий патерн уже застосований у
-//! `crates/sens-host/src/platform.rs:98` (`#[link(name = "kernel32")]` +
-//! `extern "system"`).
-//!
-//! # Три окремі стани, які не можна змішувати
-//!
-//! 1. **Реєстрація** — `install()` додає іменовану спецформу в реєстр.
-//! 2. **Підтримка платформи** — `#[cfg(windows)]`; на інших платформах
-//!    `install()` нічого не реєструє.
-//! 3. **Дозвіл сесії** — `Environment::with_host_capability_allowlist`.
-//!
-//! Реєстрація НЕ означає дозволу. Програма побачить можливість лише тоді,
-//! коли сесія її явно дозволила. Це вимога #6709, і вона тут структурна,
-//! а не домовленість.
-//!
-//! # Чому повертаємо D12, а не `f64`
-//!
-//! SENS несе точну ширину як частину ідентичності. `BinaryNumber` з
-//! `from_numeric_domain_bits` приймає лише ратифіковані ширини:
-//! `w >= 12`, `w % 12 == 0`, `w / 12` — степінь двійки
-//! (`crates/sens/src/binary_number.rs:482-484`). Тому лічильник процесорів
-//! повертається як **D12** — найменший ратифікований домен, достатній для
-//! 4095 процесорів.
-//!
-//! # Чого цей крейт НЕ робить
-//!
-//! Не торкається семантики SENS. Не додає примітивів мови. Не змінює
-//! `crates/sens`. Уся робота з Win32 живе тут.
+//! Win32 is the implementation substrate; the evaluator and all language
+//! semantics remain owned by SENS. Registration, target support and per-session
+//! grants are separate states. This crate currently exposes read-only CPU
+//! topology observations only.
 
 #![deny(unsafe_op_in_unsafe_fn)]
 
 #[cfg(all(windows, target_arch = "x86_64"))]
 use sens::{Environment, ErrorKind, LanguageError, Span, Value};
 
-/// Лічильник логічних процесорів.
-///
-/// Ім'я — поверхня SENS, не назва Win32 API. `GetActiveProcessorCount` —
-/// механізм за нею, і його можна замінити, не змінюючи програми.
+/// Surface name for the system-wide active logical processor count.
 pub const PROCESSOR_COUNT: &str = "система-процесорів";
 
-/// Найменша ратифікована ширина домену (`binary_number.rs:482-484`).
-pub const PROCESSOR_COUNT_WIDTH: usize = 12;
+/// The Win32 API returns a DWORD. D48 is the first admitted signed domain
+/// whose positive range contains every possible u32 result.
+pub const PROCESSOR_COUNT_WIDTH: usize = 48;
+pub const PROCESSOR_COUNT_MAX: u64 = (1u64 << (PROCESSOR_COUNT_WIDTH - 1)) - 1;
 
-/// Найбільше значення, яке вміщується в D12.
-pub const PROCESSOR_COUNT_MAX: u32 = (1 << PROCESSOR_COUNT_WIDTH) - 1;
+/// Surface name for the number of active Windows processor groups.
+pub const PROCESSOR_GROUP_COUNT: &str = "система-груп-процесорів";
 
-/// Зареєструвати можливості цього крейта.
-///
-/// На не-Windows це нічого не робить: підтримка платформи — окремий стан.
+/// The Win32 API returns a WORD. D24 contains its entire unsigned range.
+pub const PROCESSOR_GROUP_COUNT_WIDTH: usize = 24;
+pub const PROCESSOR_GROUP_COUNT_MAX: u64 =
+    (1u64 << (PROCESSOR_GROUP_COUNT_WIDTH - 1)) - 1;
+
+/// Register this crate's capabilities. On other targets this is a no-op:
+/// registration does not imply platform support or session permission.
 pub fn install() {
     #[cfg(all(windows, target_arch = "x86_64"))]
     {
         sens::register_capability(PROCESSOR_COUNT, evaluate_processor_count);
+        sens::register_capability(PROCESSOR_GROUP_COUNT, evaluate_processor_group_count);
     }
 }
 
-/// Імена, які `install()` реєструє на цій платформі.
-///
-/// Порожній зріз на не-Windows — навмисно, щоб виклик міг перевірити
-/// підтримку платформи без `cfg` у своєму коді.
+/// Names registered by this crate on the current target.
 pub fn platform_capabilities() -> &'static [&'static str] {
     #[cfg(all(windows, target_arch = "x86_64"))]
     {
-        &[PROCESSOR_COUNT]
+        &[PROCESSOR_COUNT, PROCESSOR_GROUP_COUNT]
     }
     #[cfg(not(all(windows, target_arch = "x86_64")))]
     {
@@ -88,7 +61,6 @@ fn evaluate_processor_count(
             span,
         ));
     }
-
     let count = observed_processor_count();
     if count == 0 {
         return Err(LanguageError::new(
@@ -97,57 +69,80 @@ fn evaluate_processor_count(
             span,
         ));
     }
-    if count > PROCESSOR_COUNT_MAX {
+    exact_word(count, PROCESSOR_COUNT_WIDTH, PROCESSOR_COUNT, span)
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+fn evaluate_processor_group_count(
+    arguments: &[(Value, Span)],
+    _environment: &Environment,
+    span: Span,
+) -> Result<Value, LanguageError> {
+    if !arguments.is_empty() {
+        return Err(LanguageError::new(
+            ErrorKind::Arity,
+            format!("{PROCESSOR_GROUP_COUNT} expects exactly zero arguments"),
+            span,
+        ));
+    }
+    let count = u32::from(observed_processor_group_count());
+    if count == 0 {
+        return Err(LanguageError::new(
+            ErrorKind::MechanismUnavailable,
+            format!("{PROCESSOR_GROUP_COUNT}: GetActiveProcessorGroupCount reported zero groups"),
+            span,
+        ));
+    }
+    exact_word(count, PROCESSOR_GROUP_COUNT_WIDTH, PROCESSOR_GROUP_COUNT, span)
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+fn exact_word(value: u32, width: usize, surface: &str, span: Span) -> Result<Value, LanguageError> {
+    let positive_max = (1u64 << (width - 1)) - 1;
+    if !sens::BinaryNumber::is_numeric_domain_width(width) || u64::from(value) > positive_max {
         return Err(LanguageError::new(
             ErrorKind::NumericOverflow,
-            format!(
-                "{PROCESSOR_COUNT}: {count} processors exceed the exact D{PROCESSOR_COUNT_WIDTH} domain"
-            ),
+            format!("{surface}: observed value {value} does not fit positive D{width}"),
             span,
         ));
     }
 
-    exact_word(count)
-}
-
-/// Побудувати точне D12-слово зі значення.
-///
-/// `bits` — старший біт першим, рівно `PROCESSOR_COUNT_WIDTH` елементів:
-/// саме та форма, яку очікує `from_numeric_domain_bits`.
-#[cfg(all(windows, target_arch = "x86_64"))]
-fn exact_word(value: u32) -> Result<Value, LanguageError> {
-    let bits: Vec<u8> = (0..PROCESSOR_COUNT_WIDTH)
+    let bits: Vec<u8> = (0..width)
         .rev()
-        .map(|shift| ((value >> shift) & 1) as u8)
+        .map(|shift| if shift < 32 { ((value >> shift) & 1) as u8 } else { 0 })
         .collect();
-    // Ширина й довжина слова перевірені вище, тому None тут неможливий.
-    // Якщо він усе ж станеться, це дефект коду, а не вхідних даних.
-    let exact = sens::BinaryNumber::from_numeric_domain_bits(PROCESSOR_COUNT_WIDTH, &bits)
-        .expect("checked D12 word is always a ratified exact numeric domain");
+    let exact = sens::BinaryNumber::from_numeric_domain_bits(width, &bits).ok_or_else(|| {
+        LanguageError::new(
+            ErrorKind::NumericOverflow,
+            format!("{surface}: could not construct exact D{width} result"),
+            span,
+        )
+    })?;
     Ok(Value::BinaryNumber(Box::new(exact)))
 }
 
-/// Скільком логічним процесорам доступний цей процес.
-///
-/// `GetActiveProcessorCount(ALL_PROCESSOR_GROUPS)` повертає суму по всіх
-/// групах, тому на машинах із понад 64 процесорами дає правильне число —
-/// на відміну від `SYSTEM_INFO.dwNumberOfProcessors`, яке обмежене однією
-/// групою. Це також єдина функція без структури: менше ризику помилитися
-/// в layout.
+/// System-wide active logical processors across all processor groups.
 #[cfg(all(windows, target_arch = "x86_64"))]
 fn observed_processor_count() -> u32 {
-    /// `ALL_PROCESSOR_GROUPS` з `winnt.h`.
     const ALL_PROCESSOR_GROUPS: u16 = 0xFFFF;
-
     #[link(name = "kernel32")]
     extern "system" {
         fn GetActiveProcessorCount(group_number: u16) -> u32;
     }
-
-    // SAFETY: `GetActiveProcessorCount` не приймає вказівників, не пише в
-    // пам'ять процесу й не має передумов, крім коректного номера групи.
-    // Повернене значення 0 означає помилку й обробляється викликом.
+    // SAFETY: this API takes only a WORD selector; ALL_PROCESSOR_GROUPS is its
+    // documented sentinel, and the function does not dereference caller pointers.
     unsafe { GetActiveProcessorCount(ALL_PROCESSOR_GROUPS) }
+}
+
+/// Number of active processor groups.
+#[cfg(all(windows, target_arch = "x86_64"))]
+fn observed_processor_group_count() -> u16 {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetActiveProcessorGroupCount() -> u16;
+    }
+    // SAFETY: this zero-argument Win32 query does not access caller memory.
+    unsafe { GetActiveProcessorGroupCount() }
 }
 
 #[cfg(test)]
@@ -156,8 +151,6 @@ mod tests {
 
     #[test]
     fn install_does_not_panic_on_any_platform() {
-        // Реєстрація на не-Windows — навмисна відсутність підтримки
-        // платформи, а не помилка.
         install();
     }
 
@@ -165,19 +158,68 @@ mod tests {
     fn platform_capabilities_match_the_target() {
         let declared = platform_capabilities();
         if cfg!(all(windows, target_arch = "x86_64")) {
-            assert_eq!(declared, &[PROCESSOR_COUNT]);
+            assert_eq!(declared, &[PROCESSOR_COUNT, PROCESSOR_GROUP_COUNT]);
         } else {
-            assert!(
-                declared.is_empty(),
-                "non-Windows targets must declare no Win32 capabilities, got {declared:?}"
-            );
+            assert!(declared.is_empty(), "non-Windows targets must declare no Win32 capabilities");
         }
     }
 
     #[test]
-    fn d12_holds_the_documented_range() {
-        // Верхня межа домену — властивість мови, не хоста.
-        assert_eq!(PROCESSOR_COUNT_WIDTH, 12);
-        assert_eq!(PROCESSOR_COUNT_MAX, 4095);
+    fn d48_covers_the_full_win32_dword_counter_range() {
+        assert_eq!(PROCESSOR_COUNT_WIDTH, 48);
+        assert!(PROCESSOR_COUNT_MAX >= u64::from(u32::MAX));
+        let bits: Vec<u8> = (0..PROCESSOR_COUNT_WIDTH)
+            .rev()
+            .map(|shift| if shift < 32 { ((u32::MAX >> shift) & 1) as u8 } else { 0 })
+            .collect();
+        let value = sens::BinaryNumber::from_numeric_domain_bits(PROCESSOR_COUNT_WIDTH, &bits)
+            .expect("D48 must represent every u32 Win32 return value");
+        assert_eq!(value.to_decimal_string(), u32::MAX.to_string());
+    }
+
+    #[test]
+    fn d24_covers_the_full_win32_word_group_count_range() {
+        assert_eq!(PROCESSOR_GROUP_COUNT_WIDTH, 24);
+        assert!(PROCESSOR_GROUP_COUNT_MAX >= u64::from(u16::MAX));
+    }
+
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    #[test]
+    fn windows_capabilities_require_exact_session_grants() {
+        install();
+        let count_ast = sens::parse(&format!("({PROCESSOR_COUNT})")).expect("count source parses");
+        let mut count_session = sens::Session {
+            environment: sens::Environment::root()
+                .with_host_capability_allowlist(vec![PROCESSOR_COUNT.to_owned()]),
+        };
+        let count_result = sens::eval_parsed_expressions(&count_ast, &mut count_session)
+            .expect("granted processor-count capability executes");
+        let sens::Value::BinaryNumber(count) = count_result.value else {
+            panic!("processor count must remain an exact D48 value");
+        };
+        assert_eq!(count.width(), PROCESSOR_COUNT_WIDTH);
+        assert!(count.to_decimal_string().parse::<u64>().unwrap() > 0);
+
+        let group_ast = sens::parse(&format!("({PROCESSOR_GROUP_COUNT})")).expect("group source parses");
+        let mut denied_groups = sens::Session {
+            environment: sens::Environment::root()
+                .with_host_capability_allowlist(vec![PROCESSOR_COUNT.to_owned()]),
+        };
+        assert!(
+            sens::eval_parsed_expressions(&group_ast, &mut denied_groups).is_err(),
+            "a registered but ungranted capability must be denied"
+        );
+
+        let mut allowed_groups = sens::Session {
+            environment: sens::Environment::root()
+                .with_host_capability_allowlist(vec![PROCESSOR_GROUP_COUNT.to_owned()]),
+        };
+        let group_result = sens::eval_parsed_expressions(&group_ast, &mut allowed_groups)
+            .expect("granted processor-group capability executes");
+        let sens::Value::BinaryNumber(groups) = group_result.value else {
+            panic!("processor group count must remain an exact D24 value");
+        };
+        assert_eq!(groups.width(), PROCESSOR_GROUP_COUNT_WIDTH);
+        assert!(groups.to_decimal_string().parse::<u64>().unwrap() > 0);
     }
 }
