@@ -41,6 +41,14 @@ def main() -> int:
         return 1
 
     ladder = ladder_surfaces()
+    if not ladder:
+        print(
+            "SAMPLE-SURFACES: ERROR — не завантажено жодної ратифікованої "
+            f"поверхні з {LADDER}; перевірка нічого не звірила.",
+            file=sys.stderr,
+        )
+        return 1
+
     source = SAMPLE.read_text(encoding="utf-8")
     text = re.sub(r";[^\n]*", "", source)
 
