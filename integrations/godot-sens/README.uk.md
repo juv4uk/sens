@@ -23,6 +23,7 @@
 | `check-error-mapping.py` | звірка таблиці помилок ↔ `error.rs` |
 | `check-lifecycle.py` | статична перевірка витоків і подвійного звільнення |
 | `check-parity-source.py` | свідок виконує той самий файл, що й Godot |
+| `check-harness-contract.py` | кожен токен сценарію справді друкується |
 
 ## Програма-зразок
 
