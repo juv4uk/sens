@@ -41,6 +41,14 @@ def main() -> int:
         return 1
 
     ladder = ladder_surfaces()
+    if not ladder:
+        print(
+            "немає завантажених поверхонь доменів: у "
+            f"{LADDER.relative_to(ROOT)} не знайдено жодного .sx файла; "
+            "перевірка не може довести відповідність"
+        )
+        return 1
+
     source = SAMPLE.read_text(encoding="utf-8")
     text = re.sub(r";[^\n]*", "", source)
 
