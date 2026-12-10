@@ -29,3 +29,10 @@ per_frame = true
 step = 1
 frame_limit = 10
 press_frames = 5
+
+[node name="Target" type="Node2D" parent="."]
+
+[node name="SensTwoNodes" type="SensRunner" parent="."]
+script_path = "res://programs/g2-two-nodes.sens"
+property_name = "position:x"
+target_path = "../Target"
