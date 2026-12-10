@@ -34,7 +34,16 @@ cc -std=c11 -Wall -Wextra -Werror \
 grep -q 'PARITY-OK' /tmp/sens-parity.log
 
 step "3. адаптер"
-cargo build --release --manifest-path "$ROOT/integrations/godot-sens/Cargo.toml"
+# Кореневий .cargo/config.toml замінює crates.io на vendor/, а gdext там немає.
+# Перевизначити джерело не можна: cargo відмовляє, бо sparse-індекс і є
+# crates.io («defines source registry crates-io, but that source is already
+# defined»). Тому збірка адаптера виконується з каталогу ПОЗА репозиторієм:
+# cargo шукає .cargo/config.toml від робочого каталогу вгору, тож кореневий
+# vendor-конфіг просто не застосовується. Крок 1 і далі — як і задумано.
+(
+  cd "${TMPDIR:-/tmp}"
+  cargo build --release --manifest-path "$ROOT/integrations/godot-sens/Cargo.toml"
+)
 mkdir -p "$PROJECT/bin"
 cp "$ROOT/integrations/godot-sens/target/release/libsens_godot.so" "$PROJECT/bin/" 2>/dev/null || \
   cp "$ROOT/target/release/libsens_godot.so" "$PROJECT/bin/"
