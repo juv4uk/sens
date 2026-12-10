@@ -15,9 +15,12 @@ description = "GDExtension adapter exposing the SENS runtime to Godot (G1 skelet
 crate-type = ["cdylib"]
 
 [dependencies]
-godot = { version = "0.5.6", features = ["api-4-7"] }
+godot = { version = "=0.5.6", features = ["api-4-7"] }
 
 [profile.release]
 opt-level = "z"
 lto = true
 codegen-units = 1
+
+[workspace]
+resolver = "2"
