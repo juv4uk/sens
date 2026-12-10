@@ -11,9 +11,21 @@ script_path = "res://programs/g1-error-diagnostic.sens"
 property_name = "position:y"
 expect_error = true
 
-[node name="Character" type="SensRunner" parent="."]
+[node name="SensInputDriver" type="SensInputDriver" parent="."]
+action = "ui_right"
+press_frames = 5
+
+[node name="CharacterMove" type="SensRunner" parent="."]
 script_path = "res://programs/g2-character.sens"
 property_name = "position:x"
 per_frame = true
 step = 1
 frame_limit = 10
+
+[node name="CharacterInput" type="SensRunner" parent="."]
+script_path = "res://programs/g2-input.sens"
+property_name = "position:x"
+per_frame = true
+step = 1
+frame_limit = 10
+press_frames = 5
