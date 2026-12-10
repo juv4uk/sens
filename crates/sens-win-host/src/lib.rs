@@ -144,11 +144,12 @@ fn evaluate_physical_memory_kb(
     exact_word_u64(kibibytes, PHYSICAL_MEMORY_KB_WIDTH, PHYSICAL_MEMORY_KB, span)
 }
 
-/// Exact-word constructor for a 64-bit observation.
+/// Exact-word constructor — the single implementation both callers share.
 ///
-/// `exact_word` takes `u32`; RAM in kibibytes does not fit there (16 GiB is
-/// 16 777 216 KiB). The bit loop is written to be correct for widths above 32
-/// instead of shifting a `u32` past its own range.
+/// Takes `u64` because RAM in kibibytes does not fit a `u32` (16 GiB is
+/// 16 777 216 KiB). The bit loop is correct for widths above 32 instead of
+/// shifting a `u32` past its own range; `exact_word` delegates here so the two
+/// cannot drift apart.
 #[cfg(all(windows, target_arch = "x86_64"))]
 fn exact_word_u64(
     value: u64,
@@ -202,27 +203,9 @@ fn observed_physical_memory_kb() -> Option<u64> {
 
 #[cfg(all(windows, target_arch = "x86_64"))]
 fn exact_word(value: u32, width: usize, surface: &str, span: Span) -> Result<Value, LanguageError> {
-    let positive_max = (1u64 << (width - 1)) - 1;
-    if !sens::BinaryNumber::is_numeric_domain_width(width) || u64::from(value) > positive_max {
-        return Err(LanguageError::new(
-            ErrorKind::NumericOverflow,
-            format!("{surface}: observed value {value} does not fit positive D{width}"),
-            span,
-        ));
-    }
-
-    let bits: Vec<u8> = (0..width)
-        .rev()
-        .map(|shift| if shift < 32 { ((value >> shift) & 1) as u8 } else { 0 })
-        .collect();
-    let exact = sens::BinaryNumber::from_numeric_domain_bits(width, &bits).ok_or_else(|| {
-        LanguageError::new(
-            ErrorKind::NumericOverflow,
-            format!("{surface}: could not construct exact D{width} result"),
-            span,
-        )
-    })?;
-    Ok(Value::BinaryNumber(Box::new(exact)))
+    // Єдина реалізація живе в exact_word_u64: утримувати дві майже однакові
+    // копії означало б розійтися в них на першій же правці.
+    exact_word_u64(u64::from(value), width, surface, span)
 }
 
 /// System-wide active logical processors across all processor groups.
