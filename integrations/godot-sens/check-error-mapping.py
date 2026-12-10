@@ -78,6 +78,17 @@ def main() -> int:
     table = json.loads(TABLE.read_text(encoding="utf-8"))
     mapped = table.get("kinds", {})
 
+    # Парсер, який не знайшов жодного ErrorKind, не може підтвердити mapping.
+    if not variants:
+        problems.append("у crates/sens/src/error.rs не знайдено жодного ErrorKind")
+    if not mapped:
+        problems.append("error-mapping.json не містить жодного запису kinds")
+    unclassified = sorted(set(variants) - set(classifications))
+    if unclassified:
+        problems.append(
+            "не знайдено classification() для: " + ", ".join(unclassified)
+        )
+
     for name in variants:
         if name not in mapped:
             problems.append(f"{name} є в error.rs, але не має запису в таблиці")
