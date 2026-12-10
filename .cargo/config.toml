@@ -6,3 +6,17 @@ directory = "vendor"
 
 [alias]
 xtask = "run -p xtask --"
+
+# Windows: головний потік процесу має стек 1 MiB (типове значення PE-заголовка),
+# тоді як на Linux він 8 MiB. Рекурсивний розбір і завантаження Core-бібліотеки
+# SENS перевищують 1 MiB, і `sens.exe` падає з «has overflowed its stack» ще до
+# виконання програми користувача.
+#
+# Перевірено прогоном: run 48631462759 (2026-12-10, windows-latest) —
+# `sens.exe /tmp/probe-cap.lisp` → thread 'main' has overflowed its stack.
+#
+# Стек головного потоку задає лінкер, не Rust. Linux-ціль ця секція не зачіпає.
+# 256 MiB — те саме значення, яке репозиторій уже використовує для власних
+# робочих потоків (crates/sens-cli/src/swarm.rs).
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "link-arg=/STACK:268435456"]
