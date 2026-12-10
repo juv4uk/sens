@@ -35,6 +35,11 @@ class SensRunner : public Node2D {
         bool invoked;
         uint64_t token;
     };
+
+    // G2 · кілька вузлів: handle -> вузол. Токен 1 — сам, 2 — ціль.
+    Node *handle_self = nullptr;
+    Node *handle_target = nullptr;
+    String target_path = "";
     Bridge bridge;
 
     static int32_t on_set_property(void *context, uint64_t token, uint32_t *out_result);
@@ -60,7 +65,10 @@ public:
     int get_frame_limit() const { return frame_limit; }
     void set_press_frames(int value) { press_frames = value; }
     int get_press_frames() const { return press_frames; }
+    void set_target_path(const String &path) { target_path = path; }
+    String get_target_path() const { return target_path; }
 
+    Node *resolve_handle(uint64_t token);
     void _ready() override;
     void _process(double delta) override;
     bool run();
