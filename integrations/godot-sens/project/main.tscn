@@ -36,3 +36,13 @@ press_frames = 5
 script_path = "res://programs/g2-two-nodes.sens"
 property_name = "position:x"
 target_path = "../Target"
+
+[node name="LifetimeTarget" type="Node2D" parent="."]
+
+[node name="SensLifetime" type="SensRunner" parent="."]
+script_path = "res://programs/g2-lifetime.sens"
+property_name = "position:x"
+target_path = "../LifetimeTarget"
+per_frame = true
+frame_limit = 3
+free_target_at_frame = 1

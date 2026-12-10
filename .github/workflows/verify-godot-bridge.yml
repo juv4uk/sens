@@ -179,4 +179,11 @@ jobs:
             echo "НЕМАЄ руху цілі через TOKEN=2"
             grep "SENS_G2_HANDLE" /tmp/godot.log || true
             exit 1; }
+          # G2 · час життя handle: мертвий вузол дає помилку, а не падіння.
+          grep -q "SENS_G2_LIFETIME freed frame=1" /tmp/godot.log || {
+            echo "НЕМАЄ звільнення цілі"; exit 1; }
+          grep -q "SENS_G2_LIFETIME=DEAD_HANDLE_REJECTED token=2" /tmp/godot.log || {
+            echo "НЕМАЄ відхилення мертвого handle"
+            grep "SENS_G2_LIFETIME" /tmp/godot.log || true
+            exit 1; }
           echo "GODOT_VERTICAL_SLICE=PASS"

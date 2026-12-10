@@ -5,6 +5,7 @@
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/input.hpp>
 #include <godot_cpp/core/object.hpp>
+#include <godot_cpp/core/object_id.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
@@ -38,9 +39,14 @@ class SensRunner : public Node2D {
     };
 
     // G2 · кілька вузлів: handle -> вузол. Токен 1 — сам, 2 — ціль.
-    Node *handle_self = nullptr;
-    Node *handle_target = nullptr;
+    // Вузол тримаємо як ObjectID, а не як сирий вказівник: якщо Godot
+    // звільнить вузол, вказівник стане мертвим, а ID просто не знайдеться.
+    // Це і є захист від use-after-free.
+    ObjectID self_id;
+    ObjectID target_id;
     String target_path = "";
+    // Скільки кадрів чекати, перш ніж звільнити ціль (0 = ніколи).
+    int free_target_at_frame = 0;
     Bridge bridge;
 
     static int32_t on_set_property(void *context, uint64_t token, uint32_t *out_result);
@@ -68,6 +74,8 @@ public:
     int get_press_frames() const { return press_frames; }
     void set_target_path(const String &path) { target_path = path; }
     String get_target_path() const { return target_path; }
+    void set_free_target_at_frame(int value) { free_target_at_frame = value; }
+    int get_free_target_at_frame() const { return free_target_at_frame; }
 
     Node *resolve_handle(uint64_t token);
     void _ready() override;

@@ -13,6 +13,9 @@
 
 #include "sens_runner.h"
 
+#include <godot_cpp/classes/object.hpp>
+#include <godot_cpp/core/object.hpp>
+
 namespace godot {
 
 int32_t SensRunner::on_set_property(void *context, uint64_t token, uint32_t *out_result) {
@@ -37,9 +40,12 @@ Node *SensRunner::resolve_handle(uint64_t token) {
     switch (token) {
     case 1:
         return is_inside_tree() ? this : nullptr;
-    case 2:
-        return (handle_target != nullptr && handle_target->is_inside_tree())
-                   ? handle_target : nullptr;
+    case 2: {
+        // ObjectDB поверне nullptr, якщо вузол уже звільнено. Сирий вказівник
+        // тут був би use-after-free.
+        Object *object = ObjectDB::get_instance(target_id);
+        return Object::cast_to<Node>(object);
+    }
     default:
         return nullptr;
     }
@@ -63,6 +69,10 @@ void SensRunner::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_press_frames"), &SensRunner::get_press_frames);
     ClassDB::bind_method(D_METHOD("set_target_path", "path"), &SensRunner::set_target_path);
     ClassDB::bind_method(D_METHOD("get_target_path"), &SensRunner::get_target_path);
+    ClassDB::bind_method(D_METHOD("set_free_target_at_frame", "value"),
+                         &SensRunner::set_free_target_at_frame);
+    ClassDB::bind_method(D_METHOD("get_free_target_at_frame"),
+                         &SensRunner::get_free_target_at_frame);
 
     ADD_PROPERTY(PropertyInfo(Variant::STRING, "script_path"), "set_script_path",
                  "get_script_path");
@@ -79,6 +89,8 @@ void SensRunner::_bind_methods() {
                  "get_press_frames");
     ADD_PROPERTY(PropertyInfo(Variant::STRING, "target_path"), "set_target_path",
                  "get_target_path");
+    ADD_PROPERTY(PropertyInfo(Variant::INT, "free_target_at_frame"), "set_free_target_at_frame",
+                 "get_free_target_at_frame");
 }
 
 SensRunner::SensRunner() {
@@ -173,6 +185,17 @@ void SensRunner::_process(double delta) {
     if (!per_frame) {
         return;
     }
+    // Звільняємо ціль, щоб довести: мертвий handle не стає use-after-free.
+    if (free_target_at_frame > 0 && frame_count == free_target_at_frame) {
+        Object *object = ObjectDB::get_instance(target_id);
+        if (object != nullptr) {
+            Node *node = Object::cast_to<Node>(object);
+            if (node != nullptr) {
+                node->queue_free();
+                UtilityFunctions::print(vformat("SENS_G2_LIFETIME freed frame=%d", frame_count));
+            }
+        }
+    }
     if (frame_count >= frame_limit) {
         UtilityFunctions::print(vformat("SENS_G2_DONE NODE=%s FRAMES=%d POS=%s",
                                         String(get_name()), frame_count,
@@ -184,9 +207,10 @@ void SensRunner::_process(double delta) {
 }
 
 bool SensRunner::run() {
-    handle_self = this;
+    self_id = get_instance_id();
     if (!target_path.is_empty()) {
-        handle_target = get_node_or_null(NodePath(target_path));
+        Node *target = get_node_or_null(NodePath(target_path));
+        target_id = (target != nullptr) ? target->get_instance_id() : ObjectID();
     }
     Ref<FileAccess> file = FileAccess::open(script_path, FileAccess::READ);
     if (file.is_null()) {
@@ -213,7 +237,7 @@ bool SensRunner::run() {
         return false;
     }
     // Другий handle — лише якщо ціль задана й жива.
-    if (handle_target != nullptr && handle_target->is_inside_tree()) {
+    if (resolve_handle(2) != nullptr) {
         if (sens_embed_bind_host_handle(session, "ціль", "Node", 2) != 0) {
             UtilityFunctions::push_error("sens: не прив'язано handle цілі");
             return false;
@@ -255,7 +279,8 @@ bool SensRunner::run() {
     const double value = text.to_float();
     Node *target = resolve_handle(bridge.token);
     if (target == nullptr) {
-        UtilityFunctions::print("SENS_G2_ERROR=handle без живого вузла");
+        UtilityFunctions::print(vformat(
+            "SENS_G2_LIFETIME=DEAD_HANDLE_REJECTED token=%d", (int)bridge.token));
         return false;
     }
     // set("position:x") не діє на індексовану підвластивість — потрібен
