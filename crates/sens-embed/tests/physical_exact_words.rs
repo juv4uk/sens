@@ -605,6 +605,55 @@ fn raw_t5m_d4_apply_invokes_session_local_capability_exactly_once() {
 
 #[cfg(feature = "physical-t5m")]
 #[test]
+fn raw_t5m_d4_apply_registers_ascii_surface_through_sens_text7() {
+    const SURFACE: &str = "godot-node-shift-x";
+    let ascii_surface = CString::new(SURFACE).unwrap();
+    let records = apply_nullary_capability_records(SURFACE);
+    let physical = encode_t5m_from_exact_word_records(&records);
+    let mut invocation_count = 0u32;
+
+    unsafe {
+        let session = sens_embed::sens_embed_session_new();
+        assert!(!session.is_null());
+
+        // Invalid non-ASCII input must be rejected before the session's
+        // environment is changed; the same live session then accepts ASCII.
+        let invalid_surface = CString::new("змістити-вузол").unwrap();
+        assert_eq!(
+            sens_embed::sens_embed_register_nullary_ascii_surface(
+                session,
+                invalid_surface.as_ptr(),
+                Some(increment_host_counter),
+                (&mut invocation_count as *mut u32).cast(),
+            ),
+            -3
+        );
+        assert_eq!(
+            sens_embed::sens_embed_register_nullary_ascii_surface(
+                session,
+                ascii_surface.as_ptr(),
+                Some(increment_host_counter),
+                (&mut invocation_count as *mut u32).cast(),
+            ),
+            0
+        );
+
+        let mut diagnostic = sens_embed::SensEmbedEvalDiagnostic::default();
+        assert_eq!(
+            sens_embed::sens_embed_eval_t5m(
+                session, physical.as_ptr(), physical.len(), &mut diagnostic
+            ),
+            0
+        );
+        assert_eq!(diagnostic.status, sens_embed::SENS_EMBED_RESULT_OK);
+        assert_eq!(invocation_count, 1);
+        sens_embed::sens_embed_eval_diagnostic_free(&mut diagnostic);
+        sens_embed::sens_embed_session_free(session);
+    }
+}
+
+#[cfg(feature = "physical-t5m")]
+#[test]
 fn raw_t5m_d3072_multiplication_is_stopped_by_sens_runtime_budget() {
     let physical = encode_t5m_from_exact_word_records(&multiplication_over_budget_records());
     unsafe {
