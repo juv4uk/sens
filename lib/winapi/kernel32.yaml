@@ -1,16 +1,18 @@
 # Прив'язки до kernel32.dll для SENS Windows host.
 #
 # Кожен рядок мусить мати доказ: або офіційну документацію (doc:), або
-# результат реверс-інжинірингу (rea:). Рядок без доказу генератор відкидає —
-# див. scripts/generate-winapi-bindings.py.
+# результат реверс-інжинірингу (rea:). Рядок без доказу генератор відкидає.
 #
-# Колонки: name | signature | returns | evidence | verified
-# signature — типи в нотації C ABI; ptr — вказівник, розмір платформний.
+# ВАЖЛИВО: колонка sens — назва, яку бачить програма SENS. Вона мусить бути
+# ЛИШЕ кирилицею: транслятор SENS не перекладає латинських гліфів ні в
+# ідентифікаторах, ні в рядках. Латинські name/dll живуть лише в Rust-боці.
+#
+# Колонки: sens | name | signature | returns | evidence | verified
 dll: kernel32.dll
 rows:
-  GetTickCount | () -> u32 | u32 | doc:sysinfoapi/nf-sysinfoapi-gettickcount | yes
-  GetTickCount64 | () -> u64 | u64 | doc:sysinfoapi/nf-sysinfoapi-gettickcount64 | yes
-  GetSystemInfo | (ptr SystemInfo) -> void | nil | doc:sysinfoapi/nf-sysinfoapi-getsysteminfo | yes
-  GlobalMemoryStatusEx | (ptr MemoryStatusEx) -> i32 | i32 | doc:sysinfoapi/nf-sysinfoapi-globalmemorystatusex | yes
-  GetSystemTimes | (ptr FileTime, ptr FileTime, ptr FileTime) -> i32 | i32 | doc:sysinfoapi/nf-sysinfoapi-getsystemtimes | yes
-  Sleep | (u32) -> void | nil | doc:synchapi/nf-synchapi-sleep | yes
+  тіки | GetTickCount | () -> u32 | u32 | doc:sysinfoapi/nf-sysinfoapi-gettickcount | yes
+  тіки-64 | GetTickCount64 | () -> u64 | u64 | doc:sysinfoapi/nf-sysinfoapi-gettickcount64 | yes
+  система-сирі-дані | GetSystemInfo | (ptr SystemInfo) -> void | nil | doc:sysinfoapi/nf-sysinfoapi-getsysteminfo | yes
+  память-стан | GlobalMemoryStatusEx | (ptr MemoryStatusEx) -> i32 | i32 | doc:sysinfoapi/nf-sysinfoapi-globalmemorystatusex | yes
+  система-часи | GetSystemTimes | (ptr FileTime, ptr FileTime, ptr FileTime) -> i32 | i32 | doc:sysinfoapi/nf-sysinfoapi-getsystemtimes | yes
+  спати | Sleep | (u32) -> void | nil | doc:synchapi/nf-synchapi-sleep | yes
