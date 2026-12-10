@@ -92,6 +92,8 @@ mod packed_bits;
 mod parser;
 mod presentation;
 mod semantic_registry;
+#[cfg(test)]
+mod safety_tests;
 pub mod sens;
 mod source_packing;
 mod source_words;
