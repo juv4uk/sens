@@ -323,6 +323,47 @@ pub unsafe extern "C" fn sens_embed_register_nullary(
     0
 }
 
+/// Register a per-session nullary capability from an ASCII Text7 surface.
+///
+/// This host convenience API performs the existing SENS-owned D7 v2
+/// ASCII admission and canonical Text7 wire serialization. It adds no
+/// language primitive and does not accept arbitrary UTF-8/Unicode spellings.
+///
+/// Returns zero on success; negative values reject the session, input,
+/// unsupported ASCII surface, or callback before changing the environment.
+///
+/// # Safety
+///
+/// `session` must be null or a live session returned by
+/// `sens_embed_session_new`. `ascii_surface` must be null or a valid
+/// NUL-terminated string for this call. If registered, `callback` and
+/// `context` must remain valid until the session is freed. The session
+/// must remain on its owning host thread.
+#[no_mangle]
+pub unsafe extern "C" fn sens_embed_register_nullary_ascii_surface(
+    session: *mut SensEmbedSession,
+    ascii_surface: *const c_char,
+    callback: Option<SensEmbedNullaryFn>,
+    context: *mut c_void,
+) -> i32 {
+    if session.is_null() || ascii_surface.is_null() || callback.is_none() {
+        return -1;
+    }
+    let surface = match CStr::from_ptr(ascii_surface).to_str() {
+        Ok(surface) if !surface.is_empty() => surface,
+        _ => return -2,
+    };
+    let text7 = match sens::Text7::from_ascii_projection(surface) {
+        Ok(text7) => text7,
+        Err(_) => return -3,
+    };
+    let canonical = match CString::new(text7.to_canonical_wire_token()) {
+        Ok(canonical) => canonical,
+        Err(_) => return -3,
+    };
+    sens_embed_register_nullary(session, canonical.as_ptr(), callback, context)
+}
+
 /// Binds a one-argument host mechanism into one canonical session. The
 /// mechanism's single argument must be an opaque host handle bound via
 /// `sens_embed_bind_host_handle` whose `kind` matches `kind` exactly;
