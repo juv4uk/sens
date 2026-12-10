@@ -462,9 +462,9 @@ fn standalone_eval_from_same_t5m_bytes(
     session.environment.activate_untrusted_runtime_limits();
 
     let result = program.execute_with_diagnostics(&mut session)?;
-    let mut response = result.output.join("\\n");
+    let mut response = result.output.join("\n");
     if !response.is_empty() {
-        response.push('\\n');
+        response.push('\n');
     }
     response.push_str(&result.value.to_string());
     Ok(response)
