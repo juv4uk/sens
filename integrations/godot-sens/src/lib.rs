@@ -147,6 +147,11 @@ impl NodeVirtual for SensScriptNode {
         }
 
         unsafe {
+            // Повторний `_ready` можливий: `.gdextension` має reloadable = true,
+            // і Godot може перезавантажити сцену без `_exit_tree`. Без цього
+            // звільнення стара сесія й стара Box-алокація течуть.
+            self.release_resources();
+
             if sens_embed_abi_version() != SENS_EMBED_ABI_VERSION {
                 self.last_diagnostic = GString::from("SENS: несумісна версія ABI");
                 return;
@@ -194,17 +199,25 @@ impl NodeVirtual for SensScriptNode {
         }
     }
 
-    fn exit_tree(&mut self) {
-        unsafe {
-            if !self.session.is_null() {
-                sens_embed_session_free(self.session);
-                self.session = std::ptr::null_mut();
-            }
-            if !self.context.is_null() {
-                drop(Box::from_raw(self.context));
-                self.context = std::ptr::null_mut();
-            }
+    /// Звільняє все, що тримає вузол. Ідемпотентна: повторний виклик безпечний,
+    /// бо обидва покажчики обнулюються.
+    ///
+    /// # Safety
+    ///
+    /// Викликати лише в головному потоці: сесія SENS не `Send`/`Sync`.
+    unsafe fn release_resources(&mut self) {
+        if !self.session.is_null() {
+            sens_embed_session_free(self.session);
+            self.session = std::ptr::null_mut();
         }
+        if !self.context.is_null() {
+            drop(Box::from_raw(self.context));
+            self.context = std::ptr::null_mut();
+        }
+    }
+
+    fn exit_tree(&mut self) {
+        unsafe { self.release_resources() }
     }
 }
 
