@@ -147,8 +147,16 @@ bool SensRunner::run_frame() {
             return false;
         }
     }
+    if (self_id == ObjectID()) {
+        bind_handles();
+    }
     if (sens_embed_bind_host_handle(session, "цей-вузол", "Node", 1) != 0) {
         return false;
+    }
+    if (resolve_handle(2) != nullptr) {
+        if (sens_embed_bind_host_handle(session, "ціль", "Node", 2) != 0) {
+            return false;
+        }
     }
     if (sens_embed_register_unary(session, "godot-встановити-властивість", "Node",
                                   &SensRunner::on_set_property, &bridge) != 0) {
@@ -206,12 +214,18 @@ void SensRunner::_process(double delta) {
     run_frame();
 }
 
-bool SensRunner::run() {
+// Прив'язка handle. Викликається і з run(), і з run_frame(): раніше
+// кадровий шлях її не робив, і «ціль» лишалась невизначеною.
+void SensRunner::bind_handles() {
     self_id = get_instance_id();
     if (!target_path.is_empty()) {
         Node *target = get_node_or_null(NodePath(target_path));
         target_id = (target != nullptr) ? target->get_instance_id() : ObjectID();
     }
+}
+
+bool SensRunner::run() {
+    bind_handles();
     Ref<FileAccess> file = FileAccess::open(script_path, FileAccess::READ);
     if (file.is_null()) {
         UtilityFunctions::push_error(vformat("sens: не прочитано %s", script_path));
