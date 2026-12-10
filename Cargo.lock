@@ -682,6 +682,7 @@ dependencies = [
  "sens",
  "sens-host",
  "sens-lsp",
+ "sens-win-host",
  "serde",
  "serde_json",
  "wsm-clips-kernel",
@@ -746,6 +747,13 @@ dependencies = [
  "serde-wasm-bindgen",
  "wasm-bindgen",
  "wasm-bindgen-test",
+]
+
+[[package]]
+name = "sens-win-host"
+version = "0.42.3"
+dependencies = [
+ "sens",
 ]
 
 [[package]]
