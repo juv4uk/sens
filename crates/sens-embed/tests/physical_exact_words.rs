@@ -652,6 +652,148 @@ fn raw_t5m_d4_apply_registers_ascii_surface_through_sens_text7() {
     }
 }
 
+unsafe extern "C" fn observe_unary_handle(
+    context: *mut c_void,
+    token: u64,
+    out_result: *mut u32,
+) -> i32 {
+    if context.is_null() || out_result.is_null() {
+        return -1;
+    }
+    unsafe { *context.cast::<u64>() = token; }
+    unsafe { *out_result = sens_embed::SENS_EMBED_TRUE; }
+    0
+}
+
+#[cfg(feature = "physical-t5m")]
+#[test]
+fn c_host_surface_helpers_accept_plain_ascii_and_delegate_text7_to_sens() {
+    const NULLARY_SURFACE: &str = "godot-node-set-property";
+    let nullary_surface = CString::new(NULLARY_SURFACE).unwrap();
+    let unary_surface = CString::new("godot-node-query").unwrap();
+    let handle_surface = CString::new("godot-node-handle").unwrap();
+    let kind = CString::new("GodotNode").unwrap();
+    let physical = encode_t5m_from_exact_word_records(
+        &apply_nullary_capability_records(NULLARY_SURFACE)
+    );
+    let mut invocation_count = 0u32;
+    let mut observed_token = 0u64;
+
+    unsafe {
+        let session = sens_embed::sens_embed_session_new();
+        assert!(!session.is_null());
+        assert_eq!(
+            sens_embed::sens_embed_register_nullary_ascii_surface(
+                session,
+                nullary_surface.as_ptr(),
+                Some(increment_host_counter),
+                (&mut invocation_count as *mut u32).cast(),
+            ),
+            0,
+            "plain ASCII projection is canonicalized by SENS Text7"
+        );
+        assert_eq!(
+            sens_embed::sens_embed_register_unary_ascii_surface(
+                session,
+                unary_surface.as_ptr(),
+                kind.as_ptr(),
+                Some(observe_unary_handle),
+                (&mut observed_token as *mut u64).cast(),
+            ),
+            0
+        );
+        assert_eq!(
+            sens_embed::sens_embed_bind_host_handle_ascii_surface(
+                session,
+                handle_surface.as_ptr(),
+                kind.as_ptr(),
+                0x5a17,
+            ),
+            0
+        );
+
+        let mut diagnostic = sens_embed::SensEmbedEvalDiagnostic::default();
+        assert_eq!(
+            sens_embed::sens_embed_eval_t5m(
+                session, physical.as_ptr(), physical.len(), &mut diagnostic
+            ),
+            0
+        );
+        let message = CStr::from_ptr(diagnostic.value_or_message)
+            .to_string_lossy().into_owned();
+        assert_eq!(
+            diagnostic.status,
+            sens_embed::SENS_EMBED_RESULT_OK,
+            "C++ surface helper registration must resolve via canonical SENS Text7: {message:?}"
+        );
+        assert_eq!(invocation_count, 1);
+        sens_embed::sens_embed_eval_diagnostic_free(&mut diagnostic);
+        sens_embed::sens_embed_session_free(session);
+    }
+}
+
+#[cfg(feature = "physical-t5m")]
+#[test]
+fn c_host_surface_helpers_reject_unrepresentable_projection_without_registration() {
+    const VALID_SURFACE: &str = "godot-node-set-property";
+    let invalid_surface = CString::new("godot-вузол").unwrap();
+    let valid_surface = CString::new(VALID_SURFACE).unwrap();
+    let kind = CString::new("GodotNode").unwrap();
+    let physical = encode_t5m_from_exact_word_records(
+        &apply_nullary_capability_records(VALID_SURFACE)
+    );
+    let mut invocation_count = 0u32;
+
+    unsafe {
+        let session = sens_embed::sens_embed_session_new();
+        assert!(!session.is_null());
+        assert_eq!(
+            sens_embed::sens_embed_register_nullary_ascii_surface(
+                session,
+                invalid_surface.as_ptr(),
+                Some(increment_host_counter),
+                (&mut invocation_count as *mut u32).cast(),
+            ),
+            -2
+        );
+        assert_eq!(
+            sens_embed::sens_embed_register_unary_ascii_surface(
+                session,
+                invalid_surface.as_ptr(),
+                kind.as_ptr(),
+                Some(observe_unary_handle),
+                std::ptr::null_mut(),
+            ),
+            -2
+        );
+        assert_eq!(
+            sens_embed::sens_embed_bind_host_handle_ascii_surface(
+                session,
+                invalid_surface.as_ptr(),
+                kind.as_ptr(),
+                0x5a17,
+            ),
+            -2
+        );
+
+        let mut diagnostic = sens_embed::SensEmbedEvalDiagnostic::default();
+        assert_eq!(
+            sens_embed::sens_embed_eval_t5m(
+                session, physical.as_ptr(), physical.len(), &mut diagnostic
+            ),
+            0
+        );
+        assert_eq!(
+            diagnostic.status,
+            sens_embed::SENS_EMBED_RESULT_LANGUAGE_ERROR,
+            "rejected projection must not register or authorize the valid surface"
+        );
+        assert_eq!(invocation_count, 0);
+        sens_embed::sens_embed_eval_diagnostic_free(&mut diagnostic);
+        sens_embed::sens_embed_session_free(session);
+    }
+}
+
 #[cfg(feature = "physical-t5m")]
 #[test]
 fn raw_t5m_d3072_multiplication_is_stopped_by_sens_runtime_budget() {
