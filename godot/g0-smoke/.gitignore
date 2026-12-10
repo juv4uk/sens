@@ -1,0 +1,3 @@
+godot-cpp/
+project/.godot/
+project/bin/linux/*.so
