@@ -8,9 +8,41 @@
 extern "C" {
 #endif
 
-#define SENS_EMBED_ABI_VERSION 6u
+#define SENS_EMBED_ABI_VERSION 8u
 
 typedef struct SensEmbedSession SensEmbedSession;
+
+enum {
+    SENS_EMBED_RESULT_OK = 0u,
+    SENS_EMBED_RESULT_INVALID_INPUT = 1u,
+    SENS_EMBED_RESULT_LANGUAGE_ERROR = 2u,
+    SENS_EMBED_RESULT_PANIC = 3u,
+    SENS_EMBED_RESULT_INVALID_ARGUMENT = 4u,
+};
+enum {
+    SENS_EMBED_ERROR_NONE = 0u,
+    SENS_EMBED_ERROR_PARSE = 1u,
+    SENS_EMBED_ERROR_UNKNOWN_SYMBOL = 2u,
+    SENS_EMBED_ERROR_ARITY = 3u,
+    SENS_EMBED_ERROR_TYPE = 4u,
+    SENS_EMBED_ERROR_INVALID_FORM = 5u,
+    SENS_EMBED_ERROR_UNSATISFIED_CONDITIONAL = 6u,
+    SENS_EMBED_ERROR_MECHANISM_UNAVAILABLE = 7u,
+    SENS_EMBED_ERROR_OUT_OF_MEMORY = 8u,
+    SENS_EMBED_ERROR_NUMERIC_OVERFLOW = 9u,
+    SENS_EMBED_ERROR_DIVISION_BY_ZERO = 10u,
+};
+
+typedef struct SensEmbedEvalDiagnostic {
+    uint32_t status;
+    uint32_t error_kind;
+    uint64_t span_start;
+    uint64_t span_end;
+    uint64_t physical_form_index;
+    uint64_t physical_word_start;
+    uint64_t physical_word_end;
+    char *value_or_message;
+} SensEmbedEvalDiagnostic;
 typedef int32_t (*SensEmbedNullaryFn)(void *context, uint32_t *out_result);
 typedef int32_t (*SensEmbedUnaryFn)(void *context, uint64_t token, uint32_t *out_result);
 
@@ -38,6 +70,14 @@ int32_t sens_embed_register_unary(
     SensEmbedUnaryFn callback,
     void *context);
 char *sens_embed_eval(SensEmbedSession *session, const char *utf8_source);
+/* Exact-word handoff, not raw T5M: records are [width:u32 BE][width bytes of 0/1].
+   The canonical Zig transport owns raw .sens T5M decoding. */
+char *sens_embed_eval_exact_words(
+    SensEmbedSession *session, const uint8_t *records, size_t records_len);
+int32_t sens_embed_eval_exact_words_diagnostic(
+    SensEmbedSession *session, const uint8_t *records, size_t records_len,
+    SensEmbedEvalDiagnostic *out_result);
+void sens_embed_eval_diagnostic_free(SensEmbedEvalDiagnostic *result);
 /* Densely packed result bits: 8 bits per byte, MSB-first, no padding.
    *out_bit_len is the meaningful bit count; never infer a domain from *out_len. */
 int32_t sens_embed_eval_binary(
