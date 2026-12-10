@@ -12,14 +12,15 @@
 | :--- | :--- | :--- |
 | Публічний embedding-API `crates/sens` існує й достатній | читання `crates/sens/src/lib.rs`, `eval/mod.rs`, `eval/capabilities.rs`, `environment.rs` | **перевірено** |
 | Capability-механізм має policy-allowlist і fail-closed | `environment.rs:416` `with_host_capability_allowlist`, `capabilities.rs:150` | **перевірено** |
-| Godot 4.6.3 — остання стабільна гілка; документація на 4.7 | реліз-нотатки Godot | **перевірено джерелом** |
+| Godot **4.7.2** — остання стабільна (2026-08-18) | список релізів GitHub API | **перевірено** |
 | `godot-rust/gdext` 0.5.6, MSRV 1.94, мінімум Godot 4.2 | crates.io + книга godot-rust | **перевірено джерелом** |
 | `godot-cpp` 10.0.0-stable | релізи godot-cpp | **перевірено джерелом** |
 | `ScriptLanguageExtension` доступний з GDExtension | документація класів Godot | **перевірено джерелом** |
 | GDExtension-реєстрація мовного класу має відомий дефект ініціалізації до 4.6.2 | Godot PR #114131 | **перевірено джерелом** |
 | GDExtension не підтримує Nintendo Switch | документація Godot | **перевірено джерелом** |
-| Збірка `sens-embed` і parity-свідок | GitHub runner `ubuntu-24.04`, Rust stable, Zig 0.16.0 | **PASS** (`7a990ee`, run 48446791507) |
-| Збірка й запуск Godot-частини | `godot`, `g++`, `cmake` — **відсутні** | **NOT_VERIFIED** |
+| Збірка `sens-embed` і parity-свідок | runner `ubuntu-24.04`, Rust stable, Zig 0.16.0 | **PASS** |
+| Вертикальний зріз у Godot 4.7.2 headless | runner `ubuntu-24.04`, godot-cpp 10.0.0 | **PASS** (`51f7e5c`, run 48453350942) |
+| Збірка й запуск Godot-частини локально | `godot`, `g++`, `cmake` — **відсутні** | **NOT_VERIFIED** (але пройдено на раннері) |
 
 ---
 
@@ -197,8 +198,8 @@ GDExtension офіційно **не підтримує Nintendo Switch**. Для
 - Завантаження розширення в Godot (немає `godot`).
 - Виконання `.sens` усередині Godot.
 - Будь-який parity-свідок.
-- Точна версія Godot, доступна як стабільна на 2026-12-10 (документація
-  показує 4.7, реліз-нотатки — 4.6.3; розбіжність не усунена).
+- ~~Точна версія Godot~~ — усунено: **4.7.2-stable** (2026-08-18), за списком
+  релізів GitHub API.
 
 ---
 

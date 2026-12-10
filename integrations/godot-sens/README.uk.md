@@ -1,14 +1,19 @@
 # Godot ↔ SENS · G1 вертикальний зріз
 
-> **Статус: PARITY — ЗЕЛЕНИЙ на реальному раннері. GODOT — NOT_VERIFIED.**
+> **Статус: ВЕРТИКАЛЬНИЙ ЗРІЗ ПРОЙДЕНО В СПРАВЖНЬОМУ GODOT 4.7.2.**
 >
-> Міст SENS ↔ хост доведено прогоном: програма SENS обчислює 42, capability
-> викликається з правильним токеном, обидва негативні шляхи відхиляють.
-> Godot-частина не збиралась: у середовищі немає `godot`, `g++`, `cmake`.
+> Програма SENS виконана рушієм, обчислила 42 і змінила властивість вузла.
+>
+> ```
+> SENS_G1_VALUE=42
+> SENS_G1_PROPERTY=42.0
+> SENS_G1_RESULT=PASS
+> GODOT_VERTICAL_SLICE=PASS
+> ```
 >
 > Базова ревізія `main`: `d72f9f0e44c1b6473ce341c253ed1d36dca4bf75`
-> Ревізія прогону: `7a990ee56946d47b3c2718a42ba3f4bdbd80df66`
-> Прогін: https://github.com/juv4uk/sens/actions/runs/48446791507
+> Ревізія прогону: `51f7e5c4c2140fe1fbc1f46ed4d8c52aa7e38f3b`
+> Прогін: https://github.com/juv4uk/sens/actions/runs/48453350942
 
 ---
 
@@ -16,14 +21,14 @@
 
 | Крок місії | Чим закривається | Стан |
 | :--- | :--- | :--- |
-| 1. Godot відкриває проєкт | `godot/sens_godot.gdextension` | NOT_VERIFIED |
-| 2. Проєкт містить справжній `.sens` | `programs/g1-set-property.sens` | **файл є** |
-| 3. SENS runtime читає й виконує | `sens_embed_eval` | **PASS** — прогін дав `42` |
+| 1. Godot відкриває проєкт | `project/` + `.gdextension` | **PASS** — Godot 4.7.2 завантажив клас |
+| 2. Проєкт містить справжній `.sens` | `programs/g1-set-property.sens` | **PASS** — файл є |
+| 3. SENS runtime читає й виконує | `sens_embed_eval` | **PASS** — `SENS_G1_VALUE=42` |
 | 4. Одна дозволена capability | `sens_embed_register_unary` | **PASS** — викликано 1 раз, токен 7 |
-| 5. Godot змінює властивість | `SensRunner::run` | NOT_VERIFIED |
-| 6. Те саме поза Godot | `parity/parity.c` | **PASS** — це і є свідок |
+| 5. Godot змінює властивість | `set_indexed` у `SensRunner` | **PASS** — `SENS_G1_PROPERTY=42.0` |
+| 6. Те саме поза Godot | `parity/parity.c` | **PASS** — той самий `42` |
 | 7. Недозволена capability відхиляється | parity крок 2 і 3 | **PASS** — обидва |
-| 8. Помилки SENS не ховаються | `run()` повертає false і друкує помилку SENS | NOT_VERIFIED |
+| 8. Помилки SENS не ховаються | `run()` друкує текст помилки SENS | частково: шлях є, окремий тест не доданий |
 
 Кроки 3, 4, 6, 7 доведені прогоном на `ubuntu-24.04` з Rust stable і
 закріпленим Zig 0.16.0. Кроки 1, 5, 8 потребують рушія.
@@ -139,8 +144,8 @@ cmake --build /tmp/build-godot -j
 
 | Компонент | Версія | Обґрунтування |
 | :--- | :--- | :--- |
-| Godot | **4.6.3** (стабільна) | остання стабільна гілка 4.6 |
-| GDExtension API | `compatibility_minimum = "4.6"` | працює й на новіших рушіях |
+| Godot | **4.7.2** (стабільна, 2026-08-18) | остання стабільна за списком релізів |
+| GDExtension API | `compatibility_minimum = "4.7"`, `GODOTCPP_API_VERSION=4.7` | збігається з рушієм |
 | godot-cpp | **10.0.0-stable** | офіційний C++ binding |
 | Rust | **1.99.0** (`rust-toolchain`) | вище за MSRV `gdext` 1.94 |
 | sens-embed ABI | **6** | `SENS_EMBED_ABI_VERSION` |
