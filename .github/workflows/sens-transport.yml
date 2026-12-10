@@ -1,0 +1,42 @@
+name: SENS physical transport witness
+
+on:
+  push:
+    branches:
+      - refactor/shared-zig-transport
+  pull_request:
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/sens-transport/**"
+      - "crates/sens-cli/**"
+      - ".github/actions/install-zig/**"
+      - ".github/workflows/sens-transport.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  physical-transport:
+    name: Zig T5M bytes → exact words → SENS runtime
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact checkout revision
+        shell: bash
+        run: |
+          expected="${{ github.event.pull_request.head.sha || github.sha }}"
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$expected"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.99.0"
+      - uses: ./.github/actions/install-zig
+      - name: Verify pinned Zig
+        run: test "$(zig version)" = "0.16.0"
+      - name: Run physical T5M → SENS runtime witness
+        run: cargo test --locked -p sens-transport
+      - name: Verify sens-cli transport re-export
+        run: cargo check --locked -p sens-cli --features zig-transport --bin sens
