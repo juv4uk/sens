@@ -1,0 +1,35 @@
+#include "sens_embed.h"
+
+#include <stddef.h>
+
+/* Compile-time conformance witness for the public C embedding header. */
+_Static_assert(SENS_EMBED_ABI_VERSION == 9u, "unexpected SENS embedding ABI");
+_Static_assert(sizeof(((SensEmbedEvalDiagnostic *)0)->status) == sizeof(uint32_t),
+               "diagnostic status must remain u32");
+_Static_assert(sizeof(((SensEmbedEvalDiagnostic *)0)->physical_word_start) == sizeof(uint64_t),
+               "physical word coordinates must remain u64");
+
+typedef int32_t (*SensEmbedEvalT5mSignature)(
+    SensEmbedSession *,
+    const uint8_t *,
+    size_t,
+    SensEmbedEvalDiagnostic *);
+
+static SensEmbedEvalT5mSignature const sens_embed_eval_t5m_signature =
+    &sens_embed_eval_t5m;
+
+/* Keep the declared functions type-checked without linking a runtime library. */
+void sens_embed_abi_header_compile_witness(void) {
+    SensEmbedEvalDiagnostic diagnostic = {0};
+    SensEmbedSession *session = NULL;
+    const uint8_t physical_bytes[] = {0};
+
+    (void)sens_embed_abi_version();
+    (void)sens_embed_eval_t5m(
+        session,
+        physical_bytes,
+        sizeof(physical_bytes),
+        &diagnostic);
+    sens_embed_eval_diagnostic_free(&diagnostic);
+    (void)sens_embed_eval_t5m_signature;
+}
