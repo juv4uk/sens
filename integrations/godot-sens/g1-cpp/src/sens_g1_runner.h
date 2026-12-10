@@ -17,6 +17,7 @@ class SensG1Runner;
 struct SensG1NodeContext {
     godot::SensG1Runner *owner = nullptr;
     godot::NodePath target_path;
+    uint64_t target_instance_id = 0;
     uint64_t generation = 0;
     uint64_t active_generation = 0;
     uint32_t invocations = 0;
@@ -39,7 +40,7 @@ public:
     enum TestMode : int64_t {
         TEST_POSITIVE = 0,
         TEST_WRONG_KIND = 1,
-        TEST_STALE_GENERATION = 2,
+        TEST_STALE_HANDLE = 2,
     };
 
     SensG1Runner() = default;
