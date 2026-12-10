@@ -80,6 +80,21 @@ jobs:
             *) echo "::error::EXPECTED_42"; exit 1 ;;
           esac
 
+      - name: S0.4 — SENS читає факти про залізо
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          BIN="$PWD/target/debug/sens.exe"
+          OUT="$("$BIN" examples/win-host/system-facts.lisp 2>&1)"; RC=$?
+          echo "EXIT_FACTS=$RC"
+          echo "OUT_FACTS=$OUT"
+          case "$OUT" in
+            *overflowed*) echo "::error::STACK_OVERFLOW"; exit 1 ;;
+            *"platform=windows"*) echo "S0.4=PASS" ;;
+            *) echo "::error::EXPECTED_PLATFORM"; exit 1 ;;
+          esac
+
       - name: Підсумок
         if: always()
         shell: pwsh
