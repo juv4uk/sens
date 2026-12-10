@@ -17,6 +17,7 @@
 | `project/check-project.py` | структурна перевірка проєкту без Godot |
 | `capabilities.contract.json` | машиночитоме оголошення capabilities моста |
 | `check-capability-contract.py` | звірка контракт ↔ міст ↔ скрипти |
+| `check-abi-header.py` | звірка `sens_embed.h` ↔ Rust-код `sens-embed` |
 
 ## Програма-зразок
 
