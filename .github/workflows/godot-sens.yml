@@ -72,14 +72,14 @@ jobs:
           unzip -q godot.zip
           chmod +x Godot_v4.7.2-stable_linux.x86_64
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --version
-      - name: Зібрати пробу розширення (Zig як C-компілятор)
+      - name: Зібрати пробу розширення
+        # На раннері є штатний cc; Zig потрібен лише там, де компілятора немає
+        # (наприклад у пісочниці розробки). build.sh бере CC, якщо задано.
         run: |
           set -euo pipefail
-          pip install ziglang
-          ZIG="$(python3 -c 'import ziglang,os;print(os.path.join(os.path.dirname(ziglang.__file__),"ziglang","zig"))')"
-          chmod +x "$ZIG"
           cd docs/integrations/godot-sens/smoke
-          ZIG="$ZIG" bash build.sh
+          bash build.sh
+          test -f bin/libsmoke.so
       - name: Зареєструвати власну мову в рушії
         run: |
           set -euo pipefail

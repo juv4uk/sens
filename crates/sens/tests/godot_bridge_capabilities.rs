@@ -239,14 +239,26 @@ fn the_same_program_runs_outside_godot_with_a_comparable_result() {
 fn the_bridge_does_not_add_language_primitives() {
     // Доказ, що семантику визначає SENS: ці імена — звичайні здатності,
     // зареєстровані ззовні. Без реєстрації мова їх не знає.
+    //
+    // **Чому не `godot-node-handle`.** Реєстр здатностей процес-глобальний
+    // (`capabilities.rs:62`), тож попередні тести в тому ж процесі вже його
+    // зареєстрували. Беремо ім'я, якого не реєструє ніщо.
     let mut bare = Session::bare();
-    let error = sens::eval_program(r#"(godot-node-handle "Player")"#, &mut bare)
+    let error = sens::eval_program(r#"(godot-node-never-registered "Player")"#, &mut bare)
         .expect_err("без реєстрації назва невідома");
     assert_eq!(
         error.kind,
         sens::ErrorKind::UnknownSymbol,
         "міст не додає мові примітивів — лише реєструє здатності"
     );
+
+    // І те саме ім'я, зареєстроване, одразу стає видимим — доказ, що механізм
+    // саме реєстрація, а не вбудована назва.
+    sens::register_evaluated_capability("godot-node-never-registered", 1, godot_node_handle);
+    let mut after = Session::bare();
+    let result = sens::eval_program(r#"(godot-node-never-registered "Player")"#, &mut after)
+        .expect("після реєстрації назва мусить працювати");
+    assert!(matches!(result.value, Value::HostHandle { .. }));
 }
 
 // --- Позитивний контроль, байт-у-байт ------------------------------------
