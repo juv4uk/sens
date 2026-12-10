@@ -286,6 +286,161 @@ pub fn evaluate_cpu_topology_raw(
     Ok(Value::String(Rc::from(cpu_topology_facts().as_str())))
 }
 
+
+// ── GPU ────────────────────────────────────────────────────────────────────
+
+/// Адаптери GPU: ім'я, виробник, пристрій, виділена відеопам'ять.
+///
+/// Windows: DXGI. `CreateDXGIFactory1` → `EnumAdapters1` → `GetDesc1`.
+/// Це user mode, без адмін-прав і без драйвера.
+#[cfg(windows)]
+fn gpu_adapters_facts() -> String {
+    use std::ffi::c_void;
+
+    #[repr(C)]
+    struct Guid {
+        data1: u32,
+        data2: u16,
+        data3: u16,
+        data4: [u8; 8],
+    }
+
+    // IID_IDXGIFactory1 = {770aae78-f26f-4dba-a829-253c83d1b387}
+    const IID_IDXGI_FACTORY1: Guid = Guid {
+        data1: 0x770a_ae78,
+        data2: 0xf26f,
+        data3: 0x4dba,
+        data4: [0xa8, 0x29, 0x25, 0x3c, 0x83, 0xd1, 0xb3, 0x87],
+    };
+
+    /// DXGI_ADAPTER_DESC1, x64: 308 байтів даних, 312 з вирівнюванням.
+    #[repr(C)]
+    struct AdapterDesc1 {
+        description: [u16; 128],
+        vendor_id: u32,
+        device_id: u32,
+        sub_sys_id: u32,
+        revision: u32,
+        dedicated_video_memory: usize,
+        dedicated_system_memory: usize,
+        shared_system_memory: usize,
+        adapter_luid: [u32; 2],
+        flags: u32,
+    }
+
+    #[link(name = "dxgi")]
+    extern "system" {
+        fn CreateDXGIFactory1(riid: *const Guid, factory: *mut *mut c_void) -> i32;
+    }
+
+    // Індекси методів у vtable COM. Пораховано від IUnknown:
+    //   0..2  QueryInterface/AddRef/Release
+    //   3..6  IDXGIObject
+    //   7..11 IDXGIFactory  (7 EnumAdapters, 8 MakeWindowAssociation,
+    //                        9 GetWindowAssociation, 10 CreateSwapChain,
+    //                        11 CreateSoftwareAdapter)
+    //   12    IDXGIFactory1::EnumAdapters1
+    const VTABLE_ENUM_ADAPTERS1: usize = 12;
+    //   IDXGIAdapter: 7 EnumOutputs, 8 GetDesc, 9 CheckInterfaceSupport
+    //   IDXGIAdapter1: 10 GetDesc1
+    const VTABLE_GET_DESC1: usize = 10;
+    //   2 = Release у будь-якому COM-інтерфейсі
+    const VTABLE_RELEASE: usize = 2;
+
+    type EnumAdapters1 = unsafe extern "system" fn(*mut c_void, u32, *mut *mut c_void) -> i32;
+    type GetDesc1 = unsafe extern "system" fn(*mut c_void, *mut AdapterDesc1) -> i32;
+    type Release = unsafe extern "system" fn(*mut c_void) -> u32;
+
+    unsafe fn vtable_entry<T: Copy>(object: *mut c_void, index: usize) -> T {
+        let vtable = *(object as *mut *const usize);
+        std::mem::transmute_copy(&*vtable.add(index))
+    }
+
+    let mut factory: *mut c_void = std::ptr::null_mut();
+    let hr = unsafe { CreateDXGIFactory1(&IID_IDXGI_FACTORY1, &mut factory) };
+    if hr < 0 || factory.is_null() {
+        return "gpus=0 detail=dxgi-unavailable".to_owned();
+    }
+
+    let mut parts: Vec<String> = Vec::new();
+    let mut index: u32 = 0;
+    loop {
+        let mut adapter: *mut c_void = std::ptr::null_mut();
+        let enum_adapters: EnumAdapters1 = unsafe { vtable_entry(factory, VTABLE_ENUM_ADAPTERS1) };
+        let hr = unsafe { enum_adapters(factory, index, &mut adapter) };
+        if hr < 0 || adapter.is_null() {
+            break;
+        }
+
+        let mut desc: AdapterDesc1 = unsafe { std::mem::zeroed() };
+        let get_desc: GetDesc1 = unsafe { vtable_entry(adapter, VTABLE_GET_DESC1) };
+        let hr = unsafe { get_desc(adapter, &mut desc) };
+        if hr >= 0 {
+            let name = {
+                let end = desc
+                    .description
+                    .iter()
+                    .position(|&unit| unit == 0)
+                    .unwrap_or(desc.description.len());
+                String::from_utf16_lossy(&desc.description[..end])
+            };
+            let vram_mb = desc.dedicated_video_memory as u64 / (1024 * 1024);
+            // Пробіли в імені ламають розбір «ключ=значення», тому замінюємо.
+            let safe_name: String = name
+                .chars()
+                .map(|c| if c.is_whitespace() { '_' } else { c })
+                .collect();
+            parts.push(format!(
+                "gpu{}={} vendor=0x{:04x} device=0x{:04x} vram_mb={}",
+                index, safe_name, desc.vendor_id, desc.device_id, vram_mb
+            ));
+        }
+
+        let release: Release = unsafe { vtable_entry(adapter, VTABLE_RELEASE) };
+        unsafe {
+            release(adapter);
+        }
+        index += 1;
+        if index >= 16 {
+            break;
+        }
+    }
+
+    let release_factory: Release = unsafe { vtable_entry(factory, VTABLE_RELEASE) };
+    unsafe {
+        release_factory(factory);
+    }
+
+    if parts.is_empty() {
+        "gpus=0".to_owned()
+    } else {
+        format!("gpus={} {}", parts.len(), parts.join(" "))
+    }
+}
+
+#[cfg(not(windows))]
+fn gpu_adapters_facts() -> String {
+    // На Linux перелік GPU можна дістати з /sys/class/drm, але це окрема
+    // робота; тут чесно повертаємо нуль, а не вигадуємо.
+    "gpus=0".to_owned()
+}
+
+/// `gpu-adapters-raw` — перелік адаптерів GPU.
+pub fn evaluate_gpu_adapters_raw(
+    arguments: &[(Value, Span)],
+    _environment: &Environment,
+    span: Span,
+) -> Result<Value, LanguageError> {
+    if !arguments.is_empty() {
+        return Err(LanguageError::new(
+            ErrorKind::Arity,
+            "gpu-adapters-raw expects exactly zero arguments",
+            span,
+        ));
+    }
+    Ok(Value::String(Rc::from(gpu_adapters_facts().as_str())))
+}
+
 // ── Capability ─────────────────────────────────────────────────────────────
 
 /// `system-info-raw` — один рядок фактів про хост.
@@ -362,6 +517,23 @@ mod tests {
             .and_then(|value| value.parse().ok())
             .expect("cores present");
         assert!(cores > 0, "cores should be positive, got {cores}");
+    }
+
+    #[test]
+    fn gpu_facts_report_count() {
+        let text = gpu_adapters_facts();
+        assert!(text.starts_with("gpus="), "unexpected gpu facts: {text}");
+    }
+
+    #[test]
+    fn gpu_rejects_arguments() {
+        let environment = Environment::root();
+        let result = evaluate_gpu_adapters_raw(
+            &[(Value::Nil, Span::default())],
+            &environment,
+            Span::default(),
+        );
+        assert!(result.is_err(), "arity must be enforced");
     }
 
     #[test]
