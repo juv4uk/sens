@@ -97,6 +97,13 @@ def main() -> int:
     rust = rust_exports()
     header = header_declarations()
 
+    # Порожні множини не доводять узгодженість: без цих guard-ів два
+    # порожні/непрочитані переліки могли дати хибний ABI-HEADER-OK.
+    if not rust:
+        problems.append("у crates/sens-embed/src/lib.rs не знайдено жодної C ABI export-функції")
+    if not header:
+        problems.append("у sens_embed.h не знайдено жодного оголошення sens_embed_*")
+
     for name in sorted(rust):
         if name not in header:
             problems.append(f"{name} є в lib.rs, але не оголошена в заголовку")
