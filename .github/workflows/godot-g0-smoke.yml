@@ -60,4 +60,4 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          integrations/godot-sens/smoke/run-smoke.sh "$GODOT"
+          bash integrations/godot-sens/smoke/run-smoke.sh "$GODOT"
