@@ -1,0 +1,26 @@
+; G1 · тестовий проєкт Godot для SENS.
+;
+; Мінімальний проєкт, який доводить вертикальний шлях:
+; сцена → вузол → .sens-файл → SENS runtime → одна Godot capability.
+;
+; Версія рушія зафіксована в docs/integrations/godot-sens/G0-VERSIONS.uk.md:
+; Godot 4.7.2-stable, GDExtension API 4.7.
+
+config_version=5
+
+[application]
+
+config/name="SENS G1"
+config/description="Вертикальний зразок: .sens-програма змінює властивість Node"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=1
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

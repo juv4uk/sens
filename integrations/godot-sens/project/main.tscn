@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+; Тестова сцена G1: вузол класу SensScriptNode (клас реєструє
+; GDExtension-адаптер), до якого прикріплено справжню .sens-програму.
+;
+; На G1 .sens НЕ є Godot Script resource: адаптер читає файл сам за
+; властивістю script_path. Підключення .sens як Script — це G3
+; (ScriptLanguageExtension), і робити його тут означало б імітувати
+; інтеграцію, якої ще немає.
+;
+; Очікування: після одного кадру position.x вузла стає 1.0 — саме це
+; перевіряє parity-свідок поза Godot.
+
+[node name="Main" type="Node"]
+
+[node name="Actor" type="SensScriptNode" parent="."]
+script_path = "res://node.sens"
