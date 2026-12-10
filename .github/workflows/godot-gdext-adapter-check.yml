@@ -23,6 +23,6 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.99.0
       - name: Compile GDExtension crate outside the workspace
         run: cargo check --manifest-path integrations/godot-sens/Cargo.toml --lib
