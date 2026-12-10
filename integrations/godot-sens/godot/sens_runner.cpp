@@ -115,8 +115,12 @@ bool SensRunner::run() {
     // Механічний запис. Значення — з SENS, не з цього файлу.
     const double value = text.to_float();
     set(property_name, value);
+
+    // Зчитуємо НЕ через get("position:x"): індексований get повертає null.
+    // Читаємо саму властивість, щоб свідок доводив реальну зміну стану.
+    const Vector2 position = get_position();
     UtilityFunctions::print(vformat("SENS_G1_VALUE=%s", text));
-    UtilityFunctions::print(vformat("SENS_G1_PROPERTY=%s", String(get(property_name))));
+    UtilityFunctions::print(vformat("SENS_G1_PROPERTY=%s", position.x));
     return true;
 }
 
