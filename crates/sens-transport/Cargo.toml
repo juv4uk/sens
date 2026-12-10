@@ -8,6 +8,9 @@ description = "Shared SENS physical transport ABI backed by the canonical Zig co
 [lib]
 path = "src/lib.rs"
 
+[dependencies]
+sens = { path = "../sens", default-features = false }
+
 [features]
 default = ["zig-transport"]
 # Without this feature, no Rust fallback is provided and the transport module
