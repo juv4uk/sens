@@ -1,0 +1,15 @@
+[package]
+name = "sens-win-host"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# НЕ входить до members кореневого Cargo.toml, поки не скомпільований:
+# некомпільований Rust не має робити main червоним. Див. COORDINATION.uk.md.
+
+[dependencies]
+sens = { path = "../sens" }
+
+[target.'cfg(windows)'.dependencies]
+# Win32 береться напряму через extern "system", без сторонніх крейтів:
+# менше поверхні, менше версій, жодного прихованого шару.
