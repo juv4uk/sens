@@ -682,6 +682,7 @@ dependencies = [
  "sens",
  "sens-host",
  "sens-lsp",
+ "sens-transport",
  "serde",
  "serde_json",
  "wsm-clips-kernel",
@@ -724,6 +725,13 @@ dependencies = [
 [[package]]
 name = "sens-semantic"
 version = "0.42.3"
+dependencies = [
+ "sens",
+]
+
+[[package]]
+name = "sens-transport"
+version = "0.1.0"
 dependencies = [
  "sens",
 ]

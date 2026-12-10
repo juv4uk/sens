@@ -1,6 +1,6 @@
-// Zig owns the DEFAULT sens-cli physical transport. The Rust-only CLI is an
-// explicit --no-default-features compatibility build, never a silent fallback.
-// Standalone SENS core/WASM do not inherit the sens-cli physical backend.
+// Build the shared, host-neutral Zig physical transport ABI. No Rust codec
+// fallback exists: builds that opt into this transport require the repository's
+// pinned Zig compiler and the canonical Zig source. SENS owns all semantics.
 use std::{env, path::PathBuf, process::Command};
 
 fn pinned_zig_compiler(_pinned: &str) -> std::ffi::OsString {
@@ -101,7 +101,7 @@ fn main() {
     let target_arch = env::var("CARGO_CFG_TARGET_ARCH").expect("CARGO_CFG_TARGET_ARCH");
     assert!(
         target_os != "wasi" || target_env == "p1",
-        "sens-cli Zig transport currently supports WASI Preview 1 only; Preview 2 uses the separate sens-wasi crate"
+        "sens-transport currently supports WASI Preview 1 only; Preview 2 uses the separate sens-wasi crate"
     );
     let portable_linux = env::var("SENS_ZIG_PORTABLE_LINUX").unwrap_or_default() == "1";
     let archive_name = if target_env == "msvc" {
