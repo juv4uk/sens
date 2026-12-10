@@ -1,0 +1,39 @@
+{
+  "schema": "sens-godot-capability-contract/v1",
+  "stage": "G1 physical T5M proof",
+  "godot": "4.7.2-stable",
+  "binding": "godot-cpp 10.0.0-stable",
+  "abi": 9,
+  "capabilities": [
+    {
+      "surface": "godot-commit-node-x",
+      "registration": "session-local unary",
+      "argument_kind": "Node",
+      "effect": "authorizes the host to commit the final successful SENS numeric result to Target.position.x",
+      "return": "SENS true",
+      "thread": "Godot main thread only",
+      "lifetime": "one SENS session; callback context remains valid until session_free"
+    }
+  ],
+  "handles": [
+    {
+      "surface": "godot-test-node",
+      "kind": "Node",
+      "payload": "opaque Godot instance ID token",
+      "validation": [
+        "callback token equals the registered target instance ID",
+        "target remains a live Godot object inside the scene tree",
+        "runner instance remains live",
+        "runner generation equals the captured session generation",
+        "callback executes on the Godot main thread"
+      ],
+      "pointer_policy": "native pointers remain host-owned in callback context and are never passed to SENS"
+    }
+  ],
+  "semantic_boundary": {
+    "physical_reader": "sens-embed ABI v9 using shared canonical Zig T5M decoder",
+    "domain_admission": "SENS ExactDomainWord",
+    "execution": "SENS PhysicalT5Program and existing Session",
+    "godot_adapter": "byte loading, per-session capability registration, numeric result marshaling, Node property write"
+  }
+}

@@ -1,0 +1,122 @@
+name: Godot physical SENS G1 — C++ GDExtension
+
+on:
+  push:
+    branches:
+      - godot/g1-physical-t5m-cpp
+    paths:
+      - "integrations/godot-sens/g1-cpp/**"
+      - ".github/workflows/godot-physical-g1-cpp.yml"
+      - "crates/sens-embed/**"
+      - "crates/sens-transport/**"
+      - "crates/sens/src/**"
+  pull_request:
+    paths:
+      - "integrations/godot-sens/g1-cpp/**"
+      - ".github/workflows/godot-physical-g1-cpp.yml"
+      - "crates/sens-embed/**"
+      - "crates/sens-transport/**"
+      - "crates/sens/src/**"
+
+permissions:
+  contents: read
+
+jobs:
+  physical-g1:
+    name: Physical .sens → Zig → SENS → Godot Node + standalone parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.99.0"
+      - uses: ./.github/actions/install-zig
+      - name: Verify pinned Zig and build tools
+        run: |
+          test "$(zig version)" = "0.16.0"
+          cmake --version
+          c++ --version
+
+      - name: Generate physical SENS fixtures with the canonical Zig encoder
+        run: |
+          cargo run --manifest-path integrations/godot-sens/g1-cpp/tools/fixture-gen/Cargo.toml \
+            --bin generate -- integrations/godot-sens/g1-cpp/project/programs
+          file integrations/godot-sens/g1-cpp/project/programs/*.sens
+
+      - name: Execute the exact same physical file through standalone SENS ABI
+        run: |
+          set -euo pipefail
+          cargo run --manifest-path integrations/godot-sens/g1-cpp/tools/fixture-gen/Cargo.toml \
+            --bin standalone -- integrations/godot-sens/g1-cpp/project/programs/positive.sens \
+            | tee /tmp/sens-standalone.log
+          grep -q "G1_STANDALONE=PASS value=42 node_x=42" /tmp/sens-standalone.log
+
+      - name: Build the canonical SENS embedding static library
+        run: cargo build --locked -p sens-embed --release
+
+      - name: Download Godot 4.7.2 stable and official godot-cpp 10.0.0
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            -o /tmp/godot.zip \
+            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --version
+          git clone --depth 1 --branch 10.0.0-stable \
+            https://github.com/godotengine/godot-cpp /tmp/godot-cpp
+
+      - name: Build C++ GDExtension against Godot API 4.7
+        run: |
+          cmake -S integrations/godot-sens/g1-cpp \
+            -B /tmp/sens-godot-build \
+            -DGODOT_CPP_PATH=/tmp/godot-cpp \
+            -DGODOTCPP_API_VERSION=4.7 \
+            -DSENS_EMBED_STATIC_LIB="$PWD/target/release/libsens_embed.a" \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/sens-godot-build --parallel "$(nproc)"
+
+      - name: Assemble the isolated Godot test project
+        run: |
+          set -euo pipefail
+          PROJECT=integrations/godot-sens/g1-cpp/project
+          mkdir -p "$PROJECT/bin" "$PROJECT/programs"
+          cp /tmp/sens-godot-build/libsens_godot_g1.so "$PROJECT/bin/"
+          cp integrations/godot-sens/g1-cpp/godot-sens.gdextension "$PROJECT/bin/"
+
+      - name: Import and register the C++ GDExtension
+        run: |
+          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
+            --headless --editor --path integrations/godot-sens/g1-cpp/project --quit \
+            2>&1 | tee /tmp/sens-godot-import.log
+
+      - name: Execute the physical SENS program in Godot
+        run: |
+          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
+            --headless --path integrations/godot-sens/g1-cpp/project --quit-after 2 \
+            2>&1 | tee /tmp/sens-godot-g1.log
+
+      - name: Assert positive, parity, and fail-closed witnesses
+        run: |
+          set -euo pipefail
+          grep -q "G1_STANDALONE=PASS value=42 node_x=42" /tmp/sens-standalone.log
+          grep -q "GODOT_G1_POSITIVE=PASS value=42" /tmp/sens-godot-g1.log
+          grep -q "GODOT_G1_NODE_X=42" /tmp/sens-godot-g1.log
+          grep -q "GODOT_G1_UNKNOWN_CAPABILITY=PASS" /tmp/sens-godot-g1.log
+          grep -q "GODOT_G1_DENIED_CAPABILITY=PASS" /tmp/sens-godot-g1.log
+          grep -q "GODOT_G1_WRONG_KIND=PASS" /tmp/sens-godot-g1.log
+          grep -q "GODOT_G1_STALE_GENERATION=PASS" /tmp/sens-godot-g1.log
+          grep -q "GODOT_G1_MALFORMED_T5M=PASS" /tmp/sens-godot-g1.log
+          grep -q "GODOT_G1_VERTICAL_SLICE=PASS" /tmp/sens-godot-g1.log
+
+      - name: Preserve standalone, import, and Godot logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-physical-sens-g1
+          path: |
+            /tmp/sens-standalone.log
+            /tmp/sens-godot-import.log
+            /tmp/sens-godot-g1.log
+          if-no-files-found: warn

@@ -1,0 +1,8 @@
+[gd_scene load_steps=1 format=3]
+
+[node name="Main" type="Node2D"]
+
+[node name="Runner" type="SensPhysicalRunner" parent="."]
+
+[node name="Target" type="Node2D" parent="Runner"]
+position = Vector2(5, 0)
