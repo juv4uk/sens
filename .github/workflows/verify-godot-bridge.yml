@@ -121,6 +121,18 @@ jobs:
           cp integrations/godot-sens/programs/*.sens "$P/programs/"
           ls -R "$P"
 
+      - name: Імпорт проєкту (реєстрація GDExtension)
+        run: |
+          set -euo pipefail
+          P=integrations/godot-sens/project
+          # Без імпорту Godot не сканує .gdextension, і клас не реєструється.
+          set +e
+          "$GODOT_BIN" --headless --path "$P" --import 2>&1 | tee /tmp/import.log
+          IMPORT_RC=${PIPESTATUS[0]}
+          set -e
+          echo "код імпорту: $IMPORT_RC"
+          grep -iE "sensrunner|gdextension|error" /tmp/import.log | head -20 || true
+
       - name: Прогнати Godot headless
         run: |
           set -euo pipefail
