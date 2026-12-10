@@ -94,6 +94,15 @@ jobs:
             *"platform=windows"*) echo "S0.4=PASS" ;;
             *) echo "::error::EXPECTED_PLATFORM"; exit 1 ;;
           esac
+          # Негативний контроль: латинська поверхня з джерела недосяжна.
+          printf '(system-info-raw)\n' > "$RUNNER_TEMP/latin.lisp"
+          OUTL="$("$BIN" "$RUNNER_TEMP/latin.lisp" 2>&1)"; RCL=$?
+          echo "EXIT_LATIN=$RCL"
+          echo "OUT_LATIN=$OUTL"
+          case "$OUTL" in
+            *"D7 v2 glyph"*) echo "S0.5=PASS (латиниця з джерела недосяжна)" ;;
+            *) echo "::error::LATIN_UNEXPECTED=$OUTL"; exit 1 ;;
+          esac
 
       - name: Підсумок
         if: always()
