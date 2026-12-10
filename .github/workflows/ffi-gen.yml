@@ -40,7 +40,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if grep -rn 'unsafe' crates/sens-ffi-gen/src/ ; then
+          # Шукаємо СПРАВЖНІ конструкції, а не слово в документації.
+          # Перша версія перевірки падала на власному ж коментарі
+          # «Нуль unsafe» і на атрибуті forbid(unsafe_code) — це той самий
+          # клас помилки, що й grep по тексту замість прогону.
+          if grep -rnE 'unsafe[[:space:]]*(\{|fn|impl|trait)' crates/sens-ffi-gen/src/ \
+             | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(//|#!?)' ; then
             echo "FFI_GEN_UNSAFE_FOUND"; exit 1
           fi
           echo "FFI_GEN_NO_UNSAFE=PASS"
