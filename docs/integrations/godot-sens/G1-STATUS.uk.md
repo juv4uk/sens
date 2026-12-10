@@ -44,7 +44,7 @@ PR #6684 на останньому перевіреному head `466d95647f2812
 
 ## SENS embedding ABI v8 · компонентний PASS
 
-PR #6679, latest head `4dc4d1ec7b78ce9f8f81a12b10f84b62aa14c146`. Попередній exact-head run на head `f83a553...` [48473938037](https://github.com/juv4uk/sens/actions/runs/48473938037) завершився **SUCCESS, 11/11 tests**. Він підтверджує decoded exact-word → D4 APPLY → session-local callback рівно один раз, structured diagnostics, fail-closed session policy та runtime budgets. Новий head `4dc4d1...` включив merge `main@27031054...`; його exact-head run [48474263308](https://github.com/juv4uk/sens/actions/runs/48474263308) був **IN_PROGRESS** на останньому poll. Поточний main уже просунувся далі до `be27f771...`, отже цей PR ще не синхронізований із найновішою базою.
+PR #6679, latest head `4dc4d1ec7b78ce9f8f81a12b10f84b62aa14c146`. Exact-head PR run [48474263308](https://github.com/juv4uk/sens/actions/runs/48474263308) завершився **SUCCESS, 11/11 tests**. Він підтверджує decoded exact-word → D4 APPLY → session-local callback рівно один раз, structured diagnostics, fail-closed session policy та runtime budgets. Цей head включив merge `main@27031054...`, але поточний main уже просунувся до `be27f771...`; PR base metadata ще `3cc2aff...`, compare з актуальним main — **8 ahead / 2 behind**. Потрібен наступний sync з `be27f771...` і повторний exact-head run.
 
 ABI v8 має:
 
@@ -54,7 +54,7 @@ ABI v8 має:
 - structured diagnostics із SENS `ErrorKind`, span failing D2 form та decoded physical-word range;
 - fail-closed malformed/non-bit input і окремі перевірки parser/runtime budgets.
 
-Тест `physical_d4_apply_invokes_only_the_session_local_host_callable` будує exact-word records D2/D4/D7, реєструє callback у конкретній сесії та перевіряє, що чинний SENS D4 APPLY викликав callback рівно один раз. Це **PASS для decoded exact-word program → per-session callback** на head `f83a553...`, але це не виконання фізичного T5M byte carrier.
+Тест `physical_d4_apply_invokes_only_the_session_local_host_callable` будує exact-word records D2/D4/D7, реєструє callback у конкретній сесії та перевіряє, що чинний SENS D4 APPLY викликав callback рівно один раз. Це **PASS для decoded exact-word program → per-session callback** на head `4dc4d1...`, але це не виконання фізичного T5M byte carrier.
 
 ### Межа ABI v8
 
@@ -68,9 +68,9 @@ ABI v8 має:
 
 ## Shared Zig physical transport · компонентний PASS поза Godot
 
-PR #6680, head `08e9be6b16b29a30752e0401571a3a468439150b`, base `main@27031054a92e264550fd8baf1df2b7e4e793a22e`. Після появи #6687 актуальний main — `be27f7719916c41c06fa1bd0f9628d425634b062`; compare #6680 тепер **11 ahead / 2 behind** і потрібна синхронізація.
+PR #6680, latest head `bf028677406eff53e2c847051df9002cfd754492`, base `main@be27f7719916c41c06fa1bd0f9628d425634b062`. На попередньому head `08e9be6...` уже був точний physical transport PASS; новий head проходить повторну exact-head перевірку.
 
-Focused exact-head run [48473758098](https://github.com/juv4uk/sens/actions/runs/48473758098) завершився **SUCCESS**: Zig **0.16.0**, `cargo test --locked -p sens-transport` — unit 4/4 та physical runtime 2/2; `cargo check --locked -p sens-cli --features zig-transport --bin sens` пройшов. Physical runtime тест використовує повний deny-by-default session profile і SENS runtime limits.
+Попередній head `08e9be6...` має focused exact-head run [48473758098](https://github.com/juv4uk/sens/actions/runs/48473758098) **SUCCESS**: Zig **0.16.0**, `cargo test --locked -p sens-transport` — unit 4/4 та physical runtime 2/2; `cargo check --locked -p sens-cli --features zig-transport --bin sens` пройшов. Physical runtime тест використовує повний deny-by-default session profile і SENS runtime limits. Для нового head `bf028677...` PR run [48474628606](https://github.com/juv4uk/sens/actions/runs/48474628606) був **IN_PROGRESS**, push run [48474628709](https://github.com/juv4uk/sens/actions/runs/48474628709) — **QUEUED** на останньому poll; не переносити старий PASS на цей SHA до завершення.
 
 Physical witness:
 
@@ -82,7 +82,7 @@ Physical witness:
 6. отримує точний результат `3`;
 7. окремо підтверджує, що transport зберігає непідтриману ширину 11, а SENS admission відхиляє її без вигадування identity.
 
-Це **physical T5M → Zig decode → SENS execution поза Godot**. Воно ще не доводить Godot file loading, Node mutation або same-file Godot/standalone parity. Повний SENS workflow [48473758102](https://github.com/juv4uk/sens/actions/runs/48473758102) на останньому poll залишався **IN_PROGRESS**; exact-focused component PASS не замінює повне приймання чи синхронізацію branch.
+Це **physical T5M → Zig decode → SENS execution поза Godot**. Воно ще не доводить Godot file loading, Node mutation або same-file Godot/standalone parity. Повний SENS workflow [48473758102](https://github.com/juv4uk/sens/actions/runs/48473758102) на останньому poll має незалежні Safety baseline та Contract 13 failures, Miri ще виконувався; це не transport compile failure. Exact-focused component PASS не замінює повне приймання або новий exact-head run.
 
 ## Legacy G1 runner #6678 · не фізичний G1
 
@@ -144,7 +144,7 @@ PR #6686 злито в main комітом `27031054a92e264550fd8baf1df2b7e4e793
 | Godot 4.7.2 + godot-cpp 10.0.0-stable build/load/register/unregister smoke | **PASS вузький**, Linux x86_64 |
 | Повний ScriptLanguage virtual/lifecycle contract | **NOT_VERIFIED** |
 | Raw-C GDExtension object lifecycle без SIGSEGV | **NOT_VERIFIED** |
-| ABI v8 exact-word SENS embedding | **PASS компонентний**, 11/11 на head f83a553; новий head 4dc4d1 CI pending |
+| ABI v8 exact-word SENS embedding | **PASS компонентний**, 11/11 на поточному head 4dc4d1 |
 | Physical T5M → Zig decode → SENS runtime поза Godot | **PASS компонентний**, exact-head run 48473758098 (unit 4/4 + physical 2/2) |
 | Raw T5M C ABI у sens-embed | **NOT_VERIFIED / відсутній** |
 | Decoded exact-word D4 APPLY → session-local callback | **PASS компонентний**, 11/11 на head f83a553; не raw T5M bytes |
