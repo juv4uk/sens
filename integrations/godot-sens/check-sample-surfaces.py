@@ -41,6 +41,14 @@ def main() -> int:
         return 1
 
     ladder = ladder_surfaces()
+    if not ladder:
+        print(
+            "SAMPLE-SURFACES: ERROR — не завантажено жодної "
+            f"ратифікованої поверхні з {LADDER.relative_to(ROOT)}/*.sx"
+        )
+        print("G1-SAMPLE-REJECTED: перевірка не має семантичної бази")
+        return 1
+
     source = SAMPLE.read_text(encoding="utf-8")
     text = re.sub(r";[^\n]*", "", source)
 
