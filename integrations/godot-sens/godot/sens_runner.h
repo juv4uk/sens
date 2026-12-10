@@ -17,6 +17,8 @@ class SensRunner : public Node2D {
 
     String script_path = "res://programs/g1-set-property.sens";
     String property_name = "position:x";
+    // Для негативного тесту: програма мусить завершитися помилкою SENS.
+    bool expect_error = false;
 
     SensEmbedSession *session = nullptr;
 
@@ -40,6 +42,8 @@ public:
     String get_script_path() const { return script_path; }
     void set_property_name(const String &name) { property_name = name; }
     String get_property_name() const { return property_name; }
+    void set_expect_error(bool value) { expect_error = value; }
+    bool get_expect_error() const { return expect_error; }
 
     void _ready() override;
     bool run();

@@ -32,11 +32,15 @@ void SensRunner::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_property_name", "name"), &SensRunner::set_property_name);
     ClassDB::bind_method(D_METHOD("get_property_name"), &SensRunner::get_property_name);
     ClassDB::bind_method(D_METHOD("run"), &SensRunner::run);
+    ClassDB::bind_method(D_METHOD("set_expect_error", "value"), &SensRunner::set_expect_error);
+    ClassDB::bind_method(D_METHOD("get_expect_error"), &SensRunner::get_expect_error);
 
     ADD_PROPERTY(PropertyInfo(Variant::STRING, "script_path"), "set_script_path",
                  "get_script_path");
     ADD_PROPERTY(PropertyInfo(Variant::STRING, "property_name"), "set_property_name",
                  "get_property_name");
+    ADD_PROPERTY(PropertyInfo(Variant::BOOL, "expect_error"), "set_expect_error",
+                 "get_expect_error");
 }
 
 SensRunner::SensRunner() {
@@ -54,7 +58,9 @@ SensRunner::~SensRunner() {
 
 void SensRunner::_ready() {
     const bool ok = run();
-    UtilityFunctions::print(vformat("SENS_G1_RESULT=%s", ok ? "PASS" : "FAIL"));
+    // Негативний тест: успіх означає, що програма ВПАЛА й помилку видно.
+    const bool verdict = expect_error ? !ok : ok;
+    UtilityFunctions::print(vformat("SENS_G1_RESULT=%s", verdict ? "PASS" : "FAIL"));
 }
 
 bool SensRunner::run() {
@@ -94,7 +100,7 @@ bool SensRunner::run() {
     char *result = sens_embed_eval(session, source.c_str());
     if (result == nullptr) {
         // Помилка SENS лишається помилкою SENS: жодного підмінювання.
-        UtilityFunctions::push_error("sens: програма завершилася помилкою");
+        UtilityFunctions::print("SENS_G1_ERROR=sens_embed_eval повернув NULL");
         return false;
     }
 
@@ -102,7 +108,9 @@ bool SensRunner::run() {
     sens_embed_free_string(result);
 
     if (text.begins_with("error:")) {
-        UtilityFunctions::push_error(vformat("sens: %s", text));
+        // Діагностика SENS іде в лог ЯК Є — не загортається в помилку мосту.
+        const String first_line = text.split("\n")[0];
+        UtilityFunctions::print(vformat("SENS_G1_ERROR=%s", first_line));
         return false;
     }
 
