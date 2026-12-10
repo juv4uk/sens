@@ -68,6 +68,7 @@ wsm-guard-core = { path = "../wsm-guard-core", default-features = false }
 
 [target.'cfg(not(target_os = "wasi"))'.dependencies]
 sens-host = { path = "../sens-host" }
+sens-win-host = { path = "../sens-win-host" }
 sens-lsp = { path = "../sens-lsp" }
 wsm-common-lisp-kernel = { path = "../wsm-common-lisp-kernel" }
 wsm-prolog-kernel = { path = "../wsm-prolog-kernel" }

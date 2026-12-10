@@ -3,7 +3,7 @@
 # Члени Cargo-воркспейсу.
 # Mitglieder des Cargo-Workspace.
 members = [
-    "crates/sens", "crates/sens-cli",
+    "crates/sens", "crates/sens-cli", "crates/sens-win-host",
     "crates/sens-embed",
     "crates/sens-literate",
     "crates/sens-wasm",

@@ -25,6 +25,23 @@ fn allowed_processes(args: &[String]) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Явний дозвіл host-можливостей для фізичної `.sens` сесії.
+///
+/// Порожній результат означає «жодної»: фізичний шлях лишається
+/// capability-free, як і був. Це deny-by-default, а не «усі дозволені».
+fn allowed_host_capabilities(args: &[String]) -> Vec<String> {
+    args.iter()
+        .find_map(|arg| arg.strip_prefix("--allow-host="))
+        .map(|list| {
+            list.split(',')
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 fn extract_repl_surface(args: Vec<String>) -> Result<(Vec<String>, repl::ReplSurface), String> {
     let mut output = Vec::with_capacity(args.len());
     let mut input = args.into_iter();
@@ -437,7 +454,10 @@ fn decode_physical_t5m_words(bytes: &[u8]) -> Result<Vec<sens::ExactDomainWord>,
 /// Єдиний фізичний шлях: T5M -> точні ідентичності SENS -> бінарний evaluator.
 /// Тут немає людських назв чи сумісного восьмибітного читача; фізичний файл
 /// не отримує неявних host-можливостей або Core4.
-fn eval_physical_t5(bytes: &[u8]) -> Result<sens::EvalResult, String> {
+fn eval_physical_t5(
+    bytes: &[u8],
+    allowed_host: &[String],
+) -> Result<sens::EvalResult, String> {
     let words = decode_physical_t5m_words(bytes)?;
     let program = sens::PhysicalT5Program::from_exact_domain_words_owned(words)
         .map_err(|err| format!("exact SENS domain reader rejected: {err}"))?;
@@ -447,7 +467,24 @@ fn eval_physical_t5(bytes: &[u8]) -> Result<sens::EvalResult, String> {
     // that bootstrap dominates tiny admitted binary programs and is neither
     // needed nor authorized for this capability-free physical route.
     // Textual .lisp and the explicit sens-trit eval-core4 remain unchanged.
-    let mut pure = Session::bare();
+    // ПРОФІЛЬ СЕСІЇ — ОКРЕМО ВІД РЕЄСТРАЦІЇ.
+    //
+    // Без `--allow-host=` сесія лишається `Session::bare()`: реєстр
+    // можливостей порожній, програма не може викликати нічого. Це
+    // незмінна типова поведінка.
+    //
+    // Із `--allow-host=a,b` реєструються механізми, а сесія отримує
+    // allowlist рівно з цих імен. Реєстрація без дозволу нічого не дає:
+    // `with_host_capability_allowlist` закриває все інше.
+    let mut pure = if allowed_host.is_empty() {
+        Session::bare()
+    } else {
+        sens_win_host::install();
+        Session {
+            environment: Environment::root()
+                .with_host_capability_allowlist(allowed_host.to_vec()),
+        }
+    };
     // D5:00011 MACRO вже має ратифікований вузький механізм SENS.
     // Не завантажуємо жодного текстового Core або host-можливостей.
     sens::install_ratified_d5_macro_mechanism(&pure);
@@ -479,6 +516,8 @@ fn eval_physical_t5_with_benchmark_metrics(
     let program = sens::PhysicalT5Program::from_exact_domain_words_owned(words)
         .map_err(|err| format!("exact SENS domain reader rejected: {err}"))?;
     let ast_nodes = program.forms().iter().map(count_physical_ast_nodes).sum();
+    // Вимірювальний шлях навмисно лишається bare: бенчмарк міряє вартість
+    // SENS, а не Win32. Давати йому доступ до заліза означало б міряти інше.
     let mut pure = Session::bare();
     if load_core4 {
         bootstrap_core(&mut pure, CliCore::Core4).map_err(|error| error.to_string())?;
@@ -739,10 +778,13 @@ fn main() {
         return;
     }
     if let Some(request) = physical_t5_request(&raw_args) {
+        // Профіль читаємо ДО гілки, бо фізичний шлях повертається раніше,
+        // ніж обчислюється звичайний `allowed` (рядок нижче).
+        let allowed_host = allowed_host_capabilities(&raw_args);
         let result = match request {
             Ok(filename) => fs::read(filename)
                 .map_err(|err| format!("read physical .sens: {err}"))
-                .and_then(|bytes| eval_physical_t5(&bytes)),
+                .and_then(|bytes| eval_physical_t5(&bytes, &allowed_host)),
             Err(message) => Err(message.to_owned()),
         };
         match result {
@@ -771,7 +813,11 @@ fn main() {
     let sexpr_protocol = args.iter().any(|a| a == "--protocol=sexpr");
     let args: Vec<String> = args
         .into_iter()
-        .filter(|arg| !arg.starts_with("--allow-process=") && arg != "--protocol=sexpr")
+        .filter(|arg| {
+            !arg.starts_with("--allow-process=")
+                && !arg.starts_with("--allow-host=")
+                && arg != "--protocol=sexpr"
+        })
         .collect();
     let (args, cli_core) = match extract_cli_core(args) {
         Ok(parsed) => parsed,
@@ -1124,5 +1170,54 @@ fn main() {
     } else {
         // REPL mode
         repl::run_repl(session, repl_surface, sens_loop);
+    }
+}
+
+#[cfg(test)]
+mod profile_flag_tests {
+    use super::{allowed_host_capabilities, allowed_processes};
+
+    fn args(list: &[&str]) -> Vec<String> {
+        list.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn absent_flag_grants_nothing() {
+        // Deny-by-default: без прапорця фізична сесія лишається capability-free.
+        assert!(allowed_host_capabilities(&args(&["sens", "prog.sens"])).is_empty());
+    }
+
+    #[test]
+    fn single_capability_is_parsed() {
+        let parsed = allowed_host_capabilities(&args(&["sens", "--allow-host=система-процесорів"]));
+        assert_eq!(parsed, vec!["система-процесорів".to_string()]);
+    }
+
+    #[test]
+    fn comma_separated_list_is_split_and_trimmed() {
+        let parsed = allowed_host_capabilities(&args(&["sens", "--allow-host= a , b ,c "]));
+        assert_eq!(
+            parsed,
+            vec!["a".to_string(), "b".to_string(), "c".to_string()]
+        );
+    }
+
+    #[test]
+    fn empty_value_grants_nothing() {
+        // `--allow-host=` без значення не має відкривати все.
+        assert!(allowed_host_capabilities(&args(&["sens", "--allow-host="])).is_empty());
+    }
+
+    #[test]
+    fn host_flag_does_not_leak_into_process_allowlist() {
+        // Дві різні permission-родини не мають читати прапорці одна одної.
+        let argv = args(&["sens", "--allow-host=система-процесорів"]);
+        assert!(allowed_processes(&argv).is_empty());
+    }
+
+    #[test]
+    fn process_flag_does_not_leak_into_host_allowlist() {
+        let argv = args(&["sens", "--allow-process=cmd.exe"]);
+        assert!(allowed_host_capabilities(&argv).is_empty());
     }
 }
