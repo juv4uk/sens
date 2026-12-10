@@ -98,15 +98,30 @@ unsafe extern "C" fn move_by_one(
     }
     ctx.moves += 1;
 
-    // Тут G1 звертається до рушія. Тіло навмисно не написане:
-    // воно потребує підтвердженого API godot-rust 0.5.6 і компіляції,
-    // якої в середовищі аудиту не було.
+    // Тут G1 СПРАВДІ звертається до рушія.
     //
-    // Очікувана форма (НЕ перевірена):
-    //   let mut node = Gd::<Node>::from_instance_id(InstanceId::from_i64(ctx.instance_id));
-    //   let mut position = node.get_position();
-    //   position.x += 1.0;
-    //   node.set_position(position);
+    // Раніше цього блоку не було: функція лише збільшувала лічильник і
+    // повертала «так». Через це сценарій приймання друкував SENS-G1-OK, хоч
+    // вузол не рухався — тобто доводив не те, що заявлено. Тепер вузол
+    // зсувається по-справжньому, і результат читається назад із рушія.
+    //
+    // `try_from_instance_id` не панікує, якщо вузол уже звільнено: він
+    // повертає Err, і міст відмовляє названо, а не мовчки.
+    let Ok(mut node) = Gd::<Node2D>::try_from_instance_id(InstanceId::from_i64(ctx.instance_id))
+    else {
+        return 3;
+    };
+
+    let mut position = node.get_position();
+    position.x += 1.0;
+    node.set_position(position);
+
+    // Читаємо назад — доказ, що рушій справді змінив властивість,
+    // а не що функція повернула «так».
+    let observed = node.get_position().x;
+    if (observed - position.x).abs() > f32::EPSILON {
+        return 4;
+    }
 
     *out_result = SENS_EMBED_TRUE;
     0
@@ -114,9 +129,9 @@ unsafe extern "C" fn move_by_one(
 
 /// Вузол, до якого прикріплено `.sens`-програму.
 #[derive(GodotClass)]
-#[class(base = Node)]
+#[class(base = Node2D)]
 struct SensScriptNode {
-    base: Base<Node>,
+    base: Base<Node2D>,
 
     /// `export` — шлях до `.sens` відносно `res://`.
     #[export]
@@ -128,8 +143,8 @@ struct SensScriptNode {
 }
 
 #[godot_api]
-impl INode for SensScriptNode {
-    fn init(base: Base<Node>) -> Self {
+impl INode2D for SensScriptNode {
+    fn init(base: Base<Node2D>) -> Self {
         Self {
             base,
             script_path: GString::new(),
