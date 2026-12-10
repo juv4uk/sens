@@ -947,7 +947,7 @@ fn raw_t5m_denies_process_global_named_capability_by_default() {
         assert_eq!(
             diagnostic.error_kind,
             sens_embed::SENS_EMBED_ERROR_MECHANISM_UNAVAILABLE,
-            "the deny-by-default session policy must return the SENS capability denial"
+            "the deny-by-default session policy must return the SENS capability denial; original SENS diagnostic was: {message:?}"
         );
         assert!(
             message.contains("host capability forbidden by session policy"),
