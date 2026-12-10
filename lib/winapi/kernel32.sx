@@ -1,12 +1,13 @@
-; Прив'язки до kernel32.dll для SENS Windows host
+; Прив'язки до kernel32.dll — поверхня для програм SENS
 ; ЗГЕНЕРОВАНО з lib/winapi/kernel32.yaml — не редагувати вручну.
-; Колонки: name signature returns evidence
+; Латинські імена функцій живуть у Rust-боці: транслятор SENS
+; не перекладає латинських гліфів ні в ідентифікаторах, ні в рядках.
 
-(winapi-привʼязки "kernel32.dll"
-  (GetTickCount (signature "() -> u32") (returns u32) (evidence "doc:sysinfoapi/nf-sysinfoapi-gettickcount"))
-  (GetTickCount64 (signature "() -> u64") (returns u64) (evidence "doc:sysinfoapi/nf-sysinfoapi-gettickcount64"))
-  (GetSystemInfo (signature "(ptr SystemInfo) -> void") (returns nil) (evidence "doc:sysinfoapi/nf-sysinfoapi-getsysteminfo"))
-  (GlobalMemoryStatusEx (signature "(ptr MemoryStatusEx) -> i32") (returns i32) (evidence "doc:sysinfoapi/nf-sysinfoapi-globalmemorystatusex"))
-  (GetSystemTimes (signature "(ptr FileTime, ptr FileTime, ptr FileTime) -> i32") (returns i32) (evidence "doc:sysinfoapi/nf-sysinfoapi-getsystemtimes"))
-  (Sleep (signature "(u32) -> void") (returns nil) (evidence "doc:synchapi/nf-synchapi-sleep"))
+(привязки-вікна
+  (привязка тіки)
+  (привязка тіки-64)
+  (привязка система-сирі-дані)
+  (привязка память-стан)
+  (привязка система-часи)
+  (привязка спати)
 )
