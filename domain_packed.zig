@@ -41,23 +41,31 @@ pub const capacity_d7 = 11_594;
 pub const capacity_d10 = 246_160;
 pub const capacity_d11 = 233_441;
 
+/// SHA-256 канонічних raw-таблиць з lib/domains/packed/SHA256SUMS.
+/// Хешується точний вміст відповідного lib/domains/dN.lisp після inflate.
+/// Перевірка закріплює ідентичність декодованих байтів, а не лише цілісність gzip.
+const sha256_d2 = [_]u8{ 0xfc, 0x03, 0xf0, 0x76, 0x33, 0x20, 0x05, 0xde, 0xb6, 0xe5, 0xc2, 0x0d, 0xcd, 0x48, 0x9c, 0x9e, 0xdd, 0x4f, 0x1b, 0xf6, 0x55, 0xe3, 0xca, 0xa6, 0xd2, 0xd2, 0xdb, 0x35, 0x1c, 0x37, 0x2d, 0x77 };
+const sha256_d7 = [_]u8{ 0xe7, 0xa1, 0x05, 0x41, 0xc9, 0x3c, 0x00, 0x84, 0x39, 0xcf, 0xa4, 0x45, 0x0e, 0x8f, 0x7a, 0x3a, 0xb9, 0x3b, 0x68, 0xc5, 0x4a, 0x53, 0x9b, 0xfa, 0xea, 0x47, 0x4c, 0xb9, 0x85, 0x0c, 0xdb, 0x6d };
+const sha256_d10 = [_]u8{ 0xe9, 0x9e, 0x00, 0xe6, 0xfe, 0xae, 0x66, 0x16, 0xd4, 0x96, 0x39, 0xbf, 0xa1, 0xa5, 0x90, 0x06, 0x08, 0x51, 0xa6, 0xd8, 0x18, 0xe3, 0xa9, 0x1c, 0x0f, 0xb1, 0xef, 0xbd, 0x1e, 0x11, 0x27, 0x96 };
+const sha256_d11 = [_]u8{ 0xd1, 0x92, 0x60, 0x4f, 0xf7, 0x79, 0x8a, 0x7e, 0xbd, 0x20, 0xbb, 0xdc, 0xb2, 0xc9, 0xf3, 0x6c, 0x0e, 0x70, 0x63, 0xed, 0x9d, 0x21, 0x3c, 0x59, 0x04, 0xa0, 0xb3, 0xb5, 0x23, 0xbf, 0x08, 0xb8 };
+
 /// Сумарна економія проти сирих таблиць, байтів.
 pub const saved_bytes = 428_880;
 
 pub fn inflateD2(output: []u8) pack.Error!usize {
-    return pack.inflateInto(compressed_d2, output);
+    return pack.inflateVerifiedInto(compressed_d2, sha256_d2, output);
 }
 
 pub fn inflateD7(output: []u8) pack.Error!usize {
-    return pack.inflateInto(compressed_d7, output);
+    return pack.inflateVerifiedInto(compressed_d7, sha256_d7, output);
 }
 
 pub fn inflateD10(output: []u8) pack.Error!usize {
-    return pack.inflateInto(compressed_d10, output);
+    return pack.inflateVerifiedInto(compressed_d10, sha256_d10, output);
 }
 
 pub fn inflateD11(output: []u8) pack.Error!usize {
-    return pack.inflateInto(compressed_d11, output);
+    return pack.inflateVerifiedInto(compressed_d11, sha256_d11, output);
 }
 
 // ── Тести ────────────────────────────────────────────────────────────────────
@@ -79,6 +87,20 @@ test "D7: розпаковане збігається з сирим байт-у-
     const length = try inflateD7(buffer[0..]);
     try std.testing.expectEqual(raw_d7.len, length);
     try std.testing.expectEqualStrings(raw_d7, buffer[0..length]);
+}
+
+test "D10: розпаковане збігається з сирим байт-у-байт" {
+    var buffer: [capacity_d10]u8 = undefined;
+    const length = try inflateD10(buffer[0..]);
+    try std.testing.expectEqual(raw_d10.len, length);
+    try std.testing.expectEqualStrings(raw_d10, buffer[0..length]);
+}
+
+test "D11: розпаковане збігається з сирим байт-у-байт" {
+    var buffer: [capacity_d11]u8 = undefined;
+    const length = try inflateD11(buffer[0..]);
+    try std.testing.expectEqual(raw_d11.len, length);
+    try std.testing.expectEqualStrings(raw_d11, buffer[0..length]);
 }
 
 test "замалий буфер на D7 — помилка, не обрізання" {
