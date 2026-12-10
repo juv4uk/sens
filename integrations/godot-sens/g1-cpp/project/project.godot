@@ -1,0 +1,9 @@
+; Godot 4.7.2 headless project for the physical SENS G1 slice.
+config_version=5
+
+[application]
+config/name="SENS G1 Physical T5M"
+run/main_scene="res://main.tscn"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"

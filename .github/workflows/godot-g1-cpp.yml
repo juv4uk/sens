@@ -1,0 +1,56 @@
+name: Godot SENS G1 C++ physical runtime
+
+on:
+  push:
+    branches:
+      - godot/g1-cpp-node-bridge-20261210
+  pull_request:
+    paths:
+      - "integrations/godot-sens/g1-cpp/**"
+      - ".github/workflows/godot-g1-cpp.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  g1-linux:
+    name: Godot 4.7.2 · physical T5M → SENS → Node2D
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: \${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact source revision
+        shell: bash
+        env:
+          EXPECTED_SHA: \${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA"
+          echo "CHECKOUT_SHA_VERIFIED=$actual"
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: ./.github/actions/install-zig
+      - name: Verify pinned Zig
+        run: test "$(zig version)" = "0.16.0"
+      - name: Build SENS embedding ABI v9 static library
+        run: cargo build --locked -p sens-embed --release
+      - name: Install pinned SCons
+        run: python3 -m pip install --disable-pip-version-check scons==4.8.1
+      - name: Fetch official godot-cpp 10.0.0-stable
+        run: git clone --depth 1 --branch 10.0.0-stable https://github.com/godotengine/godot-cpp.git integrations/godot-sens/g1-cpp/godot-cpp
+      - name: Build Godot 4.7 C++ GDExtension
+        working-directory: integrations/godot-sens/g1-cpp
+        run: scons platform=linux target=template_debug
+      - name: Fetch Godot 4.7.2 stable
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error \
+            -o "$RUNNER_TEMP/godot-4.7.2.zip" \
+            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          mkdir -p "$RUNNER_TEMP/godot-4.7.2"
+          unzip -q "$RUNNER_TEMP/godot-4.7.2.zip" -d "$RUNNER_TEMP/godot-4.7.2"
+          chmod +x "$RUNNER_TEMP/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64"
+      - name: Run real Godot physical G1 scene and standalone parity
+        run: integrations/godot-sens/g1-cpp/run-g1.sh "$RUNNER_TEMP/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64"

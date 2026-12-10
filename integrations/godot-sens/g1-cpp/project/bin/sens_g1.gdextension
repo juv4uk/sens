@@ -1,0 +1,7 @@
+[configuration]
+entry_symbol = "sens_g1_library_init"
+compatibility_minimum = "4.7"
+reloadable = false
+
+[libraries]
+linux.debug.x86_64 = "res://bin/libsens_g1.linux.template_debug.x86_64.so"

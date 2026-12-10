@@ -1,0 +1,12 @@
+[package]
+name = "sens-g1-fixture-generator"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+sens = { path = "../../../../crates/sens", default-features = false }
+sens-transport = { path = "../../../../crates/sens-transport", default-features = false, features = ["zig-transport"] }
+
+[workspace]
+resolver = "2"
