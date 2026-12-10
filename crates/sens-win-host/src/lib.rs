@@ -127,7 +127,7 @@ fn evaluate_physical_memory_kb(
         LanguageError::new(
             ErrorKind::MechanismUnavailable,
             format!(
-                "{PHYSICAL_MEMORY_KB}: GetPhysicallyInstalledSystemMemory failed;                  SMBIOS data may be unavailable on this machine"
+                "{PHYSICAL_MEMORY_KB}: GetPhysicallyInstalledSystemMemory failed (SMBIOS)"
             ),
             span,
         )
@@ -198,9 +198,14 @@ fn observed_physical_memory_kb() -> Option<u64> {
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]
-fn exact_word(value: u32, width: usize, surface: &str, span: Span) -> Result<Value, LanguageError> {
-    // Єдина реалізація живе в exact_word_u64: утримувати дві майже однакові
-    // копії означало б розійтися в них на першій же правці.
+fn exact_word(
+    value: u32,
+    width: usize,
+    surface: &str,
+    span: Span,
+) -> Result<Value, LanguageError> {
+    // Єдина реалізація живе в exact_word_u64: дві майже однакові копії
+    // розійшлися б на першій же правці.
     exact_word_u64(u64::from(value), width, surface, span)
 }
 
