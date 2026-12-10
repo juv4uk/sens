@@ -16,10 +16,11 @@ struct HostState {
     expected_token: u64,
     owner_generation: u64,
     callback_generation: u64,
+    node_x: f64,
     invoked: bool,
 }
 
-unsafe extern "C" fn commit_node_x(
+unsafe extern "C" fn increment_node_x(
     context: *mut c_void,
     token: u64,
     out_result: *mut u32,
@@ -34,6 +35,10 @@ unsafe extern "C" fn commit_node_x(
     if state.owner_generation != state.callback_generation {
         return -3;
     }
+    if !state.node_x.is_finite() {
+        return -4;
+    }
+    state.node_x += 1.0;
     state.invoked = true;
     unsafe { *out_result = SENS_EMBED_TRUE };
     0
@@ -55,6 +60,7 @@ fn main() {
         expected_token: TOKEN,
         owner_generation: 9,
         callback_generation: 9,
+        node_x: 0.0,
         invoked: false,
     };
 
@@ -70,7 +76,7 @@ fn main() {
     };
     assert_eq!(bind, 0, "bind the exact Node handle in this SENS session");
 
-    let callback: SensEmbedUnaryFn = commit_node_x;
+    let callback: SensEmbedUnaryFn = increment_node_x;
     let register = unsafe {
         sens_embed_register_unary_ascii_surface(
             session,
@@ -112,8 +118,8 @@ fn main() {
 
     // This is the standalone host's corresponding property commit. The exact
     // physical file and exact SENS runtime are the same as in the Godot run.
-    let node_x = value;
-    assert_eq!(node_x, 42.0);
+    let node_x = state.node_x;
+    assert_eq!(node_x, 1.0, "the explicit SENS capability itself mutates the host Node");
     println!("G1_STANDALONE=PASS value={value} node_x={node_x}");
 
     unsafe {

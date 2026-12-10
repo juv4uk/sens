@@ -6,10 +6,10 @@
   "abi": 9,
   "capabilities": [
     {
-      "surface": "godot-commit-node-x",
+      "surface": "godot-node-increment-x",
       "registration": "session-local unary",
       "argument_kind": "Node",
-      "effect": "authorizes the host to commit the final successful SENS numeric result to Target.position.x",
+      "effect": "increments Target.position.x by 1.0 inside the capability callback after handle/lifetime/thread checks",
       "return": "SENS true",
       "thread": "Godot main thread only",
       "lifetime": "one SENS session; callback context remains valid until session_free"

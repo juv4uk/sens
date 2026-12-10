@@ -3,7 +3,7 @@ use sens_transport::zig_transport::{self, ExactT5MWord};
 use std::path::Path;
 
 pub const HANDLE_SURFACE: &str = "godot-test-node";
-pub const CAPABILITY_SURFACE: &str = "godot-commit-node-x";
+pub const CAPABILITY_SURFACE: &str = "godot-node-increment-x";
 pub const UNKNOWN_CAPABILITY_SURFACE: &str = "godot-unknown-capability";
 
 fn word(width: usize, bits: &[u8]) -> ExactT5MWord {

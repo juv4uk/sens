@@ -16,11 +16,12 @@
 5. SENS викликає одну session-local unary capability, аргументом якої є
    opaque Node handle. Handle не є native pointer і не потрапляє як pointer
    у SENS.
-6. Після успішного SENS result C++ marshals число у Godot Variant і оновлює
-   Target.position.x. Capability callback лише підтверджує дозволений намір;
-   він не дублює арифметику та не змінює SENS результат.
+6. Capability callback після перевірок handle/liveness/generation/main-thread
+   реально збільшує Target.position.x на 1.0. Це одна атомарна дія Godot;
+   арифметику 40 + 2 і фінальне значення 42 обчислює тільки SENS.
 7. Standalone runner читає той самий фізичний positive.sens файл через той
-   самий ABI і SENS runtime та порівнює результат з host property commit.
+   самий ABI і SENS runtime; його host callback теж збільшує node_x на 1.0.
+   Порівнюються і результат SENS (42), і side effect (node_x=1).
 
 ## Важлива межа Text7
 
