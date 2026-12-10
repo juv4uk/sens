@@ -1,9 +1,13 @@
 ; Minimal headless test project for GODOT × SENS G0.
 config_version=5
+
 [application]
 config/name="GODOT x SENS G0 smoke"
+run/main_scene="res://main.tscn"
+
 [native_extensions]
 paths=["res://bin/godot_sens_g0.gdextension"]
+
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
