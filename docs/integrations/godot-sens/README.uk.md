@@ -96,7 +96,7 @@
 - [ ] Закріпити Godot 4.7.2 stable та отримати точні editor/export templates.
 - [ ] Провести однаковий мінімальний compile-time spike для C++ godot-cpp та Rust godot-rust/gdext 0.5.6 (api-4-7); перевірити ScriptLanguageExtension, ScriptExtension, Engine.register_script_language та необхідні callbacks. За потреби дослідити raw C GDExtension як третій варіант.
 - [ ] Для обох основних кандидатів зібрати мінімальний native extension, зареєструвати тестову мову через Engine.register_script_language та завантажити її в Godot 4.7.2; на цьому кроці без SENS-виконання. Якщо кандидат не може реалізувати потрібний API — зафіксувати точний компіляторний/API blocker.
-- [ ] Викликати лише публічну embedding-поверхню crate sens; не звертатися до приватного evaluator і не генерувати GDScript.
+- [ ] Перевірити, що adapter може залежати від crate sens через його публічну embedding-поверхню; інтеграція не має звертатися до приватного evaluator або генерувати GDScript.
 - [ ] Для кожного кандидата зафіксувати toolchain, binding/version/API feature, extension ABI, lifecycle, threading, розмір артефакту, build time та platform matrix. Обрати bridge тільки після порівняння результатів.
 - [ ] Результат: короткий compatibility report із PASS / FAIL / NOT_VERIFIED; не починати editor integration без цих фактів.
 
@@ -169,11 +169,9 @@ G1 не потребує повного Script Editor plugin: простий run
 - [ScriptLanguageExtension](https://docs.godotengine.org/en/stable/classes/class_scriptlanguageextension.html) — розширюваний API власної мови.
 - [GDExtension class](https://docs.godotengine.org/en/stable/classes/class_gdextension.html) — ресурс нативного розширення.
 - [Godot release archive](https://godotengine.org/download/archive/) — стабільні релізи та release candidates.
-- [Engine.register_script_language](https://docs.godotengine.org/en/4.7/classes/class_engine.html) — реєстрація мови у ScriptServer.
 - [godot-rust 0.5.6 changelog](https://github.com/godot-rust/gdext/blob/master/Changelog.md) — реліз 22.11.2026; API level 4.7 додано в 0.5.4.
 - [godot-rust ScriptLanguageExtension](https://godot-rust.github.io/docs/gdext/master/godot/classes/struct.ScriptLanguageExtension.html) та [IScriptLanguageExtension](https://godot-rust.github.io/docs/gdext/master/godot/classes/trait.IScriptLanguageExtension.html) — API Rust binding.
 - [godot-cpp](https://github.com/godotengine/godot-cpp) та [About godot-cpp](https://docs.godotengine.org/en/stable/tutorials/scripting/cpp/about_godot_cpp.html) — офіційний C++ binding для GDExtension.
-- [godot-rust ScriptLanguageExtension](https://godot-rust.github.io/docs/gdext/master/godot/classes/struct.ScriptLanguageExtension.html) та [IScriptLanguageExtension](https://godot-rust.github.io/docs/gdext/master/godot/classes/trait.IScriptLanguageExtension.html) — клас і реалізовувані virtual callbacks.
 
 **Upstream implementation evidence**
 - [Godot issue #114130](https://github.com/godotengine/godot/issues/114130) — описує власні реалізації ScriptLanguageExtension, зареєстровані через Engine::register_script_language; це допоміжне свідчення існування механізму, не гарантія сумісності нашого binding.
