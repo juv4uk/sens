@@ -199,6 +199,12 @@ impl NodeVirtual for SensScriptNode {
         }
     }
 
+    fn exit_tree(&mut self) {
+        unsafe { self.release_resources() }
+    }
+}
+
+impl SensScriptNode {
     /// Звільняє все, що тримає вузол. Ідемпотентна: повторний виклик безпечний,
     /// бо обидва покажчики обнулюються.
     ///
@@ -216,12 +222,6 @@ impl NodeVirtual for SensScriptNode {
         }
     }
 
-    fn exit_tree(&mut self) {
-        unsafe { self.release_resources() }
-    }
-}
-
-impl SensScriptNode {
     /// Перевірка «ми в головному потоці».
     ///
     /// `NOT_VERIFIED`: точний спосіб отримати id головного потока в
