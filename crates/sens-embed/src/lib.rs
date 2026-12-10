@@ -6,6 +6,7 @@
 
 use sens::{
     encode_binary_frame, eval_parsed_expressions_incremental, load_core_library, parse,
+    source_projection::project_ukr_decimal_integer_literals,
     BinaryFrame, Bit1, BitPacker, Environment, PackedBitstream, Session, Value,
 };
 use std::{
@@ -58,6 +59,14 @@ fn new_session() -> Result<SensEmbedSession, String> {
 fn response_for(session: &mut SensEmbedSession, source: &str) -> String {
     match parse(source) {
         Ok(expressions) => {
+            // Та сама source-проєкція, що й у канонічному `eval_program`.
+            // Без неї десятковий літерал лишається legacy-number, і будь-яка
+            // арифметика падає з «math requires explicit D12+ operands».
+            // Це вирівнювання C ABI з `eval_program`, а не нова семантика.
+            let expressions = match project_ukr_decimal_integer_literals(&expressions, source) {
+                Ok(projected) => projected,
+                Err(error) => return format!("error: {}", error.render(source)),
+            };
             match eval_parsed_expressions_incremental(&expressions, &mut session.session) {
                 Ok(result) => {
                     let mut response = result.output.join("\n");
@@ -464,6 +473,8 @@ pub unsafe extern "C" fn sens_embed_eval_binary(
         let session = &mut *session;
         let expressions =
             parse(&source).map_err(|error| format!("error: {}", error.render(&source)))?;
+        let expressions = project_ukr_decimal_integer_literals(&expressions, &source)
+            .map_err(|error| format!("error: {}", error.render(&source)))?;
         let result = eval_parsed_expressions_incremental(&expressions, &mut session.session)
             .map_err(|error| format!("error: {}", error.render(&source)))?;
         binary_frame_stream_for_value(&result.value)
