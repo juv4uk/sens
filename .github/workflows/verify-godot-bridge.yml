@@ -182,8 +182,10 @@ jobs:
           # G2 · час життя handle: мертвий вузол дає помилку, а не падіння.
           grep -q "SENS_G2_LIFETIME freed frame=1" /tmp/godot.log || {
             echo "НЕМАЄ звільнення цілі"; exit 1; }
-          grep -q "SENS_G2_LIFETIME=DEAD_HANDLE_REJECTED token=2" /tmp/godot.log || {
+          # Мертвий handle відхиляє САМ механізм (status -2), і SENS
+          # перетворює це на звичайну помилку. Це і є захист від use-after-free.
+          grep -q "host mechanism failed with status -2" /tmp/godot.log || {
             echo "НЕМАЄ відхилення мертвого handle"
-            grep "SENS_G2_LIFETIME" /tmp/godot.log || true
+            grep "SENS_G2_" /tmp/godot.log | tail -5 || true
             exit 1; }
           echo "GODOT_VERTICAL_SLICE=PASS"
