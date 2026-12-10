@@ -102,7 +102,7 @@ jobs:
           set -euo pipefail
           grep -q "G1_STANDALONE=PASS value=42 node_x=42" /tmp/sens-standalone.log
           grep -q "GODOT_G1_POSITIVE=PASS value=42" /tmp/sens-godot-g1.log
-          grep -q "GODOT_G1_NODE_X=1" /tmp/sens-godot-g1.log
+          grep -q "GODOT_G1_POSITIVE=PASS value=42 node_x=42" /tmp/sens-godot-g1.log
           grep -q "GODOT_G1_UNKNOWN_CAPABILITY=PASS" /tmp/sens-godot-g1.log
           grep -q "GODOT_G1_DENIED_CAPABILITY=PASS" /tmp/sens-godot-g1.log
           grep -q "GODOT_G1_WRONG_KIND=PASS" /tmp/sens-godot-g1.log
