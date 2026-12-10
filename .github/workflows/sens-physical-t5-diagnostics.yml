@@ -1,0 +1,30 @@
+name: SENS physical T5 execution diagnostics
+
+on:
+  push:
+    branches:
+      - godot/physical-t5-core-diagnostics
+    paths:
+      - "crates/sens/src/binary_execution.rs"
+      - "crates/sens/src/lib.rs"
+      - "crates/sens/tests/physical_t5_execution_diagnostics.rs"
+      - ".github/workflows/sens-physical-t5-diagnostics.yml"
+  pull_request:
+    paths:
+      - "crates/sens/src/binary_execution.rs"
+      - "crates/sens/src/lib.rs"
+      - "crates/sens/tests/physical_t5_execution_diagnostics.rs"
+      - ".github/workflows/sens-physical-t5-diagnostics.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  physical-diagnostics:
+    name: SENS-owned physical T5 diagnostic API
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Test physical T5 admission/execution diagnostics
+        run: cargo test --locked -p sens --test physical_t5_execution_diagnostics -- --nocapture
