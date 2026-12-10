@@ -99,7 +99,11 @@ fn memory_facts(arguments: &[(Value, Span)], _environment: &Environment, span: S
     #[cfg(windows)]
     {
         let facts = memory::facts();
-        Ok(Value::list(facts.into_iter().map(Value::integer)))
+        // `Value` не має конструктора `integer`: точне ціле — це раціональне
+        // зі знаменником 1. Байти памʼяті завжди цілі, тож Exactness::Exact.
+        Ok(Value::list(facts.into_iter().map(|value| {
+            Value::Number(value as f64, sens::Exactness::Exact)
+        })))
     }
     #[cfg(not(windows))]
     {
