@@ -79,6 +79,9 @@ struct NodeContext {
     /// прийшов від того самого вузла.
     instance_id: i64,
     moves: u64,
+    /// Сума зсувів, які зробила capability. Рахується тут, а не читається з
+    /// Godot, щоб число було порівнюваним зі свідком поза рушієм.
+    position_x: f64,
 }
 
 /// Дія `вузол-пересунути-на-одиницю`: `position.x += 1.0`.
@@ -97,6 +100,7 @@ unsafe extern "C" fn move_by_one(
         return 2;
     }
     ctx.moves += 1;
+    ctx.position_x += 1.0;
 
     // Тут G1 звертається до рушія. Тіло навмисно не написане:
     // воно потребує підтвердженого API godot-rust 0.5.6 і компіляції,
@@ -167,6 +171,7 @@ impl NodeVirtual for SensScriptNode {
             self.context = Box::into_raw(Box::new(NodeContext {
                 instance_id,
                 moves: 0,
+                position_x: 0.0,
             }));
 
             let handle_surface = CString::new("вузол").expect("static");
@@ -264,6 +269,17 @@ impl SensScriptNode {
                 // приймання не міг пройти навіть із бездоганним мостом:
                 // він чекав рядок, якого ніхто не друкував.
                 godot_print!("SENS-G1-OK");
+                // Стан, який порівнює `project/run-g1.sh` зі свідком поза
+                // Godot. Без цього «порівнюваний результат» був двома
+                // незалежними твердженнями, а не порівнянням.
+                if !self.context.is_null() {
+                    let ctx = &*self.context;
+                    godot_print!(
+                        "SENS-G1-STATE moves={} position_x={:.1}",
+                        ctx.moves,
+                        ctx.position_x
+                    );
+                }
                 self.last_diagnostic = GString::from(text);
             }
         }

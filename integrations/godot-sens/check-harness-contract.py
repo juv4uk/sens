@@ -31,7 +31,9 @@ RUNNER = HERE / "project" / "run-g1.sh"
 # Хто відповідає за кожен токен, який сценарій має право шукати.
 PRODUCERS = {
     "PARITY-OK": HERE / "parity" / "parity.c",
+    "PARITY-STATE": HERE / "parity" / "parity.c",
     "SENS-G1-OK": HERE / "src" / "lib.rs",
+    "SENS-G1-STATE": HERE / "src" / "lib.rs",
 }
 
 
@@ -65,7 +67,26 @@ def main() -> int:
     if len(expected) != len(set(expected)):
         problems.append("сценарій шукає той самий токен двічі")
 
+    # Формат стану, який сценарій витягає з обох логів.
+    state_pattern = re.search(r"grep -o '([^']*moves=[^']*)'", runner)
+    if state_pattern is None:
+        problems.append("сценарій не порівнює стан — критерій №6 не перевіряється")
+    else:
+        for label, producer in (
+            ("свідок", HERE / "parity" / "parity.c"),
+            ("міст", HERE / "src" / "lib.rs"),
+        ):
+            if not producer.exists():
+                continue
+            body = producer.read_text(encoding="utf-8")
+            if "moves=" not in body or "position_x=" not in body:
+                problems.append(
+                    f"{label} ({producer.name}) не друкує стан у форматі "
+                    f"moves=/position_x= — порівняння дасть порожньо"
+                )
+
     print(f"токенів у сценарії: {len(expected)}")
+    print(f"стан порівнюється:  {'так' if state_pattern else 'НІ'}")
     for token in sorted(expected):
         producer = PRODUCERS.get(token)
         print(f"  {token:<12} ← {producer.name if producer else '?'}")
