@@ -6,8 +6,8 @@
 
 use sens::{
     encode_binary_frame, eval_parsed_expressions_incremental, load_core_library, parse,
-    BinaryFrame, Bit1, BitPacker, DomainIdentity, Environment, ExactDomainWord,
-    PackedBitstream, PhysicalT5Program, Session, Value,
+    BinaryFrame, Bit1, BitPacker, Environment, ExactDomainWord, PackedBitstream,
+    PhysicalT5ExecutionDiagnostic, PhysicalT5Program, Session, Value,
 };
 #[cfg(feature = "physical-t5m")]
 use sens_transport::zig_transport;
@@ -458,108 +458,21 @@ fn exact_domain_words_from_records(records: &[u8]) -> Result<Vec<ExactDomainWord
     Ok(words)
 }
 
-fn is_exact_d2_control(word: &ExactDomainWord, bits: u8) -> bool {
-    matches!(word, ExactDomainWord::Identity(DomainIdentity::D2(value))
-        if value.word().packed_bits() == bits)
-}
-
-/// Coordinate-only scan of ratified D2 frame delimiters. Parsing, executable
-/// admission, callable resolution and evaluation stay inside SENS.
-fn physical_form_ranges(words: &[ExactDomainWord]) -> Vec<std::ops::Range<usize>> {
-    const OPEN: u8 = 0b10;
-    const CLOSE: u8 = 0b01;
-    const SEPARATOR: u8 = 0b00;
-    let mut ranges = Vec::new();
-    let mut cursor = 0usize;
-
-    while cursor < words.len() {
-        while cursor < words.len() && is_exact_d2_control(&words[cursor], SEPARATOR) {
-            cursor += 1;
-        }
-        if cursor == words.len() {
-            break;
-        }
-        let start = cursor;
-        let end = if is_exact_d2_control(&words[start], OPEN) {
-            let mut depth = 0usize;
-            let mut end = words.len();
-            for (index, word) in words.iter().enumerate().skip(start) {
-                if is_exact_d2_control(word, OPEN) {
-                    depth = depth.saturating_add(1);
-                } else if is_exact_d2_control(word, CLOSE) {
-                    depth = depth.saturating_sub(1);
-                    if depth == 0 {
-                        end = index + 1;
-                        break;
-                    }
-                }
-            }
-            end
-        } else {
-            start + 1
-        };
-        if end <= start {
-            break;
-        }
-        cursor = end;
-        ranges.push(start..end);
-    }
-    ranges
-}
-
 enum ExactWordExecutionFailure {
     InvalidInput(String),
-    Language {
-        error: sens::LanguageError,
-        physical_form_index: usize,
-        physical_word_start: usize,
-        physical_word_end: usize,
-    },
+    Language(PhysicalT5ExecutionDiagnostic),
 }
 
 fn execute_exact_words(
     session: &mut SensEmbedSession,
     words: Vec<ExactDomainWord>,
 ) -> Result<sens::EvalResult, ExactWordExecutionFailure> {
-    let ranges = physical_form_ranges(&words);
-    if ranges.is_empty() {
-        return match PhysicalT5Program::from_exact_domain_words_owned(words) {
-            Err(error) => Err(ExactWordExecutionFailure::Language {
-                error,
-                physical_form_index: 0,
-                physical_word_start: 0,
-                physical_word_end: 0,
-            }),
-            Ok(_) => Err(ExactWordExecutionFailure::InvalidInput(
-                "physical SENS program contains no executable D2 form".into()
-            )),
-        };
-    }
-
-    let mut last_result = None;
-    for (form_index, range) in ranges.iter().enumerate() {
-        let program = PhysicalT5Program::from_exact_domain_words_owned(
-            words[range.clone()].to_vec()
-        )
-        .map_err(|error| ExactWordExecutionFailure::Language {
-            error,
-            physical_form_index: form_index,
-            physical_word_start: range.start,
-            physical_word_end: range.end,
-        })?;
-
-        let result = program.execute(&mut session.session)
-            .map_err(|error| ExactWordExecutionFailure::Language {
-                error,
-                physical_form_index: form_index,
-                physical_word_start: range.start,
-                physical_word_end: range.end,
-            })?;
-        last_result = Some(result);
-    }
-    last_result.ok_or_else(|| ExactWordExecutionFailure::InvalidInput(
-        "physical SENS program contains no executable forms".into()
-    ))
+    // The public SENS reader owns physical D2 parsing, exact callable admission,
+    // diagnostics and execution. Embedding does not duplicate its frame scanner.
+    let program = PhysicalT5Program::from_exact_domain_words_owned_with_diagnostics(words)
+        .map_err(ExactWordExecutionFailure::Language)?;
+    program.execute_with_diagnostics(&mut session.session)
+        .map_err(ExactWordExecutionFailure::Language)
 }
 
 fn execute_exact_word_records(
@@ -635,8 +548,8 @@ fn response_for_exact_words(session: &mut SensEmbedSession, records: &[u8]) -> S
     match execute_exact_word_records(session, records) {
         Ok(result) => result_text(result),
         Err(ExactWordExecutionFailure::InvalidInput(error)) => format!("error: {error}"),
-        Err(ExactWordExecutionFailure::Language { error, .. }) =>
-            format!("error: {}", error.message),
+        Err(ExactWordExecutionFailure::Language(error)) =>
+            format!("error: {}", error.error.message),
     }
 }
 
@@ -668,17 +581,15 @@ fn fill_eval_diagnostic(
             out.status = SENS_EMBED_RESULT_INVALID_INPUT;
             out.value_or_message = into_c_string(error);
         }
-        Ok(Err(ExactWordExecutionFailure::Language {
-            error, physical_form_index, physical_word_start, physical_word_end
-        })) => {
+        Ok(Err(ExactWordExecutionFailure::Language(diagnostic))) => {
             out.status = SENS_EMBED_RESULT_LANGUAGE_ERROR;
-            out.error_kind = embed_error_kind_code(&error.kind);
-            out.span_start = error.span.start as u64;
-            out.span_end = error.span.end as u64;
-            out.physical_form_index = physical_form_index as u64;
-            out.physical_word_start = physical_word_start as u64;
-            out.physical_word_end = physical_word_end as u64;
-            out.value_or_message = into_c_string(error.message);
+            out.error_kind = embed_error_kind_code(&diagnostic.error.kind);
+            out.span_start = diagnostic.error.span.start as u64;
+            out.span_end = diagnostic.error.span.end as u64;
+            out.physical_form_index = diagnostic.physical_form_index as u64;
+            out.physical_word_start = diagnostic.physical_word_start as u64;
+            out.physical_word_end = diagnostic.physical_word_end as u64;
+            out.value_or_message = into_c_string(diagnostic.error.message);
         }
         Err(()) => {
             out.status = SENS_EMBED_RESULT_PANIC;
