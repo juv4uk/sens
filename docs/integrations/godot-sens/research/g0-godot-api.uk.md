@@ -149,15 +149,16 @@ Godot Node.
 [PR #6698](https://github.com/juv4uk/sens/pull/6698) — єдиний
 координаторськи обраний C++ G1 bridge та власник write-set
 integrations/godot-sens/g1-cpp/**. Поточний head:
-70d92698145860c7a0c17b060c379fd8b3069e84. PR stacked на ABI v9
+c3e238bfab79a91e0b6ff0e12bbb9690e8de53a8. PR stacked на ABI v9
 кандидат #6679; поточна base SHA PR #6698 уже узгоджена з
 поточним head цього ABI branch:
 866bea82415dd6f264f39ea83e51f3a5da336fa5.
 
 Нові exact-head runs на цьому SHA:
-[push #48481061401](https://github.com/juv4uk/sens/actions/runs/48481061401)
-та [PR #48481052423](https://github.com/juv4uk/sens/actions/runs/48481052423)
-на момент оновлення звіту — QUEUED. Не переносити успіх попередніх
+[push #48481585721](https://github.com/juv4uk/sens/actions/runs/48481585721)
+та [PR #48481594025](https://github.com/juv4uk/sens/actions/runs/48481594025)
+на момент оновлення звіту — QUEUED. Попередні workflow на
+`70d92698145860c7a0c17b060c379fd8b3069e84` не є свідками для нового SHA. Не переносити успіх попередніх
 SHA на поточний head; G1 залишається NOT_VERIFIED до реального
 запуску Godot та повного набору свідків.
 
@@ -179,10 +180,11 @@ SHA на поточний head; G1 залишається NOT_VERIFIED до ре
 
 Негативні сценарії в Godot bridge: unknown capability, відсутня
 реєстрація (deny-by-default), wrong handle kind, stale generation
-та malformed T5M; вони мають завершитися без зміни Node. У reviewed
-Godot runner ще не побачив окремого end-to-end свідка wrong arity та
-cross-session token; їх слід розглянути як додаткові негативні тести,
-не оголошуючи наявність без перевірки.
+та malformed T5M; актуальний PR body також додає mismatched opaque
+Node-handle token (ObjectID XOR 1) як окремий fail-closed випадок.
+У reviewed Godot runner ще не побачив окремого end-to-end свідка wrong
+arity та cross-session token; їх слід розглянути як додаткові негативні
+тести, не оголошуючи наявність без перевірки.
 
 Попередній PR #6699 закритий координатором як дубль того самого
 write-set; його nullary/NodePath варіант не є обраною реалізацією.
