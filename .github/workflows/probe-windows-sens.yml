@@ -55,7 +55,8 @@ jobs:
           cargo build --locked -p sens-cli --bin sens 2>&1 | tail -20
           ls -la target/debug/sens* || true
 
-      - name: Проба A — .lisp з host-здатностями
+      - name: Проба A
+        continue-on-error: true — .lisp з host-здатностями
         shell: bash
         run: |
           set -uo pipefail
@@ -67,7 +68,8 @@ jobs:
           LISP
           "$BIN" /tmp/probe-cap.lisp; echo "EXIT_A=$?"
 
-      - name: Проба B — фізичний .sens
+      - name: Проба B
+        continue-on-error: true — фізичний .sens
         shell: bash
         run: |
           set -uo pipefail
@@ -77,7 +79,8 @@ jobs:
           ls -la lib/canon.sens
           "$BIN" lib/canon.sens; echo "EXIT_B=$?"
 
-      - name: Проба C — .sens, що просить здатність
+      - name: Проба C
+        continue-on-error: true — .sens, що просить здатність
         shell: bash
         run: |
           set -uo pipefail
@@ -87,7 +90,8 @@ jobs:
           # Очікування: UnknownSymbol, бо registry порожній на цій гілці.
           "$BIN" lib/axioms-d1-principle-five.sens; echo "EXIT_C=$?"
 
-      - name: Проба D — чи є .sens-виклик здатності взагалі можливим
+      - name: Проба D
+        continue-on-error: true — чи є .sens-виклик здатності взагалі можливим
         shell: bash
         run: |
           set -uo pipefail
@@ -100,7 +104,8 @@ jobs:
           "$BIN" /tmp/probe-cmp.lisp >/dev/null 2>/tmp/lisp.err; echo "LISP_EXIT=$?"
           head -3 /tmp/lisp.err || true
 
-      - name: Проба E — наявні prove-скрипти під Git Bash
+      - name: Проба E
+        continue-on-error: true — наявні prove-скрипти під Git Bash
         shell: bash
         run: |
           set -uo pipefail
@@ -122,12 +127,44 @@ jobs:
           done
           echo "PROVE_SUMMARY ok=$ok fail=$fail"
 
-      - name: Проба F — чи є `timeout` GNU-версією
+      - name: Проба F
+        continue-on-error: true — чи є `timeout` GNU-версією
         shell: bash
         run: |
           set -uo pipefail
           command -v timeout || echo "NO_TIMEOUT"
           timeout --version 2>&1 | head -2 || echo "TIMEOUT_NOT_GNU"
+
+      - name: Проба G — розмір стеку в PE-заголовку
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $exe = "target/debug/sens.exe"
+          if (-not (Test-Path $exe)) { Write-Host "NO_EXE"; exit 0 }
+          $bytes = [IO.File]::ReadAllBytes((Resolve-Path $exe))
+          $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+          $opt = $pe + 24
+          $magic = [BitConverter]::ToUInt16($bytes, $opt)
+          if ($magic -eq 0x20B) {
+            $sizeOfStackReserve = [BitConverter]::ToUInt64($bytes, $opt + 72)
+            Write-Host "PE32+ SizeOfStackReserve=$sizeOfStackReserve bytes"
+            Write-Host "PE_STACK_MB=$([math]::Round($sizeOfStackReserve / 1MB, 2))"
+          } else {
+            Write-Host "NOT_PE32PLUS magic=0x$($magic.ToString('X'))"
+          }
+
+      - name: Проба H — .sens через явний тритовий шлях
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          BIN="$PWD/target/debug/sens.exe"
+          [ -x "$BIN" ] || BIN="$PWD/target/debug/sens"
+          echo "=== чи є sens-trit ==="
+          ls -la target/debug/sens-trit* 2>/dev/null || echo "NO_SENS_TRIT"
+          echo "=== найменший .lisp ==="
+          printf '(додати 1 2)\n' > /tmp/tiny.lisp
+          "$BIN" /tmp/tiny.lisp; echo "TINY_EXIT=$?"
 
       - name: Підсумок
         if: always()
