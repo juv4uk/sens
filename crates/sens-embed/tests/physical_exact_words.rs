@@ -652,6 +652,7 @@ fn raw_t5m_d4_apply_registers_ascii_surface_through_sens_text7() {
     }
 }
 
+#[cfg(feature = "physical-t5m")]
 unsafe extern "C" fn observe_unary_handle(
     context: *mut c_void,
     token: u64,
@@ -737,7 +738,6 @@ fn c_host_surface_helpers_accept_plain_ascii_and_delegate_text7_to_sens() {
 fn c_host_surface_helpers_reject_unrepresentable_projection_without_registration() {
     const VALID_SURFACE: &str = "godot-node-set-property";
     let invalid_surface = CString::new("godot-вузол").unwrap();
-    let valid_surface = CString::new(VALID_SURFACE).unwrap();
     let kind = CString::new("GodotNode").unwrap();
     let physical = encode_t5m_from_exact_word_records(
         &apply_nullary_capability_records(VALID_SURFACE)
@@ -906,15 +906,16 @@ impl Drop for RawGlobalCapabilityCleanup {
 #[cfg(feature = "physical-t5m")]
 #[test]
 fn raw_t5m_denies_process_global_named_capability_by_default() {
-    const ASCII_PROJECTION: &str = "sens-embed-raw-global-policy-probe";
-    let text = sens::Text7::from_ascii_projection(ASCII_PROJECTION)
-        .expect("ASCII host capability projection is a valid Text7 identifier");
-    // The process-global registry is keyed by the canonical Ukrainian surface
-    // projection. Do not register the host spelling: that would test a name
-    // which the physical Text7 token does not resolve to.
+    const UKRAINIAN_SURFACE: &str = "сенс-глобальна-здатність-проба";
+    let text = sens::encode_text7(UKRAINIAN_SURFACE, sens::Text7Layout::Uk)
+        .expect("the source surface must be admitted by the ratified Ukrainian D7 projection");
     let canonical_surface = sens::render_text7(&text, sens::Text7Layout::Uk)
-        .expect("SENS renders this exact Text7 token through the Ukrainian projection");
+        .expect("SENS renders the admitted Text7 token through the same Ukrainian projection");
+    assert_eq!(canonical_surface, UKRAINIAN_SURFACE,
+        "a physical capability head must round-trip through its admitted Ukrainian Text7 surface");
     sens::register_capability(&canonical_surface, global_probe);
+    assert!(sens::capability_installed(&canonical_surface),
+        "the exact Ukrainian source projection must be present in the process-global registry");
     let _cleanup = RawGlobalCapabilityCleanup(canonical_surface);
 
     // Physical form equivalent to (Text7-SURFACE): outer D2 call, nested
