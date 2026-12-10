@@ -44,13 +44,23 @@ jobs:
           BIN="$PWD/target/debug/sens.exe"
           "$BIN" --version; echo "EXIT_VERSION=$?"
 
-      - name: S0.2 — порожня програма не падає
+      - name: S0.2 — порожня програма дає помилку SENS, а не падіння
         shell: bash
         run: |
           set -uo pipefail
           BIN="$PWD/target/debug/sens.exe"
           : > "$RUNNER_TEMP/empty.lisp"
-          "$BIN" "$RUNNER_TEMP/empty.lisp"; echo "EXIT_EMPTY=$?"
+          OUT="$("$BIN" "$RUNNER_TEMP/empty.lisp" 2>&1)"; RC=$?
+          echo "EXIT_EMPTY=$RC"
+          echo "OUT_EMPTY=$OUT"
+          # Очікуємо ВЛАСНУ помилку SENS, а не stack overflow і не 127.
+          case "$OUT" in
+            *"overflowed its stack"*) echo "::error::STACK_OVERFLOW"; exit 1 ;;
+          esac
+          case "$OUT" in
+            *T5M_REPL_EMPTY*) echo "S0.2=PASS (помилка SENS, не падіння)" ;;
+            *) echo "::error::UNEXPECTED=$OUT"; exit 1 ;;
+          esac
 
       - name: S0.3 — проста програма дає результат
         shell: bash
@@ -58,7 +68,14 @@ jobs:
           set -uo pipefail
           BIN="$PWD/target/debug/sens.exe"
           printf '(додати 40 2)\n' > "$RUNNER_TEMP/sum.lisp"
-          "$BIN" "$RUNNER_TEMP/sum.lisp"; echo "EXIT_SUM=$?"
+          OUT="$("$BIN" "$RUNNER_TEMP/sum.lisp" 2>&1)"; RC=$?
+          echo "EXIT_SUM=$RC"
+          echo "OUT_SUM=$OUT"
+          case "$OUT" in
+            *overflowed*) echo "::error::STACK_OVERFLOW"; exit 1 ;;
+            *42*) echo "S0.3=PASS" ;;
+            *) echo "::error::EXPECTED_42"; exit 1 ;;
+          esac
 
       - name: Підсумок
         if: always()
