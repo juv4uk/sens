@@ -6,8 +6,11 @@
 
 use sens::{
     encode_binary_frame, eval_parsed_expressions_incremental, load_core_library, parse,
-    BinaryFrame, Bit1, BitPacker, Environment, PackedBitstream, Session, Value,
+    BinaryFrame, Bit1, BitPacker, DomainIdentity, Environment, ExactDomainWord,
+    PackedBitstream, PhysicalT5Program, Session, Value,
 };
+#[cfg(feature = "physical-t5m")]
+use sens_transport::zig_transport;
 use std::{
     ffi::{CStr, CString},
     os::raw::{c_char, c_void},
@@ -18,7 +21,7 @@ use std::{
 /// C ABI contract version.  Hosts must compare this value before using the
 /// session exports, rather than treating matching symbol names as proof of
 /// compatibility.
-pub const SENS_EMBED_ABI_VERSION: u32 = 6;
+pub const SENS_EMBED_ABI_VERSION: u32 = 9;
 
 /// Result tags that a nullary or typed-unary host mechanism may return
 /// through the C ABI.
@@ -42,6 +45,58 @@ pub type SensEmbedNullaryFn = unsafe extern "C" fn(*mut c_void, *mut u32) -> i32
 /// concrete downstream need exists.
 pub type SensEmbedUnaryFn = unsafe extern "C" fn(*mut c_void, u64, *mut u32) -> i32;
 
+/// Stable result tags for the structured physical embedding API.
+pub const SENS_EMBED_RESULT_OK: u32 = 0;
+pub const SENS_EMBED_RESULT_INVALID_INPUT: u32 = 1;
+pub const SENS_EMBED_RESULT_LANGUAGE_ERROR: u32 = 2;
+pub const SENS_EMBED_RESULT_PANIC: u32 = 3;
+pub const SENS_EMBED_RESULT_INVALID_ARGUMENT: u32 = 4;
+
+/// Stable C-facing projection of SENS ErrorKind; values are explicit ABI constants.
+pub const SENS_EMBED_ERROR_NONE: u32 = 0;
+pub const SENS_EMBED_ERROR_PARSE: u32 = 1;
+pub const SENS_EMBED_ERROR_UNKNOWN_SYMBOL: u32 = 2;
+pub const SENS_EMBED_ERROR_ARITY: u32 = 3;
+pub const SENS_EMBED_ERROR_TYPE: u32 = 4;
+pub const SENS_EMBED_ERROR_INVALID_FORM: u32 = 5;
+pub const SENS_EMBED_ERROR_UNSATISFIED_CONDITIONAL: u32 = 6;
+pub const SENS_EMBED_ERROR_MECHANISM_UNAVAILABLE: u32 = 7;
+pub const SENS_EMBED_ERROR_OUT_OF_MEMORY: u32 = 8;
+pub const SENS_EMBED_ERROR_NUMERIC_OVERFLOW: u32 = 9;
+pub const SENS_EMBED_ERROR_DIVISION_BY_ZERO: u32 = 10;
+
+/// Maximum raw physical T5M input accepted at the C ABI boundary.
+pub const SENS_EMBED_MAX_T5M_BYTES: usize = 256 * 1024;
+
+/// Structured output for the physical exact-word API. The span is local to
+/// the failing D2 form; physical word offsets are zero-based decoded-word indices.
+#[repr(C)]
+pub struct SensEmbedEvalDiagnostic {
+    pub status: u32,
+    pub error_kind: u32,
+    pub span_start: u64,
+    pub span_end: u64,
+    pub physical_form_index: u64,
+    pub physical_word_start: u64,
+    pub physical_word_end: u64,
+    pub value_or_message: *mut c_char,
+}
+
+impl Default for SensEmbedEvalDiagnostic {
+    fn default() -> Self {
+        Self {
+            status: SENS_EMBED_RESULT_INVALID_ARGUMENT,
+            error_kind: SENS_EMBED_ERROR_NONE,
+            span_start: 0,
+            span_end: 0,
+            physical_form_index: 0,
+            physical_word_start: 0,
+            physical_word_end: 0,
+            value_or_message: ptr::null_mut(),
+        }
+    }
+}
+
 /// Opaque owner of one canonical, persistent sens session.
 pub struct SensEmbedSession {
     session: Session,
@@ -51,7 +106,26 @@ fn new_session() -> Result<SensEmbedSession, String> {
     let mut session = Session {
         environment: Environment::root(),
     };
+    // Core4 is trusted bootstrap and must load before untrusted-code budgets.
     load_core_library(&mut session).map_err(|error| error.render(""))?;
+
+    // Embedding starts fail-closed. Named process-global host capabilities,
+    // filesystem/process access and network access remain denied unless a
+    // dedicated host session policy explicitly admits them. Per-session
+    // sens_embed_register_* callables are values bound directly in this
+    // environment and remain available to the owning session.
+    session.environment = session
+        .environment
+        .clone()
+        .with_host_capability_allowlist(Vec::new())
+        .with_process_allowlist(Vec::new())
+        .with_fs_read_roots(Vec::new())
+        .with_fs_write_roots(Vec::new())
+        .with_tcp_connect_allowlist(Vec::new())
+        .with_tcp_listen_allowlist(Vec::new());
+
+    // Activate the SENS-owned finite runtime budget only after trusted Core4.
+    session.environment.activate_untrusted_runtime_limits();
     Ok(SensEmbedSession { session })
 }
 
@@ -345,6 +419,386 @@ pub unsafe extern "C" fn sens_embed_eval(
     catch_unwind(AssertUnwindSafe(|| response_for(&mut *session, source)))
         .map(into_c_string)
         .unwrap_or_else(|_| into_c_string("error: canonical session panicked".to_owned()))
+}
+
+const MAX_EXACT_WORD_RECORD_BYTES: usize = 64 * 1024 * 1024;
+const MAX_EXACT_WORD_RECORD_COUNT: usize = 2_000_000;
+
+fn exact_domain_words_from_records(records: &[u8]) -> Result<Vec<ExactDomainWord>, String> {
+    if records.is_empty() {
+        return Err("physical SENS word stream is empty".into());
+    }
+    if records.len() > MAX_EXACT_WORD_RECORD_BYTES {
+        return Err(format!("physical SENS word stream exceeds host byte limit ({})", MAX_EXACT_WORD_RECORD_BYTES));
+    }
+    let mut words = Vec::new();
+    let mut offset = 0usize;
+    while offset < records.len() {
+        let header_end = offset.checked_add(4).filter(|end| *end <= records.len())
+            .ok_or_else(|| "truncated physical SENS word width".to_owned())?;
+        let width = u32::from_be_bytes(records[offset..header_end].try_into()
+            .map_err(|_| "invalid physical SENS word width header".to_owned())?) as usize;
+        if width == 0 {
+            return Err("physical SENS word width must be positive".into());
+        }
+        let bits_end = header_end.checked_add(width).filter(|end| *end <= records.len())
+            .ok_or_else(|| format!("truncated physical SENS word bits (width={width})"))?;
+        if words.len() >= MAX_EXACT_WORD_RECORD_COUNT {
+            return Err(format!("physical SENS word count exceeds host limit ({})", MAX_EXACT_WORD_RECORD_COUNT));
+        }
+        let word = ExactDomainWord::from_physical_width_bits(width, &records[header_end..bits_end])
+            .map_err(|error| format!("SENS exact-domain admission rejected width {width}: {error}"))?;
+        words.try_reserve(1).map_err(|_| "cannot allocate exact SENS word vector".to_owned())?;
+        words.push(word);
+        offset = bits_end;
+    }
+    if words.is_empty() {
+        return Err("physical SENS word stream contains no words".into());
+    }
+    Ok(words)
+}
+
+fn is_exact_d2_control(word: &ExactDomainWord, bits: u8) -> bool {
+    matches!(word, ExactDomainWord::Identity(DomainIdentity::D2(value))
+        if value.word().packed_bits() == bits)
+}
+
+/// Coordinate-only scan of ratified D2 frame delimiters. Parsing, executable
+/// admission, callable resolution and evaluation stay inside SENS.
+fn physical_form_ranges(words: &[ExactDomainWord]) -> Vec<std::ops::Range<usize>> {
+    const OPEN: u8 = 0b10;
+    const CLOSE: u8 = 0b01;
+    const SEPARATOR: u8 = 0b00;
+    let mut ranges = Vec::new();
+    let mut cursor = 0usize;
+
+    while cursor < words.len() {
+        while cursor < words.len() && is_exact_d2_control(&words[cursor], SEPARATOR) {
+            cursor += 1;
+        }
+        if cursor == words.len() {
+            break;
+        }
+        let start = cursor;
+        let end = if is_exact_d2_control(&words[start], OPEN) {
+            let mut depth = 0usize;
+            let mut end = words.len();
+            for (index, word) in words.iter().enumerate().skip(start) {
+                if is_exact_d2_control(word, OPEN) {
+                    depth = depth.saturating_add(1);
+                } else if is_exact_d2_control(word, CLOSE) {
+                    depth = depth.saturating_sub(1);
+                    if depth == 0 {
+                        end = index + 1;
+                        break;
+                    }
+                }
+            }
+            end
+        } else {
+            start + 1
+        };
+        if end <= start {
+            break;
+        }
+        cursor = end;
+        ranges.push(start..end);
+    }
+    ranges
+}
+
+enum ExactWordExecutionFailure {
+    InvalidInput(String),
+    Language {
+        error: sens::LanguageError,
+        physical_form_index: usize,
+        physical_word_start: usize,
+        physical_word_end: usize,
+    },
+}
+
+fn execute_exact_words(
+    session: &mut SensEmbedSession,
+    words: Vec<ExactDomainWord>,
+) -> Result<sens::EvalResult, ExactWordExecutionFailure> {
+    let ranges = physical_form_ranges(&words);
+    if ranges.is_empty() {
+        return match PhysicalT5Program::from_exact_domain_words_owned(words) {
+            Err(error) => Err(ExactWordExecutionFailure::Language {
+                error,
+                physical_form_index: 0,
+                physical_word_start: 0,
+                physical_word_end: 0,
+            }),
+            Ok(_) => Err(ExactWordExecutionFailure::InvalidInput(
+                "physical SENS program contains no executable D2 form".into()
+            )),
+        };
+    }
+
+    let mut last_result = None;
+    for (form_index, range) in ranges.iter().enumerate() {
+        let program = PhysicalT5Program::from_exact_domain_words_owned(
+            words[range.clone()].to_vec()
+        )
+        .map_err(|error| ExactWordExecutionFailure::Language {
+            error,
+            physical_form_index: form_index,
+            physical_word_start: range.start,
+            physical_word_end: range.end,
+        })?;
+
+        let result = program.execute(&mut session.session)
+            .map_err(|error| ExactWordExecutionFailure::Language {
+                error,
+                physical_form_index: form_index,
+                physical_word_start: range.start,
+                physical_word_end: range.end,
+            })?;
+        last_result = Some(result);
+    }
+    last_result.ok_or_else(|| ExactWordExecutionFailure::InvalidInput(
+        "physical SENS program contains no executable forms".into()
+    ))
+}
+
+fn execute_exact_word_records(
+    session: &mut SensEmbedSession,
+    records: &[u8],
+) -> Result<sens::EvalResult, ExactWordExecutionFailure> {
+    let words = exact_domain_words_from_records(records)
+        .map_err(ExactWordExecutionFailure::InvalidInput)?;
+    execute_exact_words(session, words)
+}
+
+#[cfg(feature = "physical-t5m")]
+fn execute_t5m_bytes(
+    session: &mut SensEmbedSession,
+    bytes: &[u8],
+) -> Result<sens::EvalResult, ExactWordExecutionFailure> {
+    let decoded = zig_transport::decode_t5m_exact_words(bytes)
+        .map_err(|error| ExactWordExecutionFailure::InvalidInput(format!(
+            "canonical Zig T5M decoder rejected physical .sens bytes: {error}"
+        )))?;
+
+    if decoded.is_empty() {
+        return Err(ExactWordExecutionFailure::InvalidInput(
+            "canonical Zig T5M decoder returned no exact words".into()
+        ));
+    }
+    if decoded.len() > MAX_EXACT_WORD_RECORD_COUNT {
+        return Err(ExactWordExecutionFailure::InvalidInput(format!(
+            "physical T5M word count exceeds host limit ({MAX_EXACT_WORD_RECORD_COUNT})"
+        )));
+    }
+
+    let mut total_record_bytes = 0usize;
+    let mut words = Vec::new();
+    words.try_reserve_exact(decoded.len()).map_err(|_| {
+        ExactWordExecutionFailure::InvalidInput(
+            "cannot allocate SENS exact-word admission vector".into()
+        )
+    })?;
+    for (index, word) in decoded.into_iter().enumerate() {
+        total_record_bytes = total_record_bytes
+            .checked_add(4)
+            .and_then(|size| size.checked_add(word.width))
+            .ok_or_else(|| ExactWordExecutionFailure::InvalidInput(
+                "decoded T5M record byte count overflow".into()
+            ))?;
+        if total_record_bytes > MAX_EXACT_WORD_RECORD_BYTES {
+            return Err(ExactWordExecutionFailure::InvalidInput(format!(
+                "decoded T5M records exceed host byte limit ({MAX_EXACT_WORD_RECORD_BYTES})"
+            )));
+        }
+        words.push(
+            ExactDomainWord::from_physical_width_bits(word.width, &word.bits)
+                .map_err(|error| ExactWordExecutionFailure::InvalidInput(format!(
+                    "SENS exact-domain admission rejected decoded word {index} (width={}): {error}",
+                    word.width
+                )))?
+        );
+    }
+    execute_exact_words(session, words)
+}
+
+fn result_text(result: sens::EvalResult) -> String {
+    let mut response = result.output.join("\n");
+    if !response.is_empty() {
+        response.push('\n');
+    }
+    response.push_str(&result.value.to_string());
+    response
+}
+
+fn response_for_exact_words(session: &mut SensEmbedSession, records: &[u8]) -> String {
+    match execute_exact_word_records(session, records) {
+        Ok(result) => result_text(result),
+        Err(ExactWordExecutionFailure::InvalidInput(error)) => format!("error: {error}"),
+        Err(ExactWordExecutionFailure::Language { error, .. }) =>
+            format!("error: {}", error.message),
+    }
+}
+
+fn embed_error_kind_code(kind: &sens::ErrorKind) -> u32 {
+    match kind {
+        sens::ErrorKind::Parse => SENS_EMBED_ERROR_PARSE,
+        sens::ErrorKind::UnknownSymbol => SENS_EMBED_ERROR_UNKNOWN_SYMBOL,
+        sens::ErrorKind::Arity => SENS_EMBED_ERROR_ARITY,
+        sens::ErrorKind::Type => SENS_EMBED_ERROR_TYPE,
+        sens::ErrorKind::InvalidForm => SENS_EMBED_ERROR_INVALID_FORM,
+        sens::ErrorKind::UnsatisfiedConditional => SENS_EMBED_ERROR_UNSATISFIED_CONDITIONAL,
+        sens::ErrorKind::MechanismUnavailable => SENS_EMBED_ERROR_MECHANISM_UNAVAILABLE,
+        sens::ErrorKind::OutOfMemory => SENS_EMBED_ERROR_OUT_OF_MEMORY,
+        sens::ErrorKind::NumericOverflow => SENS_EMBED_ERROR_NUMERIC_OVERFLOW,
+        sens::ErrorKind::DivisionByZero => SENS_EMBED_ERROR_DIVISION_BY_ZERO,
+    }
+}
+
+fn fill_eval_diagnostic(
+    out: &mut SensEmbedEvalDiagnostic,
+    evaluated: Result<Result<sens::EvalResult, ExactWordExecutionFailure>, ()>,
+) {
+    match evaluated {
+        Ok(Ok(result)) => {
+            out.status = SENS_EMBED_RESULT_OK;
+            out.value_or_message = into_c_string(result_text(result));
+        }
+        Ok(Err(ExactWordExecutionFailure::InvalidInput(error))) => {
+            out.status = SENS_EMBED_RESULT_INVALID_INPUT;
+            out.value_or_message = into_c_string(error);
+        }
+        Ok(Err(ExactWordExecutionFailure::Language {
+            error, physical_form_index, physical_word_start, physical_word_end
+        })) => {
+            out.status = SENS_EMBED_RESULT_LANGUAGE_ERROR;
+            out.error_kind = embed_error_kind_code(&error.kind);
+            out.span_start = error.span.start as u64;
+            out.span_end = error.span.end as u64;
+            out.physical_form_index = physical_form_index as u64;
+            out.physical_word_start = physical_word_start as u64;
+            out.physical_word_end = physical_word_end as u64;
+            out.value_or_message = into_c_string(error.message);
+        }
+        Err(()) => {
+            out.status = SENS_EMBED_RESULT_PANIC;
+            out.value_or_message = into_c_string(
+                "canonical SENS physical session panicked".into()
+            );
+        }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn sens_embed_eval_exact_words(
+    session: *mut SensEmbedSession,
+    records: *const u8,
+    records_len: usize,
+) -> *mut c_char {
+    if session.is_null() || records.is_null() || records_len == 0
+        || records_len > isize::MAX as usize
+    {
+        return into_c_string("error: invalid session or exact-word record stream".into());
+    }
+    let records = std::slice::from_raw_parts(records, records_len);
+    catch_unwind(AssertUnwindSafe(|| response_for_exact_words(&mut *session, records)))
+        .map(into_c_string)
+        .unwrap_or_else(|_| into_c_string(
+            "error: canonical SENS physical session panicked".into()
+        ))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn sens_embed_eval_exact_words_diagnostic(
+    session: *mut SensEmbedSession,
+    records: *const u8,
+    records_len: usize,
+    out_result: *mut SensEmbedEvalDiagnostic,
+) -> i32 {
+    if out_result.is_null() {
+        return -1;
+    }
+    let out = &mut *out_result;
+    *out = SensEmbedEvalDiagnostic::default();
+    if session.is_null() || records.is_null() || records_len == 0
+        || records_len > isize::MAX as usize
+    {
+        out.status = SENS_EMBED_RESULT_INVALID_ARGUMENT;
+        out.value_or_message = into_c_string(
+            "null session or invalid exact-word input".into()
+        );
+        return 0;
+    }
+    let records = std::slice::from_raw_parts(records, records_len);
+    let evaluated = catch_unwind(AssertUnwindSafe(|| {
+        execute_exact_word_records(&mut *session, records)
+    }))
+    .map_err(|_| ());
+    fill_eval_diagnostic(out, evaluated);
+    0
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn sens_embed_eval_t5m(
+    session: *mut SensEmbedSession,
+    physical_bytes: *const u8,
+    physical_len: usize,
+    out_result: *mut SensEmbedEvalDiagnostic,
+) -> i32 {
+    if out_result.is_null() {
+        return -1;
+    }
+    let out = &mut *out_result;
+    *out = SensEmbedEvalDiagnostic::default();
+    if session.is_null() || physical_bytes.is_null() || physical_len == 0
+        || physical_len > isize::MAX as usize
+    {
+        out.status = SENS_EMBED_RESULT_INVALID_ARGUMENT;
+        out.value_or_message = into_c_string(
+            "null session or empty/invalid physical T5M input".into()
+        );
+        return 0;
+    }
+    if physical_len > SENS_EMBED_MAX_T5M_BYTES {
+        out.status = SENS_EMBED_RESULT_INVALID_INPUT;
+        out.value_or_message = into_c_string(format!(
+            "physical T5M input exceeds host byte limit ({SENS_EMBED_MAX_T5M_BYTES})"
+        ));
+        return 0;
+    }
+
+    let physical = std::slice::from_raw_parts(physical_bytes, physical_len);
+    #[cfg(feature = "physical-t5m")]
+    {
+        let evaluated = catch_unwind(AssertUnwindSafe(|| {
+            execute_t5m_bytes(&mut *session, physical)
+        }))
+        .map_err(|_| ());
+        fill_eval_diagnostic(out, evaluated);
+    }
+    #[cfg(not(feature = "physical-t5m"))]
+    {
+        let _ = physical;
+        out.status = SENS_EMBED_RESULT_INVALID_INPUT;
+        out.value_or_message = into_c_string(
+            "sens-embed was built without the physical-t5m feature".into()
+        );
+    }
+    0
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn sens_embed_eval_diagnostic_free(
+    result: *mut SensEmbedEvalDiagnostic,
+) {
+    if result.is_null() {
+        return;
+    }
+    let message = (*result).value_or_message;
+    if !message.is_null() {
+        drop(CString::from_raw(message));
+    }
+    *result = SensEmbedEvalDiagnostic::default();
 }
 
 /// Frees a string returned by `sens_embed_eval`.  A null pointer is a no-op.
