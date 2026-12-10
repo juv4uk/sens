@@ -86,8 +86,37 @@ jobs:
           printf '%s\n' "$changed"
 
           fail=0
+
+          # Exclude only exact source blobs already reviewed as non-program data.
+          # The manifests are path- and Git-blob-pinned; drift fails closed and
+          # cannot silently exempt a future executable knowledge module.
+          printf '%s\n' "$changed" > "$RUNNER_TEMP/lisp-to-sens-changed.txt"
+          python3 - "$RUNNER_TEMP/lisp-to-sens-changed.txt" > "$RUNNER_TEMP/lisp-to-sens-reviewed-nonprogram.tsv" <<'PY'
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, "scripts")
+          from report_original_migration_candidates import load_nonprogram_classification
+
+          selected_paths = set(Path(sys.argv[1]).read_text(encoding="utf-8").splitlines())
+          selected_paths.discard("")
+          rows = load_nonprogram_classification(Path.cwd(), selected_paths=selected_paths)
+          for path, row in sorted(rows.items()):
+              print(f"{path}\t{row['source_git_blob_sha']}\t{row['cohort']}")
+          PY
+
+          declare -A reviewed_nonprogram_sha=()
+          while read -r path source_sha cohort; do
+            [[ -n "$path" ]] || continue
+            reviewed_nonprogram_sha["$path"]="$source_sha"
+          done < "$RUNNER_TEMP/lisp-to-sens-reviewed-nonprogram.tsv"
+
           while IFS= read -r f; do
             [[ -n "$f" ]] || continue
+            if [[ -n "${reviewed_nonprogram_sha[$f]:-}" ]]; then
+              echo "LISP_TO_SENS_SKIP_REVIEWED_NONPROGRAM path=$f source_git_blob=${reviewed_nonprogram_sha[$f]}"
+              continue
+            fi
             if [[ ! -f "$f" ]]; then
               # Видалене джерело: пару прибирає окремий census, не цей крок.
               echo "LISP_TO_SENS_SKIP_MISSING $f"
