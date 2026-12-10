@@ -15,6 +15,7 @@
 | `src/lib.rs` | GDExtension-адаптер (скелет, `NOT_VERIFIED`) |
 | `project/` | тестовий проєкт Godot для G1: сцена, `.sens`, маніфест, `run-g1.sh` |
 | `project/check-project.py` | структурна перевірка проєкту без Godot |
+| `project/selftest-run-g1.sh` | самотест сценарію приймання на підставних інструментах |
 | `capabilities.contract.json` | машиночитоме оголошення capabilities моста |
 | `check-capability-contract.py` | звірка контракт ↔ міст ↔ скрипти |
 | `check-abi-header.py` | звірка `sens_embed.h` ↔ Rust-код `sens-embed` |
