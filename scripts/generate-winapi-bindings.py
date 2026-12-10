@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import sys
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +24,7 @@ COLUMNS = ("sens", "name", "signature", "returns", "evidence", "verified")
 
 
 def parse(path: Path) -> tuple[dict, list[str]]:
-    meta: dict = {"dll": "", "rows": []}
+    meta: dict = {"dll": "", "artifact_sha256": "", "rea_run": "", "rows": []}
     errors: list[str] = []
 
     for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
@@ -32,6 +33,12 @@ def parse(path: Path) -> tuple[dict, list[str]]:
             continue
         if line.startswith("dll:"):
             meta["dll"] = line.split(":", 1)[1].strip()
+            continue
+        if line.startswith("artifact_sha256:"):
+            meta["artifact_sha256"] = line.split(":", 1)[1].strip()
+            continue
+        if line.startswith("rea_run:"):
+            meta["rea_run"] = line.split(":", 1)[1].strip()
             continue
         # Заголовки секцій (`rows:`) — не дані.
         if line == "rows:" or (line.endswith(":") and "|" not in line):
@@ -76,6 +83,28 @@ def parse(path: Path) -> tuple[dict, list[str]]:
     if not meta["dll"]:
         errors.append(f"{path.name}: немає поля dll:")
 
+    # Прив'язка, здобута реверс-інжинірингом, стосується КОНКРЕТНОГО файлу.
+    # Без хешу `rea:`-рядок через місяць може описувати іншу версію DLL, і
+    # ніщо цього не зловить. `doc:`-рядки хешу не потребують: офіційна
+    # документація не залежить від конкретного бінарника.
+    rea_rows = [r["name"] for r in meta["rows"] if r["evidence"].startswith("rea:")]
+    if rea_rows:
+        if not meta["artifact_sha256"]:
+            errors.append(
+                f"{path.name}: є rea:-докази ({len(rea_rows)} рядків), але немає "
+                f"artifact_sha256: — прив'язка не прикріплена до файлу"
+            )
+        elif not re.fullmatch(r"[a-fA-F0-9]{64}", meta["artifact_sha256"]):
+            errors.append(
+                f"{path.name}: artifact_sha256 мусить бути 64 hex-символи, "
+                f"має «{meta['artifact_sha256']}»"
+            )
+        if not meta["rea_run"]:
+            errors.append(
+                f"{path.name}: є rea:-докази, але немає rea_run: — "
+                f"висновок неможливо відтворити"
+            )
+
     return meta, errors
 
 
@@ -118,6 +147,14 @@ def render_rs(meta: dict, source_name: str) -> str:
         "}",
         "",
         "pub const DLL: &str = \"" + meta["dll"] + "\";",
+        "/// sha256 файлу, з якого взято rea:-докази. None — усі докази doc:.",
+        "pub const ARTIFACT_SHA256: Option<&str> = "
+        + ('Some("' + meta["artifact_sha256"].lower() + '")' if meta["artifact_sha256"] else "None")
+        + ";",
+        "/// Ідентифікатор прогону REA, щоб висновок можна було відтворити.",
+        "pub const REA_RUN: Option<&str> = "
+        + ('Some("' + meta["rea_run"] + '")' if meta["rea_run"] else "None")
+        + ";",
         "",
         "pub static BINDINGS: &[WinApiBinding] = &[",
     ]
