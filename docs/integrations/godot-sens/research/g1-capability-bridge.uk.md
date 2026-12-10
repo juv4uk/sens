@@ -320,9 +320,18 @@ form. Не додавати новий ErrorKind лише для Godot.
 | Виправлена ABI v9 registration surface | **NOT_VERIFIED** | У цьому write-set код не змінювався |
 | Host-side session/token callback registry | **NOT_VERIFIED** | Запропонована форма ще не реалізована |
 | Exact-head ABI v9 + Zig transport на SHA `46b9c4a0763882b569bb50fe2f4e011fcaf2ee37` | **PASS** | [48482321208](https://github.com/juv4uk/sens/actions/runs/48482321208) і [48482316395](https://github.com/juv4uk/sens/actions/runs/48482316395); [PR run 48482321261](https://github.com/juv4uk/sens/actions/runs/48482321261) |
-| Godot G1 bridge #6698 на head `0dfeb23015130f319eccea094d7a0c661eaabfdb` | **NOT_VERIFIED** | [Exact-head PR run 48482466473](https://github.com/juv4uk/sens/actions/runs/48482466473) ще виконується; попередній head `09da043...` завершив acceptance assertions із FAIL |
+| Godot G1 bridge #6698 на latest observed head `d0d819c2f517b8895d8fa611d5443333182bebc1` | **NOT_VERIFIED** | [PR run 48483635877](https://github.com/juv4uk/sens/actions/runs/48483635877) — IN_PROGRESS; [push run 48483641407](https://github.com/juv4uk/sens/actions/runs/48483641407) — QUEUED. На попередньому head `0dfeb...` exact-head run [48482466473](https://github.com/juv4uk/sens/actions/runs/48482466473) завершив assertion step із FAIL. Новий commit змінює лише parity assertion formatting у workflow, не semantic callback registration |
 | Live Node mutation + parity + всі негативні witness | **NOT_VERIFIED** | Немає завершеного PASS на актуальному head |
 | Інші платформи | **NOT_VERIFIED** | Немає окремих build + run witnesses |
+
+Після цього exact-head `0dfeb...` branch #6698 просунуто до
+`d0d819c2f517b8895d8fa611d5443333182bebc1`. Єдиний commit між ними
+змінює numeric normalization у shell parity assertions; він не змінює
+`sens-embed`, host capability registration або C++ callback. Для нового
+SHA запущені [48483635877](https://github.com/juv4uk/sens/actions/runs/48483635877)
+(PR, IN_PROGRESS) і [48483641407](https://github.com/juv4uk/sens/actions/runs/48483641407)
+(push, QUEUED). Тому run попереднього SHA — історичний FAIL, а новий head
+ще не має завершеного receipt. Semantic-admission blocker лишається окремо.
 
 ABI v9 і C++ міст #6698 залишаються Draft і stacked; успіх dependency
 workflow не є доказом G1 сам по собі. Не переносити старі PASS на нові SHA.
