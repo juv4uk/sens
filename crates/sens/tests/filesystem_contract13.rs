@@ -6,7 +6,10 @@ mod text_io;
 use text_io::load_sens_text_io;
 
 fn source_path(path: &Path) -> String {
-    path.to_string_los
+    path.to_string_lossy()
+        .replace('\\', "/")
+        .replace('"', "\\\"")
+}
 #[test]
 fn c13_file_text_io_uses_sens_utf8_decoder_and_preserves_rejections() {
     let root = std::env::temp_dir().join(format!("sens-c13-file-utf8-{}", std::process::id()));
