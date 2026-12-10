@@ -2,7 +2,6 @@
 name = "sens-godot-g1-fixtures"
 version = "0.1.0"
 edition = "2021"
-license-file = "../../../../LICENSE"
 publish = false
 
 [workspace]
