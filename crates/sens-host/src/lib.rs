@@ -75,6 +75,7 @@ mod native_exec;
     target_arch = "x86_64"
 ))]
 mod platform;
+mod system_info;
 mod process_raw;
 mod system_one_model;
 
@@ -976,6 +977,18 @@ fn evaluate_load(
 
 pub fn install() {
     register_evaluated_capability("clock-mono-raw", 0, observe_monotonic_nanoseconds);
+    // Факти про хост. Реєстрація ≠ дозвіл: сесія без allowlist-запису
+    // цю capability не отримає (environment.rs:421).
+    register_evaluated_capability(
+        "system-info-raw",
+        0,
+        system_info::evaluate_system_info_raw,
+    );
+    register_evaluated_capability(
+        "інформація-про-систему-сира",
+        0,
+        system_info::evaluate_system_info_raw,
+    );
     register_evaluated_capability("годинник-моно-сирий", 0, observe_monotonic_nanoseconds);
     #[cfg(not(target_arch = "wasm32"))]
     register_evaluated_capability("читати-енергію-у-мікроджоулях", 0, read_energy_microjoules);
