@@ -84,7 +84,7 @@ fn non_bit_payload_does_not_cross_the_sens_admission_boundary() {
 
 
 #[test]
-fn untrusted_embedding_profile_bounds_numeric_magnitude() {
+fn parser_rejects_excessive_decimal_exponent_before_evaluation() {
     unsafe {
         let session = sens_embed::sens_embed_session_new();
         assert!(!session.is_null());
@@ -95,8 +95,8 @@ fn untrusted_embedding_profile_bounds_numeric_magnitude() {
         sens_embed::sens_embed_free_string(response);
         sens_embed::sens_embed_session_free(session);
         assert!(
-            text.starts_with("error:") && (text.contains("numeric") || text.contains("bit") || text.contains("біт")),
-            "embedding runtime must reject excessive numeric magnitude, got {text:?}"
+            text.starts_with("error:") && (text.contains("parser resource limit") || text.contains("ресурсну межу parser")),
+            "SENS parser must reject an excessive decimal exponent as a named resource limit, got {text:?}"
         );
     }
 }
@@ -222,5 +222,27 @@ fn structured_diagnostic_preserves_kind_span_and_physical_word_range() {
         assert!(!message.is_empty());
         sens_embed::sens_embed_eval_diagnostic_free(&mut diagnostic);
         sens_embed::sens_embed_session_free(session);
+    }
+}
+
+
+#[test]
+fn untrusted_embedding_profile_bounds_cons_count() {
+    unsafe {
+        let session = sens_embed::sens_embed_session_new();
+        assert!(!session.is_null());
+        // Same oversized-list shape as the SENS-owned untrusted-profile
+        // regression; the embedding budget is activated after Core4 bootstrap.
+        let source = format!("(список {})", vec!["1"; 200_000].join(" "));
+        let source = CString::new(source).unwrap();
+        let response = sens_embed::sens_embed_eval(session, source.as_ptr());
+        assert!(!response.is_null());
+        let text = CStr::from_ptr(response).to_string_lossy().into_owned();
+        sens_embed::sens_embed_free_string(response);
+        sens_embed::sens_embed_session_free(session);
+        assert!(
+            text.starts_with("error:"),
+            "embedding's SENS-owned cons budget must reject an oversized list, got {text:?}"
+        );
     }
 }
