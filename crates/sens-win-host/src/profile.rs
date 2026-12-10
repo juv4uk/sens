@@ -1,0 +1,118 @@
+//! Профіль host-сесії: deny-by-default.
+//!
+//! Формат мусить збігатися з `scripts/check-host-profile.py` — чекер є
+//! джерелом істини для синтаксису, бо він виконується в CI, а цей код
+//! компілюється лише на Windows.
+
+/// Що дозволено цій сесії.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HostProfile {
+    /// Назви host-можливостей. Порожній список = жодної.
+    pub capabilities: Vec<String>,
+    /// Корені, куди дозволено писати (відносні).
+    pub write_roots: Vec<String>,
+    /// Максимальний розмір одного запису.
+    pub write_limit: Option<u64>,
+}
+
+/// Помилка розбору профілю. Названа, не безлика.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProfileError {
+    pub line: usize,
+    pub message: String,
+}
+
+impl HostProfile {
+    /// Порожній профіль: жодної можливості. Це типовий стан.
+    pub fn deny_all() -> Self {
+        Self::default()
+    }
+
+    pub fn allows(&self, capability: &str) -> bool {
+        self.capabilities.iter().any(|name| name == capability)
+    }
+
+    /// Розбір тексту профілю.
+    ///
+    /// # Errors
+    ///
+    /// Невідома директива, порожнє значення, дубль, абсолютний або
+    /// escaping `write-root`, нечисловий або нульовий `write-limit`.
+    pub fn parse(text: &str) -> Result<Self, Vec<ProfileError>> {
+        let mut profile = Self::default();
+        let mut errors = Vec::new();
+
+        for (index, raw) in text.lines().enumerate() {
+            let line = index + 1;
+            let content = raw.split('#').next().unwrap_or("").trim();
+            if content.is_empty() {
+                continue;
+            }
+
+            let mut parts = content.splitn(2, char::is_whitespace);
+            let directive = parts.next().unwrap_or("");
+            let argument = parts.next().unwrap_or("").trim();
+
+            if argument.is_empty() {
+                errors.push(ProfileError {
+                    line,
+                    message: format!("«{directive}» без значення"),
+                });
+                continue;
+            }
+
+            match directive {
+                "capability" => {
+                    if profile.allows(argument) {
+                        errors.push(ProfileError {
+                            line,
+                            message: format!("можливість «{argument}» уже оголошена"),
+                        });
+                        continue;
+                    }
+                    profile.capabilities.push(argument.to_owned());
+                }
+                "write-root" => {
+                    if is_absolute_windows(argument) || argument.split(['/', '\\']).any(|part| part == "..") {
+                        errors.push(ProfileError {
+                            line,
+                            message: format!("write-root «{argument}» поза межами"),
+                        });
+                        continue;
+                    }
+                    profile.write_roots.push(argument.to_owned());
+                }
+                "write-limit" => match argument.parse::<u64>() {
+                    Ok(0) => errors.push(ProfileError {
+                        line,
+                        message: "write-limit не може бути 0".to_owned(),
+                    }),
+                    Ok(limit) => profile.write_limit = Some(limit),
+                    Err(_) => errors.push(ProfileError {
+                        line,
+                        message: format!("write-limit «{argument}» не число"),
+                    }),
+                },
+                other => errors.push(ProfileError {
+                    line,
+                    message: format!("невідома директива «{other}»"),
+                }),
+            }
+        }
+
+        if errors.is_empty() {
+            Ok(profile)
+        } else {
+            Err(errors)
+        }
+    }
+}
+
+/// Абсолютний шлях Windows — незалежно від ОС, де виконується розбір.
+fn is_absolute_windows(path: &str) -> bool {
+    let bytes = path.as_bytes();
+    if bytes.len() >= 2 && bytes[1] == b':' && bytes[0].is_ascii_alphabetic() {
+        return true;
+    }
+    path.starts_with("\\\\") || path.starts_with('/')
+}
