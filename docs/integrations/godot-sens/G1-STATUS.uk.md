@@ -1,133 +1,151 @@
-# G1 · вертикальний зразок: фактичний стан і критерії приймання
+# GODOT × SENS · G1: фактичний стан, докази та межі приймання
 
-*10 грудня 2026 р. · знімок `main@185c28940387755b0cb3c2fcba193e18efd46846`*
+*10 грудня 2026 · знімок `main@27031054a92e264550fd8baf1df2b7e4e793a22e`*
 
-## Статус одним рядком
+## Вердикт
 
-**Повний G1 за Contract 12.0 — NOT_VERIFIED.**
+**Повний physical G1 — NOT_VERIFIED.** Уже доведено дві важливі SENS-передумови окремо: ABI v8 exact-word execution та physical T5M → canonical Zig decode → SENS runtime поза Godot. Але досі немає одного наскрізного свідка: Godot читає фізичний файл як байти, SENS виконує його, дозволена session-local capability змінює живий Node, а той самий фізичний файл дає порівнюваний результат поза Godot.
 
-Є окремі доведені компоненти: native GDExtension smoke на Linux, текстовий source-mode демонстраційний шлях, exact-word embedding ABI та позитивні/негативні SENS-side тести. Жоден із цих компонентів окремо не доводить наскрізне виконання фізичного T5M `.sens` у Godot із реальною зміною Node і parity того самого фізичного файла поза рушієм.
+## Семантична влада
 
-Фізичний формат `.sens` визначається чинним SENS contract: це T5M bytes. UTF-8 Lisp projection і файл із розширенням `.sens`, що містить текст, не є доказом physical ingress.
+- `CURRENT.md`, чинний Contract 12.0, ратифіковані таблиці доменів, чинні ADR та фактичний публічний API `crates/sens` — джерела влади.
+- Contract 13 і Domain Table 2 залишаються проєктами; вони не надають нової семантики для інтеграції.
+- Фізичний `.sens` — T5M bytes. UTF-8 Lisp projection із суфіксом `.sens` не є фізичним carrier.
+- Ідентичність зберігається як `exact bits + exact domain + admitted/proved law`. Ширина або назва самі по собі не встановлюють ідентичність.
+- Bridge не містить evaluator, семантичного реєстру чи нових мовних примітивів.
 
-## Вісім наскрізних критеріїв G1
+## G0 · Godot і GDExtension
 
-| # | Критерій | Стан на цьому знімку | Межа доказу |
-| ---: | :--- | :--- | :--- |
-| 1 | Godot відкриває тестовий проєкт і завантажує extension | **частково PASS** | Godot 4.7.2 native registration/load smoke на Linux x86_64; це не повний SENS runtime project |
-| 2 | Проєкт містить фізичний T5M `.sens` | **NOT_VERIFIED** | `project/node.sens` у main — UTF-8 projection, не T5M bytes |
-| 3 | SENS runtime виконує саме фізичний файл | **NOT_VERIFIED** | ABI v7 виконує pre-decoded exact-word records; fixture формує records вручну |
-| 4 | Програма викликає явно дозволену Godot capability | **NOT_VERIFIED end-to-end** | SENS-side mocked capability tests проходять; фізична програма ще не викликає live Godot capability |
-| 5 | Godot реально змінює властивість живого Node за результатом SENS | **NOT_VERIFIED** | C++ source-mode demo на окремій старій гілці не є доказом physical T5M + typed capability |
-| 6 | Той самий фізичний файл має standalone parity | **NOT_VERIFIED** | parity для source-mode/exact-word fixture не є parity того самого фізичного T5M carrier |
-| 7 | Невідома/недозволена capability відхиляється | **PASS component-level** | SENS-side tests і текстовий embedding harness перевіряють deny/wrong-type/wrong-kind; live physical Godot path — ще ні |
-| 8 | Помилки SENS повертаються з діагностикою | **частково PASS** | помилки видно на SENS-side; ABI v7 поки повертає string-only response і не зберігає окремо ErrorKind/span у структурованому status |
+### Підтверджено вузьким smoke
 
-## Що реально доведено
-
-### G0 · native extension
-
-Вузький native substrate smoke підтверджено на:
+PR #6667, head `46413d4d0315f5accf9ef43ffede369c6e99bb28`:
 
 - Godot **4.7.2-stable**;
-- GDExtension API **4.7**;
-- офіційному **godot-cpp 10.0.0-stable**;
-- **Linux x86_64**.
-
-Докази на head `46413d4d0315f5accf9ef43ffede369c6e99bb28`:
-
+- офіційний `godot-cpp 10.0.0-stable`;
+- GDExtension API 4.7;
+- Linux x86_64;
 - [push run 48449291558](https://github.com/juv4uk/sens/actions/runs/48449291558);
 - [pull_request run 48449297755](https://github.com/juv4uk/sens/actions/runs/48449297755).
 
-Підтверджено build/load/register/enumerate/unregister `ScriptLanguageExtension`. Це **не** доводить готовий ScriptLanguage: required virtual/debug callbacks залишалися нереалізованими у smoke-варіанті. Платформи Windows, macOS, Android і Web — `NOT_VERIFIED`.
+Успішно зібрано й завантажено native extension, зареєстровано/перелічено/знято з реєстрації `ScriptLanguageExtension`. Це **лише registration/load smoke**: Godot у тих логах також повідомляє про відсутні required virtual/debug callbacks `_init`, `_frame`, `_finish`, `_debug_get_current_stack_info`. Повна реалізація ScriptLanguage не доведена.
 
-### Source-mode vertical slice · не фізичний G1
+### Raw-C дослід і SIGSEGV
 
-На окремій гілці #6662 були успішні headless Godot прогони, зокрема [run 48469444555](https://github.com/juv4uk/sens/actions/runs/48469444555). Вони довели текстове виконання через `FileAccess::get_as_text()` → `sens_embed_eval()` і зміну тестової властивості на цій гілці.
+PR #6684 перевіряє C GDExtension, створення класу та вузла. Його власний `run-smoke.sh` фіксує завершення процесу з кодом **139 (SIGSEGV)** під час знищення вузла. Не трактувати маркер registration PASS як відсутність цього crash. У review позначено ймовірну рекурсивну конструкцію extension object як гіпотезу root cause, а не як доведений діагноз. PR лишається research до повного lifecycle smoke без 139.
 
-Цей результат корисний як механічний source-mode proof, але не переноситься автоматично на main і не доводить Contract 12 physical T5M path. Не використовувати його як G1 PASS.
+**G0 висновок:** compatibility та registration вузько доведені для Linux/C++ на зазначених версіях. Повний ScriptLanguage lifecycle і безпечне завершення extension — **NOT_VERIFIED**. Windows/macOS/Android/Web — **NOT_VERIFIED**.
 
-### Exact-word embedding ABI v7 · компонентний PASS
+## SENS embedding ABI v8 · компонентний PASS
 
-PR #6679, head `282d20554da6a245cde0340396fb7d8454bc9dd8`:
+PR #6679, head `b3c2fd478eb7f269f30906b6f01a957926356d5f`, [dedicated run 48472977953](https://github.com/juv4uk/sens/actions/runs/48472977953) — **SUCCESS, 9/9 tests**.
 
-- [push run 48471120832](https://github.com/juv4uk/sens/actions/runs/48471120832);
-- [pull_request run 48471126652](https://github.com/juv4uk/sens/actions/runs/48471126652).
+ABI v8 має:
 
-У кожному run: `physical_exact_words.rs` — **4 passed / 0 failed**. Доведений шлях:
+- fail-closed session profile після trusted Core4 bootstrap: порожні named-host, process, filesystem read/write та TCP allowlists;
+- активацію наявних SENS untrusted runtime limits;
+- session-local callbacks;
+- structured diagnostics із SENS `ErrorKind`, span failing D2 form та decoded physical-word range;
+- fail-closed malformed/non-bit input і окремі перевірки parser/runtime budgets.
 
-`[width:u32 BE][width bytes of 0/1] → ExactDomainWord → PhysicalT5Program → SENS Session`.
+### Межа ABI v8
 
-Тестові records конструюються вручну. ABI v7 на цьому head **не** приймає raw T5M bytes і не викликає Zig decoder. Цей результат є PASS тільки для decoded exact-word boundary.
+`sens_embed_eval_exact_words` приймає **вже декодовані** записи:
 
-### SENS-side capability tests · компонентний PASS
+`[width:u32 BE][width bytes of 0/1]`.
 
-PR #6678, head `8e518c8a06d86e2527b9b0b3980e3bcb0ec26b1e`, run [48471690890](https://github.com/juv4uk/sens/actions/runs/48471690890):
+У поточних `crates/sens-embed/src/lib.rs` і C headers **немає** raw-byte `sens_embed_eval_t5m(session, bytes, len, diagnostic)`. Тести 9/9 доводять exact-word boundary та виконання SENS PhysicalT5Program, але не raw T5M ingress.
 
-- engine-side C GDExtension registration smoke — **success**;
-- SENS-side capability tests — **8 passed / 0 failed**;
-- G1 vertical job — **failure**.
+Також позитивний тест session-local callable у цьому PR досі використовує source-mode `sens_embed_eval()`; окремий тест exact-word physical program → session-local callback потрібен перед тим, як вважати цей зв'язок доведеним.
 
-Vertical job проходить збірку `sens-embed` і parity C harness із маркерами capability allow/deny та wrong-kind checks, але падає на кроці збірки окремого Rust adapter:
+PR #6679 зараз потребує синхронізації з `main@27031054a92e264550fd8baf1df2b7e4e793a22e` і повторного exact-head run; на момент цього аудиту compare був **6 ahead / 2 behind**. Коментар про необхідний raw-byte entrypoint і тест capability зафіксований у PR.
 
-`current package believes it's in a workspace when it's not: integrations/godot-sens/Cargo.toml`.
+## Shared Zig physical transport · компонентний PASS поза Godot
 
-Отже Godot із SENS adapter у цьому job не доходить до реального run. Крім того, цей harness усе ще використовує source/ABI v6 шлях та mocked Node state — це не physical T5M G1.
+PR #6680, head `c7aee266b8ef9ce11a081492e70f2434e6a6d701`, compare з current main — **9 ahead / 0 behind**.
 
-## Поточні transport та embedding зміни
+Focused workflow [48473173502](https://github.com/juv4uk/sens/actions/runs/48473173502) — **SUCCESS**:
 
-### Shared Zig transport · #6680
+- pinned Zig **0.16.0** version/checksum gate;
+- `cargo test --locked -p sens-transport`: unit tests 4/4, physical runtime integration tests 2/2;
+- `cargo check --locked -p sens-cli --features zig-transport --bin sens`: success.
 
-На head `98f84136a5afbda752aefd7ed42d20edd75befb6` виправлено початковий E0433 blocker: `sens-transport` отримав явну залежність від `sens` у Cargo manifest і lockfile.
+Physical witness робить саме те, що потрібно на стороні SENS:
 
-Run [48471638396](https://github.com/juv4uk/sens/actions/runs/48471638396) підтверджує:
+1. формує exact T5M words canonical Zig encoder;
+2. записує справжній `.sens` byte carrier у файл і читає його назад як bytes;
+3. відновлює точні widths/bits через canonical Zig decoder;
+4. передає identity/admission тільки до SENS `ExactDomainWord`;
+5. виконує через наявний `PhysicalT5Program` та SENS `Session`;
+6. отримує точний результат `3`;
+7. окремо підтверджує, що transport зберігає непідтриману ширину 11, а SENS admission відхиляє її без вигадування identity.
 
-- `cargo check --locked --workspace` — **успішно**;
-- `cargo build --locked -p sens-cli --bin sens` — **успішно**;
-- `sens-transport` компілюється;
-- центральні safety/Contract 13 jobs на цій гілці мають незалежні failures, зокрема `sens_file_reader_loads_domain_table_and_executes_its_definition` і Contract 13 reader failures.
+Тестовий session profile в останньому перевіреному head також використовує порожні host/process/filesystem/TCP allowlists і SENS runtime limits.
 
-Це ще не приймання PR: гілка diverged від актуального main на 4 commits ahead / 2 behind і потребує синхронізації та повторної перевірки точного нового head. До цього shared transport merge = `NOT_VERIFIED`.
+Це **physical T5M → Zig decode → SENS execution поза Godot**. Воно ще не доводить Godot file loading, Node mutation або same-file Godot/standalone parity.
 
-### Що ще потрібно закрити в ABI v7
+Загальний SENS workflow [48473181486](https://github.com/juv4uk/sens/actions/runs/48473181486) на останньому poll мав незалежні Safety baseline та Contract 13 failures; Miri ще виконувався. Тому focused transport witness = PASS, full workflow/merge acceptance = NOT_VERIFIED.
 
-PR #6679 є Draft і ще не є прийнятим embedding contract. Review acceptance items:
+## Legacy G1 runner #6678 · не фізичний G1
 
-1. deny-by-default для process-global named capabilities після trusted Core4 bootstrap;
-2. активація наявних SENS runtime resource budgets;
-3. уточнення негативного D11 test wording як поточної implementation admission gap;
-4. збереження структурованих error/status даних, зокрема kind/span;
-5. синхронізація з актуальним main та повторне виконання тестів.
+На head `b20b2da73a8d13d3262ad6cfacddd86384a23e45`, run [48472335634](https://github.com/juv4uk/sens/actions/runs/48472335634):
 
-Не вважати ABI v7 прийнятим лише через чотири зелені exact-word tests.
+- Godot-side SmokeLang registration — success;
+- SENS-side tests — success;
+- standalone source-mode parity harness — 13 PASS;
+- вертикальний adapter job — failure: `no matching package named godot found` у vendored Cargo registry.
 
-## Наступний правильний vertical path
+Цей runner залишається ABI v6 UTF-8 `sens_embed_eval`/Rust-gdext path, не physical T5M. Не розширювати vendored dependencies лише для оживлення старого scaffold; для фізичного G1 визначений окремий C++/godot-cpp write-set #6681.
 
-Після приймання shared transport і ABI v7 продовжувати Godot-owned C++ adapter у write-set #6681:
+## Діагностика Godot · metadata gate уже в main
 
-`raw T5M bytes → pinned Zig decoder → exact width/bits → ABI v7 → SENS PhysicalT5Program → explicitly allowed per-session capability → live Godot Node`.
+PR #6686 злито в поточний main комітом `27031054a92e264550fd8baf1df2b7e4e793a22e`. Воно додає таблицю відображення всіх 10 SENS `ErrorKind` та статичний checker, що звіряє її з `crates/sens/src/error.rs`.
 
-Потрібно довести на одному й тому самому фізичному fixture:
+Це корисний metadata/consistency gate, але **не** runtime integration: Godot `ScriptLanguageExtension::_validate` ще не доведено як споживач ABI v8 `SensEmbedEvalDiagnostic`; mapping span до редакторних line/column також **NOT_VERIFIED**. Не заявляти, що помилки вже відображаються в Editor.
 
-1. exact T5M bytes і відтворюваний decode witness;
-2. SENS admission/execution через публічний runtime;
-3. реальну Node property mutation у Godot 4.7.2;
-4. standalone SENS parity того самого T5M файла;
-5. unknown/denied, wrong-kind, stale-handle і malformed-carrier негативні тести;
-6. main-thread affinity та звільнення ресурсів при знищенні Node/session;
-7. збереження SENS diagnostic kind/message/span.
+## Єдиний допустимий наступний G1 шлях
 
-Використовувати C++/godot-cpp як host adapter для першого Node slice — це вже evidence-backed substrate рішення, не рішення про остаточний G3 ScriptLanguage binding. Не копіювати старий неперевірений Rust/gdext skeleton у новий вертикальний slice.
+Власник меж розподілений так:
 
-## Семантична межа та заборони
+- **#6680** — canonical Zig decoder та reusable `sens-transport`;
+- **#6679** — SENS-owned `sens-embed` C ABI, structured diagnostics і майбутня raw-byte C ABI wrapper;
+- **#6681** — тільки `integrations/godot-sens/**`, Godot C++/godot-cpp adapter;
+- **#6685** — тільки цей статусний документ.
 
-- Contract 12.0 і ратифіковані domain tables залишаються семантичним авторитетом.
-- Contract 13 і Domain Table 2 не використовуються як ратифікована семантика.
-- Не додавати мовні примітиви чи Godot API aliases.
-- Не виводити identity з назви або width.
-- Не створювати другого T5M decoder/evaluator.
-- Не оголошувати платформу без конкретного build + run witness.
-- Не змінювати центральний CI або додавати concurrency cancellation/replacement.
-- Кожен push має зберігати власний workflow run.
+Оскільки `sens-transport` є Rust API, C++ не може викликати `sens_transport::...` безпосередньо. Найчистіша межа, погоджена в #6681/#6679, така:
 
-**Поточний вердикт:** G0 native Linux/C++ smoke — вузький PASS; source-mode та exact-word boundary — окремі компонентні PASS; physical T5M → SENS runtime → live Node capability → standalone parity — **NOT_VERIFIED**.
+`Godot FileAccess::get_buffer() → sens_embed_eval_t5m(session, raw_bytes, len, diagnostic) → sens-embed invokes sens_transport::zig_transport::decode_t5m_exact_words → SENS ExactDomainWord → PhysicalT5Program → per-session capability callback → live Godot Node`.
+
+`sens_embed_eval_t5m` — **пропонована відсутня точка ABI**, а не наявна функція. Її слід додати в #6679, який володіє `crates/sens-embed/**`; #6680 не повинен змінювати цей write-set. Godot bridge у #6681 читає тільки байти, передає їх C ABI та обслуговує opaque handles/callbacks на головному потоці. У C++ не створювати T5M decoder або SENS evaluator.
+
+На одному й тому самому physical fixture G1 має довести:
+
+1. Godot відкриває тестовий проєкт і читає фізичні T5M bytes, не UTF-8 source;
+2. canonical Zig decoder відновлює exact widths/bits;
+3. SENS admission та виконання йдуть через публічний SENS runtime;
+4. дозволена session-local capability реально змінює властивість живого Node;
+5. ті самі bytes виконуються standalone SENS із порівнюваним результатом/діагностикою;
+6. unknown/denied capability, wrong-kind, stale/foreign handle і malformed carrier відхиляються без Node mutation;
+7. structured SENS diagnostic зберігає kind/message/span та decoded-word range;
+8. перевірені main-thread affinity, Node/session lifetime та звільнення ресурсів.
+
+## Загальний CI на момент знімка
+
+Поточний main push run [48473559318](https://github.com/juv4uk/sens/actions/runs/48473559318) був **IN_PROGRESS** на останньому poll; не робити висновків про його кінцевий результат. Попередній main run [48472683215](https://github.com/juv4uk/sens/actions/runs/48472683215) завершився failure у Safety baseline та Contract 13 reader; Miri і синтетичні інструментальні перевірки пройшли. Ці failures — загальний SENS CI стан, не доказ помилки Godot adapter.
+
+## Підсумкова матриця
+
+| Частина | Статус |
+| :--- | :--- |
+| Godot 4.7.2 + godot-cpp 10.0.0-stable build/load/register/unregister smoke | **PASS вузький**, Linux x86_64 |
+| Повний ScriptLanguage virtual/lifecycle contract | **NOT_VERIFIED** |
+| Raw-C GDExtension object lifecycle без SIGSEGV | **NOT_VERIFIED** |
+| ABI v8 exact-word SENS embedding | **PASS компонентний**, 9/9 |
+| Physical T5M → Zig decode → SENS runtime поза Godot | **PASS компонентний**, focused test 2/2 |
+| Raw T5M C ABI у sens-embed | **NOT_VERIFIED / відсутній** |
+| Physical SENS program → session-local callback у тому самому тесті | **NOT_VERIFIED** |
+| Godot physical .sens → SENS runtime → live Node mutation | **NOT_VERIFIED** |
+| Same-file physical standalone parity між Godot і CLI | **NOT_VERIFIED** |
+| Runtime ErrorKind → Godot editor diagnostic hook | **NOT_VERIFIED** |
+| Windows/macOS/Android/Web | **NOT_VERIFIED** |
+
+**Головний результат:** тепер окремо доведено фізичний транспорт і виконання SENS-проєкту поза Godot. Наступний блокер більше не в T5M codec: потрібен SENS-owned raw-byte C ABI handoff та один Godot C++ vertical witness. Повний G1 залишається **NOT_VERIFIED**.
