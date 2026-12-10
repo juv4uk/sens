@@ -103,22 +103,60 @@ thread» (`lib.rs:182`, `:327`, `:261`).
 
 ## 4. Чому не Rust-API напряму
 
-`HostFn` — це **простий вказівник на функцію без контексту**:
+Уточнення після повторного аудиту: **per-session capabilities у Rust-API є**.
+Проблема не в них, а в інших місцях.
+
+### 4.1 Глобальний реєстр — справді глобальний
+
+`register_capability` пише в `static REGISTRY: OnceLock<RwLock<…>>`
+(`capabilities.rs:62-70`) — реєстр процесу, не сесії. У `SessionState`
+(`environment.rs:165-228`) поля реєстру немає. Наслідки:
+
+- глобальна capability розв'язується **раніше** за зв'язування в environment
+  (`eval/mod.rs:1026-1031` перед `:1032-1038`);
+- `installed_capabilities()` / `capability_installed()` бачать **лише**
+  глобальний реєстр (`capabilities.rs:139-154`), сесійні зв'язування їм
+  невидні.
+
+### 4.2 Сесійний шлях існує — і ним користується `sens-embed`
 
 ```rust
-pub type HostFn = fn(&[Expr], &Environment, Span) -> Result<Value, LanguageError>;
+environment.define(surface, Value::host_function(Rc::new(move |…| …)));
 ```
-— `crates/sens/src/eval/capabilities.rs:24`
+— `environment.rs:913` + `value.rs:771`; `Value::host_function` приймає
+`Rc<dyn Fn(&[Value], &Environment, Span) -> Result<Value, LanguageError>>`
+(`value.rs:486-487`). Живий приклад — `crates/sens-embed/src/lib.rs:240-248`.
 
-`fn`-вказівник не може захопити `*mut Node`. А `register_capability` пише в
-**глобальний** реєстр процесу (`capabilities.rs:75-80`), тобто набір
-capabilities спільний для всіх сесій.
+Отже замикання з контекстом **можна** — але лише через `define`, не через
+глобальний реєстр. `HostFn` (`capabilities.rs:24`) справді `fn`-вказівник, і
+доккомент пояснює навіщо: «keeps the registry `Copy`/`Send` and forbids
+stateful closures — capabilities get their state through the `Environment`»
+(`capabilities.rs:20-23`).
 
-`sens-embed` обходить обидва обмеження: реєструє capability **на сесію** через
-`environment.define(surface, Value::host_function(Rc::new(closure)))`
-(`lib.rs:246-250`) і передає `context` у колбек.
+**Висновок:** мостом усе одно має бути `sens-embed`, бо він дає цей шлях
+**через C ABI**, тобто придатний для будь-якої мови-хоста, а не лише Rust.
 
-**Це і є причина вибрати C ABI.**
+### 4.3 Є ще per-session allowlist
+
+`with_host_capability_allowlist` (`environment.rs:427`, перевірка `:432-437`)
+фільтрує **глобальний** реєстр для конкретної сесії. Корисно для G2: можна
+встановити ширший набір і звузити його на екземпляр.
+
+## 4a. Обмеження ресурсів — важливо для гри
+
+| Що | Значення | Джерело |
+| :--- | :--- | :--- |
+| Глибина рекурсії | `MAX_EVAL_DEPTH = 1024`, **сеттера немає** | `environment.rs:540` |
+| Готовий профіль для недовіреного коду | `activate_untrusted_runtime_limits`: cons +100 000, кроки 500 000, біти 4096, 256 рядків / 4 МіБ | `environment.rs:363-380` |
+| Сетери | `with_cons_limit`, `with_eval_step_budget`, `with_numeric_bit_limit`, `with_transcript_cap` | `environment.rs:328/383/355/337` |
+| Помилка при вичерпанні | завжди `LanguageError`: `OutOfMemory`, `NumericOverflow` | `eval/mod.rs:376-382`, `:410-415` |
+
+**Пастка:** `Session::default()` **панікує**, якщо bootstrap не вдався
+(`environment.rs:1064-1066`). Для рушія це неприйнятно — треба
+`Session::bare()` + явні `load_*`. `Session::new()` не існує.
+
+`CoreProfile` — це мовний профіль `Core1..Core4` (`environment.rs:149-154`),
+**не** профіль ресурсів. Не плутати.
 
 ## 5. Що це означає для G0/G1
 
