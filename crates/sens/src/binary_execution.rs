@@ -59,10 +59,13 @@ impl ExactDomainWord {
     }
 }
 
-/// Structured diagnostic from physical T5 admission/execution.
+
+/// Structured diagnostic from physical T5 admission or execution.
 ///
-/// `error.span` is local to the failing D2 form; the physical word range is
-/// zero-based and refers to the decoded exact-word stream, not raw T5M byte offsets.
+/// `error.span` is local to the failing D2 form. Physical word coordinates are
+/// zero-based indices into the decoded exact-word stream, with an end-exclusive
+/// range. This type carries location data separately and never rewrites the
+/// original SENS `LanguageError`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PhysicalT5ExecutionDiagnostic {
     pub error: LanguageError,
@@ -72,17 +75,21 @@ pub struct PhysicalT5ExecutionDiagnostic {
 }
 
 impl PhysicalT5ExecutionDiagnostic {
-    /// Preserve the historical LanguageError surface, including its readable
-    /// physical coordinates, for existing callers of the compatibility API.
-    pub fn into_language_error(mut self) -> LanguageError {
-        self.error.message = format!(
+    /// Preserve the historical `PhysicalT5Program::execute` error text.
+    ///
+    /// The diagnostic API retains the unmodified SENS error; this conversion
+    /// exists only for callers of the legacy API that already received these
+    /// physical coordinates in the message.
+    fn into_legacy_language_error(self) -> LanguageError {
+        let mut error = self.error;
+        error.message = format!(
             "{} [physical_form_index={} physical_word_start={} physical_word_end={}]",
-            self.error.message,
+            error.message,
             self.physical_form_index,
             self.physical_word_start,
             self.physical_word_end
         );
-        self.error
+        error
     }
 }
 
@@ -124,12 +131,12 @@ impl PhysicalT5Program {
         words: Vec<ExactDomainWord>,
     ) -> Result<Self, LanguageError> {
         Self::from_exact_domain_words_owned_with_diagnostics(words)
-            .map_err(PhysicalT5ExecutionDiagnostic::into_language_error)
+            .map_err(|diagnostic| diagnostic.error)
     }
 
-    /// Same admission as `from_exact_domain_words_owned`, retaining stable
-    /// physical form/word coordinates for embedders that need structured errors.
-    /// Word coordinates are zero-based indices in the decoded exact-word stream.
+    /// The same exact-domain admission as `from_exact_domain_words_owned`,
+    /// with SENS error details and physical form/word coordinates kept
+    /// separately. This does not infer identity or change admission rules.
     pub fn from_exact_domain_words_owned_with_diagnostics(
         words: Vec<ExactDomainWord>,
     ) -> Result<Self, PhysicalT5ExecutionDiagnostic> {
@@ -190,11 +197,12 @@ impl PhysicalT5Program {
     /// host capabilities, and session reuse remain the caller's decision.
     pub fn execute(&self, session: &mut Session) -> Result<EvalResult, LanguageError> {
         self.execute_with_diagnostics(session)
-            .map_err(PhysicalT5ExecutionDiagnostic::into_language_error)
+            .map_err(PhysicalT5ExecutionDiagnostic::into_legacy_language_error)
     }
 
-    /// Execute while preserving the SENS error kind/span and the exact physical
-    /// form/word range that produced it. No alternate evaluator is introduced.
+    /// Execute through the existing SENS evaluator while retaining the
+    /// original `LanguageError` and exact physical coordinates as fields.
+    /// No host-side dispatch or alternate evaluator is introduced.
     pub fn execute_with_diagnostics(
         &self,
         session: &mut Session,
@@ -204,16 +212,17 @@ impl PhysicalT5Program {
         let mut value = Value::Nil;
         loop {
             let physical_word_start = cursor;
-            let form = next_lowered_exact_form(&self.words, &mut cursor).map_err(|error| {
-                PhysicalT5ExecutionDiagnostic {
-                    error,
-                    physical_form_index: form_index,
-                    physical_word_start,
-                    physical_word_end: cursor,
+            let form = match next_lowered_exact_form(&self.words, &mut cursor) {
+                Ok(Some(form)) => form,
+                Ok(None) => break,
+                Err(error) => {
+                    return Err(PhysicalT5ExecutionDiagnostic {
+                        error,
+                        physical_form_index: form_index,
+                        physical_word_start,
+                        physical_word_end: cursor,
+                    });
                 }
-            })?;
-            let Some(form) = form else {
-                break;
             };
             value = eval_lowered_expressions(std::slice::from_ref(&form), session)
                 .map_err(|error| PhysicalT5ExecutionDiagnostic {
