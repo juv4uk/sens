@@ -1,6 +1,6 @@
 # GODOT × SENS · G1: фактичний стан, докази та межі приймання
 
-*10 грудня 2026 · знімок `main@27031054a92e264550fd8baf1df2b7e4e793a22e`*
+*10 грудня 2026 · знімок `main@be27f7719916c41c06fa1bd0f9628d425634b062`*
 
 ## Вердикт
 
@@ -31,13 +31,20 @@ PR #6667, head `46413d4d0315f5accf9ef43ffede369c6e99bb28`:
 
 ### Raw-C дослід і SIGSEGV
 
-PR #6684 перевіряє C GDExtension, створення класу та вузла. Його власний `run-smoke.sh` фіксує завершення процесу з кодом **139 (SIGSEGV)** під час знищення вузла. Не трактувати маркер registration PASS як відсутність цього crash. У review позначено ймовірну рекурсивну конструкцію extension object як гіпотезу root cause, а не як доведений діагноз. PR лишається research до повного lifecycle smoke без 139.
+PR #6684 на останньому перевіреному head `466d95647f28123721fd03552ed51505a1d3c684` містить C GDExtension, сцену та test runner. Його останній exact-head run [48474054654](https://github.com/juv4uk/sens/actions/runs/48474054654) на момент аудиту ще був **IN_PROGRESS**.
 
-**G0 висновок:** compatibility та registration вузько доведені для Linux/C++ на зазначених версіях. Повний ScriptLanguage lifecycle і безпечне завершення extension — **NOT_VERIFIED**. Windows/macOS/Android/Web — **NOT_VERIFIED**.
+Перевірка самого коду на цьому head залишає два конкретні блокери:
+
+1. `smoke_get_virtual()` і `smoke_recreate()` оголошені, але їхні callback pointers не видно в заповненні `GDExtensionClassCreationInfo6` після `memset`. Наявність функцій у файлі не доводить, що Godot отримав ці callbacks.
+2. `run-smoke.sh` при exit 139 друкує `OPEN DEFECT`, але не встановлює `fail=1`; скрипт може надрукувати `SMOKE: PASS` і повернути 0 після SIGSEGV.
+
+Ці дефекти зафіксовано повторним review [у PR #6684](https://github.com/juv4uk/sens/pull/6684). До виправлення callback wiring і fail-closed exit handling цей raw-C smoke не є валідним PASS повного lifecycle.
+
+**G0 висновок:** compatibility та registration вузько доведені PR #6667 для Linux/C++. Повний ScriptLanguage lifecycle і безпечне завершення extension — **NOT_VERIFIED**. Windows/macOS/Android/Web — **NOT_VERIFIED**.
 
 ## SENS embedding ABI v8 · компонентний PASS
 
-PR #6679, latest head `f83a553c7e43bc5d4be23f35dc23413eb058d535`. На попередньому head `b3c2fd...` dedicated run [48472977953](https://github.com/juv4uk/sens/actions/runs/48472977953) завершився **SUCCESS, 9/9 tests**. Новий head додає фізичний D4 APPLY → session-local callback witness; exact-head PR run [48473938037](https://github.com/juv4uk/sens/actions/runs/48473938037) був **IN_PROGRESS**, а push run [48473938045](https://github.com/juv4uk/sens/actions/runs/48473938045) — **QUEUED** на останньому poll.
+PR #6679, latest head `4dc4d1ec7b78ce9f8f81a12b10f84b62aa14c146`. Попередній exact-head run на head `f83a553...` [48473938037](https://github.com/juv4uk/sens/actions/runs/48473938037) завершився **SUCCESS, 11/11 tests**. Він підтверджує decoded exact-word → D4 APPLY → session-local callback рівно один раз, structured diagnostics, fail-closed session policy та runtime budgets. Новий head `4dc4d1...` включив merge `main@27031054...`; його exact-head run [48474263308](https://github.com/juv4uk/sens/actions/runs/48474263308) був **IN_PROGRESS** на останньому poll. Поточний main уже просунувся далі до `be27f771...`, отже цей PR ще не синхронізований із найновішою базою.
 
 ABI v8 має:
 
@@ -47,7 +54,7 @@ ABI v8 має:
 - structured diagnostics із SENS `ErrorKind`, span failing D2 form та decoded physical-word range;
 - fail-closed malformed/non-bit input і окремі перевірки parser/runtime budgets.
 
-Новий тест `physical_d4_apply_invokes_only_the_session_local_host_callable` будує фізичні exact-word records для D2/D4/D7, реєструє callback у конкретній сесії, викликає ABI `sens_embed_eval_exact_words_diagnostic` і перевіряє, що чинний SENS D4 APPLY викликав callback рівно один раз. Це правильний компонентний свідок physical exact-word program → per-session callback, але результат нового тесту ще очікує exact-head CI.
+Тест `physical_d4_apply_invokes_only_the_session_local_host_callable` будує exact-word records D2/D4/D7, реєструє callback у конкретній сесії та перевіряє, що чинний SENS D4 APPLY викликав callback рівно один раз. Це **PASS для decoded exact-word program → per-session callback** на head `f83a553...`, але це не виконання фізичного T5M byte carrier.
 
 ### Межа ABI v8
 
@@ -55,15 +62,15 @@ ABI v8 має:
 
 `[width:u32 BE][width bytes of 0/1]`.
 
-У поточних `crates/sens-embed/src/lib.rs` і C headers **немає** raw-byte `sens_embed_eval_t5m(session, bytes, len, diagnostic)`. Навіть після зеленого physical D4 callback test це не буде доказом raw T5M ingress.
+У поточному `crates/sens-embed/src/lib.rs` і C header **немає** raw-byte `sens_embed_eval_t5m(session, bytes, len, diagnostic)`. Canonical Zig decoder доведений в #6680, але C ABI поки не з'єднує його з embedding session.
 
-PR #6679 ще потребує синхронізації з `main@27031054a92e264550fd8baf1df2b7e4e793a22e` і повторного exact-head run; compare на момент аудиту був **7 ahead / 2 behind**. Raw-byte entrypoint і physical callback test лишаються в межах власного `sens-embed` write-set.
+Окремий write-set #6675 дозволяє `crates/sens-embed/**`, але прямо виключає `crates/sens/src/**` та `integrations/godot-sens/**`. Поточний PR diff (на застарілій base) містить зміни в обох виключених зонах; після re-sync треба повторно перевірити diff і винести SENS-core diagnostic additions та integration header/version sync до їхніх власників. Raw-byte API і той самий physical T5M → per-session D4 callback test залишаються обов'язковими до downstream #6681.
 
 ## Shared Zig physical transport · компонентний PASS поза Godot
 
-PR #6680, latest head `08e9be6b16b29a30752e0401571a3a468439150b`, base `main@27031054a92e264550fd8baf1df2b7e4e793a22e`; compare — **11 ahead / 0 behind**.
+PR #6680, head `08e9be6b16b29a30752e0401571a3a468439150b`, base `main@27031054a92e264550fd8baf1df2b7e4e793a22e`. Після появи #6687 актуальний main — `be27f7719916c41c06fa1bd0f9628d425634b062`; compare #6680 тепер **11 ahead / 2 behind** і потрібна синхронізація.
 
-На попередньому head `c7aee...` focused workflow [48473173502](https://github.com/juv4uk/sens/actions/runs/48473173502) завершився **SUCCESS**: Zig **0.16.0**, `cargo test --locked -p sens-transport` (unit 4/4, physical runtime 2/2) та `cargo check --locked -p sens-cli --features zig-transport --bin sens`.
+Focused exact-head run [48473758098](https://github.com/juv4uk/sens/actions/runs/48473758098) завершився **SUCCESS**: Zig **0.16.0**, `cargo test --locked -p sens-transport` — unit 4/4 та physical runtime 2/2; `cargo check --locked -p sens-cli --features zig-transport --bin sens` пройшов. Physical runtime тест використовує повний deny-by-default session profile і SENS runtime limits.
 
 Physical witness:
 
@@ -75,11 +82,7 @@ Physical witness:
 6. отримує точний результат `3`;
 7. окремо підтверджує, що transport зберігає непідтриману ширину 11, а SENS admission відхиляє її без вигадування identity.
 
-Після цього власник вирівняв standalone witness із повною ABI v8 deny-by-default session policy: порожні host/process/filesystem/TCP allowlists і SENS runtime limits. Новий exact-head focused PR run [48473758098](https://github.com/juv4uk/sens/actions/runs/48473758098) був **IN_PROGRESS**, а push run [48473758102](https://github.com/juv4uk/sens/actions/runs/48473758102) — **QUEUED** на останньому poll. Не позначати новий head PASS до їх завершення.
-
-Це **physical T5M → Zig decode → SENS execution поза Godot**. Воно ще не доводить Godot file loading, Node mutation або same-file Godot/standalone parity.
-
-Загальний SENS workflow [48473181486](https://github.com/juv4uk/sens/actions/runs/48473181486) на останньому poll мав незалежні Safety baseline та Contract 13 failures, Miri ще виконувався. Focused transport witness на попередньому head = PASS; новий head і full workflow/merge acceptance = NOT_VERIFIED.
+Це **physical T5M → Zig decode → SENS execution поза Godot**. Воно ще не доводить Godot file loading, Node mutation або same-file Godot/standalone parity. Повний SENS workflow [48473758102](https://github.com/juv4uk/sens/actions/runs/48473758102) на останньому poll залишався **IN_PROGRESS**; exact-focused component PASS не замінює повне приймання чи синхронізацію branch.
 
 ## Legacy G1 runner #6678 · не фізичний G1
 
@@ -92,9 +95,15 @@ Physical witness:
 
 Цей runner залишається ABI v6 UTF-8 `sens_embed_eval`/Rust-gdext path, не physical T5M. Не розширювати vendored dependencies лише для оживлення старого scaffold; для фізичного G1 визначений окремий C++/godot-cpp write-set #6681.
 
+## Самоперевірка G1 acceptance gate · #6687
+
+PR #6687 злито в `main@be27f7719916c41c06fa1bd0f9628d425634b062`. Він додає `integrations/godot-sens/project/selftest-run-g1.sh`: тест harness з підставними `cargo`, `cc` і `godot`, що перевіряє три сценарії — успішний маркер Godot, відсутній маркер та невдалий parity. Це перевірка того, що сам скрипт приймання може як пройти, так і впасти; вона не запускає SENS runtime і не доводить Godot Node mutation.
+
+PR run [48473721210](https://github.com/juv4uk/sens/actions/runs/48473721210) завершився **failure** у загальному SENS CI: Safety baseline та Contract 13 reader failed, Miri і synthetic tooling пройшли. Перелік jobs не містить окремого кроку виконання `selftest-run-g1.sh`; тому код self-test присутній у main, але незалежний GitHub Actions execution receipt для нього тут **NOT_VERIFIED**. Навіть успішний self-test не є G1 runtime proof.
+
 ## Діагностика Godot · metadata gate уже в main
 
-PR #6686 злито в поточний main комітом `27031054a92e264550fd8baf1df2b7e4e793a22e`. Воно додає таблицю відображення всіх 10 SENS `ErrorKind` та статичний checker, що звіряє її з `crates/sens/src/error.rs`.
+PR #6686 злито в main комітом `27031054a92e264550fd8baf1df2b7e4e793a22e`; current main після #6687 — `be27f7719916c41c06fa1bd0f9628d425634b062`. Воно додає таблицю відображення всіх 10 SENS `ErrorKind` та статичний checker, що звіряє її з `crates/sens/src/error.rs`.
 
 Це корисний metadata/consistency gate, але **не** runtime integration: Godot `ScriptLanguageExtension::_validate` ще не доведено як споживач ABI v8 `SensEmbedEvalDiagnostic`; mapping span до редакторних line/column також **NOT_VERIFIED**. Не заявляти, що помилки вже відображаються в Editor.
 
@@ -126,7 +135,7 @@ PR #6686 злито в поточний main комітом `27031054a92e264550f
 
 ## Загальний CI на момент знімка
 
-Поточний main push run [48473559318](https://github.com/juv4uk/sens/actions/runs/48473559318) був **IN_PROGRESS** на останньому poll; не робити висновків про його кінцевий результат. Нові exact-head runs для ABI v8, transport і цього docs PR також ще виконувалися або були в черзі; їхній статус потрібно читати окремо від попередніх успішних focused runs. Попередній main run [48472683215](https://github.com/juv4uk/sens/actions/runs/48472683215) завершився failure у Safety baseline та Contract 13 reader; Miri і синтетичні інструментальні перевірки пройшли. Ці failures — загальний SENS CI стан, не доказ помилки Godot adapter.
+Останній завершений main push run на попередній базі `27031054...` — [48473559318](https://github.com/juv4uk/sens/actions/runs/48473559318), **FAILURE**: Safety baseline і Contract 13 reader failed; Miri та synthetic tools success. Це загальні SENS CI failures, не доказ помилки Godot adapter. Новий main `be27f771...` після merge #6687 має push run [48474335109](https://github.com/juv4uk/sens/actions/runs/48474335109), який був **QUEUED** на останньому poll; не переносити на нього статус попереднього run.
 
 ## Підсумкова матриця
 
@@ -135,10 +144,10 @@ PR #6686 злито в поточний main комітом `27031054a92e264550f
 | Godot 4.7.2 + godot-cpp 10.0.0-stable build/load/register/unregister smoke | **PASS вузький**, Linux x86_64 |
 | Повний ScriptLanguage virtual/lifecycle contract | **NOT_VERIFIED** |
 | Raw-C GDExtension object lifecycle без SIGSEGV | **NOT_VERIFIED** |
-| ABI v8 exact-word SENS embedding | **PASS компонентний**, 9/9 |
-| Physical T5M → Zig decode → SENS runtime поза Godot | **PASS компонентний**, focused test 2/2 |
+| ABI v8 exact-word SENS embedding | **PASS компонентний**, 11/11 на head f83a553; новий head 4dc4d1 CI pending |
+| Physical T5M → Zig decode → SENS runtime поза Godot | **PASS компонентний**, exact-head run 48473758098 (unit 4/4 + physical 2/2) |
 | Raw T5M C ABI у sens-embed | **NOT_VERIFIED / відсутній** |
-| Physical SENS program → session-local callback у тому самому тесті | **NOT_VERIFIED** |
+| Decoded exact-word D4 APPLY → session-local callback | **PASS компонентний**, 11/11 на head f83a553; не raw T5M bytes |
 | Godot physical .sens → SENS runtime → live Node mutation | **NOT_VERIFIED** |
 | Same-file physical standalone parity між Godot і CLI | **NOT_VERIFIED** |
 | Runtime ErrorKind → Godot editor diagnostic hook | **NOT_VERIFIED** |
