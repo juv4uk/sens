@@ -10,7 +10,7 @@
 | GDExtension API рівень | **4.7** (`header: 4.7.stable.official`) | `extension_api-4-7.json` |
 | godot-rust (crate `godot`) | **0.5.6** (22.11.2026) | Cargo.toml крейта; фічі `api-4-2`…`api-4-7`, `LATEST_API_VERSION = (4, 7, 0)` |
 | Цільова платформа G0/G1 | Linux x86_64, headless harness | рішення цього документа |
-| SENS embedding | `sens-embed` **ABI v6** | `crates/sens-embed/src/lib.rs:22` |
+| SENS embedding | `sens-embed` **ABI v6** | `crates/sens-embed/src/lib.rs:21` |
 
 `api-4-8` у godot-rust 0.5.6 **немає** — тому 4.8 для G0 недоступна, і це
 зафіксовано, а не припущено.
