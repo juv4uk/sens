@@ -1,0 +1,73 @@
+{
+  "schema": "sens-godot-error-mapping/v1",
+  "note": "Відображення SENS-помилок у діагностику Godot. Джерело істини — crates/sens/src/error.rs: ErrorKind (10 варіантів) і Classification (unresolved/limit/fault). Ця таблиця не додає мовних категорій — вона лише каже, як наявні показати в редакторі.",
+  "source": "crates/sens/src/error.rs",
+  "severity_rule": "Unresolved → warning (символ може бути ще не визначений), Limit → error (межа, не логіка), Fault → error (програма зробила щось незрозуміле)",
+  "kinds": {
+    "Parse": {
+      "classification": "fault",
+      "severity": "error",
+      "godot_category": "SENS · синтаксис",
+      "developer_sees": "Джерело не розбирається: незакрита дужка, зайва лапка, неприпустимий символ."
+    },
+    "UnknownSymbol": {
+      "classification": "unresolved",
+      "severity": "warning",
+      "godot_category": "SENS · невідома назва",
+      "developer_sees": "Назва не має означення. Найчастіше — capability не зареєстрована мостом, або друкарська помилка в імені функції."
+    },
+    "Arity": {
+      "classification": "fault",
+      "severity": "error",
+      "godot_category": "SENS · арність",
+      "developer_sees": "Виклик передає не ту кількість аргументів, яку очікує означення."
+    },
+    "Type": {
+      "classification": "fault",
+      "severity": "error",
+      "godot_category": "SENS · тип",
+      "developer_sees": "Аргумент має не той тип: наприклад, число там, де очікується непрозорий handle."
+    },
+    "InvalidForm": {
+      "classification": "fault",
+      "severity": "error",
+      "godot_category": "SENS · форма",
+      "developer_sees": "Форма структурно неприпустима в цій позиції; також сюди потрапляє відмова capability (статус ≠ 0)."
+    },
+    "UnsatisfiedConditional": {
+      "classification": "fault",
+      "severity": "error",
+      "godot_category": "SENS · умова",
+      "developer_sees": "Канонічний cond вичерпався, не знайшовши жодної відповідності очікуваному даному."
+    },
+    "MechanismUnavailable": {
+      "classification": "fault",
+      "severity": "error",
+      "godot_category": "SENS · механізм недоступний",
+      "developer_sees": "Потрібний механізм не дозволений у цій сесії (allowlist/deny-list). Не помилка програми, а політика хоста."
+    },
+    "OutOfMemory": {
+      "classification": "limit",
+      "severity": "error",
+      "godot_category": "SENS · межа ресурсу",
+      "developer_sees": "Вичерпано ліміт cons-комірок або кроків виконання. Програма коректна, але занадто дорога."
+    },
+    "NumericOverflow": {
+      "classification": "limit",
+      "severity": "error",
+      "godot_category": "SENS · межа величини",
+      "developer_sees": "Результат точної арифметики перевищив налаштовану межу бітів. Ніколи не наближається мовчки."
+    },
+    "DivisionByZero": {
+      "classification": "fault",
+      "severity": "error",
+      "godot_category": "SENS · ділення на нуль",
+      "developer_sees": "Ділення на нуль — помилка логіки програми, не межа величини."
+    }
+  },
+  "transport": {
+    "channel": "sens_embed_eval повертає рядок",
+    "success_detection": "префікс не 'error: ' — крихко, позначено BOOTSTRAP / TEMPORARY_INTEROP",
+    "structured_proposal": "sens_embed_eval_status(session, source, out_kind, out_text) — не реалізовано"
+  }
+}
