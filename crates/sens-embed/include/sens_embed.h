@@ -13,6 +13,20 @@ extern "C" {
 
 typedef struct SensEmbedSession SensEmbedSession;
 
+/*
+ * Session/callback lifetime contract:
+ * - A SensEmbedSession is thread-affine. Create it, bind/register capabilities,
+ *   evaluate programs, and free it on the same host thread. Do not call one
+ *   session concurrently or move it to a worker thread.
+ * - Every registered callback function and its context pointer must remain
+ *   valid until the session is freed; the embedding API has no unregister call.
+ * - Initialize SensEmbedEvalDiagnostic to {0} before first use. Before reusing
+ *   a populated diagnostic, call sens_embed_eval_diagnostic_free exactly once.
+ * - The structured evaluation functions return 0 when the out_result pointer
+ *   was accepted; inspect out_result->status for OK/error/panic. They return -1
+ *   only when out_result itself is NULL.
+ */
+
 enum {
     SENS_EMBED_RESULT_OK = 0u,
     SENS_EMBED_RESULT_INVALID_INPUT = 1u,
