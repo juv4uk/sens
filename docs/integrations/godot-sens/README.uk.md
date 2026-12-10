@@ -36,9 +36,54 @@
 
 Це факти про поточний код, а не твердження про повноту runtime або про ратифікацію Contract 13.
 
+
+### 1.4 Фактичний аудит embedding API та фізичного .sens
+
+Аудит виконано без змін у main, за точним знімком main@d72f9f0e44c1b6473ce341c253ed1d36dca4bf75 від 10.12.2026.
+
+**Нормативна влада**
+- CURRENT.md вказує на contracts/language-contract-12.lisp як чинний Contract 12.0 (ратифіковано 25.10.2026) та на lib/domains/d1.lisp … d11.lisp як доменні проєкції; docs/archive/** не є активною специфікацією.
+- Contract 12.0 вимагає точної ідентичності (exact domain, exact width, exact bit word, admitted law), забороняє виводити допуск із назви/ширини та розділяє фізичне пакування і семантику.
+- Contract 13 / Domain Table 2 лишаються proposal; цей напрям не використовує їх як чинну владу.
+
+**Публічна поверхня crates/sens**
+| Потреба | Фактична публічна межа | Результат аудиту |
+|---|---|---|
+| Стан виконання | Session, Environment, Session::bare() / Default | Є |
+| Людський/legacy reader | parse, eval_program | Є, але eval_program — legacy compatibility reader |
+| Exact-domain text reader | parse_exact_domain_source, eval_exact_domain_program | Є; не замінює фізичний T5M шлях |
+| Виконання розібраного AST | eval_parsed_expressions, eval_lowered_expressions, EvalResult | Є |
+| Фізична програма | ExactDomainWord, PhysicalT5Program::from_exact_domain_words_owned, PhysicalT5Program::execute | Є; це той самий SENS evaluator |
+| Діагностика | LanguageError { kind, message, span }, line_col(source) | Є |
+| Межі ресурсів | with_cons_limit, with_eval_step_budget, with_numeric_bit_limit, with_transcript_byte_cap, activate_untrusted_runtime_limits | Є |
+| Host allowlist | Environment::with_host_capability_allowlist | Є, per-session |
+
+**Важливо про .sens:** у чинному репозиторії .sens — фізичний T5M byte stream, а не текстовий Lisp-файл. sens-cli окремо розрізняє фізичний .sens binary entrypoint та людську .lisp projection; --t5m-mint створює .sens із .lisp через SENS reader + Zig T5M. G1 повинен читати bytes, декодувати T5M через чинний Zig transport ABI, перетворювати відновлені (width,bits) на ExactDomainWord та передавати PhysicalT5Program::execute. Не можна читати .sens як UTF-8 і передавати в eval_program.
+
+**Реальний маршрут T5M, уже присутній у репозиторії:**
+sens-cli::zig_transport::decode_t5m_exact_words(bytes) → ExactDomainWord::from_physical_width_bits(width, bits) → PhysicalT5Program::from_exact_domain_words_owned(words) → execute(&mut Session).
+Zig тут є лише фізичним транспортом; D2 reader, call admission та evaluator лишаються в crates/sens. Публічний модуль Zig transport зараз доступний через feature sens-cli/zig-transport (він увімкнений за замовчуванням у sens-cli); це dependency/build-cost питання треба виміряти, а не приховувати.
+
+**Session та потоки**
+- Session містить Environment; Environment реалізовано через Rc<RefCell<...>>. Це не thread-safe shared session і не можна переносити один Session між Godot worker threads. Перший runner має створювати, виконувати та знищувати Session на Godot main thread.
+- Environment надає per-session eval/cons/numeric/output limits та with_host_capability_allowlist; для G1 потрібно явно активувати вузький профіль і deny-by-default allowlist.
+
+**Host capability registry**
+- register_capability / register_evaluated_capability та register_sens_capability — публічні, але їхні реєстри є process-global OnceLock<RwLock<...>>; handlers — function pointers, не capturing closures.
+- register_sens_capability прив'язує механізм до вже існуючого точного SENS identity; ним не можна вигадувати Godot-функцію або новий мовний примітив.
+- Для G1 кандидат — один generic named host adapter через register_evaluated_capability із per-session with_host_capability_allowlist, а конкретний Node handle передавати як opaque Value::host_resource у Environment. Назва capability — ідентифікатор зовнішнього host contract, не SENS semantic identity; вона має бути описана в окремому явному capability manifest. Жодних native pointers у SENS.
+- Через process-global реєстр і відсутність capturing closures потрібно перевірити multi-instance behavior та lifetime. У першому тесті — один runner, один Node, один main thread; жодних довгоживучих callbacks.
+
+**Статус:** API surface — INSPECTED; реальна збірка adapter, Godot load, Node mutation, positive/negative capability witness та standalone parity — NOT_VERIFIED.
+
 ## 2. Цільова архітектура
 
-    .sens source / SENS Language Image
+           physical .sens (T5M bytes)
+                    |
+          Zig transport decode only
+                    |
+                    v
+          exact domain words (SENS)
                     |
                     v
               SENS runtime API
@@ -97,13 +142,15 @@
 - [ ] Закріпити Godot 4.7.2 stable та отримати точні editor/export templates.
 - [ ] Провести однаковий мінімальний compile-time spike для C++ godot-cpp та Rust godot-rust/gdext 0.5.6 (api-4-7); перевірити ScriptLanguageExtension, ScriptExtension, Engine.register_script_language та необхідні callbacks. За потреби дослідити raw C GDExtension як третій варіант.
 - [ ] Для обох основних кандидатів зібрати мінімальний native extension, зареєструвати тестову мову через Engine.register_script_language та завантажити її в Godot 4.7.2; на цьому кроці без SENS-виконання. Якщо кандидат не може реалізувати потрібний API — зафіксувати точний компіляторний/API blocker.
+- [ ] Compile-time spike для #[derive(GodotClass)] з базою ScriptLanguageExtension, реалізація IScriptLanguageExtension, Engine::register_script_language та мінімального ScriptExtension resource. Закреслені проміжні IScriptLanguage / IScript у Rust docs не трактувати як заборону наслідувати безпосередньо ScriptLanguageExtension / ScriptExtension.
 - [ ] Перевірити, що adapter може залежати від crate sens через його публічну embedding-поверхню; інтеграція не має звертатися до приватного evaluator або генерувати GDScript.
+- [ ] Окремо перевірити physical .sens T5M path через чинний Zig transport ABI та PhysicalT5Program; текстовий eval_program не є заміною binary route.
 - [ ] Для кожного кандидата зафіксувати toolchain, binding/version/API feature, extension ABI, lifecycle, threading, розмір артефакту, build time та platform matrix. Обрати bridge тільки після порівняння результатів.
 - [ ] Результат: короткий compatibility report із PASS / FAIL / NOT_VERIFIED; не починати editor integration без цих фактів.
 
 ### G1 — runtime vertical slice
 
-- [ ] Headless Godot harness завантажує невеликий .sens файл як дані runner-а.
+- [ ] Headless Godot harness завантажує невеликий фізичний .sens T5M файл як bytes (не UTF-8 source).
 - [ ] Вміст виконується через реальний SENS runtime, не через GDScript і не через самописний evaluator.
 - [ ] SENS-код виконує одну allow-listed Godot capability (найменший варіант — змінити властивість тестового Node через перевірений handle).
 - [ ] Є негативний свідок: невідома або не надана capability відхиляється, а не виконується.
@@ -151,11 +198,13 @@ G1 не потребує повного Script Editor plugin: простий run
 
 | Питання | Статус на 10.12.2026 |
 |---|---|
-| Чи можна реалізувати повну мову через GDExtension на Godot 4.7.2? | NOT_VERIFIED до compatibility spike |
-| Чи binding експонує потрібні базові класи та virtual methods? | NOT_VERIFIED |
-| Чи є безпечний публічний Rust/C ABI для SENS embedding? | NOT_VERIFIED; поточний crate не декларує cdylib |
-| Чи можна використовувати той самий runtime session на різних потоках? | NOT_VERIFIED; перший прототип — один потік |
-| Які Godot Variant типи мають точне відображення в SENS? | NOT_VERIFIED |
+| Чи компілюється власний ScriptLanguageExtension і ScriptExtension у Godot 4.7.2 через gdext 0.5.6? | NOT_VERIFIED — потрібен compile/load smoke |
+| Чи проходить Engine::register_script_language для власної мови під час реального завантаження GDExtension? | NOT_VERIFIED |
+| Чи є Rust binding найкращим substrate проти godot-cpp? | NOT_VERIFIED до порівняльного spike; попередній кандидат — Rust через прямий доступ до sens crate |
+| Чи працює .sens T5M decode у складі окремого GDExtension без зайвих залежностей sens-cli? | NOT_VERIFIED; треба виміряти/ізолювати Zig transport build |
+| Чи можна використовувати той самий runtime Session на різних потоках? | НЕ МОЖНА вважати thread-safe: Rc<RefCell>; перший runner — main thread only |
+| Чи достатньо глобального capability registry для кількох runner instances? | NOT_VERIFIED; generic handler + per-session allowlist + opaque per-session handle — кандидат, потрібен тест |
+| Які Godot Variant типи мають точне відображення в SENS? | NOT_VERIFIED; початковий контракт обмежити D1 predicate або іншим доведеним exact value |
 | Чи працює GDExtension у кожному export target? | NOT_VERIFIED окремо для кожної платформи |
 | Чи готовий SENS runtime для довгоживучих frame callbacks? | NOT_VERIFIED до lifecycle/performance witness |
 
@@ -187,4 +236,4 @@ G1 не потребує повного Script Editor plugin: простий run
 
 ---
 
-**Поточний результат:** архітектурна пропозиція та план перевірки. Жодного working Godot plugin, runtime embedding, language registration або platform support ще не заявлено. Наступна доказова робота — G0.
+**Поточний результат станом на 10.12.2026:** аудит семантичної влади, публічної SENS embedding-поверхні, T5M фізичного шляху та Godot Rust API виконано на main@d72f9f0e44c1b6473ce341c253ed1d36dca4bf75. Це research evidence, не G0 PASS. Жодного working Godot extension, runtime embedding, language registration, Node mutation, parity witness або platform support ще не заявлено. Наступний доказовий крок — compile/load smoke для ScriptLanguageExtension + ScriptExtension, потім G1 runner із фізичним .sens.
