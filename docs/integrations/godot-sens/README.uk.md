@@ -16,7 +16,7 @@
 - Сторінка мов Godot називає офіційними мовами GDScript, C#, а також C/C++ через GDExtension. Інші мови підтримує спільнота; Godot не обіцяє для них однакову зрілість чи повну підтримку.
 - GDExtension завантажує нативні shared libraries під час роботи рушія через gdextension_interface.h, extension_api.json та файл .gdextension. Сам по собі GDExtension не є мовою сценаріїв.
 - У стабільному API документований ScriptLanguageExtension, похідний від ScriptLanguage. Він має інтерфейс для створення script resources, аналізу та перезавантаження коду, форматування/доповнення й взаємодії з налагоджувачем. Це значно ширша інтеграція, ніж просто зареєструвати розширення файлу.
-- У вихідному коді/issue Godot є приклад реалізацій власних мов через ScriptLanguageExtension, які реєструються через Engine::register_script_language. Але цього посилання недостатньо, щоб вважати кожну потрібну можливість доступною в усіх GDExtension bindings або на всіх платформах: це перевіряється окремим прототипом.
+- У godot-rust є прямі API-типи ScriptLanguageExtension та IScriptLanguageExtension; trait описує virtual callbacks, зокрема get_name/get_extension/create_script/validate/frame/thread_enter/thread_exit/reload та editor hooks. API Engine також має register_script_language та unregister_script_language. Це підтверджує наявність інтерфейсів у Rust binding, але не замінює компіляцію та завантаження нашої власної реалізації у Godot.
 
 ### 1.2 Версія рушія для першого досліду
 
@@ -29,7 +29,7 @@
 - crates/sens позиціонує себе як незалежне ядро без доступу до ОС; host capabilities відокремлені в crates/sens-host.
 - crates/sens/src/lib.rs експортує Rust embedding API, зокрема Session, parse, parse_exact_domain_source, eval_program, eval_exact_domain_program, load_core_library та API реєстрації capabilities.
 - Внутрішній модуль evaluator лишається приватною деталлю реалізації; міст повинен викликати лише публічну межу crate, а не дублювати evaluator чи звертатися до приватних модулів.
-- crates/sens/Cargo.toml наразі не оголошує cdylib/C ABI. Отже пряме завантаження цього crate як GDExtension не підтверджене. Потрібно перевірити окремий тонкий adapter crate / FFI boundary або доступний Rust GDExtension binding.
+- crates/sens/Cargo.toml наразі не оголошує cdylib/C ABI, але це не блокує інтеграцію: ядро не треба перетворювати на GDExtension. Окремий Rust adapter crate може мати crate-type = ["cdylib"], залежати від sens та godot = 0.5.6 з api-4-7 і надавати Godot-facing bridge. Саме цей шлях обрано кандидатом для G0; compile/load smoke ще не виконано.
 - Сесія SENS використовує внутрішні механізми стану, які ще не мають доведеного thread-safe embedding contract. Перший прототип не повинен передавати один runtime session між потоками Godot; threading status — NOT_VERIFIED.
 
 Це факти про поточний код, а не твердження про повноту runtime або про ратифікацію Contract 13.
@@ -93,10 +93,10 @@
 ### G0 — compatibility spike
 
 - [ ] Закріпити Godot 4.7.2 stable та отримати точні editor/export templates.
-- [ ] Перевірити, чи ScriptLanguageExtension, ScriptExtension і Engine::register_script_language доступні для обраного GDExtension binding.
-- [ ] Побудувати мінімальну нативну GDExtension, яка завантажується в Godot 4.7.2; без SENS-виконання.
-- [ ] Визначити зв'язок extension → SENS crate без приватного evaluator і без прихованої генерації GDScript.
-- [ ] Записати ABI, build toolchain, lifecycle, threading та platform matrix.
+- [ ] Перевірити compile-time доступність ScriptLanguageExtension, IScriptLanguageExtension, ScriptExtension та Engine::register_script_language у pinned godot-rust 0.5.6 / api-4-7.
+- [ ] Зібрати adapter crate як cdylib, зареєструвати власний ScriptLanguageExtension через Engine::register_script_language і завантажити бібліотеку в Godot 4.7.2; на цьому кроці без SENS-виконання.
+- [ ] Викликати лише публічну embedding-поверхню crate sens; не звертатися до приватного evaluator і не генерувати GDScript.
+- [ ] Зафіксувати Rust toolchain, godot crate version/API feature, extension ABI, lifecycle, threading та platform matrix.
 - [ ] Результат: короткий compatibility report із PASS / FAIL / NOT_VERIFIED; не починати editor integration без цих фактів.
 
 ### G1 — runtime vertical slice
@@ -160,11 +160,14 @@ G1 не потребує повного Script Editor plugin: простий run
 ## 8. Джерела
 
 **Godot official documentation**
-- [Scripting languages](https://docs.godotengine.org/en/stable/getting_started/step_by_step/scripting_languages.html) — перелік офіційних і community мов.
+- [Scripting languages](https://docs.godotengine.org/en/4.7/getting_started/step_by_step/scripting_languages.html) — перелік офіційних і community мов.
 - [What is GDExtension?](https://docs.godotengine.org/en/stable/engine_details/engine_api/gdextension/what_is_gdextension.html) — native shared libraries та API bridge.
 - [ScriptLanguageExtension](https://docs.godotengine.org/en/stable/classes/class_scriptlanguageextension.html) — розширюваний API власної мови.
 - [GDExtension class](https://docs.godotengine.org/en/stable/classes/class_gdextension.html) — ресурс нативного розширення.
 - [Godot release archive](https://godotengine.org/download/archive/) — стабільні релізи та release candidates.
+- [Engine.register_script_language](https://docs.godotengine.org/en/4.7/classes/class_engine.html) — реєстрація мови у ScriptServer.
+- [godot-rust 0.5.6 changelog](https://github.com/godot-rust/gdext/blob/master/Changelog.md) — реліз 22.11.2026; API level 4.7 додано в 0.5.4.
+- [godot-rust ScriptLanguageExtension](https://godot-rust.github.io/docs/gdext/master/godot/classes/struct.ScriptLanguageExtension.html) та [IScriptLanguageExtension](https://godot-rust.github.io/docs/gdext/master/godot/classes/trait.IScriptLanguageExtension.html) — клас і реалізовувані virtual callbacks.
 
 **Upstream implementation evidence**
 - [Godot issue #114130](https://github.com/godotengine/godot/issues/114130) — описує власні реалізації ScriptLanguageExtension, зареєстровані через Engine::register_script_language; це допоміжне свідчення існування механізму, не гарантія сумісності нашого binding.
