@@ -18,6 +18,10 @@ pub struct WinApiBinding {
 }
 
 pub const DLL: &str = "kernel32.dll";
+/// sha256 файлу, з якого взято rea:-докази. None — усі докази doc:.
+pub const ARTIFACT_SHA256: Option<&str> = None;
+/// Ідентифікатор прогону REA, щоб висновок можна було відтворити.
+pub const REA_RUN: Option<&str> = None;
 
 pub static BINDINGS: &[WinApiBinding] = &[
     WinApiBinding { sens: "тіки", symbol: "GetTickCount", signature: "() -> u32", evidence: "doc:sysinfoapi/nf-sysinfoapi-gettickcount" },
