@@ -38,7 +38,7 @@ Node *SensRunner::resolve_handle(uint64_t token) {
     case 1:
         return is_inside_tree() ? this : nullptr;
     case 2:
-        return (handle_target != nullptr && is_instance_valid(handle_target))
+        return (handle_target != nullptr && godot::is_instance_valid(handle_target))
                    ? handle_target : nullptr;
     default:
         return nullptr;
@@ -213,7 +213,7 @@ bool SensRunner::run() {
         return false;
     }
     // Другий handle — лише якщо ціль задана й жива.
-    if (handle_target != nullptr && is_instance_valid(handle_target)) {
+    if (handle_target != nullptr && godot::is_instance_valid(handle_target)) {
         if (sens_embed_bind_host_handle(session, "ціль", "Node", 2) != 0) {
             UtilityFunctions::push_error("sens: не прив'язано handle цілі");
             return false;
