@@ -11,17 +11,17 @@
 
 ## 1. Резюме рішення
 
-Для Godot потрібен **зовнішній host capability**, а не нова функція мови SENS. Її ідентифікатор — ключ явного host-grant контракту. Він не є `CoreDomainIdentity`, не створює D4/D10-ідентичність і не змінює закон жодної функції SENS.
+Для Godot потрібен **зовнішній host grant**, а не нова функція мови SENS. Його ID — ключ host contract у конкретній Session. Він не є `CoreDomainIdentity`, не створює D4/D10-ідентичність і не змінює закон жодної функції SENS. Чинний `Value::host_function` прямо передбачає host-owned callable binding, для якого authority належить embedding contract.
 
 Найменший прийнятний шлях:
 
 1. Залишити фізичний вхід `.sens` як raw T5M bytes: Godot `FileAccess` → sens-embed ABI v9 → спільний Zig transport → SENS `ExactDomainWord` → SENS `PhysicalT5Program` → чинний `Session`.
-2. Перенести реєстрацію Godot callback із звичайного `Environment::define(surface, Value::host_function(...))` у **окремий session-scoped host-capability registry**, який належить SENS runtime/embedding API.
-3. Дозволяти dispatch лише за сукупності: точний capability ID зареєстрований у цій сесії; цей ID входить до explicit allowlist цієї сесії; арність та типи аргументів відповідають контракту; opaque handle проходить host-side перевірки.
+2. Зафіксувати нинішній per-session `Environment::define(surface, Value::host_function(...))` як **окремий host-granted callable binding**, а не як SENS `DomainIdentity` і не як глобальну `dispatch_capability`. Реєстрація у конкретній Session є grant.
+3. Дозволяти виклик лише після явної per-session registration; саме spelling не дає права виклику. Перевірити collision/shadowing, arity, kind, opaque handle та lifetime. Не заявляти, що цей шлях використовує глобальний `Environment` allowlist: він працює через окрему host-binding модель.
 4. Тримати function pointer, native context pointer і Godot objects тільки на стороні host/embedding. У SENS передавати лише непрозорий handle/token та звичайні SENS значення.
 5. Не торкатися Contract 12.0, domain tables, semantic registry, D4 APPLY чи evaluator law. Потрібна лише additive embedding surface і dispatch через вже існуючий зовнішній host-capability механізм.
 
-**Висновок:** поточний #6698 має правильну фізичну T5M межу та добрий C++ handle lifecycle, але його поточна реєстрація callback через звичайне environment binding не доводить семантично коректний capability dispatch. До виправлення цього шару G1 залишається `NOT_VERIFIED / semantic admission blocked`, навіть якщо Godot build/run стане зеленим.
+**Висновок:** per-session `Environment::define(surface, Value::host_function(...))` не є автоматичним порушенням Contract 12.0 і не потребує штучного `CoreDomainIdentity`: `Value::host_function` задуманий саме як host-owned callable, authority якого визначає embedding contract. Але цей контракт має бути явним і мати свідки: spelling — лише lookup key; registration у Session — grant; немає registration — немає виклику; не можна затінювати SENS-owned binding; контексти різних Session ізольовані. Поки ці свідки та exact-head Godot run не завершені, G1 — `NOT_VERIFIED`.
 
 ## 2. Семантичні обмеження
 
@@ -66,7 +66,7 @@
 - `HostFn` отримує `&Environment`, тому чинний дизайн може читати session policy/context, але публічного окремого сховища callback context немає;
 - `register_evaluated_capability` фіксує арність, але реєстрація теж process-global.
 
-Цей шлях є правильним концептуальним місцем для external host mechanism, але нинішня process-global форма не надає достатнього per-session callback lifecycle для незалежних Godot script instances.
+Цей шлях коректний для глобально зареєстрованих зовнішніх host mechanisms, але не слід плутати його з per-session host binding, який використовує ABI v9. Це два різні способи host-grant; вони не повинні зливатися в один семантичний реєстр.
 
 ### 3.2 Exact SENS identity mechanism
 
@@ -76,51 +76,54 @@
 
 ### 3.3 Per-session policy
 
-`Environment::with_host_capability_allowlist(Vec<String>)` існує. `Some([])` забороняє всі named host capabilities; exact-match потрібен для кожного дозволеного імені.
+`Environment::with_host_capability_allowlist(Vec<String>)` існує для generic `dispatch_capability` route. `Some([])` забороняє всі named entries цього registry; exact-match потрібен для кожного дозволеного імені.
 
-У ABI v9 candidate `new_session()` після trusted Core4 bootstrap встановлює порожній allowlist для host capabilities, process, filesystem і TCP та активує SENS-owned runtime limits. Це правильна fail-closed початкова політика.
+У ABI v9 `new_session()` встановлює deny-all для generic process-global host capabilities, process, filesystem і TCP. Per-session `sens_embed_register_*` callables — інша модель: це host-owned values, явно додані у Environment конкретної Session. Їхня влада виникає від registration/grant в embedding API, а не від global allowlist. Не описувати їх як такі, що проходять через `dispatch_capability` або `is_host_capability_allowed`.
 
-## 4. Блокер у поточному #6698 callback binding
+## 4. Per-session host binding: що саме треба довести
 
-На head `#6698@c3e238bfab79a91e0b6ff0e12bbb9690e8de53a8` (після цього head також є commit `09da0432a41453387e54d3f2c5a344b5ac819be4`, який посилює shell exit-code guard) фізичний маршрут та C++ capability callback виглядають правильно на рівні transport/lifecycle:
+На актуальному #6698 head **0dfeb23015130f319eccea094d7a0c661eaabfdb** (збережено pipe exit-code guard із **09da043…**) фізичний маршрут та C++ callback мають правильну структуру на рівні transport/lifecycle:
 
 - Godot читає raw bytes через `FileAccess::get_buffer()`;
 - ABI v9 передає bytes canonical Zig decoder;
 - SENS допускає `ExactDomainWord` та виконує `PhysicalT5Program` у чинному runtime;
 - C++ callback перевіряє main-thread, owner/target liveness, ObjectID token, generation, `Node2D` type і finite position;
 - native pointers лишаються в C++ host context; SENS отримує opaque token;
-- сама capability змінює реальну `Target.position.x`, а не тільки лічильник bridge.
+- callback сам змінює реальну `Target.position.x` з 41 до 42.
 
-**Проблема — не в Node callback, а в тому, як callback стає викличним для SENS.**
+У `crates/sens/src/value.rs` `Value::host_function` документує host-owned callable representation: host вибирає механізм за binding, а Lisp/SENS визначає, коли його викликати; authority за user-visible surface spelling належить embedding contract. Тому використання `Environment::define(surface, Value::host_function(...))` саме по собі не створює `CoreDomainIdentity` і не є автоматичним порушенням Contract 12.0.
 
-Поточна ABI-реєстрація проходить через:
+Це **не** generic global `register_evaluated_capability/dispatch_capability` route. Per-session registration у ABI v9 є окремою host-grant операцією: вона додає host-owned callable лише до Environment конкретної Session. Тому не можна стверджувати, що цей callback перевіряється через `Environment::with_host_capability_allowlist`; цей allowlist належить іншій global-registry моделі.
 
-```rust
-sens_embed_register_unary_ascii_surface(...)
-  -> sens_embed_register_unary(...)
-  -> Environment::define(surface, Value::host_function(...))
-```
+Правильна семантична межа така:
 
-Це створює callable як звичайний environment binding під Text7-проєкцією. Фізична fixture звертається до цього імені через звичайний D4 APPLY. Отже, host-реєстрація фактично робить projection surface callable без окремого dispatch через `capabilities::dispatch_capability` і без перевірки `Environment::is_host_capability_allowed`.
+- ASCII Text7 surface — лише lookup/binding key зовнішнього host grant, не D7 code identity та не SENS semantic function identity;
+- callability виникає тільки від явної per-session host registration; саме spelling або доменна таблиця не надають права виклику;
+- SENS D4 APPLY залишається незмінним законом застосування callable value; host binding є окремо наданим значенням, а не новою SENS функцією;
+- без registration той самий фізичний виклик має завершитися SENS diagnostic і не змінити Node;
+- registration не повинна затінювати/перезаписувати наявне SENS-owned callable або інший захищений binding;
+- callback context, opaque handle, owner/generation/liveness та revoke/drop належать одній Session.
 
-Наслідок: у новій сесії, де host-capability allowlist порожній, такий callback усе одно доступний через environment binding. Це обходить задуманий deny-by-default host policy. Крім того, виклик виглядає як звичайна мовна функція, а не як зовнішня capability з окремим grant.
+Поточний #6698 вже має позитивний сценарій, unknown capability, no-registration deny сценарій, wrong handle kind, stale generation, mismatched token і malformed T5M. Але окремі свідки collision/no-shadow та двох Session з різними contexts ще потрібно додати. Wrong arity і session teardown/reuse також лишаються окремими тестовими пунктами.
 
-**Цей код не можна приймати як доказ Contract-12-valid host capability admission.** Не допомагають ані явно назване ім'я, ані opaque handle, ані окремий C++ callback: вони підтверджують форму та lifetime host effect, але не право виклику в семантичній межі.
+**Отже, зараз немає підстав оголошувати per-session binding семантично недопустимим.** Є недоведені умови embedding contract і ще не завершений exact-head Godot run. До їх закриття G1 лишається `NOT_VERIFIED`, але статус не слід називати `semantic admission blocked` лише через сам факт `Environment::define`.
 
 ## 5. Мінімальна additive API пропозиція
 
 Пропозиція нижче — для обговорення в Issue #6659, не готовий патч і не ратифікована семантика.
 
-### 5.1 Окремий registry, не environment variable binding
+### 5.1 Спочатку перевірити чинний per-session host binding
 
-Додати session-scoped зовнішній registry до SENS embedding/runtime boundary. Він повинен зберігати для кожного host capability ID:
+До написання нового registry не потрібно вигадувати другу механіку. ABI v9 уже має session-owned binding route через `Environment::define(surface, Value::host_function(...))`; SENS `Value` API прямо передбачає host-owned callable. Цей шлях можна зберегти, якщо embedding contract і тести доводять:
 
-- exact external capability ID;
-- declared arity та очікувані типи аргументів;
-- callback/handler;
-- grant state в межах конкретної Session.
+- реєстрація доступна тільки через explicit host API конкретної Session і сама є grant;
+- lookup key не надає callable властивість без реєстрації;
+- register не перезаписує наявний SENS-owned binding (collision має fail closed до зміни Environment);
+- однаковий ID у двох Session не змішує callback context, Node handle або lifecycle;
+- unregister/session free безпечно знищує callback/context і повторний виклик не може використати stale context;
+- арність, kind та opaque token перевіряються перед side effect.
 
-Цей registry **не є** `Environment.values`, `DomainIdentity`, `semantic_registry` чи новою мовною таблицею. Він не може створити SENS identity. Evaluator має передавати виклик сюди лише через окремий external-capability dispatch branch, який перевіряє точний ID і explicit session grant.
+Якщо чинний route не може забезпечити ці гарантії, тоді потрібна additive SENS-owned session registry. Вона має зберігати той самий external ID окремо від `DomainIdentity` і не ставати `Environment.values` чи новою мовною таблицею.
 
 Потрібно зберегти відмінність:
 
@@ -160,14 +163,14 @@ impl Session {
 }
 ```
 
-Важливі властивості, не форма назви:
+Fallback-властивості, якщо окремий registry таки знадобиться:
 
-1. Реєстрація session-local; дві Session можуть зареєструвати однаковий ID з різними callback contexts без взаємного впливу.
-2. ID зберігається окремо від domain identity. У нього немає implicit Dn, SID, opcode чи function meaning.
-3. Dispatch перевіряє одночасно session registry та session allowlist. Registration не повинна тихо перетворювати звичайну змінну середовища на callable.
-4. Arity/type validation і формування LanguageError виконує SENS dispatch boundary; Godot adapter не пише evaluator.
-5. Callback не передається до SENS як `Value::host_function` і не зберігається під звичайним Text7 binding key.
-6. Session залишається thread-affine, як і нинішній `Rc<RefCell<...>>` runtime; API не обіцяє Send/Sync.
+1. Реєстрація session-local; однаковий ID у двох Session не змішує contexts.
+2. ID лишається окремим від domain identity; немає implicit Dn, SID, opcode чи function meaning.
+3. Grant/revoke атомарні й session-local; не створюють global registration.
+4. Arity/type validation та LanguageError залишаються в SENS runtime boundary.
+5. Native callback context залишається host-owned; raw pointer не стає SENS `Value`.
+6. Session лишається thread-affine, як і нинішній `Rc<RefCell<...>>` runtime; API не обіцяє Send/Sync.
 
 Якщо closure type у public core API небажаний, альтернативою є opaque host context + function pointer, який зберігається в session registry. У будь-якому варіанті контекст належить embedding host, його lifetime зв'язаний із Session, а evaluator не отримує raw pointer як SENS value.
 
@@ -199,7 +202,7 @@ int32_t sens_embed_grant_capability(
 
 У `new_session()` deny-all залишається початковим станом. Дозвіл виникає тільки через окрему явну grant/registration operation, яка в одній перевіреній операції оновлює registry та session policy.
 
-### 5.4 Dispatch pseudocode
+### 5.4 Host-binding dispatch model
 
 ```text
 physical T5M
@@ -207,16 +210,19 @@ physical T5M
   -> SENS exact-domain admission + PhysicalT5Program
   -> existing SENS evaluator
 
-when an executable head is an external host-capability request:
-  exact external ID lookup in this Session
-  -> exact per-session grant check
-  -> arity/type validation
-  -> validate opaque handle shape
-  -> invoke host callback synchronously
-  -> map callback result/error to SENS Value/LanguageError
+when host registers a callable in one Session:
+  external ASCII/Text7 lookup key + host callback + opaque handle contract
+  -> host registration is the explicit grant for that Session
+  -> SENS environment stores the host-owned callable value
+
+when the physical SENS program applies that value:
+  existing SENS evaluator / D4 APPLY law
+  -> host callback with declared arity
+  -> callback validates handle, owner, generation, liveness and thread
+  -> result/error returns as normal SENS Value/LanguageError
 ```
 
-Це не новий evaluator. Це вузька гілка вже наявного external host-capability dispatch, доповнена session-local registration/lifetime. SENS і далі вирішує структуру програми, типи, arity та помилки; bridge виконує лише дозволену host-side дію.
+Це не новий evaluator і не новий D4 закон. SENS застосовує вже надане host-owned callable значення за чинним правилом; embedding contract визначає, хто й коли його надав. Capability spelling не стає SENS identity.
 
 ## 6. Godot handle contract для першого зрізу
 
@@ -252,17 +258,20 @@ SENS отримує лише handle kind та opaque token. Godot `Object *`, `N
 | Валідний Node handle | SENS фізична програма виконує capability, жива Node властивість змінюється | Код є у #6698; exact-head Godot run ще не PASS |
 | Same-file standalone parity | Один фізичний файл/byte vector дає еквівалентний результат SENS і host effect поза Godot | Fixture runner читає той самий `positive.sens`; workflow exact-head ще виконується |
 | Unknown capability | `UnknownSymbol` / погоджений structured capability error; жодного side effect | Сценарій є |
-| Denied capability | Fresh Session без grant відхиляє виклик | Сценарій є, але поточний `Environment::define` шлях оминає allowlist — **BLOCKED** |
+| No registration | Той самий фізичний файл у fresh Session без registration відхиляється й не змінює Node | Сценарій `register_capability=false` є у #6698; це перевіряє host grant, не global allowlist |
 | Wrong kind | Відхилити до host side effect | Сценарій є (`Texture` замість `Node`) |
 | Wrong arity | SENS arity error; callback не викликається | **NOT_VERIFIED** для Godot fixture |
 | Stale generation | Відхилити без зміни Node | Сценарій є |
 | Mismatched opaque token | Callback відхиляє підміну ObjectID token | Доданий до #6698 head `c3e238b…` |
 | Freed/queued target | Re-resolve/liveness перевірка відхиляє до side effect | Source checks є; окремий негативний сценарій видалення Node **NOT_VERIFIED** |
+| Existing binding collision | Registration не перезаписує SENS/Core4 callable | Поточний `Environment::define` виконує bind; collision guard/test **NOT_VERIFIED** |
+| Cross-session isolation | Виклик у Session A не може зачепити Node/context Session B | Per-session Environment видно в API; окремий multi-session witness **NOT_VERIFIED** |
+| Session teardown | Після session free жоден callback/context не може бути викликаний | Lifetime синхронний у fixture; окремий teardown/reuse witness **NOT_VERIFIED** |
 | Worker-thread call | Відхилити до доступу до Godot Object | Guard у callback є; спеціальний негативний тест **NOT_VERIFIED** |
 | Malformed T5M | Canonical Zig decoder повертає invalid-input diagnostic; callback не викликається | Сценарій є |
 | Resource limit | Надмірний raw input або SENS execution budget відхиляється | ABI v9 обмежує raw T5M 256 KiB; SENS activates untrusted runtime limits |
 
-**Жоден з цих source-level checks не замінює exact-head build + real Godot run.** І жоден технічний PASS не знімає семантичний блокер із секції 4 без corrected dispatch.
+**Жоден source-level check не замінює exact-head build + real Godot run.** Для per-session host binding вирішальними є явний grant, no-registration deny, collision safety та ізоляція Session.
 
 ## 8. Evidence snapshot (10.12.2026)
 
@@ -282,20 +291,20 @@ SENS отримує лише handle kind та opaque token. Godot `Object *`, `N
 
 ### Selected physical Godot G1 candidate
 
-- #6698 is the only selected C++ physical G1 write-set. Its new exact head is `09da0432a41453387e54d3f2c5a344b5ac819be4`, base ABI v9 branch head `46b9c4a0763882b569bb50fe2f4e011fcaf2ee37`.
-- New exact-head workflows: push [48482056825](https://github.com/juv4uk/sens/actions/runs/48482056825); pull request [48482065052](https://github.com/juv4uk/sens/actions/runs/48482065052).
-- At last poll, both were still compiling the C++ GDExtension after successful exact-checkout, pinned toolchain, T5M fixture generation, same-file standalone SENS ABI run, SENS embedding staticlib build, and download of Godot 4.7.2/godot-cpp 10.0.0. The next mandatory stages are C++ build completion, extension import, actual scene execution, live Node property assertion, all negative assertions, and clean Godot process exit.
-- Commit `09da043…` adds `set -euo pipefail` to both Godot pipeline steps so a PASS marker printed before an engine crash cannot hide a non-zero Godot exit behind `tee`.
-- Earlier runs on `c3e238b…` or `70d926…` are not witnesses for `09da043…`.
+- #6698 is the only selected C++ physical G1 write-set. Its exact head is `0dfeb23015130f319eccea094d7a0c661eaabfdb`, based directly on ABI branch head `46b9c4a0763882b569bb50fe2f4e011fcaf2ee37`; its visible diff is limited to 14 bridge-owned paths.
+- Exact-head PR workflow: [48482466473](https://github.com/juv4uk/sens/actions/runs/48482466473), in progress at last poll. The earlier push/PR runs for `09da043…` are not witnesses for `0dfeb23…`.
+- The `0dfeb23…` job has passed checkout/SHA check, pinned Rust 1.99.0 and Zig 0.16.0 setup, fixture generation, same-file standalone SENS ABI evaluation, SENS embedding static-library build, and Godot 4.7.2 / godot-cpp 10.0.0 download. C++ GDExtension compilation is in progress; Godot import/run and final witnesses are pending.
+- Commit `09da043…` (retained in the rebase) adds `set -euo pipefail` to both Godot pipeline steps so a PASS marker printed before an engine crash cannot hide a non-zero Godot exit behind `tee`.
+- Do not transfer any previous-SHA workflow result to `0dfeb23…`.
 - Workflow is scoped to the bridge write-set and does not define cancellation/replacement concurrency; separate push and PR runs are preserved.
 
-**Current gate:** `G1 = NOT_VERIFIED / semantic admission blocked`. The C++ build/run result is still pending and, even if it passes, cannot certify the current `Environment::define` callback registration as a lawful external capability dispatch.
+**Current gate:** `G1 = NOT_VERIFIED`. ABI v9 exact-head PR test for `46b9c4a…` [48482316395](https://github.com/juv4uk/sens/actions/runs/48482316395) has completed successfully. The exact bridge run [48482466473](https://github.com/juv4uk/sens/actions/runs/48482466473) is still in progress; source-level coverage still lacks a dedicated wrong-arity fixture, existing-binding collision/no-shadow test, two-Session isolation test, and session teardown/reuse test. The host-binding model is potentially valid under Contract 12.0 when the explicit registration is the grant and the embedding contract proves these boundaries.
 
 ## 9. Implementation handoff and order
 
 1. **C / #6659:** finalize the API proposal and test matrix in this file. Keep this write-set docs-only.
 2. **B / #6658:** audit how `sens-embed` should own callback contexts and lifecycle; coordinate on the same API proposal, but keep the runtime report in its own file.
-3. **SENS core owner:** only after proposal acceptance, create a separate additive runtime/embedding write-set for session-scoped external capability registration and evaluator dispatch. No Contract/domain table edits.
+3. **SENS core owner:** no semantic or runtime change is assumed. First determine whether the current `Session`/`Environment` host-binding API can meet collision, grant, revoke and isolation requirements. Additive SENS API changes are a fallback only if those guarantees cannot be provided by the current route. No Contract/domain table edits.
 4. **ABI owner / #6679:** expose the approved public API through ABI with documented thread/lifetime/error rules. Do not put callbacks in ordinary `Environment.values`.
 5. **G1 bridge owner / #6698:** consume that ABI; preserve C++ owned Node lifecycle, exact T5M bytes, same-file standalone parity and fail-closed negative tests.
 6. **Coordinator:** rerun every dependent workflow on exact current SHA; only after semantic gate + build + real Godot execution + parity + negatives pass, mark G1 PASS.
