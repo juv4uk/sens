@@ -26,8 +26,10 @@ int32_t SensRunner::on_set_property(void *context, uint64_t token, uint32_t *out
     // Перевірка строку життя handle: токен мусить відповідати ЖИВОМУ вузлу.
     Node *node = state->owner->resolve_handle(token);
     if (node == nullptr) {
-        // Невідомий або мертвий handle — звичайна помилка SENS, не паніка.
-        UtilityFunctions::print(vformat("SENS_G2_ERROR=невідомий handle %d", (int)token));
+        // Мертвий handle: відмовляємо ДО будь-якого запису. SENS отримає
+        // звичайну помилку механізму, а не падіння процесу.
+        // Рядок навмисно ASCII: кирилиця в джерелі C++ псує кодування логу.
+        UtilityFunctions::print(vformat("SENS_G2_DEAD_HANDLE token=%d", (int)token));
         return -2;
     }
     state->invoked = true;
@@ -211,7 +213,16 @@ void SensRunner::_process(double delta) {
         set_process(false);
         return;
     }
-    run_frame();
+    if (!run_frame()) {
+        // Помилка кадру не має крутити нескінченний цикл: рахуємо спробу.
+        frame_count += 1;
+        if (frame_count >= frame_limit) {
+            UtilityFunctions::print(vformat("SENS_G2_DONE NODE=%s FRAMES=%d POS=%s",
+                                            String(get_name()), frame_count,
+                                            String::num(get_position().x)));
+            set_process(false);
+        }
+    }
 }
 
 // Прив'язка handle. Викликається і з run(), і з run_frame(): раніше
