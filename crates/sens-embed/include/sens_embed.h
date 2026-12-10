@@ -83,6 +83,13 @@ int32_t sens_embed_register_nullary(
     const char *utf8_surface,
     SensEmbedNullaryFn callback,
     void *context);
+/* SENS performs the ratified D7 v2 ASCII Text7 admission and canonical
+   wire serialization. Rejects non-ASCII/multibyte input; no host codec. */
+int32_t sens_embed_register_nullary_ascii_surface(
+    SensEmbedSession *session,
+    const char *ascii_surface,
+    SensEmbedNullaryFn callback,
+    void *context);
 int32_t sens_embed_register_unary(
     SensEmbedSession *session,
     const char *utf8_surface,
