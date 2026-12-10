@@ -22,6 +22,7 @@
 | `error-mapping.json` | відображення 10 `ErrorKind` у діагностику Godot |
 | `check-error-mapping.py` | звірка таблиці помилок ↔ `error.rs` |
 | `check-lifecycle.py` | статична перевірка витоків і подвійного звільнення |
+| `check-parity-source.py` | свідок виконує той самий файл, що й Godot |
 
 ## Програма-зразок
 
