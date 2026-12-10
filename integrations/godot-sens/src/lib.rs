@@ -199,8 +199,14 @@ impl NodeVirtual for SensScriptNode {
         }
     }
 
-    /// Звільняє все, що тримає вузол. Ідемпотентна: повторний виклик безпечний,
-    /// бо обидва покажчики обнулюються.
+    fn exit_tree(&mut self) {
+        unsafe { self.release_resources() }
+    }
+}
+
+impl SensScriptNode {
+    /// Звільняє ресурси вузла. Це звичайний helper, не метод Godot virtual trait.
+    /// Ідемпотентність забезпечується обнуленням обох покажчиків.
     ///
     /// # Safety
     ///
@@ -216,12 +222,6 @@ impl NodeVirtual for SensScriptNode {
         }
     }
 
-    fn exit_tree(&mut self) {
-        unsafe { self.release_resources() }
-    }
-}
-
-impl SensScriptNode {
     /// Перевірка «ми в головному потоці».
     ///
     /// `NOT_VERIFIED`: точний спосіб отримати id головного потока в
