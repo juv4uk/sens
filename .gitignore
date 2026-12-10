@@ -57,3 +57,7 @@ docs/archive.bak/
 crates/my-lisp-host/
 # Тимчасова робоча нотатка двочастинного COND, не частина authority.
 docs/cond_two_part.md
+
+# Зібрані артефакти пристрою — генеруються scripts/build_device_tables.py
+# і НЕ заливаються в репозиторій (правило власника: бінарники не пушити).
+lib/domains/device/*.sdb

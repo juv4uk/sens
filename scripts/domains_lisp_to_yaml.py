@@ -21,6 +21,11 @@ import re
 import sys
 from pathlib import Path
 
+sys_path_added = True
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parent))
+from domain_row import escape_cell, split_row  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 DOMAINS = ROOT / "lib" / "domains"
 ROW = re.compile(r"\((\d+)\s+(.*)\)$")
@@ -92,7 +97,13 @@ def main(argv: list[str]) -> int:
                 semantics.get(bits, ""),
                 definitions.get(bits, ""),
             ]
-            out.append("  " + " | ".join(value.replace("|", "/") for value in values))
+            # ЕКРАНУВАННЯ ЗАМІСТЬ ТИХОЇ ПІДМІНИ.
+            #
+            # Раніше тут стояло `value.replace("|", "/")`. Клітинка d7
+            # `1111100` має значення `|` — сам роздільник. Генератор тихо
+            # писав `/`, SENS читала `/`, а Rust мав `|`. Таблиця й код
+            # розходилися без жодної помилки: обидва боки «працювали».
+            out.append("  " + " | ".join(escape_cell(value) for value in values))
         target = DOMAINS / f"d{domain}.yaml"
         target.write_text("\n".join(out) + "\n", encoding="utf-8")
         print(f"d{domain}: {len(rows)} рядків → {target.name}")

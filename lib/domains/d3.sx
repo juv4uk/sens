@@ -4,7 +4,7 @@
 
 (domain-table-3
   ("000" (ук "") (укр "") (san "") (en "") (lisp "") (sym "") (semantics "structural placeholder: this coordinate carries no surface in any projection") (def ()))
-  ("001" (ук "як-є") (укр "як-є") (san "svarūpa") (en "quote") (lisp "QUOTE") (sym "\"'\"") (semantics "return the argument unevaluated, as data") (def ()))
+  ("001" (ук "як-є") (укр "як-є") (san "svarūpa") (en "quote") (lisp "QUOTE") (sym "'") (semantics "return the argument unevaluated, as data") (def ()))
   ("010" (ук "атом?") (укр "атом?") (san "aṇu") (en "atom?") (lisp "ATOM") (sym ".?") (semantics "true when the value is an atom rather than a cons") (def ()))
   ("011" (ук "решта") (укр "решта") (san "śeṣa") (en "cdr") (lisp "CDR") (sym ":р") (semantics "tail of a cons: everything after its first element") (def ()))
   ("100" (ук "перше") (укр "перше") (san "ādi") (en "car") (lisp "CAR") (sym ":п") (semantics "head of a cons: its first element") (def ()))
