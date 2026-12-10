@@ -1,8 +1,15 @@
 {
-  "schema": "sens-godot-capability-contract/v1",
-  "note": "Явно оголошені capabilities моста SENS ↔ Godot. Кожна назва тут означає: ядро мусить кликати адаптер платформи, а не шукати означення в драбині. Це не доменна координата й не мовний примітив.",
+  "schema": "sens-godot-capability-contract/v2",
+  "note": "Явно оголошені capabilities моста SENS ↔ Godot. Кожна назва тут означає: ядро мусить кликати адаптер платформи, а не шукати означення в драбині. Це не доменна координата й не мовний примітив. Записи з implemented=false — план, а не підтримка: чекер забороняє реєструвати їх у мості, доки вони не доведені.",
   "godot_version": "4.7.2-stable",
   "gdextension_api": "4.7",
+  "abi_return_space": {
+    "v6": [
+      "nil",
+      "true"
+    ],
+    "note": "ABI v6 дозволяє capability повернути лише NIL або TRUE (crates/sens-embed/src/lib.rs:25-26). Усе, що потребує числа, рядка чи handle, блокується до розширення ABI."
+  },
   "capabilities": [
     {
       "surface": "вузол-пересунути-на-одиницю",
@@ -11,14 +18,107 @@
       "registration": "unary",
       "effect": "position.x += 1.0 для прив'язаного вузла",
       "returns": "true",
-      "stage": "G1"
+      "stage": "G1",
+      "implemented": true,
+      "blocked_by_abi": false
+    },
+    {
+      "surface": "кадр-номер",
+      "arity": 0,
+      "kind": null,
+      "registration": "nullary",
+      "effect": "читає номер поточного кадру рушія",
+      "returns": "number",
+      "stage": "G2",
+      "implemented": false,
+      "blocked_by_abi": true,
+      "blocked_reason": "ABI v6 не має числового простору результатів"
+    },
+    {
+      "surface": "клавіша-натиснута",
+      "arity": 1,
+      "kind": "InputAction",
+      "registration": "unary",
+      "effect": "перевіряє, чи дія вводу натиснута цього кадру",
+      "returns": "true",
+      "stage": "G2",
+      "implemented": false,
+      "blocked_by_abi": false,
+      "blocked_reason": null
+    },
+    {
+      "surface": "вузол-позиція-х",
+      "arity": 1,
+      "kind": "Node",
+      "registration": "unary",
+      "effect": "читає position.x прив'язаного вузла",
+      "returns": "number",
+      "stage": "G2",
+      "implemented": false,
+      "blocked_by_abi": true,
+      "blocked_reason": "ABI v6 не має числового простору результатів"
+    },
+    {
+      "surface": "сигнал-випустити",
+      "arity": 1,
+      "kind": "Node",
+      "registration": "unary",
+      "effect": "випускає однойменний сигнал вузла без аргументів",
+      "returns": "true",
+      "stage": "G2",
+      "implemented": false,
+      "blocked_by_abi": false,
+      "blocked_reason": null
+    },
+    {
+      "surface": "фізика-промінь-ударив",
+      "arity": 1,
+      "kind": "PhysicsRay",
+      "registration": "unary",
+      "effect": "перевіряє, чи промінь цього кадру щось зачепив",
+      "returns": "true",
+      "stage": "G2",
+      "implemented": false,
+      "blocked_by_abi": false,
+      "blocked_reason": null
+    },
+    {
+      "surface": "анімація-запустити",
+      "arity": 1,
+      "kind": "AnimationPlayer",
+      "registration": "unary",
+      "effect": "запускає однойменну анімацію плеєра",
+      "returns": "true",
+      "stage": "G2",
+      "implemented": false,
+      "blocked_by_abi": false,
+      "blocked_reason": null
     }
   ],
   "handles": [
     {
       "surface": "вузол",
       "kind": "Node",
-      "lifetime": "екземпляр скрипта; звільняється разом із сесією"
+      "lifetime": "екземпляр скрипта; звільняється разом із сесією",
+      "implemented": true
+    },
+    {
+      "surface": "дія-вводу",
+      "kind": "InputAction",
+      "lifetime": "рядок дії; звільняється разом із сесією",
+      "implemented": false
+    },
+    {
+      "surface": "промінь",
+      "kind": "PhysicsRay",
+      "lifetime": "кадр; звільняється після кадру",
+      "implemented": false
+    },
+    {
+      "surface": "плеєр",
+      "kind": "AnimationPlayer",
+      "lifetime": "екземпляр скрипта",
+      "implemented": false
     }
   ]
 }
