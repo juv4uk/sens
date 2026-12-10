@@ -28,9 +28,18 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: "1.99.0"
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact source revision
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA"
+          echo "CHECKOUT_SHA_VERIFIED=$actual"
+      - uses: dtolnay/rust-toolchain@1.99.0
       - uses: ./.github/actions/install-zig
       - name: Verify pinned Zig and build tools
         run: |
@@ -66,6 +75,8 @@ jobs:
           /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --version
           git clone --depth 1 --branch 10.0.0-stable \
             https://github.com/godotengine/godot-cpp /tmp/godot-cpp
+          test "$(git -C /tmp/godot-cpp rev-parse HEAD)" = "507ed9d840c01a3c5b2a39af8bb4000bfac30bf5"
+          echo "GODOT_CPP_SHA=$(git -C /tmp/godot-cpp rev-parse HEAD)"
 
       - name: Build C++ GDExtension against Godot API 4.7
         run: |
