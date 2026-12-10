@@ -2,13 +2,8 @@ name: SENS physical transport witness
 
 on:
   push:
-    paths:
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "crates/sens-transport/**"
-      - "crates/sens-cli/**"
-      - ".github/actions/install-zig/**"
-      - ".github/workflows/sens-transport.yml"
+    branches:
+      - refactor/shared-zig-transport
   pull_request:
     paths:
       - "Cargo.toml"
