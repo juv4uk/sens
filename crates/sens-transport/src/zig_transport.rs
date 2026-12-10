@@ -1022,7 +1022,7 @@ pub fn encode_e1_direct(words: &[sens::BinarySourceWord]) -> Result<Vec<u8>, Str
     Ok(output)
 }
 
-/// Zig is the only physical E1 decoder on the feature-gated CLI ingress.
+/// Zig is the only physical E1 decoder on this feature-gated host ingress.
 pub fn decode_e1_words(bytes: &[u8]) -> Result<Vec<sens::BinarySourceWord>, String> {
     version()?;
     // The current Zig E1 ABI has a bounded 64 KiB canonical replay window.
