@@ -25,8 +25,12 @@ constexpr const char *kNodeHandleSurface = "godot-test-node";
 constexpr const char *kCommitCapabilitySurface = "godot-node-increment-x";
 
 struct BridgeContext {
+    // This context is stack-owned by evaluate_file() and is used only during
+    // the synchronous, main-thread sens_embed_eval_t5m() call. No Node pointer
+    // is stored in SENS or retained after evaluation returns.
     SensPhysicalRunner *owner = nullptr;
-    Node2D *target = nullptr;
+    NodePath target_path;
+    uint64_t owner_instance_id = 0;
     uint64_t owner_generation = 0;
     uint64_t target_instance_id = 0;
     bool invoked = false;
@@ -55,27 +59,39 @@ extern "C" int32_t increment_node_x(void *opaque, uint64_t token, uint32_t *out_
     if (!Thread::is_main_thread()) {
         return -2;
     }
-    if (!godot::is_instance_valid(context->owner) ||
-        context->owner->get_generation() != context->owner_generation) {
+    // The callback is synchronous and main-thread-only. Its owner remains on
+    // the active _ready() stack; resolve the target afresh by NodePath instead
+    // of retaining a potentially stale Node pointer in the callback context.
+    SensPhysicalRunner *owner = context->owner;
+    if (owner == nullptr ||
+        owner->get_instance_id() != context->owner_instance_id ||
+        !owner->is_inside_tree() ||
+        owner->get_generation() != context->owner_generation) {
         return -3;
     }
-    if (!godot::is_instance_valid(context->target) ||
-        !context->target->is_inside_tree()) {
+
+    Node *candidate = owner->get_node_or_null(context->target_path);
+    if (candidate == nullptr || !candidate->is_inside_tree() ||
+        candidate->is_queued_for_deletion()) {
         return -4;
     }
     if (token != context->target_instance_id ||
-        context->target->get_instance_id() != context->target_instance_id) {
+        candidate->get_instance_id() != context->target_instance_id) {
         return -5;
     }
-
-    Vector2 position = context->target->get_position();
-    if (!std::isfinite(position.x) || !std::isfinite(position.y)) {
+    Node2D *target = Object::cast_to<Node2D>(candidate);
+    if (target == nullptr) {
         return -6;
+    }
+
+    Vector2 position = target->get_position();
+    if (!std::isfinite(position.x) || !std::isfinite(position.y)) {
+        return -7;
     }
     // The capability itself performs the authorized Godot side effect.
     // It is synchronous and occurs only after the handle/lifetime/thread checks.
     position.x += 1.0;
-    context->target->set_position(position);
+    target->set_position(position);
     context->invoked = true;
     *out_result = SENS_EMBED_TRUE;
     return 0;
@@ -153,13 +169,23 @@ Evaluation evaluate_file(
         return result;
     }
 
+    if (owner == nullptr || target == nullptr ||
+        !owner->is_inside_tree() || !target->is_inside_tree() ||
+        target->is_queued_for_deletion()) {
+        result.status = SENS_EMBED_RESULT_INVALID_INPUT;
+        result.message = "SENS G1 requires a live owner and target Node";
+        sens_embed_session_free(session);
+        return result;
+    }
+
     BridgeContext context;
     context.owner = owner;
-    context.target = target;
+    context.target_path = owner->get_path_to(target);
+    context.owner_instance_id = owner->get_instance_id();
     context.owner_generation = static_cast<uint64_t>(
         static_cast<int64_t>(owner_generation) + generation_delta
     );
-    context.target_instance_id = target != nullptr ? target->get_instance_id() : 0;
+    context.target_instance_id = target->get_instance_id();
 
     const int32_t bound = sens_embed_bind_host_handle_ascii_surface(
         session,
@@ -260,7 +286,8 @@ bool SensPhysicalRunner::run_all_checks() {
     }
 
     Node2D *target = Object::cast_to<Node2D>(get_node_or_null("Target"));
-    if (!godot::is_instance_valid(target) || !target->is_inside_tree()) {
+    if (target == nullptr || !target->is_inside_tree() ||
+        target->is_queued_for_deletion()) {
         UtilityFunctions::push_error("SENS G1: live Node2D target is missing");
         return false;
     }
@@ -275,7 +302,7 @@ bool SensPhysicalRunner::run_all_checks() {
     // adapter must not overwrite the Node after the callback has performed its effect.
     target->set_position(Vector2(41.0, 0.0));
     Evaluation positive = evaluate_file(
-        this, target, generation, programs + "positive.sens",
+        this, target, generation, programs + String("positive.sens"),
         true, "Node", 0
     );
     print_diagnostic("positive", positive);
@@ -296,7 +323,7 @@ bool SensPhysicalRunner::run_all_checks() {
     // Unknown capability: the SENS runtime must reject the unbound Text7 surface.
     target->set_position(Vector2(41.0, 0.0));
     Evaluation unknown = evaluate_file(
-        this, target, generation, programs + "unknown.sens",
+        this, target, generation, programs + String("unknown.sens"),
         true, "Node", 0
     );
     print_diagnostic("unknown", unknown);
@@ -309,7 +336,7 @@ bool SensPhysicalRunner::run_all_checks() {
     // Deny-by-default: no callback is registered in this fresh SENS session.
     target->set_position(Vector2(41.0, 0.0));
     Evaluation denied = evaluate_file(
-        this, target, generation, programs + "positive.sens",
+        this, target, generation, programs + String("positive.sens"),
         false, "Node", 0
     );
     print_diagnostic("denied", denied);
@@ -322,7 +349,7 @@ bool SensPhysicalRunner::run_all_checks() {
     // Kind mismatch is rejected by the SENS embedding boundary before callback.
     target->set_position(Vector2(41.0, 0.0));
     Evaluation wrong_kind = evaluate_file(
-        this, target, generation, programs + "positive.sens",
+        this, target, generation, programs + String("positive.sens"),
         true, "Texture", 0
     );
     print_diagnostic("wrong-kind", wrong_kind);
@@ -335,7 +362,7 @@ bool SensPhysicalRunner::run_all_checks() {
     // A generation mismatch models a stale script/session handle and is refused.
     target->set_position(Vector2(41.0, 0.0));
     Evaluation stale_generation = evaluate_file(
-        this, target, generation, programs + "positive.sens",
+        this, target, generation, programs + String("positive.sens"),
         true, "Node", -1
     );
     print_diagnostic("stale-generation", stale_generation);
@@ -349,7 +376,7 @@ bool SensPhysicalRunner::run_all_checks() {
     // Malformed T5M is rejected by the canonical Zig decoder, never as UTF-8.
     target->set_position(Vector2(41.0, 0.0));
     Evaluation malformed = evaluate_file(
-        this, target, generation, programs + "malformed.sens",
+        this, target, generation, programs + String("malformed.sens"),
         false, "Node", 0
     );
     print_diagnostic("malformed", malformed);
