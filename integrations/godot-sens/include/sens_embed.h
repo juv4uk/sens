@@ -1,121 +1,98 @@
-/*
- * sens_embed.h — C ABI контракт крейта `sens-embed`.
- *
- * Згенеровано вручну з crates/sens-embed/src/lib.rs на знімку
- * main@d72f9f0e44c1b6473ce341c253ed1d36dca4bf75.
- * Кожне оголошення нижче має рядок-джерело в коментарі.
- *
- * СТАТУС: NOT_VERIFIED — заголовок не перевірено компіляцією проти
- * зібраної бібліотеки (Rust-тулчейну в середовищі аудиту немає).
- *
- * ПОТОКИ: усі виклики з однією сесією мусять відбуватися в тому самому
- * потоці, який створив сесію. `sens::Environment` тримає `Rc`/`RefCell`
- * (crates/sens/src/environment.rs:108), тому сесія не є Send/Sync.
- */
-
 #ifndef SENS_EMBED_H
 #define SENS_EMBED_H
 
 #include <stdint.h>
+#include <stddef.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/* lib.rs:22 */
-#define SENS_EMBED_ABI_VERSION 6u
+#define SENS_EMBED_ABI_VERSION 8u
 
-/* Теги результату хоста (lib.rs:27-29). Інший тег — помилка InvalidForm. */
-#define SENS_EMBED_NIL  0u
-#define SENS_EMBED_TRUE 1u
-
-/* Непрозорий власник однієї сесії (lib.rs:56). */
 typedef struct SensEmbedSession SensEmbedSession;
 
-/*
- * Нульарний механізм (lib.rs:34).
- * Повертає 0 успіх; ненульове значення стає помилкою SENS для цієї оцінки.
- * `out_result` приймає SENS_EMBED_NIL або SENS_EMBED_TRUE.
- */
-typedef int32_t (*SensEmbedNullaryFn)(void *context, uint32_t *out_result);
+enum {
+    SENS_EMBED_RESULT_OK = 0u,
+    SENS_EMBED_RESULT_INVALID_INPUT = 1u,
+    SENS_EMBED_RESULT_LANGUAGE_ERROR = 2u,
+    SENS_EMBED_RESULT_PANIC = 3u,
+    SENS_EMBED_RESULT_INVALID_ARGUMENT = 4u,
+};
+enum {
+    SENS_EMBED_ERROR_NONE = 0u,
+    SENS_EMBED_ERROR_PARSE = 1u,
+    SENS_EMBED_ERROR_UNKNOWN_SYMBOL = 2u,
+    SENS_EMBED_ERROR_ARITY = 3u,
+    SENS_EMBED_ERROR_TYPE = 4u,
+    SENS_EMBED_ERROR_INVALID_FORM = 5u,
+    SENS_EMBED_ERROR_UNSATISFIED_CONDITIONAL = 6u,
+    SENS_EMBED_ERROR_MECHANISM_UNAVAILABLE = 7u,
+    SENS_EMBED_ERROR_OUT_OF_MEMORY = 8u,
+    SENS_EMBED_ERROR_NUMERIC_OVERFLOW = 9u,
+    SENS_EMBED_ERROR_DIVISION_BY_ZERO = 10u,
+};
 
-/*
- * Унарний механізм (lib.rs:47).
- * `token` — значення handle, прив'язаного через sens_embed_bind_host_handle.
- * Сирий вказівник сюди не потрапляє: kind перевіряється до виклику.
- */
+typedef struct SensEmbedEvalDiagnostic {
+    uint32_t status;
+    uint32_t error_kind;
+    uint64_t span_start;
+    uint64_t span_end;
+    uint64_t physical_form_index;
+    uint64_t physical_word_start;
+    uint64_t physical_word_end;
+    char *value_or_message;
+} SensEmbedEvalDiagnostic;
+typedef int32_t (*SensEmbedNullaryFn)(void *context, uint32_t *out_result);
 typedef int32_t (*SensEmbedUnaryFn)(void *context, uint64_t token, uint32_t *out_result);
 
-/* lib.rs:173 */
+enum {
+    SENS_EMBED_NIL = 0u,
+    SENS_EMBED_TRUE = 1u,
+};
+
 uint32_t sens_embed_abi_version(void);
-
-/* lib.rs:313. NULL — помилка створення. */
 SensEmbedSession *sens_embed_session_new(void);
-
-/* lib.rs:371. NULL — no-op. */
-void sens_embed_session_free(SensEmbedSession *session);
-
-/*
- * lib.rs:332. Повертає caller-owned UTF-8 рядок або NULL.
- * Звільняти лише через sens_embed_free_string.
- *
- * УВАГА: успіх і помилка розрізняються ЛИШЕ префіксом "error: " у рядку
- * (lib.rs:58-77). Структурованого статусу ABI v6 не має.
- */
-char *sens_embed_eval(SensEmbedSession *session, const char *source);
-
-/* lib.rs:357 */
+int32_t sens_embed_bind_host_handle(
+    SensEmbedSession *session,
+    const char *utf8_surface,
+    const char *utf8_kind,
+    uint64_t token);
+int32_t sens_embed_register_nullary(
+    SensEmbedSession *session,
+    const char *utf8_surface,
+    SensEmbedNullaryFn callback,
+    void *context);
+int32_t sens_embed_register_unary(
+    SensEmbedSession *session,
+    const char *utf8_surface,
+    const char *utf8_kind,
+    SensEmbedUnaryFn callback,
+    void *context);
+char *sens_embed_eval(SensEmbedSession *session, const char *utf8_source);
+/* Exact-word handoff, not raw T5M: records are [width:u32 BE][width bytes of 0/1].
+   The canonical Zig transport owns raw .sens T5M decoding. */
+char *sens_embed_eval_exact_words(
+    SensEmbedSession *session, const uint8_t *records, size_t records_len);
+int32_t sens_embed_eval_exact_words_diagnostic(
+    SensEmbedSession *session, const uint8_t *records, size_t records_len,
+    SensEmbedEvalDiagnostic *out_result);
+void sens_embed_eval_diagnostic_free(SensEmbedEvalDiagnostic *result);
+/* Densely packed result bits: 8 bits per byte, MSB-first, no padding.
+   *out_bit_len is the meaningful bit count; never infer a domain from *out_len. */
+int32_t sens_embed_eval_binary(
+    SensEmbedSession *session,
+    const char *utf8_source,
+    uint8_t **out_bytes,
+    size_t *out_len,
+    size_t *out_bit_len,
+    char **out_error);
+void sens_embed_free_bits(uint8_t *bytes, size_t len);
 void sens_embed_free_string(char *value);
-
-/*
- * lib.rs:186. Прив'язує назву `surface` до непрозорого handle
- * (kind, token). Повертає 0 успіх, <0 помилка.
- */
-int32_t sens_embed_bind_host_handle(SensEmbedSession *session,
-                                    const char *surface,
-                                    const char *kind,
-                                    uint64_t token);
-
-/* lib.rs:225. 0 — успіх; <0 — невірна сесія/назва/колбек. */
-int32_t sens_embed_register_nullary(SensEmbedSession *session,
-                                    const char *surface,
-                                    SensEmbedNullaryFn callback,
-                                    void *context);
-
-/* lib.rs:269. 0 — успіх; <0 — невірна сесія/назва/kind/колбек. */
-int32_t sens_embed_register_unary(SensEmbedSession *session,
-                                  const char *surface,
-                                  const char *kind,
-                                  SensEmbedUnaryFn callback,
-                                  void *context);
-
-/*
- * lib.rs:424. Двійковий канал значень (ABI v5).
- *
- * Виконує `source` і, якщо результат має канонічний двійковий кадр домену,
- * пише його щільно упакованими бітами (8 біт на байт, MSB-first, без
- * доповнення) у `*out_bytes`, довжину в байтах у `*out_len`, значущу
- * довжину в бітах у `*out_bit_len`.
- *
- * Повертає: 0 — успіх; 1 — у значення немає канонічного двійкового кадру
- * (fail-closed, нічого не записано); 2 — помилка розбору/виконання, текст
- * у `*out_error` (звільняти `sens_embed_free_string`).
- *
- * Ширина домену їде всередині кадру: хост НЕ має виводити домен із
- * кількості байтів.
- */
-int32_t sens_embed_eval_binary(SensEmbedSession *session,
-                               const char *source,
-                               uint8_t **out_bytes,
-                               uintptr_t *out_len,
-                               uintptr_t *out_bit_len,
-                               char **out_error);
-
-/* lib.rs:505 */
-void sens_embed_free_bits(uint8_t *bytes, uintptr_t len);
+void sens_embed_session_free(SensEmbedSession *session);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* SENS_EMBED_H */
+#endif
