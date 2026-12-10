@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo test --locked -p sens-win-host 2>&1 | tail -30
+          cargo test --locked -p sens-win-host 2>&1 | tail -80
 
       - name: Наскрізна проба — факти з реальної машини
         shell: bash
