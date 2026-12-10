@@ -17,13 +17,14 @@
 #define SENS_EMBED_H
 
 #include <stdint.h>
+#include <stddef.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* lib.rs:22 */
-#define SENS_EMBED_ABI_VERSION 6u
+#define SENS_EMBED_ABI_VERSION 7u
 
 /* Теги результату хоста (lib.rs:27-29). Інший тег — помилка InvalidForm. */
 #define SENS_EMBED_NIL  0u
@@ -63,6 +64,13 @@ void sens_embed_session_free(SensEmbedSession *session);
  * (lib.rs:58-77). Структурованого статусу ABI v6 не має.
  */
 char *sens_embed_eval(SensEmbedSession *session, const char *source);
+/* Execute Zig-decoded exact words: repeated [width:u32 BE][width bytes of 0/1].
+   This bypasses text parsing and enters SENS PhysicalT5Program directly.
+   Returned UTF-8 result/error is released with sens_embed_free_string. */
+char *sens_embed_eval_exact_words(
+    SensEmbedSession *session,
+    const uint8_t *records,
+    size_t records_len);
 
 /* lib.rs:357 */
 void sens_embed_free_string(char *value);

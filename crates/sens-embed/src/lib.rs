@@ -6,7 +6,8 @@
 
 use sens::{
     encode_binary_frame, eval_parsed_expressions_incremental, load_core_library, parse,
-    BinaryFrame, Bit1, BitPacker, Environment, PackedBitstream, Session, Value,
+    BinaryFrame, Bit1, BitPacker, Environment, ExactDomainWord, PackedBitstream,
+    PhysicalT5Program, Session, Value,
 };
 use std::{
     ffi::{CStr, CString},
@@ -18,7 +19,7 @@ use std::{
 /// C ABI contract version.  Hosts must compare this value before using the
 /// session exports, rather than treating matching symbol names as proof of
 /// compatibility.
-pub const SENS_EMBED_ABI_VERSION: u32 = 6;
+pub const SENS_EMBED_ABI_VERSION: u32 = 7;
 
 /// Result tags that a nullary or typed-unary host mechanism may return
 /// through the C ABI.
@@ -345,6 +346,133 @@ pub unsafe extern "C" fn sens_embed_eval(
     catch_unwind(AssertUnwindSafe(|| response_for(&mut *session, source)))
         .map(into_c_string)
         .unwrap_or_else(|_| into_c_string("error: canonical session panicked".to_owned()))
+}
+
+/// Maximum decoded exact-word record bytes accepted from an embedding host.
+///
+/// This is a host memory guard, not a SENS domain-width or semantic limit.
+const MAX_EXACT_WORD_RECORD_BYTES: usize = 64 * 1024 * 1024;
+const MAX_EXACT_WORD_RECORD_COUNT: usize = 2_000_000;
+
+/// Decode the sterile Zig record layout: repeated [width:u32 BE][one byte per bit].
+/// The transport has already decoded T5M; this function does NOT inspect T5M
+/// bytes, parse text, infer a domain from width, or define evaluator behavior.
+fn exact_domain_words_from_records(records: &[u8]) -> Result<Vec<ExactDomainWord>, String> {
+    if records.is_empty() {
+        return Err("physical SENS word stream is empty".into());
+    }
+    if records.len() > MAX_EXACT_WORD_RECORD_BYTES {
+        return Err(format!(
+            "physical SENS word stream exceeds host byte limit ({})",
+            MAX_EXACT_WORD_RECORD_BYTES
+        ));
+    }
+
+    let mut words = Vec::new();
+    let mut offset = 0usize;
+    while offset < records.len() {
+        let header_end = offset
+            .checked_add(4)
+            .filter(|end| *end <= records.len())
+            .ok_or_else(|| "truncated physical SENS word width".to_owned())?;
+        let width = u32::from_be_bytes(
+            records[offset..header_end]
+                .try_into()
+                .map_err(|_| "invalid physical SENS word width header".to_owned())?,
+        ) as usize;
+        if width == 0 {
+            return Err("physical SENS word width must be positive".into());
+        }
+        let bits_end = header_end
+            .checked_add(width)
+            .filter(|end| *end <= records.len())
+            .ok_or_else(|| format!("truncated physical SENS word bits (width={width})"))?;
+        if words.len() >= MAX_EXACT_WORD_RECORD_COUNT {
+            return Err(format!(
+                "physical SENS word count exceeds host limit ({})",
+                MAX_EXACT_WORD_RECORD_COUNT
+            ));
+        }
+
+        let word = ExactDomainWord::from_physical_width_bits(
+            width,
+            &records[header_end..bits_end],
+        )
+        .map_err(|error| format!("SENS exact-domain admission rejected width {width}: {error}"))?;
+        words
+            .try_reserve(1)
+            .map_err(|_| "cannot allocate exact SENS word vector".to_owned())?;
+        words.push(word);
+        offset = bits_end;
+    }
+
+    if words.is_empty() {
+        return Err("physical SENS word stream contains no words".into());
+    }
+    Ok(words)
+}
+
+fn response_for_exact_words(session: &mut SensEmbedSession, records: &[u8]) -> String {
+    let words = match exact_domain_words_from_records(records) {
+        Ok(words) => words,
+        Err(error) => return format!("error: {error}"),
+    };
+    let program = match PhysicalT5Program::from_exact_domain_words_owned(words) {
+        Ok(program) => program,
+        Err(error) => return format!("error: SENS physical reader: {}", error.message),
+    };
+
+    match program.execute(&mut session.session) {
+        Ok(result) => {
+            let mut response = result.output.join("\n");
+            if !response.is_empty() {
+                response.push('\n');
+            }
+            response.push_str(&result.value.to_string());
+            response
+        }
+        Err(error) => format!("error: SENS physical evaluator: {}", error.message),
+    }
+}
+
+/// Execute exact domain-word records restored by the canonical physical
+/// transport. Record layout is repeated [width:u32 big-endian][width bytes
+/// containing only 0 or 1], matching Zig's sens_zig_t5m_decode_words output.
+///
+/// This is the physical embedding route: records are admitted by
+/// ExactDomainWord and PhysicalT5Program, then executed by the existing SENS
+/// runtime. It never calls parse(), eval_program(), or the text-source evaluator.
+/// The returned UTF-8 string is owned by the caller and released with
+/// sens_embed_free_string. Errors are returned as an "error: ..." string.
+///
+/// # Safety
+///
+/// `session` must be null or a live session returned by
+/// sens_embed_session_new. If `records_len` is non-zero, `records` must
+/// point to at least that many readable bytes for this call. Calls using one
+/// session must remain on its owning host thread.
+#[no_mangle]
+pub unsafe extern "C" fn sens_embed_eval_exact_words(
+    session: *mut SensEmbedSession,
+    records: *const u8,
+    records_len: usize,
+) -> *mut c_char {
+    if session.is_null() {
+        return into_c_string("error: null SENS embedding session".into());
+    }
+    if records.is_null() || records_len == 0 {
+        return into_c_string("error: empty or null exact-word record stream".into());
+    }
+    if records_len > isize::MAX as usize {
+        return into_c_string("error: exact-word record stream exceeds addressable size".into());
+    }
+
+    let records = unsafe { std::slice::from_raw_parts(records, records_len) };
+    catch_unwind(AssertUnwindSafe(|| {
+        response_for_exact_words(&mut *session, records)
+    }))
+    .map(into_c_string)
+    .unwrap_or_else(|_| into_c_string("error: canonical SENS physical session panicked".into()))
 }
 
 /// Frees a string returned by `sens_embed_eval`.  A null pointer is a no-op.

@@ -8,7 +8,7 @@
 extern "C" {
 #endif
 
-#define SENS_EMBED_ABI_VERSION 6u
+#define SENS_EMBED_ABI_VERSION 7u
 
 typedef struct SensEmbedSession SensEmbedSession;
 typedef int32_t (*SensEmbedNullaryFn)(void *context, uint32_t *out_result);
@@ -38,6 +38,13 @@ int32_t sens_embed_register_unary(
     SensEmbedUnaryFn callback,
     void *context);
 char *sens_embed_eval(SensEmbedSession *session, const char *utf8_source);
+/* Execute Zig-decoded exact words: repeated [width:u32 BE][width bytes of 0/1].
+   This bypasses text parsing and enters SENS PhysicalT5Program directly.
+   Returned UTF-8 result/error is released with sens_embed_free_string. */
+char *sens_embed_eval_exact_words(
+    SensEmbedSession *session,
+    const uint8_t *records,
+    size_t records_len);
 /* Densely packed result bits: 8 bits per byte, MSB-first, no padding.
    *out_bit_len is the meaningful bit count; never infer a domain from *out_len. */
 int32_t sens_embed_eval_binary(

@@ -1,0 +1,29 @@
+name: SENS physical embedding ABI
+
+on:
+  push:
+    branches:
+      - godot/physical-exact-words-v7
+    paths:
+      - "crates/sens-embed/**"
+      - "integrations/godot-sens/include/sens_embed.h"
+      - "integrations/godot-sens/src/lib.rs"
+      - ".github/workflows/godot-physical-exact-words.yml"
+  pull_request:
+    paths:
+      - "crates/sens-embed/**"
+      - "integrations/godot-sens/include/sens_embed.h"
+      - "integrations/godot-sens/src/lib.rs"
+      - ".github/workflows/godot-physical-exact-words.yml"
+
+jobs:
+  physical-embedding:
+    name: Exact words → PhysicalT5Program → SENS runtime
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.99.0
+      - name: Verify SENS exact-word embedding
+        run: cargo test --locked -p sens-embed --test physical_exact_words

@@ -37,7 +37,7 @@ use std::ffi::{c_char, c_void, CStr, CString};
 // який, у свою чергу, звірено з crates/sens-embed/src/lib.rs.
 // ---------------------------------------------------------------------------
 
-const SENS_EMBED_ABI_VERSION: u32 = 6;
+const SENS_EMBED_ABI_VERSION: u32 = 7;
 const SENS_EMBED_NIL: u32 = 0;
 const SENS_EMBED_TRUE: u32 = 1;
 
