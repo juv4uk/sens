@@ -63,6 +63,8 @@ def main() -> int:
     positive = re.search(
         r"Позитивний шлях(.*?)(?:Негативний шлях|return failures)", text, re.DOTALL
     )
+    if not positive:
+        problems.append("не знайдено явної секції «Позитивний шлях» у parity.c")
     if positive:
         if re.search(r'sens_embed_eval\s*\(\s*session\s*,\s*"\(', positive.group(1)):
             problems.append(
