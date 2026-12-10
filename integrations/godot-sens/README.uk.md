@@ -1,10 +1,14 @@
 # Godot ↔ SENS · G1 вертикальний зріз
 
-> **Статус: НЕ ЗІБРАНО, НЕ ЗАПУЩЕНО.** У середовищі, де це писалось, немає
-> ні `cargo`, ні `godot`, ні `g++`, ні `cmake`. Усе нижче — код і точні
-> команди, але жодного прогону не було. Позначки `NOT_VERIFIED` не зняті.
+> **Статус: PARITY — ЗЕЛЕНИЙ на реальному раннері. GODOT — NOT_VERIFIED.**
 >
-> Базова ревізія `main`: `d72f9f0e44c1b6473ce341c253ed1d36dca4bf75`.
+> Міст SENS ↔ хост доведено прогоном: програма SENS обчислює 42, capability
+> викликається з правильним токеном, обидва негативні шляхи відхиляють.
+> Godot-частина не збиралась: у середовищі немає `godot`, `g++`, `cmake`.
+>
+> Базова ревізія `main`: `d72f9f0e44c1b6473ce341c253ed1d36dca4bf75`
+> Ревізія прогону: `7a990ee56946d47b3c2718a42ba3f4bdbd80df66`
+> Прогін: https://github.com/juv4uk/sens/actions/runs/48446791507
 
 ---
 
@@ -13,15 +17,16 @@
 | Крок місії | Чим закривається | Стан |
 | :--- | :--- | :--- |
 | 1. Godot відкриває проєкт | `godot/sens_godot.gdextension` | NOT_VERIFIED |
-| 2. Проєкт містить справжній `.sens` | `programs/g1-set-property.sens` | файл є |
-| 3. SENS runtime читає й виконує | `sens_embed_eval` | NOT_VERIFIED |
-| 4. Одна дозволена capability | `sens_embed_register_unary` | NOT_VERIFIED |
+| 2. Проєкт містить справжній `.sens` | `programs/g1-set-property.sens` | **файл є** |
+| 3. SENS runtime читає й виконує | `sens_embed_eval` | **PASS** — прогін дав `42` |
+| 4. Одна дозволена capability | `sens_embed_register_unary` | **PASS** — викликано 1 раз, токен 7 |
 | 5. Godot змінює властивість | `SensRunner::run` | NOT_VERIFIED |
-| 6. Те саме поза Godot | `parity/parity.c` | NOT_VERIFIED |
-| 7. Недозволена capability відхиляється | програма + parity крок 2 і 3 | NOT_VERIFIED |
+| 6. Те саме поза Godot | `parity/parity.c` | **PASS** — це і є свідок |
+| 7. Недозволена capability відхиляється | parity крок 2 і 3 | **PASS** — обидва |
 | 8. Помилки SENS не ховаються | `run()` повертає false і друкує помилку SENS | NOT_VERIFIED |
 
-**Ніщо в цій таблиці не є доказом.** Доказом стане лише прогін.
+Кроки 3, 4, 6, 7 доведені прогоном на `ubuntu-24.04` з Rust stable і
+закріпленим Zig 0.16.0. Кроки 1, 5, 8 потребують рушія.
 
 ---
 
@@ -147,11 +152,30 @@ cmake --build /tmp/build-godot -j
 
 ---
 
-## 7. NOT_VERIFIED — повний перелік
+## 7. НАСЛІДОК ПРОГОНУ: знайдено й виправлено розбіжність
 
-- `cargo build -p sens-embed --release` — не виконувався.
-- `parity.c` — не компілювався й не запускався.
-- `sens_runner.cpp`, `register_types.cpp` — не компілювалися.
+Перший реальний прогін **упав**, і це було корисно. `sens_embed_eval` робив
+`parse` → `eval`, минаючи `project_ukr_decimal_integer_literals`, яку
+канонічний `eval_program` застосовує завжди.
+
+Наслідок: та сама програма в C ABI падала з
+
+```
+error: math requires explicit D12+ operands; D1-D10 bit words and unqualified
+numbers are not arithmetic values; operand_position=1 actual_kind=legacy-number
+```
+
+Тобто **C ABI виконував програму інакше, ніж канонічна точка входу**.
+
+Виправлено в `crates/sens-embed/src/lib.rs`: проєкція застосовується в обох
+шляхах — текстовому й бінарному. Це вирівнювання з `eval_program`, не нова
+семантика.
+
+## 8. NOT_VERIFIED — повний перелік (після прогону)
+
+- `cargo build -p sens-embed --release` — **виконано на раннері, успішно**
+- `parity.c` — **скомпільовано й прогнано, усі перевірки пройдено**
+- `sens_runner.cpp`, `register_types.cpp` — не компілювалися (немає `g++`).
 - Завантаження `.gdextension` у Godot — не перевірялося.
 - Запис властивості вузла — не перевірявся.
 - Чи справді `sens_embed_eval` повертає `"42"` для цієї програми — не

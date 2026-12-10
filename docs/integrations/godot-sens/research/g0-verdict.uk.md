@@ -18,7 +18,8 @@
 | `ScriptLanguageExtension` доступний з GDExtension | документація класів Godot | **перевірено джерелом** |
 | GDExtension-реєстрація мовного класу має відомий дефект ініціалізації до 4.6.2 | Godot PR #114131 | **перевірено джерелом** |
 | GDExtension не підтримує Nintendo Switch | документація Godot | **перевірено джерелом** |
-| Збірка й запуск у цьому середовищі | `cargo`, `godot`, `g++`, `cmake` — **відсутні** | **NOT_VERIFIED** |
+| Збірка `sens-embed` і parity-свідок | GitHub runner `ubuntu-24.04`, Rust stable, Zig 0.16.0 | **PASS** (`7a990ee`, run 48446791507) |
+| Збірка й запуск Godot-частини | `godot`, `g++`, `cmake` — **відсутні** | **NOT_VERIFIED** |
 
 ---
 
