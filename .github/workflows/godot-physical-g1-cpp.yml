@@ -118,6 +118,7 @@ jobs:
           grep -q "GODOT_G1_DENIED_CAPABILITY=PASS" /tmp/sens-godot-g1.log
           grep -q "GODOT_G1_WRONG_KIND=PASS" /tmp/sens-godot-g1.log
           grep -q "GODOT_G1_STALE_GENERATION=PASS" /tmp/sens-godot-g1.log
+          grep -q "GODOT_G1_STALE_HANDLE_TOKEN=PASS" /tmp/sens-godot-g1.log
           grep -q "GODOT_G1_MALFORMED_T5M=PASS" /tmp/sens-godot-g1.log
           grep -q "GODOT_G1_VERTICAL_SLICE=PASS" /tmp/sens-godot-g1.log
 

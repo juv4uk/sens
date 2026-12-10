@@ -54,7 +54,9 @@ cmake --build /tmp/sens-godot-build --parallel
 ## Негативні свідки
 
 Перевіряються невідома capability, capability без реєстрації, неправильний
-kind handle, невідповідна generation та malformed T5M bytes. У кожному випадку
+kind handle, невідповідна generation, навмисно підмінений opaque handle token
+(відхилення всередині типізованого callback без мутації Node) та malformed
+T5M bytes. У кожному випадку
 SENS/decoder повертає структурований статус і діагностику; Node не змінюється.
 
 ## Межі
