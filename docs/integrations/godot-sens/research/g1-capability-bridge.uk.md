@@ -2,7 +2,8 @@
 
 **Статус:** дослідницький звіт / PROPOSAL · не змінює семантику SENS  
 **Дата:** 10.12.2026  
-**Базовий знімок:** `main@521a4fcae85d629922a9e5875a392e66647c6690`  
+**Базовий знімок початкового аудиту:** `main@521a4fcae85d629922a9e5875a392e66647c6690`  
+**Поточний main під час оновлення:** `efa979fd04ec942f2cbf84ce5c0c23e88c056106` (merge #6701; семантичні blobs нижче не змінились)  
 **Задача:** [#6659 — capability bridge](https://github.com/juv4uk/sens/issues/6659)  
 **Координація:** [#6655](https://github.com/juv4uk/sens/issues/6655)  
 **Кандидат реалізації:** [#6698 — physical T5M C++ G1](https://github.com/juv4uk/sens/pull/6698)
@@ -35,6 +36,7 @@
 | `crates/sens/src/eval/capabilities.rs` | blob `1555126eb3770f9cb9a82202fb9ed077c1fccf58` | Окремі generic host-capability та exact-SENS-identity registries |
 | `crates/sens/src/eval/mod.rs` | blob `962c3ba981c46e863f68fd885ce0d68bc95dcac2` | Evaluator вже має окремий dispatch path для зовнішніх host capabilities |
 | `crates/sens/src/lib.rs` | blob `f8eae39a36c2403b5156ecfc49a052e11fc5136d` | Публічна поверхня експортує Session, Environment, PhysicalT5Program та host-capability registration APIs |
+| `crates/sens/src/value.rs` | current-main blob `90e62f3f50a08aed254a818a9aa563716047a792` | `Value::host_function` документує host-owned callable; binding authority належить embedding contract |
 
 Нормативні наслідки Contract 12.0:
 
@@ -79,6 +81,10 @@
 `Environment::with_host_capability_allowlist(Vec<String>)` існує для generic `dispatch_capability` route. `Some([])` забороняє всі named entries цього registry; exact-match потрібен для кожного дозволеного імені.
 
 У ABI v9 `new_session()` встановлює deny-all для generic process-global host capabilities, process, filesystem і TCP. Per-session `sens_embed_register_*` callables — інша модель: це host-owned values, явно додані у Environment конкретної Session. Їхня влада виникає від registration/grant в embedding API, а не від global allowlist. Не описувати їх як такі, що проходять через `dispatch_capability` або `is_host_capability_allowed`.
+
+### 3.4 Host-owned callable representation
+
+У current-main `crates/sens/src/value.rs` `Value::host_function` описаний як host-provided callable value без нового evaluator form. Host визначає механізм binding; SENS/Lisp визначає, чи та коли застосувати value через звичайне evaluation; surface authority лишається в embedding contract. Це дає легітимну основу для per-session host grant без створення `CoreDomainIdentity` — за умови, що embedding contract не дозволяє довільно затінювати інші bindings.
 
 ## 4. Per-session host binding: що саме треба довести
 
@@ -281,24 +287,25 @@ SENS отримує лише handle kind та opaque token. Godot `Object *`, `N
 - Official C++ binding: godot-cpp 10.0.0-stable; upstream commit `507ed9d840c01a3c5b2a39af8bb4000bfac30bf5`.
 - Narrow `ScriptLanguageExtension` register/enumerate/unregister witness: #6667 exact head `b17c4a5ac6ba9840f7daa767c66f72433c884bcc`, workflow [48476902774](https://github.com/juv4uk/sens/actions/runs/48476902774) SUCCESS.
 - This does not prove ScriptExtension resource/instance lifecycle or full editor experience.
-- Raw C smoke #6684 exact-head runs [48480822060](https://github.com/juv4uk/sens/actions/runs/48480822060) and [48480816419](https://github.com/juv4uk/sens/actions/runs/48480816419) failed at editor import/abort (exit 134), despite native compilation.
+- Raw C smoke #6684 exact-head runs [48480822060](https://github.com/juv4uk/sens/actions/runs/48480822060) and [48481372655](https://github.com/juv4uk/sens/actions/runs/48481372655) failed at editor import/abort (exit 134), despite native compilation.
 
 ### Physical T5M / ABI
 
 - ABI v9 candidate #6679, earlier exact head `866bea82415dd6f264f39ea83e51f3a5da336fa5`: ABI [48480011530](https://github.com/juv4uk/sens/actions/runs/48480011530) and transport [48480011496](https://github.com/juv4uk/sens/actions/runs/48480011496) succeeded, proving that specific older dependency head only.
-- ABI PR has since rebased to head `46b9c4a0763882b569bb50fe2f4e011fcaf2ee37`; its new exact-head PR run [48482321208](https://github.com/juv4uk/sens/actions/runs/48482321208) succeeded, while [48482321261](https://github.com/juv4uk/sens/actions/runs/48482321261) was queued at last poll. Confirm latest run status before merging.
+- ABI PR has since rebased to head `46b9c4a0763882b569bb50fe2f4e011fcaf2ee37`; exact-head push/PR runs [48482316395](https://github.com/juv4uk/sens/actions/runs/48482316395) and [48482321261](https://github.com/juv4uk/sens/actions/runs/48482321261) обидва SUCCESS. The physical transport witness [48482321208](https://github.com/juv4uk/sens/actions/runs/48482321208) also succeeded. This is a component PASS, not Godot G1.
 - Shared transport #6680 and diagnostics #6692 remain separate dependency PRs; their results cannot be transferred to other SHAs.
 
 ### Selected physical Godot G1 candidate
 
 - #6698 is the only selected C++ physical G1 write-set. Its exact head is `0dfeb23015130f319eccea094d7a0c661eaabfdb`, based directly on ABI branch head `46b9c4a0763882b569bb50fe2f4e011fcaf2ee37`; its visible diff is limited to 14 bridge-owned paths.
-- Exact-head PR workflow: [48482466473](https://github.com/juv4uk/sens/actions/runs/48482466473), in progress at last poll. The earlier push/PR runs for `09da043…` are not witnesses for `0dfeb23…`.
-- The `0dfeb23…` job has passed checkout/SHA check, pinned Rust 1.99.0 and Zig 0.16.0 setup, fixture generation, same-file standalone SENS ABI evaluation, SENS embedding static-library build, and Godot 4.7.2 / godot-cpp 10.0.0 download. C++ GDExtension compilation is in progress; Godot import/run and final witnesses are pending.
+- Exact-head PR workflow: [48482466473](https://github.com/juv4uk/sens/actions/runs/48482466473) завершився FAILURE на агрегованому assertions step. C++ GDExtension build, isolated project assembly, Godot editor import/registration та physical scene execution завершилися SUCCESS.
+- Godot runtime log містить `GODOT_G1_POSITIVE=PASS value=42.0 node_x=42.0`, `UNKNOWN_CAPABILITY=PASS`, `DENIED_CAPABILITY=PASS`, `WRONG_KIND=PASS`, `STALE_GENERATION=PASS`, `STALE_HANDLE_TOKEN=PASS`, `MALFORMED_T5M=PASS` та `GODOT_G1_VERTICAL_SLICE=PASS`. Standalone log того самого `positive.sens` містить `G1_STANDALONE=PASS value=42 node_x=42`.
+- Фінальний grep очікував буквальний текст `GODOT_G1_POSITIVE=PASS value=42 node_x=42` і не прийняв decimal formatting `42.0`; це formatting mismatch у workflow assertion, а не помилка C++ build чи Godot runtime. Деталі та artifact link зафіксовані в [review comment #7576718583](https://github.com/juv4uk/sens/pull/6698#issuecomment-7576718583).
 - Commit `09da043…` (retained in the rebase) adds `set -euo pipefail` to both Godot pipeline steps so a PASS marker printed before an engine crash cannot hide a non-zero Godot exit behind `tee`.
-- Do not transfer any previous-SHA workflow result to `0dfeb23…`.
+- Do not transfer any previous-SHA workflow result to `0dfeb23…`. The next code push must rerun the assertion on its own exact SHA.
 - Workflow is scoped to the bridge write-set and does not define cancellation/replacement concurrency; separate push and PR runs are preserved.
 
-**Current gate:** `G1 = NOT_VERIFIED`. ABI v9 exact-head PR test for `46b9c4a…` [48482316395](https://github.com/juv4uk/sens/actions/runs/48482316395) has completed successfully. The exact bridge run [48482466473](https://github.com/juv4uk/sens/actions/runs/48482466473) is still in progress; source-level coverage still lacks a dedicated wrong-arity fixture, existing-binding collision/no-shadow test, two-Session isolation test, and session teardown/reuse test. The host-binding model is potentially valid under Contract 12.0 when the explicit registration is the grant and the embedding contract proves these boundaries.
+**Current gate:** `G1 = NOT_VERIFIED` (not failed in the Godot runtime, but not yet accepted as an end-to-end CI witness). ABI v9 exact-head tests are SUCCESS. On bridge head `0dfeb23…`, native compile, editor import/registration and headless scene execution all succeeded; the runtime printed the expected live Node x=42.0 and current fail-closed markers. The aggregate workflow failed only because one grep expected integer text `42` while Godot formatted both values as `42.0`. After fixing and rerunning that exact assertion, the remaining test gaps are wrong arity, existing-binding collision/no-shadow, two-Session isolation, and session teardown/reuse. Full G1 remains NOT_VERIFIED until they are covered and a new exact-head workflow passes.
 
 ## 9. Implementation handoff and order
 
