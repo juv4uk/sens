@@ -1,0 +1,59 @@
+# ТИМЧАСОВА перевірка G1-мосту Godot ↔ SENS.
+#
+# Навіщо окремий файл: у середовищі розробки немає ні cargo, ні компілятора
+# C, тому parity-свідок (integrations/godot-sens/parity/parity.c) не міг бути
+# зібраний локально. Цей workflow дає РЕАЛЬНИЙ прогін на раннері.
+#
+# Не є постійним: після отримання доказу видаляється.
+# Не змінює центральний CI. Без concurrency/cancel-in-progress.
+
+name: verify-godot-bridge
+
+on:
+  push:
+    branches:
+      - feat/godot-sens-g0-g1
+    paths:
+      - 'integrations/godot-sens/**'
+      - 'crates/sens-embed/**'
+      - '.github/workflows/verify-godot-bridge.yml'
+  workflow_dispatch:
+
+jobs:
+  parity:
+    name: parity-свідок без Godot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Встановити Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustc --version
+          cargo --version
+
+      - name: Зібрати sens-embed
+        run: cargo build -p sens-embed --release
+
+      - name: Перевірити, що бібліотека є
+        run: ls -la target/release/libsens_embed.a
+
+      - name: Зібрати parity-свідок
+        run: |
+          cc -std=c11 -Wall -Wextra -I crates/sens-embed/include \
+             integrations/godot-sens/parity/parity.c \
+             target/release/libsens_embed.a \
+             -lpthread -ldl -lm -o parity
+
+      - name: Прогнати parity-свідок
+        run: ./parity integrations/godot-sens/programs
+
+      - name: Показати програми, які виконувались
+        if: always()
+        run: |
+          for f in integrations/godot-sens/programs/*.sens; do
+            echo "=== $f"
+            cat "$f"
+          done
