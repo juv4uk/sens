@@ -12,29 +12,37 @@
 
 ## 1. Рішення
 
-Поточний фізичний ingress у #6698 обрано правильно за формою:
+Поточний фізичний шлях #6698 має exact-head Godot build/run PASS (див. §9):
 Godot читає фізичні T5M bytes, ABI v9 передає їх до спільного Zig transport,
-а фізичне читання й виконання належать SENS. Проте поточний спосіб реєстрації
-host callback у ABI v9 **не приймається як семантично доведений**.
+а фізичне читання, exact-domain admission та виконання належать SENS.
+Програма реально змінює тестовий Node у Godot і порівнюється з виконанням
+того самого фізичного файла поза Godot.
 
-Причина: `sens_embed_register_unary()` і
-`sens_embed_register_unary_ascii_surface()` наразі створюють
-`Value::host_function(...)` і додають його через
-`Environment::define(surface, ...)`. Це звичайна callable-прив'язка
-середовища. Вона не проходить через SENS dispatcher зовнішніх host capabilities
-та його per-session allowlist. Наявність порожнього host-capability allowlist
-у `new_session()` не забороняє цю окрему environment-прив'язку.
+Для host-взаємодії існують **дві різні моделі**, і їх не можна змішувати.
 
-**Рекомендований напрям без зміни мовної семантики:** використовувати вже
-наявний SENS механізм зовнішніх named host capabilities
-(`register_evaluated_capability` / `register_capability`) разом із
-явним per-session `Environment::with_host_capability_allowlist(...)`.
-Capability ID залишається ідентифікатором дозволу host adapter-а, а не
-`CoreDomainIdentity`, не D7-функцією і не новим мовним примітивом.
+1. **Session-local host callable.** Embedding явно видає конкретній Session
+   host-owned callable через `Environment::define(..., Value::host_function(...))`.
+   Доступність callable у цьому середовищі є host grant цієї Session;
+   evaluator викликає значення через чинний D4 APPLY. Це не означає, що
+   виклик проходить через глобальний named registry або його
+   `with_host_capability_allowlist`. Сама по собі відмінність механізму
+   від named registry **не доводить порушення Contract 12**. Потрібно довести
+   відсутність виклику без реєстрації, collision/no-shadow, Session isolation,
+   тип/арність і життєвий цикл handle/callback.
 
-Для G1 достатньо одного статично зареєстрованого host mechanism ID
-(`godot-node-increment-x`) з арністю 1. Native callback/context лишається
-на боці embedding/host; у SENS передається лише непрозорий handle/token.
+2. **Process-global named external capability.** Host реєструє зовнішній
+   mechanism ID через `register_evaluated_capability` / `register_capability`;
+   evaluator перевіряє session allowlist через named dispatch. Це окремий
+   маршрут для D7/Text7 external capability surface. Capability ID — ключ
+   host contract, не SENS identity; цей шлях також не вимагає створення
+   нового мовного примітиву.
+
+Contract 12 забороняє виводити SENS identity або call admission лише з
+проєкційного імені. Він не робить усі host-owned callable values автоматично
+недопустимими. Тому цей звіт **не оголошує** session-local D4 APPLY модель
+ані забороненою, ані повністю доведеною: потрібні конкретні позитивні й
+негативні свідки з §8. Не підміняти її довільним `CoreDomainIdentity`
+і не стверджувати, що її захищає named registry allowlist.
 
 ## 2. Семантична влада і межі
 
@@ -131,7 +139,7 @@ SENS-код не може підробити token або отримати nativ
 Godot `Node*`, `Object*`, `Gd<Node>`, C++ reference або Rust pointer
 залишаються тільки в host-side контексті.
 
-## 4. Конкретний дефект ABI v9 / поточного #6698
+## 4. Поточний ABI v9: дві моделі host grant
 
 Джерела кандидата:
 - [ABI v9 `crates/sens-embed/src/lib.rs`](https://github.com/juv4uk/sens/blob/godot/physical-exact-words-v7/crates/sens-embed/src/lib.rs)
@@ -140,89 +148,75 @@ Godot `Node*`, `Object*`, `Gd<Node>`, C++ reference або Rust pointer
 
 Поточний ABI v9:
 1. У `new_session()` завантажує Core4 як trusted bootstrap.
-2. Після bootstrap активує порожній named host-capability allowlist та
+2. Після bootstrap встановлює порожній named host-capability allowlist та
    обмеження process/filesystem/TCP.
-3. `sens_embed_bind_host_handle` додає host handle у Environment.
-4. `sens_embed_register_unary` створює closure та викликає
-   `Environment::define(surface, Value::host_function(...))`.
-5. ASCII helper канонізує проєкцію через SENS Text7, а потім викликає
-   той самий direct-define шлях.
+3. `sens_embed_bind_host_handle` додає host-owned opaque handle до Environment.
+4. `sens_embed_register_unary` створює host callable й додає його до Environment
+   поточної Session через `Environment::define(surface, Value::host_function(...))`.
+5. ASCII helper перевіряє/канонізує Text7 projection перед тим самим session-local
+   registration route.
+6. Виконання callable відбувається як звичайне застосування значення через D4 APPLY.
 
-Пункт 3 допустимий як ін'єкція host-owned data. Пункт 4 — ні для
-зовнішньої Godot capability: `Value::host_function` стає звичайним
-callable binding, і виклик не проходить через
-`dispatch_capability_from` / `is_host_capability_allowed`.
+Це **не** той самий механізм, що global named registry:
+`Environment::with_host_capability_allowlist` захищає named dispatch,
+а не session-local callable, явно наданий самим embedding host. Тому
+неправильно називати цей шлях "обхід named allowlist" як доказ дефекту:
+named allowlist не є його grant mechanism.
 
-Тобто порожній allowlist, встановлений у `new_session()`, не є доказом
-deny-by-default для цих direct Environment callables. Це підтверджено
-статичним читанням коду; окремий runtime bypass test ще не виконаний.
+Належить перевірити власні гарантії session-local route:
+- джерельний текст не може створити host callable або opaque handle;
+- без host registration відповідного callable немає;
+- registration не може затінити/перезаписати SENS-owned binding чи інший grant;
+- різні Session не можуть використати чужий handle/context;
+- неправильна арність/kind, stale generation, revoke та teardown
+  повертають структуровану SENS-помилку без side effect.
 
-**Вердикт для #6698:** фізичний ingress і runtime route не слід відкидати,
-але реєстрацію callback треба переробити. До цього G1 має статус
-`NOT_VERIFIED / SEMANTIC_ADMISSION_BLOCKED`, навіть якщо C++ build або
-Godot scene run успішні.
+Contract 12.0 забороняє projection-name-as-call-admission, але з цього
+самого по собі не випливає, що host-owned callable, видане в конкретне
+середовище, є мовним примітивом або забороненим call route. Семантичне
+питання тут — чи закон D4 APPLY застосовується до вже host-owned значення,
+а host grant залишився поза джерельною проєкцією. Це потрібно підтвердити
+негативними й ізоляційними witnesses, а не виводити з назви binding.
 
-## 5. Мінімальна реалізація без зміни семантики
+**Статус:** physical Godot vertical slice на #6698 має PASS на exact head
+`d0d819c...`; повне G1 лишається NOT_VERIFIED до виконання наведених
+session/collision/lifetime тестів.
 
-### 5.1 Переважний варіант для G1
+## 5. Мінімальна стратегія без зміни семантики
 
-Використати зовнішній named capability registry SENS:
+### 5.1 Поточний session-local маршрут
 
-1. Під час ініціалізації embedding один раз зареєструвати статичний
-   handler для `godot-node-increment-x` через
-   `register_evaluated_capability(id, 1, handler)`.
-2. При створенні конкретної SENS-сесії початковий allowlist лишається
-   порожнім.
-3. Коли host видає цій сесії право на тестову дію, embedding додає
-   тільки цей exact capability ID до `Environment::with_host_capability_allowlist`.
-4. `sens_embed_register_unary` більше не визначає callable у Environment.
-   Він реєструє callback/context у host-side таблиці поточної сесії та
-   видає/grant-ить відповідний зовнішній capability ID.
-5. Статичний SENS handler одержує обчислений opaque handle `Value`,
-   перевіряє kind/arity на SENS боці та передає token у host-side dispatcher.
-6. Host-side dispatcher знаходить callback/context за парою
-   (session identity, capability ID, token), перевіряє liveness/generation
-   і виконує одну дозволену Godot дію.
-7. При revoke host видаляє grant із сесійного allowlist і прибирає
-   відповідний callback binding. Глобальний handler може лишатися
-   зареєстрованим: без session grant він недоступний.
+Не переписувати #6698 на глобальний named registry лише через різницю
+механізмів. Для поточного G1 зберегти один явний callable grant на Session,
+але довести його isolation та lifecycle:
 
-Для одного G1 capability досить одного статичного function pointer.
-Оскільки SENS Session не переноситься між потоками, host-side dispatcher
-може використовувати session-scoped таблицю, а активну session identity
-встановлювати лише на час синхронного eval guard. Це лише пропозиція:
-конкретна реалізація TLS/registry, re-entrancy та cleanup мають бути
-перевірені тестами; їх не можна оголошувати готовими на підставі дизайну.
+1. Host створює Session і inject-ить рівно один opaque Node handle
+   та callable через embedding API.
+2. Callable може бути досяжним лише в середовищі цієї Session.
+3. SENS source передає handle як аргумент звичайного виклику; його не можна
+   сконструювати з тексту або числового token.
+4. Callback зберігає native context тільки на host боці; у SENS доступний
+   лише opaque kind/token.
+5. До side effect callback перевіряє owner/session, target ObjectID,
+   generation, liveness, kind, rights і Godot main-thread affinity.
+6. Registration відхиляє collision із SENS/core binding та дубльований
+   callable/handle surface; revoke/teardown прибирає grant і callback context.
 
-`register_evaluated_capability` має глобальний registry, тому один і той
-самий handler треба реєструвати детерміновано (одноразово) і не замінювати
-його callback-ом, який захоплює конкретний Node. Контекст вузла лишається
-у host-side table. Capability ID — окреме поле permission, не SENS ID.
+### 5.2 Альтернативний named D7/Text7 маршрут
 
-### 5.2 Коли потрібне additive API у SENS
+Окремо можна перевірити external named capability:
+`register_evaluated_capability(name, arity, handler)` + exact per-session
+`with_host_capability_allowlist([...])`. Evaluator має D7/Text7 call-head
+dispatch для зовнішнього host capability; capability key не стає SENS
+identity. Для цього потрібен canonical physical D2 + D7/Text7 T5M witness:
+positive dispatch, denied/unknown, wrong arity/type, source span і standalone
+parity. Це альтернативна модель, не обов'язкова заміна вже працюючої
+session-local моделі.
 
-Не розширювати `crates/sens` наперед. Спершу довести, чи достатньо
-чинного named registry + per-session allowlist + host-owned token table
-для одного G1 callback.
-
-Якщо generic dynamic per-session callback registration неможливо безпечно
-реалізувати на цій поверхні, підготувати окремий additive API proposal:
-- capability ID має окремий тип/namespace від `CoreDomainIdentity`;
-- session-local register/revoke та per-session allowlist;
-- точна arity перевіряється evaluator-ом;
-- host callback/context зберігаються host/embedding side;
-- SENS value містить лише opaque token/kind;
-- deny/stale/type/arity errors стають звичайними SENS `LanguageError`
-  з source spans;
-- усі виклики session-affine;
-- жодних нових мовних примітивів, domain rows або семантичних identity.
-
-Можливі форми для розгляду (не API, що вже існує):
-`Session::register_host_capability(id, arity, host_handler)` та
-`Session::revoke_host_capability(id)`, де registry зберігається в
-session state та dispatcher перевіряє той самий allowlist.
-Точний тип callback і borrow/lifetime contract треба спроєктувати
-окремо; цей документ не ратифікує назву чи сигнатуру.
+Не використовувати `register_sens_capability(CoreDomainIdentity, ...)`
+для довільного Godot API: цей реєстр прикріплює implementation до вже
+існуючої exact SENS identity. Не додавати нових мовних примітивів,
+domain rows або semantic identities.
 
 ## 6. Handle contract для Node
 
@@ -310,33 +304,46 @@ form. Не додавати новий ErrorKind лише для Godot.
 
 ## 9. Поточний статус доказів
 
-Знімок GitHub перевірено 10.12.2026; статуси нижче стосуються exact SHA,
-а не всього PR за назвою.
+Знімок GitHub перевірено 10.12.2026. Статуси нижче прив'язані до exact SHA.
 
 | Частина | Статус | Підстава |
 |---|---|---|
-| Named registry + per-session allowlist у SENS main | **PASS — source inspection** | Код реєстру, dispatcher та Environment підтверджені |
-| Direct Environment callable path у ABI v9 обходить named allowlist gate | **PASS — статичне виявлення дефекту** | `define(Value::host_function)` не викликає capability dispatcher |
-| Виправлена ABI v9 registration surface | **NOT_VERIFIED** | У цьому write-set код не змінювався |
-| Host-side session/token callback registry | **NOT_VERIFIED** | Запропонована форма ще не реалізована |
-| Exact-head ABI v9 + Zig transport на SHA `46b9c4a0763882b569bb50fe2f4e011fcaf2ee37` | **PASS** | [48482321208](https://github.com/juv4uk/sens/actions/runs/48482321208) і [48482316395](https://github.com/juv4uk/sens/actions/runs/48482316395); [PR run 48482321261](https://github.com/juv4uk/sens/actions/runs/48482321261) |
-| Godot G1 bridge #6698 на latest observed head `d0d819c2f517b8895d8fa611d5443333182bebc1` | **NOT_VERIFIED** | [PR run 48483635877](https://github.com/juv4uk/sens/actions/runs/48483635877) — IN_PROGRESS; [push run 48483641407](https://github.com/juv4uk/sens/actions/runs/48483641407) — QUEUED. На попередньому head `0dfeb...` exact-head run [48482466473](https://github.com/juv4uk/sens/actions/runs/48482466473) завершив assertion step із FAIL. Новий commit змінює лише parity assertion formatting у workflow, не semantic callback registration |
-| Live Node mutation + parity + всі негативні witness | **NOT_VERIFIED** | Немає завершеного PASS на актуальному head |
+| Named registry + per-session allowlist | **PASS — source inspection** | Окрема external named-capability модель; allowlist gate працює для named dispatch |
+| Session-local `Value::host_function` + D4 APPLY | **PASS — source path; focused test still needs receipt** | Чинний evaluator застосовує host callable як значення; #6682 додає focused UTF-8 component test, але його окремий test receipt не підтверджено |
+| Contract 12 сумісність session-local grant | **PARTIAL / NOT_VERIFIED** | Не можна вважати автоматично забороненою; треба довести no-registration/no-call, collision/no-shadow, ізоляцію Session, type/arity та lifecycle |
+| ABI v9 + Zig T5M transport на SHA `46b9c4a0763882b569bb50fe2f4e011fcaf2ee37` | **PASS** | [48482321208](https://github.com/juv4uk/sens/actions/runs/48482321208), [48482316395](https://github.com/juv4uk/sens/actions/runs/48482316395), [48482321261](https://github.com/juv4uk/sens/actions/runs/48482321261) |
+| Physical Godot G1 vertical slice #6698 на SHA `d0d819c2f517b8895d8fa611d5443333182bebc1` | **PASS — exact-head vertical-slice workflow** | [PR run 48483635877](https://github.com/juv4uk/sens/actions/runs/48483635877) та [push run 48483641407](https://github.com/juv4uk/sens/actions/runs/48483641407) завершилися SUCCESS |
+| Повне G1 acceptance | **NOT_VERIFIED** | Лишаються collision/no-shadow, дві одночасні Session ізоляція, cross-session token, callback/handle teardown/reuse та незалежний standalone oracle |
 | Інші платформи | **NOT_VERIFIED** | Немає окремих build + run witnesses |
 
-Після цього exact-head `0dfeb...` branch #6698 просунуто до
-`d0d819c2f517b8895d8fa611d5443333182bebc1`. Єдиний commit між ними
-змінює numeric normalization у shell parity assertions; він не змінює
-`sens-embed`, host capability registration або C++ callback. Для нового
-SHA запущені [48483635877](https://github.com/juv4uk/sens/actions/runs/48483635877)
-(PR, IN_PROGRESS) і [48483641407](https://github.com/juv4uk/sens/actions/runs/48483641407)
-(push, QUEUED). Тому run попереднього SHA — історичний FAIL, а новий head
-ще не має завершеного receipt. Semantic-admission blocker лишається окремо.
-
-ABI v9 і C++ міст #6698 залишаються Draft і stacked; успіх dependency
-workflow не є доказом G1 сам по собі. Не переносити старі PASS на нові SHA.
+На #6698 head `d0d819c...` успішно пройшли build C++ GDExtension,
+Godot import/register, виконання фізичної програми, same-file standalone
+parity і поточні positive/fail-closed assertions. Це справжній physical
+Godot vertical-slice PASS, але не повне G1 acceptance. Детальний перелік
+невирішених властивостей зафіксований у [Draft PR #6707](https://github.com/juv4uk/sens/pull/6707).
 
 ## 10. Межа write-set та наступний handoff
+
+Цей PR змінює тільки:
+`docs/integrations/godot-sens/research/g1-capability-bridge.uk.md`.
+
+Не змінено:
+- `crates/sens/**`;
+- `crates/sens-embed/**`;
+- `integrations/godot-sens/g1-cpp/**`;
+- Contract 12.0, доменні таблиці або ADR;
+- центральний CI та workflow інших напрямів.
+
+Наступний крок — доповнити обрану session-local D4 модель доказами no-registration,
+collision/no-shadow, двома concurrent Session, cross-session token, revoke,
+callback/resource lifetime і teardown/reuse. Named D7/Text7 dispatch слід
+перевіряти як окрему альтернативу, а не автоматично нав'язувати замість неї.
+Будь-яке ABI/core розширення має окремий write-set та exact-head receipts.
+
+**Не оголошувати повну інтеграцію готовою до PASS усіх решти G1
+acceptance witnesses і окремих G2/G3/G4 milestones.**
+
+
 
 Цей PR змінює тільки:
 `docs/integrations/godot-sens/research/g1-capability-bridge.uk.md`.
