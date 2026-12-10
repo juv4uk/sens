@@ -22,7 +22,9 @@
 //!
 //! Три різні стани, які не можна змішувати.
 
+pub mod cpu;
 pub mod profile;
+pub mod storage;
 pub mod system;
 
 /// Версія формату профілю, яку розуміє цей крейт.
