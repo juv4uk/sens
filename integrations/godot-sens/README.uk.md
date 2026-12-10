@@ -24,6 +24,7 @@
 | `check-lifecycle.py` | статична перевірка витоків і подвійного звільнення |
 | `check-parity-source.py` | свідок виконує той самий файл, що й Godot |
 | `check-harness-contract.py` | токени друкуються, стан обох сторін порівнюється |
+| `check-sample-program.py` | `node.sens` прогнано через транслятор SENS |
 
 ## Програма-зразок
 
