@@ -105,7 +105,7 @@ bool SensG1Runner::create_session() {
 
     const int32_t bind_status = sens_embed_register_nullary_ascii_surface(
         session_,
-        "godot-node-shift-x-by-one",
+        "godot-node-shift-x",
         &sens_g1_move_target_x_by_one,
         context_.get()
     );
