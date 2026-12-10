@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/juv4uk/sens/tools/rea/schema.json",
+  "title": "REA → SENS binding evidence",
+  "description": "Доказовий опис нативної бібліотеки, з якого генеруються FFI-прив'язки для sens-win-host. Кожна функція мусить мати доказ: без нього генератор відмовляє.",
+  "type": "object",
+  "required": [
+    "binary",
+    "rea_run",
+    "functions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "binary": {
+      "type": "object",
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Шлях до бінарника відносно кореня репозиторію."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Хеш саме того файлу, який аналізували. Прив'язка без нього недійсна."
+        },
+        "arch": {
+          "type": "string",
+          "enum": [
+            "x86_64",
+            "aarch64",
+            "x86"
+          ],
+          "default": "x86_64"
+        }
+      }
+    },
+    "rea_run": {
+      "type": "object",
+      "required": [
+        "id",
+        "tool"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ідентифікатор прогону REA, щоб висновок можна було відтворити."
+        },
+        "tool": {
+          "type": "string",
+          "const": "rea",
+          "description": "Єдиний дозволений інструмент: morluto/rea."
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "functions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "calling_convention",
+          "return_type",
+          "parameters",
+          "evidence"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+            "description": "Точне експортоване ім'я. Не прикрашене, не вгадане."
+          },
+          "calling_convention": {
+            "type": "string",
+            "enum": [
+              "system",
+              "c",
+              "stdcall",
+              "fastcall"
+            ],
+            "description": "system = Win64 ABI. Для Windows DLL це типово."
+          },
+          "return_type": {
+            "$ref": "#/$defs/cType"
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "type"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                },
+                "type": {
+                  "$ref": "#/$defs/cType"
+                }
+              }
+            }
+          },
+          "evidence": {
+            "type": "object",
+            "required": [
+              "kind",
+              "quote"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "disassembly",
+                  "export-table",
+                  "debug-symbols",
+                  "string-xref"
+                ],
+                "description": "Звідки саме взято сигнатуру."
+              },
+              "quote": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Дослівний фрагмент доказу — інструкція, рядок таблиці експортів, символ."
+              },
+              "address": {
+                "type": "string",
+                "pattern": "^0x[0-9a-fA-F]+$",
+                "description": "Адреса в образі, якщо застосовно."
+              }
+            }
+          },
+          "sens_name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Ім'я поверхні SENS. Якщо немає — генератор відмовить: назва Win32 API не стає поверхнею мови автоматично."
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "cType": {
+      "type": "string",
+      "enum": [
+        "void",
+        "u8",
+        "u16",
+        "u32",
+        "u64",
+        "i8",
+        "i16",
+        "i32",
+        "i64",
+        "f32",
+        "f64",
+        "usize",
+        "bool32",
+        "ptr",
+        "cstr"
+      ],
+      "description": "Замкнений перелік. Довільні типи не приймаються: кожен має бути відображений у SENS явно."
+    }
+  }
+}
