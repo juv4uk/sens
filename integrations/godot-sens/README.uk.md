@@ -1,0 +1,182 @@
+# Godot ↔ SENS · G1 вертикальний зріз
+
+> **Статус: НЕ ЗІБРАНО, НЕ ЗАПУЩЕНО.** У середовищі, де це писалось, немає
+> ні `cargo`, ні `godot`, ні `g++`, ні `cmake`. Усе нижче — код і точні
+> команди, але жодного прогону не було. Позначки `NOT_VERIFIED` не зняті.
+>
+> Базова ревізія `main`: `d72f9f0e44c1b6473ce341c253ed1d36dca4bf75`.
+
+---
+
+## 1. Що це доводить (за задумом)
+
+| Крок місії | Чим закривається | Стан |
+| :--- | :--- | :--- |
+| 1. Godot відкриває проєкт | `godot/sens_godot.gdextension` | NOT_VERIFIED |
+| 2. Проєкт містить справжній `.sens` | `programs/g1-set-property.sens` | файл є |
+| 3. SENS runtime читає й виконує | `sens_embed_eval` | NOT_VERIFIED |
+| 4. Одна дозволена capability | `sens_embed_register_unary` | NOT_VERIFIED |
+| 5. Godot змінює властивість | `SensRunner::run` | NOT_VERIFIED |
+| 6. Те саме поза Godot | `parity/parity.c` | NOT_VERIFIED |
+| 7. Недозволена capability відхиляється | програма + parity крок 2 і 3 | NOT_VERIFIED |
+| 8. Помилки SENS не ховаються | `run()` повертає false і друкує помилку SENS | NOT_VERIFIED |
+
+**Ніщо в цій таблиці не є доказом.** Доказом стане лише прогін.
+
+---
+
+## 2. Головна знахідка аудиту: міст уже існує
+
+У репозиторії **вже є** `crates/sens-embed` — C ABI для вбудовування SENS.
+Він дає рівно те, що потрібно G1, і прибирає потребу в нових API:
+
+```
+sens_embed_abi_version() -> u32
+sens_embed_session_new() -> *mut SensEmbedSession
+sens_embed_bind_host_handle(session, surface, kind, token) -> i32
+sens_embed_register_nullary(session, surface, callback, context) -> i32
+sens_embed_register_unary(session, surface, kind, callback, context) -> i32
+sens_embed_eval(session, source) -> *mut c_char
+sens_embed_free_string(ptr)
+sens_embed_session_free(session)
+```
+
+Тип зворотного виклику:
+
+```c
+typedef int32_t (*SensEmbedUnaryFn)(void *context, uint64_t token, uint32_t *out_result);
+```
+
+**Чому це важливо.** Раніше здавалося, що обробник capability у `crates/sens`
+є простим `fn`-вказівником без контексту, і міст доведеться робити через
+thread-local. `sens-embed` цю проблему вже вирішив: контекст приходить як
+`void *`, а об'єкт рушія — як **opaque handle** (`u64`) із перевіркою `kind`
+**до** виклику зворотного виклику.
+
+Наслідок: **SENS ніколи не бачить вказівника на об'єкт Godot.** Він бачить
+токен і вид.
+
+---
+
+## 3. Архітектура
+
+```
+.godot проєкт
+  └── сцена з вузлом SensRunner (GDExtension, C++/godot-cpp)
+        │
+        ├─ sens_embed_session_new()          ← сеанс SENS
+        ├─ sens_embed_bind_host_handle("цей-вузол", "Node", 1)
+        ├─ sens_embed_register_unary("godot-встановити-властивість", "Node", cb, ctx)
+        │
+        └─ sens_embed_eval(<текст .sens>)
+              │
+              ├── SENS обчислює: (додати 40 2) → 42
+              ├── SENS викликає capability → cb(ctx, token=1)
+              │      └─ міст лише ЗАПИСУЄ факт виклику
+              └── повертає рядок "42"
+                    └─ SensRunner записує 42 у property_name
+```
+
+**Де семантика.** Обчислення й рішення застосувати — у `.sens`. Міст не має
+жодного правила мови: він не знає, що таке `додати`, і не перевіряє типів
+значень SENS. Він виконує одну механічну дію над своїм вузлом.
+
+**Чому значення приходить через результат eval, а не через аргумент.**
+`SensEmbedUnaryFn` передає лише `token`, не значення. Тому поділ такий:
+SENS вирішує **чи** і **яке** значення (воно повертається як результат
+програми), а міст робить **запис**. Це свідоме обмеження ABI, а не недогляд.
+
+---
+
+## 4. Fail-closed у трьох місцях
+
+| Місце | Що відбувається при порушенні |
+| :--- | :--- |
+| Ім'я не прив'язане | SENS падає на нерозв'язаному імені; `sens_embed_eval` → `NULL` |
+| `kind` handle не збігається | Перевірка **до** виклику; зворотний виклик не відбувається |
+| Програма не оголосила намір | `run()` повертає `false`, властивість не змінюється |
+
+Друге перевірено кодом `sens-embed` (доккомент `sens_embed_register_unary`:
+«any other value (wrong kind, or not a handle at all) becomes an ordinary
+SENS-catchable error»), але **не прогоном**.
+
+---
+
+## 5. Команди
+
+```bash
+# 1. C ABI
+cargo build -p sens-embed --release
+
+# 2. Parity-свідок без Godot
+cc -I crates/sens-embed/include \
+   integrations/godot-sens/parity/parity.c \
+   target/release/libsens_embed.a -lpthread -ldl -lm -o /tmp/parity
+/tmp/parity integrations/godot-sens/programs
+
+# 3. Godot-розширення
+git clone --depth 1 --branch 10.0.0-stable \
+    https://github.com/godotengine/godot-cpp /tmp/godot-cpp
+cmake -S integrations/godot-sens/godot -B /tmp/build-godot \
+    -DGODOT_CPP_PATH=/tmp/godot-cpp
+cmake --build /tmp/build-godot -j
+
+# 4. Завантаження в рушії
+#    скопіювати libsens_godot.so у bin/ проєкту Godot,
+#    поруч покласти sens_godot.gdextension і теку programs/.
+```
+
+**Жодна з цих команд не виконувалась у середовищі, де писався цей код.**
+
+---
+
+## 6. Матриця сумісності
+
+| Компонент | Версія | Обґрунтування |
+| :--- | :--- | :--- |
+| Godot | **4.6.3** (стабільна) | остання стабільна гілка 4.6 |
+| GDExtension API | `compatibility_minimum = "4.6"` | працює й на новіших рушіях |
+| godot-cpp | **10.0.0-stable** | офіційний C++ binding |
+| Rust | **1.99.0** (`rust-toolchain`) | вище за MSRV `gdext` 1.94 |
+| sens-embed ABI | **6** | `SENS_EMBED_ABI_VERSION` |
+
+Вибір C++ (`godot-cpp`), а не Rust (`gdext`) для цього зрізу: міст має бути
+**тонким і очевидно не-семантичним**. C++ GDExtension — офіційний шлях; Rust
+тут додав би другий рантайм заради ~200 рядків. Це не вердикт проти `gdext`
+для G3, де обсяг більший.
+
+---
+
+## 7. NOT_VERIFIED — повний перелік
+
+- `cargo build -p sens-embed --release` — не виконувався.
+- `parity.c` — не компілювався й не запускався.
+- `sens_runner.cpp`, `register_types.cpp` — не компілювалися.
+- Завантаження `.gdextension` у Godot — не перевірялося.
+- Запис властивості вузла — не перевірявся.
+- Чи справді `sens_embed_eval` повертає `"42"` для цієї програми — не
+  перевірено; це припущення з читання коду.
+- Чи розв'язується поверхня `godot-встановити-властивість` після
+  `sens_embed_register_unary` — не перевірено.
+- Потокобезпека: `sens_embed` вимагає викликів з одного потоку; Godot
+  викликає `_ready` в головному потоці, але фізика/потоки — ні.
+
+---
+
+## 8. Що робити далі
+
+1. Зібрати `sens-embed` і прогнати `parity.c` — це найдешевший доказ, що
+   міст узагалі працює, і він не потребує Godot.
+2. Лише після зеленого parity — збирати Godot-розширення.
+3. G3 (реєстрація `ScriptLanguage`) — окремо, і **не раніше Godot 4.6.2**:
+   до цієї версії мовний клас, зареєстрований розширенням, може не
+   ініціалізуватися (Godot PR #114131).
+
+---
+
+## 9. Чого цей зріз НЕ робить
+
+- Не реєструє `ScriptLanguage` — тому `.sens` не можна призначити вузлу
+  через інспектор. Для G1 достатньо `SensRunner`.
+- Не експортує жодного класу Godot у SENS. Одна capability, один вузол.
+- Не претендує на G2/G3/G4.
