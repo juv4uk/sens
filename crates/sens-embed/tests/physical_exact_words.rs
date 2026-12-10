@@ -894,27 +894,33 @@ fn raw_t5m_size_limit_fails_closed_before_decode() {
 
 
 #[cfg(feature = "physical-t5m")]
-struct RawGlobalCapabilityCleanup;
+struct RawGlobalCapabilityCleanup(String);
 
 #[cfg(feature = "physical-t5m")]
 impl Drop for RawGlobalCapabilityCleanup {
     fn drop(&mut self) {
-        sens::unregister_capability("sens-embed-raw-global-policy-probe");
+        sens::unregister_capability(&self.0);
     }
 }
 
 #[cfg(feature = "physical-t5m")]
 #[test]
 fn raw_t5m_denies_process_global_named_capability_by_default() {
-    const SURFACE: &str = "sens-embed-raw-global-policy-probe";
-    sens::register_capability(SURFACE, global_probe);
-    let _cleanup = RawGlobalCapabilityCleanup;
+    const ASCII_PROJECTION: &str = "sens-embed-raw-global-policy-probe";
+    let text = sens::Text7::from_ascii_projection(ASCII_PROJECTION)
+        .expect("ASCII host capability projection is a valid Text7 identifier");
+    // The process-global registry is keyed by the canonical Ukrainian surface
+    // projection. Do not register the host spelling: that would test a name
+    // which the physical Text7 token does not resolve to.
+    let canonical_surface = sens::render_text7(&text, sens::Text7Layout::Uk)
+        .expect("SENS renders this exact Text7 token through the Ukrainian projection");
+    sens::register_capability(&canonical_surface, global_probe);
+    let _cleanup = RawGlobalCapabilityCleanup(canonical_surface);
 
-    // Physical form equivalent to (SURFACE): outer D2 call, nested D2/W7
-    // Text7 call head, then its closing word. The capability exists only in
-    // the process-global registry; the embedding session has no local binding.
-    let text = sens::Text7::from_ascii_projection(SURFACE)
-        .expect("ASCII host capability surface is a valid Text7 identifier");
+    // Physical form equivalent to (Text7-SURFACE): outer D2 call, nested
+    // D2/W7 Text7 call head, then its closing word. The capability exists
+    // only in the process-global registry; the embedding session has no local
+    // binding and its deny-by-default profile must reject the call.
     let mut records = Vec::new();
     push_record(&mut records, 2, &[1, 0]); // outer D2 call
     push_record(&mut records, 2, &[1, 0]); // D2-framed Text7 call head
