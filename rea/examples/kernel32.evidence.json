@@ -1,0 +1,61 @@
+{
+  "library": {
+    "name": "kernel32.dll",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "arch": "x86_64",
+    "version": "10.0.26100.0"
+  },
+  "evidence": {
+    "method": "documentation",
+    "tool": "manual (Microsoft Win32 API reference)",
+    "captured_at": "2026-12-11",
+    "note": "ПРИКЛАД-ШАБЛОН. sha256 занулено навмисно: справжній доказ мусить містити хеш конкретного файлу, з якого знято сигнатуру. Цей файл існує, щоб показати формат, а не щоб його приймати за доказ."
+  },
+  "symbols": [
+    {
+      "kind": "function",
+      "sens_name": "системна-інформація-сира",
+      "native_name": "GetNativeSystemInfo",
+      "convention": "win64",
+      "returns": { "type": "void" },
+      "parameters": [{ "type": "pointer", "points_to": "системна-інформація" }],
+      "confidence": "inferred"
+    },
+    {
+      "kind": "function",
+      "sens_name": "память-статус-сирий",
+      "native_name": "GlobalMemoryStatusEx",
+      "convention": "win64",
+      "returns": { "type": "bool32" },
+      "parameters": [{ "type": "pointer", "points_to": "память-статус" }],
+      "confidence": "inferred"
+    },
+    {
+      "kind": "structure",
+      "sens_name": "память-статус",
+      "size": 64,
+      "align": 8,
+      "confidence": "inferred",
+      "fields": [
+        { "name": "довжина", "offset": 0, "type": { "type": "u32" } },
+        { "name": "завантаження", "offset": 4, "type": { "type": "u32" } },
+        { "name": "усього-фізичної", "offset": 8, "type": { "type": "u64" } },
+        { "name": "доступно-фізичної", "offset": 16, "type": { "type": "u64" } },
+        { "name": "усього-файлу-підкачки", "offset": 24, "type": { "type": "u64" } },
+        { "name": "доступно-файлу-підкачки", "offset": 32, "type": { "type": "u64" } },
+        { "name": "усього-віртуальної", "offset": 40, "type": { "type": "u64" } },
+        { "name": "доступно-віртуальної", "offset": 48, "type": { "type": "u64" } },
+        { "name": "доступно-розширеної", "offset": 56, "type": { "type": "u64" } }
+      ]
+    },
+    {
+      "kind": "function",
+      "sens_name": "невідома-функція",
+      "native_name": "SomeExportWithoutSignature",
+      "convention": "win64",
+      "returns": { "type": "void" },
+      "parameters": [],
+      "confidence": "unverified"
+    }
+  ]
+}

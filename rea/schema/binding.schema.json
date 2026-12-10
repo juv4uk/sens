@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/juv4uk/sens/rea/schema/binding.schema.json",
+  "title": "Evidence-backed native binding",
+  "description": "Один файл доказів описує одну нативну бібліотеку. Кожен запис несе походження: хеш бінарника, метод отримання, дату. Запис без доказу не генерується у прив'язку.",
+  "type": "object",
+  "required": [
+    "library",
+    "evidence",
+    "symbols"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "library": {
+      "type": "object",
+      "required": [
+        "name",
+        "sha256",
+        "arch"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Ім'я файлу бібліотеки, як його бачить завантажувач Windows.",
+          "examples": [
+            "kernel32.dll",
+            "dxgi.dll",
+            "ntdll.dll"
+          ]
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 самого файлу. Без нього доказ не прив'язаний до конкретного бінарника."
+        },
+        "arch": {
+          "type": "string",
+          "enum": [
+            "x86_64",
+            "aarch64",
+            "x86"
+          ],
+          "description": "Архітектура бінарника. Впливає на конвенцію виклику."
+        },
+        "version": {
+          "type": "string",
+          "description": "Версія файлу з ресурсу, якщо доступна."
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "method",
+        "tool",
+        "captured_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "export_table",
+            "pdb_symbols",
+            "disassembly",
+            "documentation",
+            "dynamic_trace"
+          ],
+          "description": "Як саме отримано сигнатуру. export_table — найслабший доказ для аргументів: він дає лише імена. Для сигнатур потрібен pdb_symbols, disassembly або documentation."
+        },
+        "tool": {
+          "type": "string",
+          "description": "Інструмент, який це зробив (REA, dumpbin, llvm-pdbutil, ручний аналіз)."
+        },
+        "captured_at": {
+          "type": "string",
+          "format": "date",
+          "description": "Дата отримання доказу."
+        },
+        "note": {
+          "type": "string",
+          "description": "Довільна примітка дослідника."
+        }
+      }
+    },
+    "symbols": {
+      "type": "array",
+      "description": "Функції та структури. Кожен елемент мусить мати власне поле evidence_ref.",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/function"
+          },
+          {
+            "$ref": "#/$defs/structure"
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "function": {
+      "type": "object",
+      "required": [
+        "kind",
+        "sens_name",
+        "native_name",
+        "convention",
+        "returns",
+        "parameters",
+        "confidence"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "function"
+        },
+        "sens_name": {
+          "type": "string",
+          "pattern": "^[а-яїієґ'’0-9-]+$",
+          "description": "Поверхня мови Сенс. МУСИТЬ бути кириличною: проєкція D7 «Uk» не має латинських гліфів, тому латинське ім'я з джерела недосяжне (перевірено прогоном 48649113307)."
+        },
+        "native_name": {
+          "type": "string",
+          "description": "Точне ім'я експорту в бінарнику."
+        },
+        "convention": {
+          "type": "string",
+          "enum": [
+            "win64",
+            "sysv64",
+            "cdecl",
+            "stdcall"
+          ],
+          "description": "Узгодження виклику. Для x86_64 Windows — win64 (arg1=RCX, arg2=RDX, arg3=R8, arg4=R9, shadow space 32 байти)."
+        },
+        "returns": {
+          "$ref": "#/$defs/ctype"
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ctype"
+          }
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "inferred",
+            "unverified"
+          ],
+          "description": "proven — сигнатура підтверджена PDB або дизасемблуванням; inferred — з документації; unverified — лише ім'я з таблиці експорту. unverified НЕ генерується у прив'язку."
+        }
+      }
+    },
+    "structure": {
+      "type": "object",
+      "required": [
+        "kind",
+        "sens_name",
+        "fields",
+        "size",
+        "align",
+        "confidence"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "structure"
+        },
+        "sens_name": {
+          "type": "string",
+          "pattern": "^[а-яїієґ'’0-9-]+$"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Розмір у байтах, як його очікує нативна функція."
+        },
+        "align": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Вирівнювання. Для Win64 зазвичай 8."
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "inferred",
+            "unverified"
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "offset",
+              "type"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "type": {
+                "$ref": "#/$defs/ctype"
+              }
+            }
+          }
+        }
+      }
+    },
+    "ctype": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "u8",
+            "u16",
+            "u32",
+            "u64",
+            "i8",
+            "i16",
+            "i32",
+            "i64",
+            "f32",
+            "f64",
+            "pointer",
+            "bool32",
+            "void"
+          ]
+        },
+        "points_to": {
+          "type": "string",
+          "description": "Для pointer: sens_name структури або базовий тип."
+        }
+      }
+    }
+  }
+}
