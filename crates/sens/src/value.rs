@@ -1071,6 +1071,9 @@ impl Drop for Value {
             let mut value = std::mem::ManuallyDrop::new(value);
             match &mut *value {
                 Value::Pair(node) => {
+                    // SAFETY: `value` is ManuallyDrop, so moving the Pair's Rc
+                    // out exactly once avoids recursive field destruction. This
+                    // branch never drops the wrapper after the move.
                     let node = unsafe { std::ptr::read(node) };
                     if let Ok(mut inner) = Rc::try_unwrap(node) {
                         let head = std::mem::replace(&mut inner.head, Value::Nil);
@@ -1084,6 +1087,8 @@ impl Drop for Value {
                     }
                 }
                 _ => {
+                    // SAFETY: no field has been moved from this non-Pair Value;
+                    // it is still fully initialized and this is its sole drop.
                     unsafe { std::mem::ManuallyDrop::drop(&mut value) };
                 }
             }
