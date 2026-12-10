@@ -12,13 +12,13 @@ fn type_error_words() -> Vec<ExactDomainWord> {
         bits
     };
     vec![
-        word(2, &[1, 0]),             // D2 open
-        word(5, &[0, 1, 0, 1, 0]),     // admitted D5 addition
-        word(2, &[0, 0]),             // D2 separator
-        word(24, &one_d24),           // exact D24+ integer 1
-        word(2, &[0, 0]),             // D2 separator
-        word(1, &[1]),                // D1 predicate value, not a number
-        word(2, &[0, 1]),             // D2 close
+        word(2, &[1, 0]),         // D2 open
+        word(5, &[0, 1, 0, 1, 0]), // admitted D5 addition
+        word(2, &[0, 0]),         // D2 separator
+        word(24, &one_d24),       // exact D24+ integer 1
+        word(2, &[0, 0]),         // D2 separator
+        word(1, &[1]),            // D1 predicate value, not a number
+        word(2, &[0, 1]),         // D2 close
     ]
 }
 
@@ -45,26 +45,48 @@ fn execution_diagnostic_preserves_sens_kind_span_and_physical_word_range() {
     )
     .expect("well-formed D2 program must pass physical admission");
 
-    let error = match program.execute_with_diagnostics(&mut Session::default()) {
-        Ok(_) => panic!("adding a D1 predicate to a D24 number must remain a SENS type error"),
-        Err(error) => error,
-    };
+    let diagnostic = program
+        .execute_with_diagnostics(&mut Session::default())
+        .expect_err("adding a D1 predicate to a D24 number must remain a SENS type error");
 
-    assert_eq!(error.error.kind, ErrorKind::Type);
-    assert!(error.error.span.end > error.error.span.start);
-    assert_eq!(error.physical_form_index, 0);
-    assert_eq!(error.physical_word_start, 0);
-    assert_eq!(error.physical_word_end, 7);
+    assert_eq!(diagnostic.error.kind, ErrorKind::Type);
+    assert!(diagnostic.error.span.end > diagnostic.error.span.start);
+    assert_eq!(diagnostic.physical_form_index, 0);
+    assert_eq!(diagnostic.physical_word_start, 0);
+    assert_eq!(diagnostic.physical_word_end, 7);
 }
 
 #[test]
-fn compatibility_execute_keeps_the_existing_readable_physical_coordinates() {
+fn compatibility_apis_keep_the_original_language_error_message() {
+    let admission_words = vec![word(2, &[1, 0])];
+    let diagnostic_admission =
+        PhysicalT5Program::from_exact_domain_words_owned_with_diagnostics(admission_words.clone())
+            .expect_err("unterminated D2 form must be rejected");
+    let compatibility_admission =
+        PhysicalT5Program::from_exact_domain_words_owned(admission_words)
+            .expect_err("legacy admission API must reject the same malformed form");
+    assert_eq!(compatibility_admission.kind, diagnostic_admission.error.kind);
+    assert_eq!(compatibility_admission.span, diagnostic_admission.error.span);
+    assert_eq!(compatibility_admission.message, diagnostic_admission.error.message);
+    assert!(
+        !compatibility_admission.message.contains("physical_form_index="),
+        "the legacy API must not append new coordinate text"
+    );
+
     let program = PhysicalT5Program::from_exact_domain_words_owned(type_error_words())
         .expect("well-formed D2 program must pass physical admission");
+    let diagnostic_execution = program
+        .execute_with_diagnostics(&mut Session::default())
+        .expect_err("fixture must fail with a SENS type error");
+    let compatibility_execution = program
+        .execute(&mut Session::default())
+        .expect_err("legacy execute must report the same SENS type error");
 
-    let error = program.execute(&mut Session::default()).unwrap_err();
-    assert_eq!(error.kind, ErrorKind::Type);
-    assert!(error.message.contains("physical_form_index=0"));
-    assert!(error.message.contains("physical_word_start=0"));
-    assert!(error.message.contains("physical_word_end=7"));
+    assert_eq!(compatibility_execution.kind, diagnostic_execution.error.kind);
+    assert_eq!(compatibility_execution.span, diagnostic_execution.error.span);
+    assert_eq!(compatibility_execution.message, diagnostic_execution.error.message);
+    assert!(
+        !compatibility_execution.message.contains("physical_form_index="),
+        "the legacy API must not append new coordinate text"
+    );
 }
