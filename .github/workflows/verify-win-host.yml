@@ -104,6 +104,21 @@ jobs:
             *) echo "::error::LATIN_UNEXPECTED=$OUTL"; exit 1 ;;
           esac
 
+      - name: S0.6 — топологія CPU
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          BIN="$PWD/target/debug/sens.exe"
+          OUT="$("$BIN" examples/win-host/cpu-topology.lisp 2>&1)"; RC=$?
+          echo "EXIT_TOPO=$RC"
+          echo "OUT_TOPO=$OUT"
+          case "$OUT" in
+            *overflowed*) echo "::error::STACK_OVERFLOW"; exit 1 ;;
+            *"cores="*) echo "S0.6=PASS" ;;
+            *) echo "::error::EXPECTED_TOPOLOGY"; exit 1 ;;
+          esac
+
       - name: Підсумок
         if: always()
         shell: pwsh
