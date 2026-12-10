@@ -4,6 +4,8 @@
 //! evaluation, output, error rendering, and session state all come from
 //! `sens`; no second evaluator lives here.
 
+#![deny(unsafe_op_in_unsafe_fn)]
+
 use sens::{
     encode_binary_frame, eval_parsed_expressions_incremental, load_core_library, parse,
     BinaryFrame, Bit1, BitPacker, Environment, PackedBitstream, Session, Value,
@@ -97,6 +99,9 @@ fn invoke_nullary(
         ));
     }
     let mut raw_result = SENS_EMBED_NIL;
+    // SAFETY: callback/context validity is guaranteed by the registration
+    // contract until session free. The callback must not re-enter this same
+    // session; its evaluator borrow is active for the entire call.
     let status = unsafe { callback(context, &mut raw_result) };
     if status != 0 {
         return Err(sens::LanguageError::new(
@@ -149,6 +154,9 @@ fn invoke_unary(
     }
 
     let mut raw_result = SENS_EMBED_NIL;
+    // SAFETY: callback/context validity is guaranteed by the registration
+    // contract until session free. The callback must not re-enter this same
+    // session; its evaluator borrow is active for the entire call.
     let status = unsafe { callback(context, token, &mut raw_result) };
     if status != 0 {
         return Err(sens::LanguageError::new(
@@ -193,7 +201,9 @@ pub unsafe extern "C" fn sens_embed_bind_host_handle(
         return -1;
     }
     let decode = |text: *const c_char| {
-        CStr::from_ptr(text)
+        // SAFETY: The public function contract requires a valid NUL-terminated
+        // string for this call; null was rejected immediately above.
+        unsafe { CStr::from_ptr(text) }
             .to_str()
             .ok()
             .filter(|text| !text.is_empty())
@@ -202,7 +212,10 @@ pub unsafe extern "C" fn sens_embed_bind_host_handle(
     let (Some(surface), Some(kind)) = (decode(surface), decode(kind)) else {
         return -2;
     };
-    (&mut *session)
+    // SAFETY: The pointer was checked for null above. The caller must pass
+    // a live session returned by sens_embed_session_new and use its owner thread.
+    let session = unsafe { &mut *session };
+    session
         .session
         .environment
         .define(surface, sens::Value::host_handle(kind, token));
@@ -231,7 +244,9 @@ pub unsafe extern "C" fn sens_embed_register_nullary(
     if session.is_null() || surface.is_null() || callback.is_none() {
         return -1;
     }
-    let surface = match CStr::from_ptr(surface).to_str() {
+    // SAFETY: The pointer was checked for null above; the caller contract
+    // requires it to remain a valid NUL-terminated string for this call.
+    let surface = match unsafe { CStr::from_ptr(surface) }.to_str() {
         Ok(surface) if !surface.is_empty() => surface.to_owned(),
         _ => return -2,
     };
@@ -242,7 +257,10 @@ pub unsafe extern "C" fn sens_embed_register_nullary(
             invoke_nullary(callback, context, &diagnostic_surface, arguments, span)
         },
     );
-    (&mut *session)
+    // SAFETY: The pointer was checked for null above. The caller must pass
+    // a live session returned by sens_embed_session_new and use its owner thread.
+    let session = unsafe { &mut *session };
+    session
         .session
         .environment
         .define(surface, sens::Value::host_function(function));
@@ -277,7 +295,9 @@ pub unsafe extern "C" fn sens_embed_register_unary(
         return -1;
     }
     let decode = |text: *const c_char| {
-        CStr::from_ptr(text)
+        // SAFETY: Both input pointers were checked for null above; the caller
+        // contract requires valid NUL-terminated strings for this call.
+        unsafe { CStr::from_ptr(text) }
             .to_str()
             .ok()
             .filter(|text| !text.is_empty())
@@ -300,7 +320,10 @@ pub unsafe extern "C" fn sens_embed_register_unary(
             )
         },
     );
-    (&mut *session)
+    // SAFETY: The pointer was checked for null above. The caller must pass
+    // a live session returned by sens_embed_session_new and use its owner thread.
+    let session = unsafe { &mut *session };
+    session
         .session
         .environment
         .define(surface, sens::Value::host_function(function));
@@ -337,12 +360,17 @@ pub unsafe extern "C" fn sens_embed_eval(
         return ptr::null_mut();
     }
 
-    let source = match CStr::from_ptr(source).to_str() {
+    // SAFETY: The pointer was checked for null above; the caller contract
+    // requires a valid NUL-terminated byte sequence for this call.
+    let source = match unsafe { CStr::from_ptr(source) }.to_str() {
         Ok(source) => source,
         Err(_) => return into_c_string("error: source is not valid UTF-8".to_owned()),
     };
 
-    catch_unwind(AssertUnwindSafe(|| response_for(&mut *session, source)))
+    // SAFETY: The pointer was checked for null above. The caller contract
+    // requires a live session and calls on its owning host thread.
+    let session = unsafe { &mut *session };
+    catch_unwind(AssertUnwindSafe(|| response_for(session, source)))
         .map(into_c_string)
         .unwrap_or_else(|_| into_c_string("error: canonical session panicked".to_owned()))
 }
@@ -356,7 +384,9 @@ pub unsafe extern "C" fn sens_embed_eval(
 #[no_mangle]
 pub unsafe extern "C" fn sens_embed_free_string(value: *mut c_char) {
     if !value.is_null() {
-        drop(CString::from_raw(value));
+        // SAFETY: The caller contract requires this to be an unfreed pointer
+        // returned by sens_embed_eval with the matching Rust allocator.
+        unsafe { drop(CString::from_raw(value)) };
     }
 }
 
@@ -370,7 +400,9 @@ pub unsafe extern "C" fn sens_embed_free_string(value: *mut c_char) {
 #[no_mangle]
 pub unsafe extern "C" fn sens_embed_session_free(session: *mut SensEmbedSession) {
     if !session.is_null() {
-        drop(Box::from_raw(session));
+        // SAFETY: The caller contract requires this to be a live, not-yet-freed
+        // pointer returned by sens_embed_session_new.
+        unsafe { drop(Box::from_raw(session)) };
     }
 }
 
@@ -429,17 +461,21 @@ pub unsafe extern "C" fn sens_embed_eval_binary(
     out_bit_len: *mut usize,
     out_error: *mut *mut c_char,
 ) -> i32 {
-    if !out_bytes.is_null() {
-        *out_bytes = ptr::null_mut();
-    }
-    if !out_len.is_null() {
-        *out_len = 0;
-    }
-    if !out_bit_len.is_null() {
-        *out_bit_len = 0;
-    }
-    if !out_error.is_null() {
-        *out_error = ptr::null_mut();
+    // SAFETY: Each output pointer is checked for null before it is written;
+    // the caller contract requires every non-null output pointer to be writable.
+    unsafe {
+        if !out_bytes.is_null() {
+            *out_bytes = ptr::null_mut();
+        }
+        if !out_len.is_null() {
+            *out_len = 0;
+        }
+        if !out_bit_len.is_null() {
+            *out_bit_len = 0;
+        }
+        if !out_error.is_null() {
+            *out_error = ptr::null_mut();
+        }
     }
     if session.is_null()
         || source.is_null()
@@ -450,18 +486,26 @@ pub unsafe extern "C" fn sens_embed_eval_binary(
         return 2;
     }
 
-    let source = match CStr::from_ptr(source).to_str() {
+    // SAFETY: The pointer was checked for null above; the caller contract
+    // requires a valid NUL-terminated byte sequence for this call.
+    let source = match unsafe { CStr::from_ptr(source) }.to_str() {
         Ok(source) => source.to_owned(),
         Err(_) => {
             if !out_error.is_null() {
-                *out_error = into_c_string("error: source is not valid UTF-8".to_owned());
+                // SAFETY: out_error was checked for null; the caller contract
+                // requires every non-null output pointer to be writable.
+                unsafe {
+                    *out_error = into_c_string("error: source is not valid UTF-8".to_owned());
+                }
             }
             return 2;
         }
     };
 
     let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<PackedBitstream, String> {
-        let session = &mut *session;
+        // SAFETY: The pointer was checked for null above. The caller contract
+        // requires a live session and calls on its owning host thread.
+        let session = unsafe { &mut *session };
         let expressions =
             parse(&source).map_err(|error| format!("error: {}", error.render(&source)))?;
         let result = eval_parsed_expressions_incremental(&expressions, &mut session.session)
@@ -474,20 +518,28 @@ pub unsafe extern "C" fn sens_embed_eval_binary(
             let bytes = packed.bytes().to_vec();
             let byte_len = bytes.len();
             let bit_len = packed.bit_len();
-            *out_bytes = Box::into_raw(bytes.into_boxed_slice()) as *mut u8;
-            *out_len = byte_len;
-            *out_bit_len = bit_len;
+            // SAFETY: All three required output pointers were validated as
+            // non-null above; the caller contract requires them to be writable.
+            unsafe {
+                *out_bytes = Box::into_raw(bytes.into_boxed_slice()) as *mut u8;
+                *out_len = byte_len;
+                *out_bit_len = bit_len;
+            }
             0
         }
         Ok(Err(message)) => {
             if !out_error.is_null() {
-                *out_error = into_c_string(message);
+                // SAFETY: out_error was checked for null; the caller contract
+                // requires every non-null output pointer to be writable.
+                unsafe { *out_error = into_c_string(message) };
             }
             1
         }
         Err(_) => {
             if !out_error.is_null() {
-                *out_error = into_c_string("error: canonical session panicked".to_owned());
+                // SAFETY: out_error was checked for null; the caller contract
+                // requires every non-null output pointer to be writable.
+                unsafe { *out_error = into_c_string("error: canonical session panicked".to_owned()) };
             }
             2
         }
@@ -504,6 +556,8 @@ pub unsafe extern "C" fn sens_embed_eval_binary(
 #[no_mangle]
 pub unsafe extern "C" fn sens_embed_free_bits(bytes: *mut u8, len: usize) {
     if !bytes.is_null() && len > 0 {
-        drop(Box::from_raw(ptr::slice_from_raw_parts_mut(bytes, len)));
+        // SAFETY: The caller contract requires bytes/len to be the exact,
+        // not-yet-freed pair returned by one successful eval_binary call.
+        unsafe { drop(Box::from_raw(ptr::slice_from_raw_parts_mut(bytes, len))) };
     }
 }
