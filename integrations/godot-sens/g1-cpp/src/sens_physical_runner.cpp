@@ -294,7 +294,7 @@ bool SensPhysicalRunner::run_all_checks() {
                                     numeric_result, actual_x));
 
     // Unknown capability: the SENS runtime must reject the unbound Text7 surface.
-    target->set_position(Vector2(0.0, 0.0));
+    target->set_position(Vector2(41.0, 0.0));
     Evaluation unknown = evaluate_file(
         this, target, generation, programs + "unknown.sens",
         true, "Node", 0
@@ -307,33 +307,33 @@ bool SensPhysicalRunner::run_all_checks() {
     UtilityFunctions::print("GODOT_G1_UNKNOWN_CAPABILITY=PASS");
 
     // Deny-by-default: no callback is registered in this fresh SENS session.
-    target->set_position(Vector2(0.0, 0.0));
+    target->set_position(Vector2(41.0, 0.0));
     Evaluation denied = evaluate_file(
         this, target, generation, programs + "positive.sens",
         false, "Node", 0
     );
     print_diagnostic("denied", denied);
     if (denied.status != SENS_EMBED_RESULT_LANGUAGE_ERROR || denied.invoked ||
-        std::abs(target->get_position().x) > 0.000001) {
+        std::abs(target->get_position().x - 41.0) > 0.000001) {
         return false;
     }
     UtilityFunctions::print("GODOT_G1_DENIED_CAPABILITY=PASS");
 
     // Kind mismatch is rejected by the SENS embedding boundary before callback.
-    target->set_position(Vector2(0.0, 0.0));
+    target->set_position(Vector2(41.0, 0.0));
     Evaluation wrong_kind = evaluate_file(
         this, target, generation, programs + "positive.sens",
         true, "Texture", 0
     );
     print_diagnostic("wrong-kind", wrong_kind);
     if (wrong_kind.status != SENS_EMBED_RESULT_LANGUAGE_ERROR || wrong_kind.invoked ||
-        std::abs(target->get_position().x) > 0.000001) {
+        std::abs(target->get_position().x - 41.0) > 0.000001) {
         return false;
     }
     UtilityFunctions::print("GODOT_G1_WRONG_KIND=PASS");
 
     // A generation mismatch models a stale script/session handle and is refused.
-    target->set_position(Vector2(0.0, 0.0));
+    target->set_position(Vector2(41.0, 0.0));
     Evaluation stale_generation = evaluate_file(
         this, target, generation, programs + "positive.sens",
         true, "Node", -1
@@ -341,20 +341,20 @@ bool SensPhysicalRunner::run_all_checks() {
     print_diagnostic("stale-generation", stale_generation);
     if (stale_generation.status != SENS_EMBED_RESULT_LANGUAGE_ERROR ||
         stale_generation.invoked ||
-        std::abs(target->get_position().x) > 0.000001) {
+        std::abs(target->get_position().x - 41.0) > 0.000001) {
         return false;
     }
     UtilityFunctions::print("GODOT_G1_STALE_GENERATION=PASS");
 
     // Malformed T5M is rejected by the canonical Zig decoder, never as UTF-8.
-    target->set_position(Vector2(0.0, 0.0));
+    target->set_position(Vector2(41.0, 0.0));
     Evaluation malformed = evaluate_file(
         this, target, generation, programs + "malformed.sens",
         false, "Node", 0
     );
     print_diagnostic("malformed", malformed);
     if (malformed.status != SENS_EMBED_RESULT_INVALID_INPUT || malformed.invoked ||
-        std::abs(target->get_position().x) > 0.000001) {
+        std::abs(target->get_position().x - 41.0) > 0.000001) {
         return false;
     }
     UtilityFunctions::print("GODOT_G1_MALFORMED_T5M=PASS");
