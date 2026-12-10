@@ -246,3 +246,159 @@ fn untrusted_embedding_profile_bounds_cons_count() {
         );
     }
 }
+\n
+fn push_record(records: &mut Vec<u8>, width: usize, bits: &[u8]) {
+    assert_eq!(bits.len(), width);
+    records.extend_from_slice(&(width as u32).to_be_bytes());
+    records.extend_from_slice(bits);
+}
+
+fn d7_bits(cell: u8) -> Vec<u8> {
+    (0..7).rev().map(|shift| (cell >> shift) & 1).collect()
+}
+
+/// Physical D2/W7 binding token passed to the already-ratified D4 APPLY.
+/// The Text7 value itself is reconstructed from exact D7 words by SENS.
+fn apply_nullary_capability_records(surface: &str) -> Vec<u8> {
+    let text = sens::Text7::from_ascii_projection(surface)
+        .expect("ASCII capability binding is a valid exact Text7 value");
+    let mut records = Vec::new();
+
+    push_record(&mut records, 2, &[1, 0]); // D2 OPEN: outer D4 APPLY form
+    push_record(&mut records, 4, &[0, 0, 0, 0]); // ratified D4:0000 APPLY
+    push_record(&mut records, 2, &[0, 0]); // D2 separator
+    push_record(&mut records, 2, &[1, 0]); // D2 OPEN: Text7 binding token
+    for &cell in text.cells() {
+        push_record(&mut records, 7, &d7_bits(cell));
+    }
+    push_record(&mut records, 2, &[0, 1]); // D2 CLOSE: Text7 token
+    push_record(&mut records, 2, &[0, 0]); // D2 separator
+    push_record(&mut records, 3, &[0, 0, 0]); // exact D3 EMPTY argument list
+    push_record(&mut records, 2, &[0, 1]); // D2 CLOSE: outer form
+    records
+}
+
+unsafe extern "C" fn increment_host_counter(
+    context: *mut c_void,
+    out_result: *mut u32,
+) -> i32 {
+    if context.is_null() || out_result.is_null() {
+        return -1;
+    }
+    let counter = unsafe { &mut *context.cast::<u32>() };
+    *counter += 1;
+    unsafe { *out_result = sens_embed::SENS_EMBED_TRUE };
+    0
+}
+
+#[test]
+fn physical_d4_apply_invokes_only_the_session_local_host_callable() {
+    const SURFACE: &str = "godot-node-set-property";
+    let text7 = sens::Text7::from_ascii_projection(SURFACE).unwrap();
+    let canonical_binding = CString::new(text7.to_canonical_wire_token()).unwrap();
+    let records = apply_nullary_capability_records(SURFACE);
+    let mut invocation_count = 0u32;
+
+    unsafe {
+        let session = sens_embed::sens_embed_session_new();
+        assert!(!session.is_null());
+        assert_eq!(
+            sens_embed::sens_embed_register_nullary(
+                session,
+                canonical_binding.as_ptr(),
+                Some(increment_host_counter),
+                (&mut invocation_count as *mut u32).cast(),
+            ),
+            0,
+            "the host callable is bound to this exact SENS session"
+        );
+
+        let mut diagnostic = sens_embed::SensEmbedEvalDiagnostic::default();
+        assert_eq!(
+            sens_embed::sens_embed_eval_exact_words_diagnostic(
+                session,
+                records.as_ptr(),
+                records.len(),
+                &mut diagnostic,
+            ),
+            0
+        );
+        let message = CStr::from_ptr(diagnostic.value_or_message)
+            .to_string_lossy()
+            .into_owned();
+        assert_eq!(
+            diagnostic.status,
+            sens_embed::SENS_EMBED_RESULT_OK,
+            "physical D4 APPLY must resolve the Text7 binding through the existing SENS evaluator, got {message:?}"
+        );
+        assert_eq!(
+            invocation_count, 1,
+            "D4 APPLY must invoke the session-local callback exactly once"
+        );
+
+        sens_embed::sens_embed_eval_diagnostic_free(&mut diagnostic);
+        sens_embed::sens_embed_session_free(session);
+    }
+}
+
+fn positive_d3072_max() -> Vec<u8> {
+    // D3072 is two's-complement: sign bit 0 and all remaining bits 1 is
+    // the largest positive value, not the negative all-ones encoding.
+    let mut bits = vec![1; 3072];
+    bits[0] = 0;
+    bits
+}
+
+fn multiplication_over_budget_records() -> Vec<u8> {
+    let operand = positive_d3072_max();
+    let mut records = Vec::new();
+    push_record(&mut records, 2, &[1, 0]); // D2 OPEN
+    push_record(&mut records, 5, &[1, 0, 1, 1, 0]); // ratified D5:10110 TIMES
+    push_record(&mut records, 2, &[0, 0]); // D2 separator
+    push_record(&mut records, 3072, &operand); // exact D3072 positive integer
+    push_record(&mut records, 2, &[0, 0]); // D2 separator
+    push_record(&mut records, 3072, &operand); // exact D3072 positive integer
+    push_record(&mut records, 2, &[0, 1]); // D2 CLOSE
+    records
+}
+
+#[test]
+fn physical_d5_multiplication_enforces_the_4096_bit_runtime_budget() {
+    let records = multiplication_over_budget_records();
+    unsafe {
+        let session = sens_embed::sens_embed_session_new();
+        assert!(!session.is_null());
+        let mut diagnostic = sens_embed::SensEmbedEvalDiagnostic::default();
+        assert_eq!(
+            sens_embed::sens_embed_eval_exact_words_diagnostic(
+                session,
+                records.as_ptr(),
+                records.len(),
+                &mut diagnostic,
+            ),
+            0
+        );
+        let message = CStr::from_ptr(diagnostic.value_or_message)
+            .to_string_lossy()
+            .into_owned();
+        assert_eq!(
+            diagnostic.status,
+            sens_embed::SENS_EMBED_RESULT_LANGUAGE_ERROR,
+            "D3072 × D3072 must reach the SENS arithmetic limit, got {message:?}"
+        );
+        assert_eq!(
+            diagnostic.error_kind,
+            sens_embed::SENS_EMBED_ERROR_NUMERIC_OVERFLOW,
+            "the full D6144 multiplication result must be refused by the 4096-bit session budget"
+        );
+        assert_eq!(diagnostic.physical_form_index, 0);
+        assert_eq!(diagnostic.physical_word_start, 0);
+        assert_eq!(diagnostic.physical_word_end, 7);
+        assert!(
+            message.contains("exact arithmetic overflow") || message.contains("переповнення"),
+            "the SENS-owned diagnostic should identify arithmetic overflow, got {message:?}"
+        );
+        sens_embed::sens_embed_eval_diagnostic_free(&mut diagnostic);
+        sens_embed::sens_embed_session_free(session);
+    }
+}
