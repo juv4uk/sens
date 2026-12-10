@@ -107,16 +107,23 @@ def load_surfaces() -> dict[str, str]:
     return {str(k): str(v) for k, v in mapping.items()}
 
 
-def check_manifest(manifest: dict, *, verify_hash: bool) -> None:
-    """Перевірити контракт власника й доказові умови."""
-    for key in ("schema_version", "status", "artifact", "target", "abi",
-                "signature", "effects", "evidence", "validation"):
+REQUIRED_FIELDS = (
+    "schema_version", "status", "artifact", "target",
+    "abi", "signature", "effects", "evidence", "validation",
+)
+
+
+def _require_fields(manifest: dict) -> None:
+    for key in REQUIRED_FIELDS:
         if key not in manifest:
             raise BindingError(f"відсутнє обов'язкове поле «{key}»")
-
     if manifest["schema_version"] != 1:
-        raise BindingError(f"schema_version мусить бути 1, отримано {manifest['schema_version']!r}")
+        raise BindingError(
+            f"schema_version мусить бути 1, отримано {manifest['schema_version']!r}"
+        )
 
+
+def _require_verified(manifest: dict) -> None:
     status = manifest["status"]
     if status not in ("NOT_VERIFIED", "VERIFIED"):
         raise BindingError(f"status мусить бути VERIFIED або NOT_VERIFIED, отримано {status!r}")
@@ -125,7 +132,6 @@ def check_manifest(manifest: dict, *, verify_hash: bool) -> None:
             "status = NOT_VERIFIED: виконувана прив'язка не генерується "
             "(research/rea/windows-ffi/README.uk.md, пункт 5)"
         )
-
     validation = manifest["validation"]
     if validation.get("status") != "PASS":
         raise BindingError(
@@ -133,24 +139,32 @@ def check_manifest(manifest: dict, *, verify_hash: bool) -> None:
             f"маніфест не перевірений, прив'язка не генерується"
         )
 
+
+def _require_artifact(manifest: dict, *, verify_hash: bool) -> None:
     artifact = manifest["artifact"]
     if not artifact.get("path"):
         raise BindingError("artifact.path порожній")
     sha = artifact.get("sha256") or ""
     if not re.fullmatch(r"[a-fA-F0-9]{64}", sha):
         raise BindingError("artifact.sha256 мусить бути 64 hex-символи")
+    if not verify_hash:
+        return
+    target = ROOT / artifact["path"]
+    if not target.is_file():
+        raise BindingError(f"artifact.path не існує в репозиторії: {artifact['path']}")
+    actual = hashlib.sha256(target.read_bytes()).hexdigest()
+    if actual != sha.lower():
+        raise BindingError(f"artifact.sha256 не збігається з файлом: {sha} != {actual}")
 
-    if verify_hash:
-        target = ROOT / artifact["path"]
-        if not target.is_file():
-            raise BindingError(f"artifact.path не існує в репозиторії: {artifact['path']}")
-        actual = hashlib.sha256(target.read_bytes()).hexdigest()
-        if actual != sha.lower():
-            raise BindingError(f"artifact.sha256 не збігається з файлом: {sha} != {actual}")
 
+def _require_abi(manifest: dict) -> None:
     if ABI_MAP.get(manifest["abi"]) is None:
-        raise BindingError(f"abi = {manifest['abi']!r}: ABI невідомий, прив'язка неоднозначна")
+        raise BindingError(
+            f"abi = {manifest['abi']!r}: ABI невідомий, прив'язка неоднозначна"
+        )
 
+
+def _require_evidence(manifest: dict) -> None:
     evidence = manifest["evidence"]
     if not isinstance(evidence, list) or not evidence:
         raise BindingError("evidence порожній — кожне поле мусить мати locator")
@@ -159,6 +173,8 @@ def check_manifest(manifest: dict, *, verify_hash: bool) -> None:
             if not item.get(key):
                 raise BindingError(f"evidence[{index}]: порожнє поле «{key}»")
 
+
+def _require_signature(manifest: dict) -> None:
     signature = manifest["signature"]
     if normalise_type(signature.get("return_type", "")) is None:
         raise BindingError(
@@ -172,6 +188,21 @@ def check_manifest(manifest: dict, *, verify_hash: bool) -> None:
                 f"signature.parameters[{index}]: тип {param.get('type')!r} "
                 f"не має відображення в Rust"
             )
+
+
+def check_manifest(manifest: dict, *, verify_hash: bool) -> None:
+    """Перевірити контракт власника й доказові умови.
+
+    Розбито на шість перевірок: одна функція на одну вимогу. Так кожна
+    відмова називає рівно те, чого бракує, і жодна не губиться в спільній
+    складності.
+    """
+    _require_fields(manifest)
+    _require_verified(manifest)
+    _require_artifact(manifest, verify_hash=verify_hash)
+    _require_abi(manifest)
+    _require_evidence(manifest)
+    _require_signature(manifest)
 
 
 def render_rust(manifest: dict, surfaces: dict[str, str]) -> str:
