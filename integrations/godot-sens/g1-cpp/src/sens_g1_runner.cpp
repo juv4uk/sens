@@ -1,5 +1,7 @@
 #include "sens_g1_runner.h"
 
+#include <godot_cpp/core/class_db.hpp>
+
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/node2d.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
