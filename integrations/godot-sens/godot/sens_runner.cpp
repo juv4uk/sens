@@ -131,7 +131,7 @@ bool SensRunner::run_frame() {
     set_indexed(NodePath(property_name), text.to_float());
     frame_count += 1;
     UtilityFunctions::print(vformat("SENS_G2_FRAME=%d POS=%s",
-                                    frame_count, String(get_position().x)));
+                                    frame_count, String::num(get_position().x)));
     return true;
 }
 
@@ -142,7 +142,7 @@ void SensRunner::_process(double delta) {
     }
     if (frame_count >= frame_limit) {
         UtilityFunctions::print(vformat("SENS_G2_DONE FRAMES=%d POS=%s",
-                                        frame_count, String(get_position().x)));
+                                        frame_count, String::num(get_position().x)));
         set_process(false);
         return;
     }
