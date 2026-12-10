@@ -17,6 +17,7 @@ static void initialize_sens_module(ModuleInitializationLevel level) {
         return;
     }
     GDREGISTER_CLASS(SensRunner);
+    GDREGISTER_CLASS(SensInputDriver);
 }
 
 static void uninitialize_sens_module(ModuleInitializationLevel level) {

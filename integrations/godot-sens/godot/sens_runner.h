@@ -3,6 +3,7 @@
 
 #include <godot_cpp/classes/node2d.hpp>
 #include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/input.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
@@ -24,6 +25,8 @@ class SensRunner : public Node2D {
     int step = 1;
     int frame_limit = 10;
     int frame_count = 0;
+    // G2 · ввід: скільки перших кадрів рушій вважає клавішу натиснутою.
+    int press_frames = 5;
 
     SensEmbedSession *session = nullptr;
 
@@ -55,11 +58,36 @@ public:
     int get_step() const { return step; }
     void set_frame_limit(int value) { frame_limit = value; }
     int get_frame_limit() const { return frame_limit; }
+    void set_press_frames(int value) { press_frames = value; }
+    int get_press_frames() const { return press_frames; }
 
     void _ready() override;
     void _process(double delta) override;
     bool run();
     bool run_frame();
+};
+
+} // namespace godot
+
+namespace godot {
+
+// G2 · драйвер вводу для headless-перевірки: натискає дію на перших кадрах.
+class SensInputDriver : public Node {
+    GDCLASS(SensInputDriver, Node)
+
+    String action = "ui_right";
+    int press_frames = 5;
+    int frame_count = 0;
+
+protected:
+    static void _bind_methods();
+
+public:
+    void set_action(const String &name) { action = name; }
+    String get_action() const { return action; }
+    void set_press_frames(int value) { press_frames = value; }
+    int get_press_frames() const { return press_frames; }
+    void _process(double delta) override;
 };
 
 } // namespace godot

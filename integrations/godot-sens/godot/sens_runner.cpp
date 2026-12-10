@@ -40,6 +40,8 @@ void SensRunner::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_step"), &SensRunner::get_step);
     ClassDB::bind_method(D_METHOD("set_frame_limit", "value"), &SensRunner::set_frame_limit);
     ClassDB::bind_method(D_METHOD("get_frame_limit"), &SensRunner::get_frame_limit);
+    ClassDB::bind_method(D_METHOD("set_press_frames", "value"), &SensRunner::set_press_frames);
+    ClassDB::bind_method(D_METHOD("get_press_frames"), &SensRunner::get_press_frames);
 
     ADD_PROPERTY(PropertyInfo(Variant::STRING, "script_path"), "set_script_path",
                  "get_script_path");
@@ -52,6 +54,8 @@ void SensRunner::_bind_methods() {
     ADD_PROPERTY(PropertyInfo(Variant::INT, "step"), "set_step", "get_step");
     ADD_PROPERTY(PropertyInfo(Variant::INT, "frame_limit"), "set_frame_limit",
                  "get_frame_limit");
+    ADD_PROPERTY(PropertyInfo(Variant::INT, "press_frames"), "set_press_frames",
+                 "get_press_frames");
 }
 
 SensRunner::SensRunner() {
@@ -91,9 +95,14 @@ bool SensRunner::run_frame() {
     const std::string body = file->get_as_text().utf8().get_data();
 
     const int current_x = (int)get_position().x;
+    // Стан вводу читає рушій; рішення ухвалює SENS.
+    const int right_pressed =
+        (frame_count < press_frames && Input::get_singleton()->is_action_pressed("ui_right"))
+            ? 1 : 0;
     const std::string prelude =
         "(визначити вузол-х " + std::to_string(current_x) + ")\n" +
-        "(визначити крок " + std::to_string(step) + ")\n";
+        "(визначити крок " + std::to_string(step) + ")\n" +
+        "(визначити вхід-вправо " + std::to_string(right_pressed) + ")\n";
     const std::string source = prelude + body;
 
     if (session == nullptr) {
@@ -130,8 +139,9 @@ bool SensRunner::run_frame() {
 
     set_indexed(NodePath(property_name), text.to_float());
     frame_count += 1;
-    UtilityFunctions::print(vformat("SENS_G2_FRAME=%d POS=%s",
-                                    frame_count, String::num(get_position().x)));
+    UtilityFunctions::print(vformat("SENS_G2_FRAME=%d POS=%s IN=%d",
+                                    frame_count, String::num(get_position().x),
+                                    right_pressed));
     return true;
 }
 
@@ -141,8 +151,9 @@ void SensRunner::_process(double delta) {
         return;
     }
     if (frame_count >= frame_limit) {
-        UtilityFunctions::print(vformat("SENS_G2_DONE FRAMES=%d POS=%s",
-                                        frame_count, String::num(get_position().x)));
+        UtilityFunctions::print(vformat("SENS_G2_DONE NODE=%s FRAMES=%d POS=%s",
+                                        String(get_name()), frame_count,
+                                        String::num(get_position().x)));
         set_process(false);
         return;
     }
@@ -218,6 +229,29 @@ bool SensRunner::run() {
     UtilityFunctions::print(vformat("SENS_G1_VALUE=%s", text));
     UtilityFunctions::print(vformat("SENS_G1_PROPERTY=%s", position.x));
     return true;
+}
+
+// ── G2 · драйвер вводу ──────────────────────────────────────────────────
+
+void SensInputDriver::_bind_methods() {
+    ClassDB::bind_method(D_METHOD("set_action", "name"), &SensInputDriver::set_action);
+    ClassDB::bind_method(D_METHOD("get_action"), &SensInputDriver::get_action);
+    ADD_PROPERTY(PropertyInfo(Variant::STRING, "action"), "set_action", "get_action");
+}
+
+void SensInputDriver::_process(double delta) {
+    (void)delta;
+    Input *input = Input::get_singleton();
+    if (frame_count < press_frames) {
+        input->action_press(action);
+    } else if (frame_count == press_frames) {
+        input->action_release(action);
+        UtilityFunctions::print(vformat("SENS_G2_INPUT_RELEASED frame=%d", frame_count));
+    }
+    frame_count += 1;
+    if (frame_count > press_frames + 10) {
+        set_process(false);
+    }
 }
 
 } // namespace godot

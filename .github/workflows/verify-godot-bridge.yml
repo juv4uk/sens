@@ -161,9 +161,15 @@ jobs:
             echo "менше двох SENS_G1_RESULT=PASS"; exit 1; }
           test "$(grep -c 'SENS_G1_RESULT=FAIL' /tmp/godot.log || true)" -eq 0 || {
             echo "є SENS_G1_RESULT=FAIL"; exit 1; }
-          # G2: персонаж рухається щокадру під керуванням SENS.
-          grep -q "SENS_G2_DONE FRAMES=10 POS=10" /tmp/godot.log || {
-            echo "НЕМАЄ SENS_G2_DONE FRAMES=10 POS=10"
+          # G2 · ввід: рух лише поки натиснуто -> 5 кадрів, далі стоїть.
+          grep -q "SENS_G2_DONE NODE=CharacterInput FRAMES=10 POS=5" /tmp/godot.log || {
+            echo "НЕМАЄ CharacterInput POS=5"
+            grep "SENS_G2_" /tmp/godot.log || true
+            exit 1; }
+          grep -q "SENS_G2_INPUT_RELEASED" /tmp/godot.log || {
+            echo "НЕМАЄ SENS_G2_INPUT_RELEASED"; exit 1; }
+          grep -q "SENS_G2_DONE NODE=CharacterMove FRAMES=10 POS=10" /tmp/godot.log || {
+            echo "НЕМАЄ CharacterMove POS=10"
             grep "SENS_G2_" /tmp/godot.log || true
             exit 1; }
           test "$(grep -c 'SENS_G2_ERROR=' /tmp/godot.log || true)" -eq 0 || {
