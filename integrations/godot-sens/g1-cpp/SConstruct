@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+import os
+
+# Build for the same Godot 4.7 API used by the headless G1 witness.
+env = SConscript("godot-cpp/SConstruct", {"api_version": "4.7"})
+
+env.Append(CPPPATH=[
+    "src",
+    "../../../crates/sens-embed/include",
+])
+env.Append(LIBPATH=[os.path.abspath("../../../target/release")])
+env.Append(LIBS=["sens_embed", "dl", "pthread", "m", "rt", "util"])
+
+library = env.SharedLibrary(
+    target="project/bin/libsens_g1" + env["suffix"] + env["SHLIBSUFFIX"],
+    source=Glob("src/*.cpp"),
+)
+Default(library)

@@ -1,0 +1,23 @@
+[gd_scene load_steps=1 format=3]
+
+[node name="Root" type="Node"]
+
+[node name="Target" type="Node2D" parent="."]
+position = Vector2(0, 0)
+
+[node name="WrongKindTarget" type="Node" parent="."]
+
+[node name="StaleTarget" type="Node2D" parent="."]
+position = Vector2(0, 0)
+
+[node name="PositiveRunner" type="SensG1Runner" parent="."]
+target_path = NodePath("../Target")
+test_mode = 0
+
+[node name="WrongKindRunner" type="SensG1Runner" parent="."]
+target_path = NodePath("../WrongKindTarget")
+test_mode = 1
+
+[node name="StaleGenerationRunner" type="SensG1Runner" parent="."]
+target_path = NodePath("../StaleTarget")
+test_mode = 2
