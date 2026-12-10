@@ -50,13 +50,17 @@ def bridge_registrations() -> dict[str, str]:
         return {}
     text = BRIDGE.read_text(encoding="utf-8")
     found: dict[str, str] = {}
-    for match in re.finditer(
-        r'CString::new\("([^"]+)"\)\.expect\("static"\);\s*'
-        r"if\s+sens_embed_(register_unary|register_nullary)\(",
-        text,
-        re.DOTALL,
-    ):
-        found[match.group(1)] = match.group(2)
+    # Перша версія вимагала саме `if sens_embed_register_*` одразу після
+    # `CString::new`. Реєстрація, написана як `let _ = sens_embed_register_*`,
+    # лишалася невидимою — і правило «G2 не зареєстровано» можна було обійти
+    # мовчки. Тепер шукаємо найближчий виклик реєстрації у вікні після назви.
+    for match in re.finditer(r'CString::new\("([^"]+)"\)', text):
+        window = text[match.end():match.end() + 400]
+        registration = re.search(
+            r"sens_embed_(register_unary|register_nullary)\s*\(", window
+        )
+        if registration:
+            found[match.group(1)] = registration.group(1)
     return found
 
 
@@ -92,6 +96,9 @@ def main() -> int:
     # 1. Контракт ↔ міст.
     registered = bridge_registrations()
     for surface, entry in declared.items():
+        # Нереалізовані записи — план, їх не мусить бути в мості.
+        if not entry.get("implemented", True):
+            continue
         if surface not in registered:
             problems.append(f"контракт оголошує «{surface}», але міст її не реєструє")
             continue
@@ -105,6 +112,40 @@ def main() -> int:
     for surface in registered:
         if surface not in declared:
             problems.append(f"міст реєструє «{surface}», але контракт її не оголошує")
+
+    # implemented=false — це план, а не підтримка. Реєстрація такої назви
+    # означала б, що міст заявляє G2, не маючи свідка.
+    for surface, entry in declared.items():
+        if not entry.get("implemented", True) and surface in registered:
+            problems.append(
+                f"«{surface}» позначена implemented=false, але міст її реєструє — "
+                f"це заявка на {entry.get('stage')} без свідка"
+            )
+
+    # ABI v6 повертає лише nil/true. Усе інше мусить бути явно заблокованим.
+    return_space = set(contract.get("abi_return_space", {}).get("v6", []))
+    for surface, entry in declared.items():
+        returns = entry.get("returns")
+        needs_more = return_space and returns not in return_space
+        if needs_more and not entry.get("blocked_by_abi"):
+            problems.append(
+                f"«{surface}» повертає «{returns}», чого ABI v6 не вміє, "
+                f"але blocked_by_abi не встановлено"
+            )
+        if entry.get("blocked_by_abi") and not entry.get("blocked_reason"):
+            problems.append(f"«{surface}»: blocked_by_abi без blocked_reason")
+
+    # Реалізована capability не може спиратися на нереалізований handle.
+    implemented_handles = {h["kind"] for h in handles.values() if h.get("implemented", True)}
+    for surface, entry in declared.items():
+        if not entry.get("implemented", True):
+            continue
+        kind = entry.get("kind")
+        if kind and kind not in implemented_handles:
+            problems.append(
+                f"«{surface}» реалізована, але її kind «{kind}» не має "
+                f"реалізованого handle"
+            )
 
     # 2. Контракт ↔ скрипти (через справжній транслятор).
     zig = find_zig()
@@ -133,7 +174,10 @@ def main() -> int:
             problems.append(f"«{surface}» очікує kind «{kind}», але жоден handle його не має")
 
     # Підсумок.
-    print(f"оголошено capabilities: {len(declared)}")
+    implemented = sum(1 for e in declared.values() if e.get("implemented", True))
+    blocked = sum(1 for e in declared.values() if e.get("blocked_by_abi"))
+    print(f"оголошено capabilities: {len(declared)} (реалізовано {implemented})")
+    print(f"заблоковано ABI v6:     {blocked}")
     print(f"зареєстровано мостом:   {len(registered)}")
     print(f"handle-ів:              {len(handles)}")
     for script, needed in requirements.items():
