@@ -161,4 +161,11 @@ jobs:
             echo "менше двох SENS_G1_RESULT=PASS"; exit 1; }
           test "$(grep -c 'SENS_G1_RESULT=FAIL' /tmp/godot.log || true)" -eq 0 || {
             echo "є SENS_G1_RESULT=FAIL"; exit 1; }
+          # G2: персонаж рухається щокадру під керуванням SENS.
+          grep -q "SENS_G2_DONE FRAMES=10 POS=10" /tmp/godot.log || {
+            echo "НЕМАЄ SENS_G2_DONE FRAMES=10 POS=10"
+            grep "SENS_G2_" /tmp/godot.log || true
+            exit 1; }
+          test "$(grep -c 'SENS_G2_ERROR=' /tmp/godot.log || true)" -eq 0 || {
+            echo "є SENS_G2_ERROR="; exit 1; }
           echo "GODOT_VERTICAL_SLICE=PASS"

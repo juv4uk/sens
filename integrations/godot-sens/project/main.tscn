@@ -10,3 +10,10 @@ property_name = "position:x"
 script_path = "res://programs/g1-error-diagnostic.sens"
 property_name = "position:y"
 expect_error = true
+
+[node name="Character" type="SensRunner" parent="."]
+script_path = "res://programs/g2-character.sens"
+property_name = "position:x"
+per_frame = true
+step = 1
+frame_limit = 10

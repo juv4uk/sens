@@ -19,6 +19,11 @@ class SensRunner : public Node2D {
     String property_name = "position:x";
     // Для негативного тесту: програма мусить завершитися помилкою SENS.
     bool expect_error = false;
+    // G2: режим кадрів. Хост додає прелюдію зі станом рушія, потім — програма.
+    bool per_frame = false;
+    int step = 1;
+    int frame_limit = 10;
+    int frame_count = 0;
 
     SensEmbedSession *session = nullptr;
 
@@ -44,9 +49,17 @@ public:
     String get_property_name() const { return property_name; }
     void set_expect_error(bool value) { expect_error = value; }
     bool get_expect_error() const { return expect_error; }
+    void set_per_frame(bool value) { per_frame = value; }
+    bool get_per_frame() const { return per_frame; }
+    void set_step(int value) { step = value; }
+    int get_step() const { return step; }
+    void set_frame_limit(int value) { frame_limit = value; }
+    int get_frame_limit() const { return frame_limit; }
 
     void _ready() override;
+    void _process(double delta) override;
     bool run();
+    bool run_frame();
 };
 
 } // namespace godot
