@@ -54,14 +54,17 @@ jobs:
         run: |
           scons platform=linux arch=x86_64 target=template_debug precision=single
           test -s project/bin/linux/libgodot_sens_g0.linux.template_debug.x86_64.so
-      - name: Load, register, enumerate, unregister, and release
+      - name: Load, register, enumerate, and release
         shell: bash
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/godot-g0-smoke.log"
-          "$GODOT_BIN" --headless --verbose --path "$GITHUB_WORKSPACE/godot/g0-smoke/project" --quit-after 2 2>&1 | tee "$log"
+          "$GODOT_BIN" --headless --verbose --path "$GITHUB_WORKSPACE/godot/g0-smoke/project" --script res://runner.gd 2>&1 | tee "$log"
+          grep -Fq "GODOT_G0_LOAD_STATUS=0" "$log"
+          grep -Fq "GODOT_G0_EXTENSION_LOADED" "$log"
           grep -Fq "GODOT_G0_REGISTERED" "$log"
           grep -Fq "GODOT_G0_UNREGISTERED" "$log"
+          ! grep -Fq "GODOT_G0_LOAD_FAILED" "$log"
           ! grep -Fq "GODOT_G0_REGISTER_FAILED" "$log"
           ! grep -Fq "GODOT_G0_UNREGISTER_FAILED" "$log"
       - name: Preserve smoke log
