@@ -20,10 +20,29 @@ int32_t SensRunner::on_set_property(void *context, uint64_t token, uint32_t *out
     if (state == nullptr || state->owner == nullptr || out_result == nullptr) {
         return -1;
     }
+    // Перевірка строку життя handle: токен мусить відповідати ЖИВОМУ вузлу.
+    Node *node = state->owner->resolve_handle(token);
+    if (node == nullptr) {
+        // Невідомий або мертвий handle — звичайна помилка SENS, не паніка.
+        UtilityFunctions::print(vformat("SENS_G2_ERROR=невідомий handle %d", (int)token));
+        return -2;
+    }
     state->invoked = true;
     state->token = token;
     *out_result = SENS_EMBED_TRUE;
     return 0;
+}
+
+Node *SensRunner::resolve_handle(uint64_t token) {
+    switch (token) {
+    case 1:
+        return is_inside_tree() ? this : nullptr;
+    case 2:
+        return (handle_target != nullptr && is_instance_valid(handle_target))
+                   ? handle_target : nullptr;
+    default:
+        return nullptr;
+    }
 }
 
 void SensRunner::_bind_methods() {
@@ -42,6 +61,8 @@ void SensRunner::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_frame_limit"), &SensRunner::get_frame_limit);
     ClassDB::bind_method(D_METHOD("set_press_frames", "value"), &SensRunner::set_press_frames);
     ClassDB::bind_method(D_METHOD("get_press_frames"), &SensRunner::get_press_frames);
+    ClassDB::bind_method(D_METHOD("set_target_path", "path"), &SensRunner::set_target_path);
+    ClassDB::bind_method(D_METHOD("get_target_path"), &SensRunner::get_target_path);
 
     ADD_PROPERTY(PropertyInfo(Variant::STRING, "script_path"), "set_script_path",
                  "get_script_path");
@@ -56,6 +77,8 @@ void SensRunner::_bind_methods() {
                  "get_frame_limit");
     ADD_PROPERTY(PropertyInfo(Variant::INT, "press_frames"), "set_press_frames",
                  "get_press_frames");
+    ADD_PROPERTY(PropertyInfo(Variant::STRING, "target_path"), "set_target_path",
+                 "get_target_path");
 }
 
 SensRunner::SensRunner() {
@@ -161,6 +184,10 @@ void SensRunner::_process(double delta) {
 }
 
 bool SensRunner::run() {
+    handle_self = this;
+    if (!target_path.is_empty()) {
+        handle_target = get_node_or_null(NodePath(target_path));
+    }
     Ref<FileAccess> file = FileAccess::open(script_path, FileAccess::READ);
     if (file.is_null()) {
         UtilityFunctions::push_error(vformat("sens: не прочитано %s", script_path));
@@ -184,6 +211,13 @@ bool SensRunner::run() {
     if (sens_embed_bind_host_handle(session, "цей-вузол", "Node", 1) != 0) {
         UtilityFunctions::push_error("sens: не прив'язано handle");
         return false;
+    }
+    // Другий handle — лише якщо ціль задана й жива.
+    if (handle_target != nullptr && is_instance_valid(handle_target)) {
+        if (sens_embed_bind_host_handle(session, "ціль", "Node", 2) != 0) {
+            UtilityFunctions::push_error("sens: не прив'язано handle цілі");
+            return false;
+        }
     }
     if (sens_embed_register_unary(session, "godot-встановити-властивість", "Node",
                                   &SensRunner::on_set_property, &bridge) != 0) {
@@ -217,17 +251,25 @@ bool SensRunner::run() {
         return false;
     }
 
-    // Механічний запис. Значення — з SENS, не з цього файлу.
+    // Механічний запис у ТОЙ вузол, який назвав SENS (за токеном handle).
     const double value = text.to_float();
+    Node *target = resolve_handle(bridge.token);
+    if (target == nullptr) {
+        UtilityFunctions::print("SENS_G2_ERROR=handle без живого вузла");
+        return false;
+    }
     // set("position:x") не діє на індексовану підвластивість — потрібен
     // set_indexed із NodePath. Це підтверджено прогоном: значення лишалось 0.0.
-    set_indexed(NodePath(property_name), value);
+    target->set_indexed(NodePath(property_name), value);
 
     // Зчитуємо НЕ через get("position:x"): індексований get повертає null.
     // Читаємо саму властивість, щоб свідок доводив реальну зміну стану.
     const Vector2 position = get_position();
     UtilityFunctions::print(vformat("SENS_G1_VALUE=%s", text));
     UtilityFunctions::print(vformat("SENS_G1_PROPERTY=%s", position.x));
+    UtilityFunctions::print(vformat("SENS_G2_HANDLE NODE=%s TOKEN=%d POS=%s",
+                                    String(target->get_name()), (int)bridge.token,
+                                    String::num(((Node2D *)target)->get_position().x)));
     return true;
 }
 
