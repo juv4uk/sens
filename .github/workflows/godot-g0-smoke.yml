@@ -1,0 +1,77 @@
+name: GODOT × SENS · G0 native registration smoke
+on:
+  push:
+    paths:
+      - "godot/g0-smoke/**"
+      - ".github/workflows/godot-g0-smoke.yml"
+  pull_request:
+    paths:
+      - "godot/g0-smoke/**"
+      - ".github/workflows/godot-g0-smoke.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  godot-g0-linux-x86_64:
+    name: Godot 4.7.2 · ScriptLanguageExtension register/unregister
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout SENS
+        uses: actions/checkout@v4
+      - name: Install native build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y scons unzip libx11-6 libxcursor1 libxinerama1 libxrandr2 libxi6 libgl1 libasound2t64 libpulse0 libfontconfig1 libfreetype6
+          python3 --version
+          scons --version | head -1
+          c++ --version | head -1
+      - name: Download and verify Godot 4.7.2 stable
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/godot-4.7.2-linux-x86_64.zip"
+          curl --fail --location --retry 3 --silent --show-error \
+            "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip" \
+            --output "$archive"
+          printf '%s  %s\n' \
+            "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4" \
+            "$archive" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/godot-4.7.2"
+          unzip -q "$archive" -d "$RUNNER_TEMP/godot-4.7.2"
+          godot_bin="$RUNNER_TEMP/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$godot_bin"
+          "$godot_bin" --headless --version | tee "$RUNNER_TEMP/godot-version.txt"
+          grep -q '^4\.7\.2\.stable' "$RUNNER_TEMP/godot-version.txt"
+          echo "GODOT_BIN=$godot_bin" >> "$GITHUB_ENV"
+      - name: Fetch pinned official godot-cpp binding
+        run: |
+          git clone --filter=blob:none https://github.com/godotengine/godot-cpp.git godot/g0-smoke/godot-cpp
+          git -C godot/g0-smoke/godot-cpp checkout --detach 507ed9d840c01a3c5b2a39af8bb4000bfac30bf5
+          test "$(git -C godot/g0-smoke/godot-cpp rev-parse HEAD)" = "507ed9d840c01a3c5b2a39af8bb4000bfac30bf5"
+      - name: Build the native language registration extension
+        working-directory: godot/g0-smoke
+        run: |
+          scons platform=linux arch=x86_64 target=template_debug precision=single
+          test -s project/bin/linux/libgodot_sens_g0.linux.template_debug.x86_64.so
+      - name: Load, register, enumerate, and release
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/godot-g0-smoke.log"
+          "$GODOT_BIN" --headless --verbose --path "$GITHUB_WORKSPACE/godot/g0-smoke/project" --script res://runner.gd 2>&1 | tee "$log"
+          grep -Fq "GODOT_G0_LOAD_STATUS=0" "$log"
+          grep -Fq "GODOT_G0_EXTENSION_LOADED" "$log"
+          grep -Fq "GODOT_G0_REGISTERED" "$log"
+          grep -Fq "GODOT_G0_UNREGISTERED" "$log"
+          ! grep -Fq "GODOT_G0_LOAD_FAILED" "$log"
+          ! grep -Fq "GODOT_G0_REGISTER_FAILED" "$log"
+          ! grep -Fq "GODOT_G0_UNREGISTER_FAILED" "$log"
+      - name: Preserve smoke log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-g0-smoke-log-${{ github.run_id }}
+          path: ${{ runner.temp }}/godot-g0-smoke.log
+          if-no-files-found: ignore
+          retention-days: 7
