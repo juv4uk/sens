@@ -20,9 +20,25 @@ pub fn main(init: std.process.Init) !void {
 
     // Zig 0.16: аргументи приходять у `std.process.Init`, не через argsAlloc.
     const args = try init.minimal.args.toSlice(allocator);
-    if (args.len != 2) {
-        std.debug.print("вжиток: translator-audit.zig <шлях до .sens>\n", .{});
+    // Необов'язковий третій аргумент — проєкція D7: укр (типово), ук, san, en.
+    // Проєкція для людини; машина має біти. Читач працює рівно в одній.
+    if (args.len != 2 and args.len != 3) {
+        std.debug.print("вжиток: translator-audit.zig <шлях до .sens> [укр|ук|san|en]\n", .{});
         return error.InvalidArguments;
+    }
+    var projection: tr.Projection = .ukr;
+    if (args.len == 3) {
+        const name = args[2];
+        if (std.mem.eql(u8, name, "en")) {
+            projection = .en;
+        } else if (std.mem.eql(u8, name, "ук")) {
+            projection = .uk;
+        } else if (std.mem.eql(u8, name, "san")) {
+            projection = .san;
+        } else if (!std.mem.eql(u8, name, "укр")) {
+            std.debug.print("невідома проєкція: {s}\n", .{name});
+            return error.InvalidArguments;
+        }
     }
 
     // Zig 0.16: файловий доступ переїхав у std.Io.Dir.
@@ -38,7 +54,7 @@ pub fn main(init: std.process.Init) !void {
     const output = try allocator.alloc(tr.Trit, 1 << 18);
     var report: tr.HeadAudit = .{};
 
-    _ = tr.Translator.audit(source, output, &report) catch |err| {
+    _ = tr.Translator.auditIn(projection, source, output, &report) catch |err| {
         std.debug.print("аудит не вдався: {s}\n", .{@errorName(err)});
         return err;
     };
