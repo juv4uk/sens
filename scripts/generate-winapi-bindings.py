@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WINAPI = ROOT / "lib" / "winapi"
 
-COLUMNS = ("name", "signature", "returns", "evidence", "verified")
+COLUMNS = ("sens", "name", "signature", "returns", "evidence", "verified")
 
 
 def parse(path: Path) -> tuple[dict, list[str]]:
@@ -57,6 +57,14 @@ def parse(path: Path) -> tuple[dict, list[str]]:
                 f"(потрібно doc:… або rea:…), має «{evidence}»"
             )
             continue
+        # Назва, яку бачить SENS, мусить бути лише кирилицею: транслятор
+        # SENS не перекладає латинських гліфів ніде.
+        if any("a" <= ch.lower() <= "z" for ch in row["sens"]):
+            errors.append(
+                f"{path.name}:{number}: «{row['sens']}» містить латиницю — "
+                f"транслятор SENS її не перекладе"
+            )
+            continue
         if row["verified"].lower() != "yes":
             errors.append(
                 f"{path.name}:{number}: «{row['name']}» не позначений verified: yes"
@@ -71,22 +79,57 @@ def parse(path: Path) -> tuple[dict, list[str]]:
     return meta, errors
 
 
-def render(meta: dict, source_name: str) -> str:
+def render_sx(meta: dict, source_name: str) -> str:
+    """SENS-бік: лише кириличні назви, без жодної латиниці."""
     lines = [
-        "; Прив'язки до " + meta["dll"] + " для SENS Windows host",
+        "; Прив'язки до " + meta["dll"] + " — поверхня для програм SENS",
         "; ЗГЕНЕРОВАНО з lib/winapi/" + source_name + " — не редагувати вручну.",
-        "; Колонки: name signature returns evidence",
+        "; Латинські імена функцій живуть у Rust-боці: транслятор SENS",
+        "; не перекладає латинських гліфів ні в ідентифікаторах, ні в рядках.",
         "",
-        '(winapi-привʼязки "' + meta["dll"] + '"',
+        "(привязки-вікна",
+    ]
+    for row in meta["rows"]:
+        lines.append("  (привязка " + row["sens"] + ")")
+    lines.append(")")
+    return "\n".join(lines) + "\n"
+
+
+def render_rs(meta: dict, source_name: str) -> str:
+    """Rust-бік: латинські dll/функції/сигнатури."""
+    lines = [
+        "// Прив'язки до " + meta["dll"] + " — машинна частина.",
+        "// ЗГЕНЕРОВАНО з lib/winapi/" + source_name + " — не редагувати вручну.",
+        "//",
+        "// SENS-програма бачить лише кириличні назви з відповідного .sx.",
+        "// Цей файл — те, що виконує sens-win-host.",
+        "",
+        "/// Один зовнішній виклик.",
+        "#[derive(Debug, Clone, Copy)]",
+        "pub struct WinApiBinding {",
+        "    /// Назва, яку бачить програма SENS.",
+        "    pub sens: &'static str,",
+        "    /// Імʼя функції в DLL.",
+        "    pub symbol: &'static str,",
+        "    /// Сигнатура в нотації C ABI.",
+        "    pub signature: &'static str,",
+        "    /// Звідки взято доказ.",
+        "    pub evidence: &'static str,",
+        "}",
+        "",
+        "pub const DLL: &str = \"" + meta["dll"] + "\";",
+        "",
+        "pub static BINDINGS: &[WinApiBinding] = &[",
     ]
     for row in meta["rows"]:
         lines.append(
-            "  (" + row["name"]
-            + ' (signature "' + row["signature"] + '")'
-            + " (returns " + row["returns"] + ")"
-            + ' (evidence "' + row["evidence"] + '"))'
+            "    WinApiBinding {"
+            " sens: \"" + row["sens"] + "\","
+            " symbol: \"" + row["name"] + "\","
+            " signature: \"" + row["signature"] + "\","
+            " evidence: \"" + row["evidence"] + "\" },"
         )
-    lines.append(")")
+    lines.append("];")
     return "\n".join(lines) + "\n"
 
 
@@ -109,16 +152,18 @@ def main(argv: list[str]) -> int:
             continue
         total_rows += len(meta["rows"])
 
-        rendered = render(meta, source.name)
-        target = source.with_suffix(".sx")
-
-        if check:
-            if not target.exists():
-                drift.append(f"{target.name} відсутній — запусти генератор")
-            elif target.read_text(encoding="utf-8") != rendered:
-                drift.append(f"{target.name} розійшовся з {source.name}")
-        else:
-            target.write_text(rendered, encoding="utf-8")
+        for suffix, rendered in (
+            (".sx", render_sx(meta, source.name)),
+            (".rs", render_rs(meta, source.name)),
+        ):
+            target = source.with_suffix(suffix)
+            if check:
+                if not target.exists():
+                    drift.append(f"{target.name} відсутній — запусти генератор")
+                elif target.read_text(encoding="utf-8") != rendered:
+                    drift.append(f"{target.name} розійшовся з {source.name}")
+            else:
+                target.write_text(rendered, encoding="utf-8")
 
     if all_errors:
         for error in all_errors:
