@@ -5,7 +5,7 @@
 //! No fallback path exists when the Zig transport feature is disabled.
 
 #[cfg(feature = "zig-transport")]
-pub mod zig_transport;
+pub use sens_transport::zig_transport;
 
 /// Load the F6 reasoning and filesystem libraries from their committed
 /// physical T5M assets. Core4 must already be active in `session`.
