@@ -54,7 +54,7 @@ path = "src/bin/lisp-data-schema-guard.rs"
 # F3C remains an explicit tiny .senc route.
 # The SENS reader/evaluator alone owns semantics and execution admission.
 default = ["zig-transport"]
-zig-transport = ["wsm-guard-core/zig-source"]
+zig-transport = ["wsm-guard-core/zig-source", "dep:sens-transport", "sens-transport/zig-transport"]
 # Opt-in instrumentation for benchmarks of physical binary SENS programs.
 benchmark-ast-visits = ["sens/benchmark-ast-visits"]
 # Opt-in only: size-matrix comparison against historical Rust F3 reference.
@@ -65,6 +65,7 @@ rust-f3-reference = ["sens/rust-f3-reference"]
 [dependencies]
 sens = { path = "../sens", default-features = false }
 wsm-guard-core = { path = "../wsm-guard-core", default-features = false }
+sens-transport = { path = "../sens-transport", default-features = false, optional = true }
 
 [target.'cfg(not(target_os = "wasi"))'.dependencies]
 sens-host = { path = "../sens-host" }
