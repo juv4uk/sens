@@ -1,0 +1,58 @@
+# SENS · факти про залізо на Windows
+#
+# Вузький набір: перевіряє новий крейт sens-win-host на справжньому
+# windows-latest. Не замінює й не вимикає жодної наявної перевірки.
+#
+# Навіщо окремий файл: ci.yml має matrix [ubuntu-24.04, macos-14] — Windows
+# там немає взагалі, тож новий крейт інакше лишився б неперевіреним.
+
+name: SENS · Windows hardware facts
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'crates/sens-win-host/**'
+      - '.github/workflows/win-host-facts.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  facts-on-windows:
+    name: Факти про залізо на windows-latest
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: ./.github/actions/install-zig
+
+      - name: Зібрати й перевірити крейт
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked -p sens-win-host 2>&1 | tail -80
+
+      - name: Наскрізна проба — факти з реальної машини
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > crates/sens-win-host/tests/live_probe.rs <<'RS'
+          use sens_win_host::{install, session_for, HostProfile};
+
+          #[test]
+          fn live_facts_from_this_machine() {
+              install();
+              let mut session = session_for(HostProfile::Facts);
+              for surface in ["(cpu-факти)", "(памʼять-факти)", "(диски-список)"] {
+                  let result = sens::eval_program(surface, &mut session)
+                      .unwrap_or_else(|error| panic!("{surface}: {error:?}"));
+                  println!("LIVE {surface} => {}", result.value);
+              }
+          }
+          RS
+          cargo test --locked -p sens-win-host --test live_probe -- --nocapture 2>&1 | grep -E 'LIVE|test result'
