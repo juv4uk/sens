@@ -71,21 +71,6 @@ pub struct PhysicalT5ExecutionDiagnostic {
     pub physical_word_end: usize,
 }
 
-impl PhysicalT5ExecutionDiagnostic {
-    /// Preserve the historical LanguageError surface, including its readable
-    /// physical coordinates, for existing callers of the compatibility API.
-    pub fn into_language_error(mut self) -> LanguageError {
-        self.error.message = format!(
-            "{} [physical_form_index={} physical_word_start={} physical_word_end={}]",
-            self.error.message,
-            self.physical_form_index,
-            self.physical_word_start,
-            self.physical_word_end
-        );
-        self.error
-    }
-}
-
 /// Канонічна програма зберігає точні доменні слова, відновлені з фізичного
 /// носія. AST будується по одній верхній формі під час виконання; повний AST
 /// матеріалізується лише для сумісного діагностичного доступу через `forms()`.
@@ -124,7 +109,7 @@ impl PhysicalT5Program {
         words: Vec<ExactDomainWord>,
     ) -> Result<Self, LanguageError> {
         Self::from_exact_domain_words_owned_with_diagnostics(words)
-            .map_err(PhysicalT5ExecutionDiagnostic::into_language_error)
+            .map_err(|diagnostic| diagnostic.error)
     }
 
     /// Same admission as `from_exact_domain_words_owned`, retaining stable
@@ -190,7 +175,7 @@ impl PhysicalT5Program {
     /// host capabilities, and session reuse remain the caller's decision.
     pub fn execute(&self, session: &mut Session) -> Result<EvalResult, LanguageError> {
         self.execute_with_diagnostics(session)
-            .map_err(PhysicalT5ExecutionDiagnostic::into_language_error)
+            .map_err(|diagnostic| diagnostic.error)
     }
 
     /// Execute while preserving the SENS error kind/span and the exact physical
