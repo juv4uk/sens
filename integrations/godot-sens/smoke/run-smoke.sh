@@ -85,7 +85,15 @@ fi
 
 # 4. Імпорт: Godot має побачити .gdextension і створити extension_list.cfg.
 GODOT_SILENCE_ROOT_WARNING=1 "$GODOT" --headless --path "$HERE/project" \
-    --editor --quit >/dev/null 2>&1
+    --editor --quit >/tmp/sens_smoke_import.log 2>&1
+import_exit_code=$?
+if [ "$import_exit_code" -eq 0 ]; then
+    note "OK" "editor import завершився чисто (код 0)"
+else
+    note "FAIL" "Godot editor import завершився з кодом $import_exit_code"
+    tail -n 100 /tmp/sens_smoke_import.log || true
+    fail=1
+fi
 if [ -f "$HERE/project/.godot/extension_list.cfg" ]; then
     note "OK" "рушій знайшов розширення (extension_list.cfg)"
 else
@@ -101,18 +109,7 @@ else
     note "FAIL" "у проєкті немає .sens"
     fail=1
 fi
-LINT="$HERE/../../../tools/sens-lint.py"
-if [ -f "$LINT" ] && command -v python3 >/dev/null 2>&1; then
-    if python3 "$LINT" "$SENS_FILE" >/dev/null 2>&1; then
-        note "OK" ".sens проходить лінтер (усі поверхні ратифіковані)"
-    else
-        note "FAIL" ".sens не проходить лінтер"
-        fail=1
-    fi
-else
-    note "FAIL" "немає обов'язкового tools/sens-lint.py або python3"
-    fail=1
-fi
+note "INFO" "probe.sens — UTF-8 projection fixture; this G0 smoke does not lint or execute physical T5M"
 
 # 5. Головна перевірка: вузол створюється без підміни заглушкою.
 GODOT_SILENCE_ROOT_WARNING=1 "$GODOT" --headless --path "$HERE/project" \
