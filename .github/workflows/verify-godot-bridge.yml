@@ -153,4 +153,12 @@ jobs:
             echo "НЕМАЄ SENS_G1_VALUE=42"; exit 1; }
           grep -q "SENS_G1_PROPERTY=42" /tmp/godot.log || {
             echo "НЕМАЄ SENS_G1_PROPERTY=42"; exit 1; }
+          # Крок 8: діагностика SENS мусить дійти до користувача.
+          grep -q "SENS_G1_ERROR=" /tmp/godot.log || {
+            echo "НЕМАЄ SENS_G1_ERROR="; exit 1; }
+          # Обидва вузли мусять дати PASS (позитивний і негативний).
+          test "$(grep -c 'SENS_G1_RESULT=PASS' /tmp/godot.log)" -ge 2 || {
+            echo "менше двох SENS_G1_RESULT=PASS"; exit 1; }
+          test "$(grep -c 'SENS_G1_RESULT=FAIL' /tmp/godot.log || true)" -eq 0 || {
+            echo "є SENS_G1_RESULT=FAIL"; exit 1; }
           echo "GODOT_VERTICAL_SLICE=PASS"
