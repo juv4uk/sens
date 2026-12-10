@@ -4,4 +4,4 @@ compatibility_minimum = "4.7"
 reloadable = false
 
 [libraries]
-linux.template_debug.x86_64 = "res://bin/libsens_g1.linux.template_debug.x86_64.so"
+linux.debug.x86_64 = "res://bin/libsens_g1.linux.template_debug.x86_64.so"
