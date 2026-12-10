@@ -1,27 +1,39 @@
 {
-  "binary": {
+  "schema_version": 1,
+  "status": "NOT_VERIFIED",
+  "artifact": {
     "path": "vendor/example.dll",
     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "arch": "x86_64"
+    "format": "PE_DLL",
+    "architecture": "x86_64",
+    "windows_build": "10.0.26100"
   },
-  "rea_run": {
-    "id": "rea-YYYY-MM-DD-NN",
-    "tool": "rea",
-    "date": "2026-12-10",
-    "note": "ШАБЛОН. Замініть усі поля реальним виводом REA перед використанням."
+  "target": {
+    "module": "example.dll",
+    "symbol": "Example_GetCount"
   },
-  "functions": [
+  "abi": "win64",
+  "signature": {
+    "return_type": "u32",
+    "parameters": []
+  },
+  "effects": {
+    "thread_affinity": "any",
+    "resource_lifetime": "none",
+    "required_rights": "none"
+  },
+  "evidence": [
     {
-      "name": "Example_GetCount",
-      "calling_convention": "system",
-      "return_type": "u32",
-      "parameters": [],
-      "sens_name": "приклад-кількість",
-      "evidence": {
-        "kind": "export-table",
-        "quote": "Example_GetCount  RVA 0x00001234  ordinal 1",
-        "address": "0x140001234"
-      }
+      "kind": "rea-disassembly",
+      "locator": "RVA 0x1234",
+      "supports": "return type u32",
+      "excerpt": "mov eax, dword ptr [rip+0x2a10]"
     }
-  ]
+  ],
+  "validation": {
+    "status": "NOT_RUN",
+    "positive_tests": [],
+    "negative_tests": [],
+    "independent_check": "none"
+  }
 }

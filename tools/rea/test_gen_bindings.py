@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Тести REA-пайплайну: генератор і перевірка походження.
+"""Тести REA-конвеєра: генератор і перевірка походження.
 
-Кожен негативний тест відповідає реальній спокусі: прийняти сигнатуру без
-доказу, вигадати поверхню SENS, замінити хеш. Генератор мусить відмовити.
+Формат входу — `research/rea/windows-ffi/binding-manifest.schema.json`
+(контракт власника). Генератор власного формату не заводить.
+
+Найважливіший тест — перший: маніфест `NOT_VERIFIED` не дає виконуваної
+прив'язки. Це пряма вимога процедури, пункт 5.
 
     python3 tools/rea/test_gen_bindings.py
 """
@@ -32,33 +35,51 @@ def load_generator():
 
 
 GEN = load_generator()
+SHA = "a" * 64
+SURFACE = "приклад-кількість"
 
-VALID_SHA = "a" * 64
-
-BASE = {
-    "binary": {"path": "vendor/example.dll", "sha256": VALID_SHA},
-    "rea_run": {"id": "rea-2026-12-10-01", "tool": "rea", "date": "2026-12-10"},
-    "functions": [
+VERIFIED = {
+    "schema_version": 1,
+    "status": "VERIFIED",
+    "artifact": {
+        "path": "vendor/example.dll",
+        "sha256": SHA,
+        "format": "PE_DLL",
+        "architecture": "x86_64",
+        "windows_build": "10.0.26100",
+    },
+    "target": {"module": "example.dll", "symbol": "Example_GetCount"},
+    "abi": "win64",
+    "signature": {"return_type": "u32", "parameters": []},
+    "effects": {
+        "thread_affinity": "any",
+        "resource_lifetime": "none",
+        "required_rights": "none",
+    },
+    "evidence": [
         {
-            "name": "Example_GetCount",
-            "calling_convention": "system",
-            "return_type": "u32",
-            "parameters": [],
-            "sens_name": "приклад-кількість",
-            "evidence": {
-                "kind": "disassembly",
-                "quote": "mov eax, dword ptr [rip + 0x2a10]",
-                "address": "0x140001020",
-            },
+            "kind": "rea-disassembly",
+            "locator": "RVA 0x1234",
+            "supports": "return type u32",
+            "excerpt": "mov eax, dword ptr [rip+0x2a10]",
         }
     ],
+    "validation": {
+        "status": "PASS",
+        "positive_tests": ["count matches GetActiveProcessorCount"],
+        "negative_tests": ["refuses on non-Windows"],
+        "independent_check": "manual on owner PC",
+    },
 }
 
+SURFACES = {"surfaces": {"Example_GetCount": SURFACE}}
 
-def expect_ok(name: str, data: dict) -> None:
+
+def expect_ok(name: str, manifest: dict, surfaces: dict | None = None) -> None:
     global failures
     try:
-        GEN.check_evidence(data, verify_hash=False)
+        GEN.check_manifest(manifest, verify_hash=False)
+        GEN.render_rust(manifest, (surfaces or SURFACES)["surfaces"])
     except GEN.BindingError as error:
         print(f"  [FAIL] {name}: відмовив на валідному — {error}")
         failures += 1
@@ -66,13 +87,14 @@ def expect_ok(name: str, data: dict) -> None:
     print(f"  [OK]   {name}")
 
 
-def expect_reject(name: str, data: dict, needle: str) -> None:
+def expect_reject(name: str, manifest: dict, needle: str, surfaces: dict | None = None) -> None:
     global failures
     try:
-        GEN.check_evidence(data, verify_hash=False)
+        GEN.check_manifest(manifest, verify_hash=False)
+        GEN.render_rust(manifest, (surfaces or SURFACES)["surfaces"])
     except GEN.BindingError as error:
         if needle not in str(error):
-            print(f"  [FAIL] {name}: відмова без очікуваної причини ({error})")
+            print(f"  [FAIL] {name}: відмова з іншої причини ({error})")
             failures += 1
             return
         print(f"  [OK]   {name}")
@@ -81,101 +103,86 @@ def expect_reject(name: str, data: dict, needle: str) -> None:
     failures += 1
 
 
-print("1. Валідний опис приймається")
-expect_ok("базовий опис", copy.deepcopy(BASE))
+print("1. Головне правило: NOT_VERIFIED не дає прив'язки")
+data = copy.deepcopy(VERIFIED)
+data["status"] = "NOT_VERIFIED"
+expect_reject("status NOT_VERIFIED", data, "NOT_VERIFIED")
 
-print("2. Без доказу — відмова")
-data = copy.deepcopy(BASE)
-del data["functions"][0]["evidence"]["quote"]
-expect_reject("порожній evidence.quote", data, "evidence.quote")
+print("2. Валідний VERIFIED-маніфест приймається")
+expect_ok("VERIFIED + PASS + поверхня", copy.deepcopy(VERIFIED))
 
-data = copy.deepcopy(BASE)
-del data["functions"][0]["evidence"]
-expect_reject("відсутній evidence", data, "evidence.quote")
+print("3. Без перевірки — відмова")
+for status in ("NOT_RUN", "PARTIAL", "FAIL"):
+    data = copy.deepcopy(VERIFIED)
+    data["validation"]["status"] = status
+    expect_reject(f"validation {status}", data, "не перевірений")
 
-print("3. Без поверхні SENS — відмова")
-data = copy.deepcopy(BASE)
-del data["functions"][0]["sens_name"]
-expect_reject("немає sens_name", data, "sens_name")
+print("4. Без доказу — відмова")
+data = copy.deepcopy(VERIFIED)
+data["evidence"] = []
+expect_reject("порожній evidence", data, "evidence")
 
-print("4. Хеш бінарника обов'язковий")
-data = copy.deepcopy(BASE)
-del data["binary"]["sha256"]
-expect_reject("немає sha256", data, "sha256")
+data = copy.deepcopy(VERIFIED)
+data["evidence"][0]["locator"] = ""
+expect_reject("порожній locator", data, "locator")
 
-data = copy.deepcopy(BASE)
-data["binary"]["sha256"] = "XYZ"
+print("5. Хеш артефакту обов'язковий")
+data = copy.deepcopy(VERIFIED)
+data["artifact"]["sha256"] = "xyz"
 expect_reject("sha256 не hex", data, "sha256")
 
-print("5. Невідомий інструмент — відмова")
-data = copy.deepcopy(BASE)
-data["rea_run"]["tool"] = "ghidra"
-expect_reject("tool != rea", data, "rea")
+print("6. Невідомий ABI — відмова")
+data = copy.deepcopy(VERIFIED)
+data["abi"] = "unknown"
+expect_reject("abi unknown", data, "ABI")
 
-print("6. Повтор імені — відмова")
-data = copy.deepcopy(BASE)
-data["functions"].append(copy.deepcopy(data["functions"][0]))
-expect_reject("дубль функції", data, "повторне ім'я")
+print("7. Тип без відображення — відмова")
+data = copy.deepcopy(VERIFIED)
+data["signature"]["return_type"] = "HRESULT_UNKNOWN_T"
+expect_reject("return_type поза таблицею", data, "return_type")
 
-print("7. Невідомий тип — відмова")
-data = copy.deepcopy(BASE)
-data["functions"][0]["return_type"] = "HRESULT"
-expect_reject("тип поза переліком", data, "return_type")
+data = copy.deepcopy(VERIFIED)
+data["signature"]["parameters"] = [{"name": "p", "type": "GUID", "direction": "in"}]
+expect_reject("тип параметра поза таблицею", data, "не має відображення")
 
-data = copy.deepcopy(BASE)
-data["functions"][0]["parameters"] = [{"name": "p", "type": "GUID"}]
-expect_reject("тип параметра поза переліком", data, "тип параметра")
+print("8. Немає поверхні SENS — відмова")
+data = copy.deepcopy(VERIFIED)
+expect_reject("symbol не в sens-surfaces", data, "sens-surfaces", surfaces={"surfaces": {}})
 
-print("8. Генерація Rust")
-rust = GEN.render_rust(copy.deepcopy(BASE))
+print("9. Генерація Rust")
+rust = GEN.render_rust(copy.deepcopy(VERIFIED), SURFACES["surfaces"])
 checks = {
-    "маркер згенерованого": GEN_MARKER if (GEN_MARKER := "ЗГЕНЕРОВАНО tools/rea") in rust else None,
-    "хеш у заголовку": VALID_SHA in rust,
-    "прогін у заголовку": "rea-2026-12-10-01" in rust,
-    "link на dll": '#[link(name = "example")]' in rust,
-    "extern system": 'extern "system" {' in rust,
+    "маркер згенерованого": "ЗГЕНЕРОВАНО tools/rea/gen-bindings.py" in rust,
+    "хеш у заголовку": SHA in rust,
+    "статус у заголовку": "VERIFIED" in rust,
+    "link на модуль": '#[link(name = "example")]' in rust,
+    "extern system (win64)": 'extern "system" {' in rust,
     "сигнатура": "fn Example_GetCount() -> u32;" in rust,
-    "поверхня SENS": "приклад-кількість" in rust,
-    "доказ у коментарі": "mov eax, dword ptr" in rust,
+    "поверхня SENS": SURFACE in rust,
+    "доказ у коментарі": "RVA 0x1234" in rust,
 }
 for label, ok in checks.items():
-    if ok:
-        print(f"  [OK]   {label}")
+    print(f"  [{'OK' if ok else 'FAIL'}]   {label}" if ok else f"  [FAIL] {label}")
+    if not ok:
+        failures += 1
+
+print("10. Відображення Win32 typedef-ів")
+typedefs = {
+    "DWORD": "u32", "UINT": "u32", "WORD": "u16", "BYTE": "u8",
+    "LPVOID": "*mut core::ffi::c_void", "LPCSTR": "*const u8", "HANDLE": "usize",
+}
+for c_name, rust_type in typedefs.items():
+    if GEN.normalise_type(c_name) == rust_type:
+        print(f"  [OK]   {c_name} → {rust_type}")
     else:
-        print(f"  [FAIL] {label}")
+        print(f"  [FAIL] {c_name} → {GEN.normalise_type(c_name)}")
         failures += 1
 
-print("9. Маніфест можливостей")
-manifest = GEN.render_manifest(copy.deepcopy(BASE))
-if manifest["capabilities"][0]["sens_name"] == "приклад-кількість":
-    print("  [OK]   sens_name у маніфесті")
-else:
-    print("  [FAIL] sens_name у маніфесті")
-    failures += 1
-if manifest["binary_sha256"] == VALID_SHA:
-    print("  [OK]   хеш у маніфесті")
-else:
-    print("  [FAIL] хеш у маніфесті")
-    failures += 1
-
-print("10. Перевірка хешу проти реального файлу")
-with tempfile.TemporaryDirectory() as tmp:
-    fake = Path(tmp) / "example.dll"
-    fake.write_bytes(b"not really a dll")
-    data = copy.deepcopy(BASE)
-    data["binary"]["path"] = str(fake.relative_to(ROOT)) if str(fake).startswith(str(ROOT)) else "vendor/example.dll"
-    try:
-        GEN.check_evidence(data, verify_hash=True)
-        print("  [FAIL] прийняв неіснуючий шлях із verify_hash")
-        failures += 1
-    except GEN.BindingError:
-        print("  [OK]   verify_hash відмовив на неіснуючому файлі")
-
-print("11. CLI відмовляє з кодом 1 на поганому доказі")
+print("11. CLI відмовляє з кодом 1 на NOT_VERIFIED")
 with tempfile.TemporaryDirectory() as tmp:
     bad = Path(tmp) / "bad.json"
-    broken = copy.deepcopy(BASE)
-    del broken["functions"][0]["evidence"]["quote"]
+    broken = copy.deepcopy(VERIFIED)
+    broken["status"] = "NOT_VERIFIED"
     bad.write_text(json.dumps(broken), encoding="utf-8")
     proc = subprocess.run(
         [sys.executable, str(HERE / "gen-bindings.py"), str(bad)],
@@ -184,10 +191,21 @@ with tempfile.TemporaryDirectory() as tmp:
     if proc.returncode == 1 and "REA-BINDINGS: FAIL" in proc.stderr:
         print("  [OK]   код 1 і повідомлення у stderr")
     else:
-        print(f"  [FAIL] код {proc.returncode}, stderr={proc.stderr[:80]!r}")
+        print(f"  [FAIL] код {proc.returncode}")
         failures += 1
 
-print("12. check-provenance на порожньому стані")
+print("12. Шаблон у репозиторії не проходить (він NOT_VERIFIED)")
+proc = subprocess.run(
+    [sys.executable, str(HERE / "gen-bindings.py"), str(HERE / "template.json")],
+    capture_output=True, text=True, check=False,
+)
+if proc.returncode == 1 and "NOT_VERIFIED" in proc.stderr:
+    print("  [OK]   template.json відхилено, як і має бути")
+else:
+    print(f"  [FAIL] код {proc.returncode}")
+    failures += 1
+
+print("13. check-provenance на порожньому стані")
 proc = subprocess.run(
     [sys.executable, str(HERE / "check-provenance.py")],
     capture_output=True, text=True, check=False,
