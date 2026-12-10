@@ -34,6 +34,17 @@ jobs:
           rustc --version
           cargo --version
 
+      - name: Встановити закріплений Zig
+        run: |
+          # crates/sens/build.rs вимагає саме закріплену версію з .zig-version.
+          PINNED="$(cat .zig-version)"
+          echo "закріплено: $PINNED"
+          python3 -m pip install --quiet "ziglang==${PINNED}"
+          ZIG_BIN="$(python3 -c 'import ziglang, os; print(os.path.join(os.path.dirname(ziglang.__file__), "zig"))')"
+          test -x "$ZIG_BIN"
+          "$ZIG_BIN" version
+          echo "ZIG=$ZIG_BIN" >> "$GITHUB_ENV"
+
       - name: Зібрати sens-embed
         run: cargo build -p sens-embed --release
 
