@@ -14,7 +14,9 @@ on:
       - feat/win-host-stack-and-sysinfo
     paths:
       - '.cargo/config.toml'
+      - 'crates/sens-host/**'
       - 'crates/sens-win-host/**'
+      - 'examples/win-host/**'
       - '.github/workflows/verify-win-host.yml'
   workflow_dispatch:
 
