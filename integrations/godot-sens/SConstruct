@@ -1,0 +1,36 @@
+# Збірка GDExtension-моста SENS ↔ Godot.
+#
+# ПОРЯДОК (обидва кроки обов'язкові):
+#   1. Зібрати SENS C ABI:      cargo build --locked --release -p sens-embed
+#   2. Зібрати міст:            scons platform=linux target=template_debug
+#
+# Міст лінкується зі СТАТИЧНОЮ бібліотекою `libsens_embed.a`, тому
+# `sens-embed` мусить бути зібраний ДО цього кроку.
+
+import os
+
+env = SConscript("godot-cpp/SConstruct")
+
+env.Append(CPPPATH=["src/", "../crates/sens-embed/include/"])
+
+sources = Glob("src/*.cpp")
+
+# Статична бібліотека SENS. Шлях можна перевизначити змінною SENS_EMBED_LIB.
+sens_lib = os.environ.get(
+    "SENS_EMBED_LIB",
+    os.path.abspath("../../target/release/libsens_embed.a"),
+)
+if not os.path.exists(sens_lib):
+    raise SystemExit(
+        "немає " + sens_lib + "\n"
+        "спершу: cargo build --locked --release -p sens-embed"
+    )
+
+library = env.SharedLibrary(
+    target="demo/bin/libsens_godot{}{}".format(env["suffix"], env["SHLIBSUFFIX"]),
+    source=sources,
+    LIBS=[env.File(sens_lib)],
+)
+
+env.NoCache(library)
+Default(library)

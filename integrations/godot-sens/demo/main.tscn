@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://../bin/sens_godot.gdextension" id="1"]
+
+[sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_1"]
+size = Vector2(64, 64)
+
+[node name="Main" type="Node2D"]
+
+[node name="Player" type="SensNode" parent="."]
+script_path = "res://player.sens"
+
+[node name="Sprite" type="Sprite2D" parent="Player"]
+texture = SubResource("PlaceholderTexture2D_1")
