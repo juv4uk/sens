@@ -246,7 +246,6 @@ fn untrusted_embedding_profile_bounds_cons_count() {
         );
     }
 }
-\n
 fn push_record(records: &mut Vec<u8>, width: usize, bits: &[u8]) {
     assert_eq!(bits.len(), width);
     records.extend_from_slice(&(width as u32).to_be_bytes());
