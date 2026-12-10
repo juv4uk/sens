@@ -113,9 +113,12 @@ int main(int argc, char **argv) {
         char *result = sens_embed_eval(session, source);
         expect(result != NULL, "програма виконалася без помилки");
         if (result != NULL) {
+            printf("  фактичний результат: [%s]\n", result);
             expect(strcmp(result, "42") == 0, "результат SENS дорівнює 42");
             sens_embed_free_string(result);
         }
+        printf("  викликів механізму: %d, токен: %llu\n",
+               bridge.invoked, (unsigned long long)bridge.last_token);
         expect(bridge.invoked == 1, "механізм викликано рівно один раз");
         expect(bridge.last_token == 7, "механізм отримав саме токен 7");
 
