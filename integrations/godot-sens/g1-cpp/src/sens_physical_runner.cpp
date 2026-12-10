@@ -44,7 +44,7 @@ struct Evaluation {
     bool invoked = false;
 };
 
-int32_t increment_node_x(void *opaque, uint64_t token, uint32_t *out_result) {
+extern "C" int32_t increment_node_x(void *opaque, uint64_t token, uint32_t *out_result) {
     if (opaque == nullptr || out_result == nullptr) {
         return -1;
     }
