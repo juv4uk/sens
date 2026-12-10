@@ -25,5 +25,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.99.0
+      - uses: ./.github/actions/install-zig
+      - name: Verify pinned Zig
+        run: test "$(zig version)" = "0.16.0"
       - name: Verify SENS exact-word embedding
         run: cargo test --locked -p sens-embed --test physical_exact_words
