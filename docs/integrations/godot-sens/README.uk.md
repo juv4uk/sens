@@ -16,7 +16,8 @@
 - Сторінка мов Godot називає офіційними мовами GDScript, C#, а також C/C++ через GDExtension. Інші мови підтримує спільнота; Godot не обіцяє для них однакову зрілість чи повну підтримку.
 - GDExtension завантажує нативні shared libraries під час роботи рушія через gdextension_interface.h, extension_api.json та файл .gdextension. Сам по собі GDExtension не є мовою сценаріїв.
 - У стабільному API документований ScriptLanguageExtension, похідний від ScriptLanguage. Він має інтерфейс для створення script resources, аналізу та перезавантаження коду, форматування/доповнення й взаємодії з налагоджувачем. Це значно ширша інтеграція, ніж просто зареєструвати розширення файлу.
-- У godot-rust є прямі API-типи ScriptLanguageExtension та IScriptLanguageExtension; trait описує virtual callbacks, зокрема get_name/get_extension/create_script/validate/frame/thread_enter/thread_exit/reload та editor hooks. API Engine також має register_script_language та unregister_script_language. Це підтверджує наявність інтерфейсів у Rust binding, але не замінює компіляцію та завантаження нашої власної реалізації у Godot.
+- Godot 4.7 документує ScriptLanguageExtension та ScriptExtension як API для власної мови й Script resources; Engine.register_script_language реєструє таку мову у ScriptServer. GDExtension як технологія сама по собі не є мовою сценаріїв.
+- Є щонайменше два технічно обґрунтовані кандидати для адаптера: офіційний C++ binding godot-cpp та community Rust binding godot-rust/gdext. Для Rust підтверджено реліз godot 0.5.6 (22.11.2026), рівень API 4.7 наявний із 0.5.4, а документація експонує ScriptLanguageExtension та IScriptLanguageExtension callbacks. Для C++ godot-cpp є офіційним binding Godot GDExtension API. Жоден кандидат ще не пройшов наш власний compile/load smoke test.
 
 ### 1.2 Версія рушія для першого досліду
 
@@ -29,7 +30,7 @@
 - crates/sens позиціонує себе як незалежне ядро без доступу до ОС; host capabilities відокремлені в crates/sens-host.
 - crates/sens/src/lib.rs експортує Rust embedding API, зокрема Session, parse, parse_exact_domain_source, eval_program, eval_exact_domain_program, load_core_library та API реєстрації capabilities.
 - Внутрішній модуль evaluator лишається приватною деталлю реалізації; міст повинен викликати лише публічну межу crate, а не дублювати evaluator чи звертатися до приватних модулів.
-- crates/sens/Cargo.toml наразі не оголошує cdylib/C ABI, але це не блокує інтеграцію: ядро не треба перетворювати на GDExtension. Окремий Rust adapter crate може мати crate-type = ["cdylib"], залежати від sens та godot = 0.5.6 з api-4-7 і надавати Godot-facing bridge. Саме цей шлях обрано кандидатом для G0; compile/load smoke ще не виконано.
+- crates/sens/Cargo.toml наразі не оголошує cdylib/C ABI, але це не блокує інтеграцію: ядро не треба перетворювати на GDExtension. Окремий adapter crate будь-якою придатною мовою/ABI може завантажувати Godot binding і викликати публічну embedding-поверхню sens. Остаточний bridge substrate НЕ обрано; його треба визначити порівняльним G0 smoke test, а не зручністю попереднього прототипу.
 - Сесія SENS використовує внутрішні механізми стану, які ще не мають доведеного thread-safe embedding contract. Перший прототип не повинен передавати один runtime session між потоками Godot; threading status — NOT_VERIFIED.
 
 Це факти про поточний код, а не твердження про повноту runtime або про ратифікацію Contract 13.
@@ -93,10 +94,10 @@
 ### G0 — compatibility spike
 
 - [ ] Закріпити Godot 4.7.2 stable та отримати точні editor/export templates.
-- [ ] Перевірити compile-time доступність ScriptLanguageExtension, IScriptLanguageExtension, ScriptExtension та Engine::register_script_language у pinned godot-rust 0.5.6 / api-4-7.
-- [ ] Зібрати adapter crate як cdylib, зареєструвати власний ScriptLanguageExtension через Engine::register_script_language і завантажити бібліотеку в Godot 4.7.2; на цьому кроці без SENS-виконання.
+- [ ] Провести однаковий мінімальний compile-time spike для C++ godot-cpp та Rust godot-rust/gdext 0.5.6 (api-4-7); перевірити ScriptLanguageExtension, ScriptExtension, Engine.register_script_language та необхідні callbacks. За потреби дослідити raw C GDExtension як третій варіант.
+- [ ] Для обох основних кандидатів зібрати мінімальний native extension, зареєструвати тестову мову через Engine.register_script_language та завантажити її в Godot 4.7.2; на цьому кроці без SENS-виконання. Якщо кандидат не може реалізувати потрібний API — зафіксувати точний компіляторний/API blocker.
 - [ ] Викликати лише публічну embedding-поверхню crate sens; не звертатися до приватного evaluator і не генерувати GDScript.
-- [ ] Зафіксувати Rust toolchain, godot crate version/API feature, extension ABI, lifecycle, threading та platform matrix.
+- [ ] Для кожного кандидата зафіксувати toolchain, binding/version/API feature, extension ABI, lifecycle, threading, розмір артефакту, build time та platform matrix. Обрати bridge тільки після порівняння результатів.
 - [ ] Результат: короткий compatibility report із PASS / FAIL / NOT_VERIFIED; не починати editor integration без цих фактів.
 
 ### G1 — runtime vertical slice
@@ -161,12 +162,17 @@ G1 не потребує повного Script Editor plugin: простий run
 
 **Godot official documentation**
 - [Scripting languages](https://docs.godotengine.org/en/4.7/getting_started/step_by_step/scripting_languages.html) — перелік офіційних і community мов.
+- [Godot 4.7 ScriptLanguageExtension](https://docs.godotengine.org/en/4.7/classes/class_scriptlanguageextension.html) — virtual API власної мови.
+- [Godot 4.7 ScriptExtension](https://docs.godotengine.org/en/4.7/classes/class_scriptextension.html) — script resource API.
+- [Godot 4.7 Engine.register_script_language](https://docs.godotengine.org/en/4.7/classes/class_engine.html) — реєстрація мови в ScriptServer.
 - [What is GDExtension?](https://docs.godotengine.org/en/stable/engine_details/engine_api/gdextension/what_is_gdextension.html) — native shared libraries та API bridge.
 - [ScriptLanguageExtension](https://docs.godotengine.org/en/stable/classes/class_scriptlanguageextension.html) — розширюваний API власної мови.
 - [GDExtension class](https://docs.godotengine.org/en/stable/classes/class_gdextension.html) — ресурс нативного розширення.
 - [Godot release archive](https://godotengine.org/download/archive/) — стабільні релізи та release candidates.
 - [Engine.register_script_language](https://docs.godotengine.org/en/4.7/classes/class_engine.html) — реєстрація мови у ScriptServer.
 - [godot-rust 0.5.6 changelog](https://github.com/godot-rust/gdext/blob/master/Changelog.md) — реліз 22.11.2026; API level 4.7 додано в 0.5.4.
+- [godot-rust ScriptLanguageExtension](https://godot-rust.github.io/docs/gdext/master/godot/classes/struct.ScriptLanguageExtension.html) та [IScriptLanguageExtension](https://godot-rust.github.io/docs/gdext/master/godot/classes/trait.IScriptLanguageExtension.html) — API Rust binding.
+- [godot-cpp](https://github.com/godotengine/godot-cpp) та [About godot-cpp](https://docs.godotengine.org/en/stable/tutorials/scripting/cpp/about_godot_cpp.html) — офіційний C++ binding для GDExtension.
 - [godot-rust ScriptLanguageExtension](https://godot-rust.github.io/docs/gdext/master/godot/classes/struct.ScriptLanguageExtension.html) та [IScriptLanguageExtension](https://godot-rust.github.io/docs/gdext/master/godot/classes/trait.IScriptLanguageExtension.html) — клас і реалізовувані virtual callbacks.
 
 **Upstream implementation evidence**
