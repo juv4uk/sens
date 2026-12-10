@@ -58,6 +58,10 @@ jobs:
           retention-days: 14
       - name: Перевірити компіляцію workspace
         run: cargo check --locked --workspace
+      - name: Перевірити контекстний reader доменних таблиць
+        run: cargo test --locked -p sens --lib domain_table
+      - name: Перевірити explicit Text7 host-capability dispatch
+        run: cargo test --locked -p sens --lib text7_host_capability_tests
       - name: Зібрати REPL SENS
         run: cargo build --locked -p sens-cli --bin sens
       - name: Safety baseline — runtime witnesses
