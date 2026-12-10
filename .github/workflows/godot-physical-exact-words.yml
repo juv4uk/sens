@@ -6,11 +6,20 @@ on:
       - godot/physical-exact-words-v7
     paths:
       - "crates/sens-embed/**"
+      - "crates/sens-transport/**"
+      - "crates/sens/src/binary_execution.rs"
+      - "crates/sens/src/lib.rs"
       - "Cargo.lock"
+      - "Cargo.toml"
       - ".github/workflows/godot-physical-exact-words.yml"
   pull_request:
     paths:
       - "crates/sens-embed/**"
+      - "crates/sens-transport/**"
+      - "crates/sens/src/binary_execution.rs"
+      - "crates/sens/src/lib.rs"
+      - "Cargo.lock"
+      - "Cargo.toml"
       - ".github/workflows/godot-physical-exact-words.yml"
 
 jobs:
@@ -33,7 +42,9 @@ jobs:
       - uses: ./.github/actions/install-zig
       - name: Verify pinned Zig
         run: test "$(zig version)" = "0.16.0"
-      - name: Verify physical T5M and exact-word embedding
-        run: cargo test --locked -p sens-embed --test physical_exact_words
+      - name: Verify decoded exact-word ABI without transport
+        run: cargo test --locked -p sens-embed --no-default-features --test physical_exact_words
+      - name: Verify raw physical T5M through canonical Zig
+        run: cargo test --locked -p sens-embed --features physical-t5m --test physical_exact_words
       - name: Compile the public C embedding header
         run: cc -std=c11 -Wall -Wextra -Werror -I crates/sens-embed/include -c crates/sens-embed/tests/abi_header.c -o /tmp/sens-embed-abi-header.o
