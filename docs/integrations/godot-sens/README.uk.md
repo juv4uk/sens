@@ -3,6 +3,7 @@
 **Статус:** дослідницька пропозиція · BOOTSTRAP / TEMPORARY_INTEROP  
 **Дата:** 10.12.2026  
 **Пов'язана задача:** [#6655 — нативне виконання .sens у Godot](https://github.com/juv4uk/sens/issues/6655)  
+**Робочі потоки:** [A — Godot API](https://github.com/juv4uk/sens/issues/6657) · [B — SENS runtime](https://github.com/juv4uk/sens/issues/6658) · [C — capability bridge](https://github.com/juv4uk/sens/issues/6659) · [D — Editor UX](https://github.com/juv4uk/sens/issues/6660)  
 **Семантична влада:** чинні джерела з [CURRENT.md](../../../CURRENT.md); цей документ не ратифікує мову.
 
 > Мета — запускати справжні програми SENS усередині Godot. Godot надає ігровий рушій та платформні служби; SENS виконує програму й зберігає власну семантику. Трансляція SENS у GDScript не є прийнятною реалізацією цієї мети.
