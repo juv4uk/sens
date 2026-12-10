@@ -1,0 +1,15 @@
+[package]
+name = "sens-win-host"
+version = "0.1.0"
+edition = "2021"
+license-file = "../../LICENSE"
+description = "Windows hardware-facts host backend for SENS (user-mode, documented APIs only)"
+
+# НУЛЬ зовнішніх залежностей — навмисно.
+#
+# Кореневий .cargo/config.toml замінює crates.io на каталог vendor/, тож будь-яка
+# нова залежність (зокрема windows-sys) вимагала б повторного vendor-у. Win32 тут
+# оголошено вручну через `extern "system"` + `#[link]` — рівно так, як це вже
+# зроблено в crates/sens-host/src/platform.rs.
+[dependencies]
+sens = { path = "../sens" }
