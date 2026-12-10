@@ -47,6 +47,9 @@ class SensRunner : public Node2D {
     String target_path = "";
     // Скільки кадрів чекати, перш ніж звільнити ціль (0 = ніколи).
     int free_target_at_frame = 0;
+    // G2 · сигнали: вузол-джерело, чий сигнал timeout запускає програму.
+    String signal_source = "";
+    int signal_count = 0;
     Bridge bridge;
 
     static int32_t on_set_property(void *context, uint64_t token, uint32_t *out_result);
@@ -76,9 +79,13 @@ public:
     String get_target_path() const { return target_path; }
     void set_free_target_at_frame(int value) { free_target_at_frame = value; }
     int get_free_target_at_frame() const { return free_target_at_frame; }
+    void set_signal_source(const String &path) { signal_source = path; }
+    String get_signal_source() const { return signal_source; }
 
     Node *resolve_handle(uint64_t token);
     void bind_handles();
+    void on_timeout();
+    bool run_signal();
     void _ready() override;
     void _process(double delta) override;
     bool run();

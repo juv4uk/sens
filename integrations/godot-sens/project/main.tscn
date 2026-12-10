@@ -46,3 +46,15 @@ target_path = "../LifetimeTarget"
 per_frame = true
 frame_limit = 3
 free_target_at_frame = 1
+
+[node name="SignalTarget" type="Node2D" parent="."]
+
+[node name="Pulse" type="Timer" parent="."]
+wait_time = 0.02
+autostart = true
+
+[node name="SensSignal" type="SensRunner" parent="."]
+script_path = "res://programs/g2-signal.sens"
+property_name = "position:x"
+signal_source = "../Pulse"
+frame_limit = 1
