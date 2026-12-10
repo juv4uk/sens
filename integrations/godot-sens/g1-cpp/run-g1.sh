@@ -38,7 +38,7 @@ for marker in \
     'SENS_G1_NODE_MUTATION=PASS' \
     'SENS_G1_UNKNOWN_REJECTED=PASS' \
     'SENS_G1_WRONG_KIND_REJECTED=PASS' \
-    'SENS_G1_STALE_GENERATION_REJECTED=PASS'; do
+    'SENS_G1_STALE_HANDLE_REJECTED=PASS'; do
     grep -q "$marker" <<<"$game_output"
 done
 

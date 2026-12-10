@@ -83,6 +83,13 @@ bool SensG1Runner::create_session() {
     context_ = std::make_unique<SensG1NodeContext>();
     context_->owner = this;
     context_->target_path = target_path_;
+    Node *bound_target = get_node_or_null(target_path_);
+    if (bound_target == nullptr || !bound_target->is_inside_tree()) {
+        UtilityFunctions::push_error("SENS G1: configured target Node is not live");
+        context_.reset();
+        return false;
+    }
+    context_->target_instance_id = bound_target->get_instance_id();
     context_->generation = generation_;
     context_->active_generation = generation_;
     // Godot invokes _ready on its main thread. The SENS ABI is thread-affine;
@@ -169,10 +176,10 @@ void SensG1Runner::_ready() {
         return;
     }
 
-    if (test_mode_ == TEST_STALE_GENERATION) {
-        // Revoke the token while the physical SENS program still holds the
-        // registered capability. Its callback must fail before Node access.
-        context_->active_generation = generation_ + 1;
+    if (test_mode_ == TEST_STALE_HANDLE) {
+        // Simulate a revoked ObjectID while retaining the path. The callback
+        // must reject a new/replaced instance at that same path.
+        ++context_->target_instance_id;
     }
 
     const EvalOutput result = evaluate_physical_file(
@@ -235,12 +242,12 @@ void SensG1Runner::_ready() {
                 String(result.message.c_str())
             );
         }
-    } else if (test_mode_ == TEST_STALE_GENERATION) {
+    } else if (test_mode_ == TEST_STALE_HANDLE) {
         if (rejected) {
-            UtilityFunctions::print("SENS_G1_STALE_GENERATION_REJECTED=PASS");
+            UtilityFunctions::print("SENS_G1_STALE_HANDLE_REJECTED=PASS");
         } else {
             UtilityFunctions::push_error(
-                String("SENS G1 stale generation was not rejected: ") +
+                String("SENS G1 stale target identity was not rejected: ") +
                 String(result.message.c_str())
             );
         }
@@ -276,11 +283,14 @@ extern "C" int32_t sens_g1_move_target_x_by_one(
     }
 
     godot::Node *candidate = owner->get_node_or_null(context->target_path);
+    if (candidate == nullptr ||
+        candidate->get_instance_id() != context->target_instance_id) {
+        return -5; // Stale or replaced Node instance at the configured path.
+    }
     godot::Node2D *target = godot::Object::cast_to<godot::Node2D>(candidate);
-    if (target == nullptr ||
-        !target->is_inside_tree() ||
+    if (target == nullptr || !target->is_inside_tree() ||
         target->is_queued_for_deletion()) {
-        return -5; // Missing, freed, queued, or wrong-kind Node.
+        return -6; // Wrong-kind, outside-tree, or queued-for-deletion Node.
     }
 
     godot::Vector2 position = target->get_position();
