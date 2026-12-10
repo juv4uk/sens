@@ -18,6 +18,18 @@ pub const PROCESSOR_COUNT: &str = "система-процесорів";
 pub const PROCESSOR_COUNT_WIDTH: usize = 48;
 pub const PROCESSOR_COUNT_MAX: u64 = (1u64 << (PROCESSOR_COUNT_WIDTH - 1)) - 1;
 
+/// Surface name for physically installed RAM, in kibibytes.
+///
+/// `GetPhysicallyInstalledSystemMemory` returns kilobytes from SMBIOS, not the
+/// OS-visible total: firmware reservations and integrated graphics carve-outs
+/// are already subtracted. The two numbers legitimately differ, so this
+/// surface says what it measures.
+pub const PHYSICAL_MEMORY_KB: &str = "система-память-кілобайтів";
+
+/// A 64-bit kibibyte count needs a domain whose positive range covers it.
+/// D48 positive maximum is 2^47-1 KiB — about 128 PiB, far beyond any machine.
+pub const PHYSICAL_MEMORY_KB_WIDTH: usize = 48;
+
 /// Surface name for the number of active Windows processor groups.
 pub const PROCESSOR_GROUP_COUNT: &str = "система-груп-процесорів";
 
@@ -33,6 +45,7 @@ pub fn install() {
     {
         sens::register_capability(PROCESSOR_COUNT, evaluate_processor_count);
         sens::register_capability(PROCESSOR_GROUP_COUNT, evaluate_processor_group_count);
+        sens::register_capability(PHYSICAL_MEMORY_KB, evaluate_physical_memory_kb);
     }
 }
 
@@ -40,7 +53,7 @@ pub fn install() {
 pub fn platform_capabilities() -> &'static [&'static str] {
     #[cfg(all(windows, target_arch = "x86_64"))]
     {
-        &[PROCESSOR_COUNT, PROCESSOR_GROUP_COUNT]
+        &[PROCESSOR_COUNT, PROCESSOR_GROUP_COUNT, PHYSICAL_MEMORY_KB]
     }
     #[cfg(not(all(windows, target_arch = "x86_64")))]
     {
@@ -94,6 +107,97 @@ fn evaluate_processor_group_count(
         ));
     }
     exact_word(count, PROCESSOR_GROUP_COUNT_WIDTH, PROCESSOR_GROUP_COUNT, span)
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+fn evaluate_physical_memory_kb(
+    arguments: &[(Value, Span)],
+    _environment: &Environment,
+    span: Span,
+) -> Result<Value, LanguageError> {
+    if !arguments.is_empty() {
+        return Err(LanguageError::new(
+            ErrorKind::Arity,
+            format!("{PHYSICAL_MEMORY_KB} expects exactly zero arguments"),
+            span,
+        ));
+    }
+
+    let kibibytes = observed_physical_memory_kb().ok_or_else(|| {
+        LanguageError::new(
+            ErrorKind::MechanismUnavailable,
+            format!(
+                "{PHYSICAL_MEMORY_KB}: GetPhysicallyInstalledSystemMemory failed;                  SMBIOS data may be unavailable on this machine"
+            ),
+            span,
+        )
+    })?;
+
+    if kibibytes == 0 {
+        return Err(LanguageError::new(
+            ErrorKind::MechanismUnavailable,
+            format!("{PHYSICAL_MEMORY_KB}: firmware reported zero installed memory"),
+            span,
+        ));
+    }
+
+    exact_word_u64(kibibytes, PHYSICAL_MEMORY_KB_WIDTH, PHYSICAL_MEMORY_KB, span)
+}
+
+/// Exact-word constructor for a 64-bit observation.
+///
+/// `exact_word` takes `u32`; RAM in kibibytes does not fit there (16 GiB is
+/// 16 777 216 KiB). The bit loop is written to be correct for widths above 32
+/// instead of shifting a `u32` past its own range.
+#[cfg(all(windows, target_arch = "x86_64"))]
+fn exact_word_u64(
+    value: u64,
+    width: usize,
+    surface: &str,
+    span: Span,
+) -> Result<Value, LanguageError> {
+    let positive_max = (1u64 << (width - 1)) - 1;
+    if !sens::BinaryNumber::is_numeric_domain_width(width) || value > positive_max {
+        return Err(LanguageError::new(
+            ErrorKind::NumericOverflow,
+            format!("{surface}: observed value {value} does not fit positive D{width}"),
+            span,
+        ));
+    }
+
+    let bits: Vec<u8> = (0..width)
+        .rev()
+        .map(|shift| if shift < 64 { ((value >> shift) & 1) as u8 } else { 0 })
+        .collect();
+    let exact = sens::BinaryNumber::from_numeric_domain_bits(width, &bits).ok_or_else(|| {
+        LanguageError::new(
+            ErrorKind::NumericOverflow,
+            format!("{surface}: could not construct exact D{width} result"),
+            span,
+        )
+    })?;
+    Ok(Value::BinaryNumber(Box::new(exact)))
+}
+
+/// Physically installed RAM in kibibytes, or `None` when firmware data is
+/// unavailable.
+#[cfg(all(windows, target_arch = "x86_64"))]
+fn observed_physical_memory_kb() -> Option<u64> {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetPhysicallyInstalledSystemMemory(total_memory_in_kilobytes: *mut u64) -> i32;
+    }
+
+    let mut kibibytes: u64 = 0;
+    // SAFETY: the out-parameter is a valid, properly aligned `u64` on this
+    // stack frame. The call writes at most one `ULONGLONG` and returns a BOOL;
+    // a zero return means the value must not be read, which is checked below.
+    let ok = unsafe { GetPhysicallyInstalledSystemMemory(&mut kibibytes) };
+    if ok == 0 {
+        None
+    } else {
+        Some(kibibytes)
+    }
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]
@@ -158,7 +262,10 @@ mod tests {
     fn platform_capabilities_match_the_target() {
         let declared = platform_capabilities();
         if cfg!(all(windows, target_arch = "x86_64")) {
-            assert_eq!(declared, &[PROCESSOR_COUNT, PROCESSOR_GROUP_COUNT]);
+            assert_eq!(
+                declared,
+                &[PROCESSOR_COUNT, PROCESSOR_GROUP_COUNT, PHYSICAL_MEMORY_KB]
+            );
         } else {
             assert!(declared.is_empty(), "non-Windows targets must declare no Win32 capabilities");
         }
@@ -178,6 +285,20 @@ mod tests {
     }
 
     #[test]
+    #[test]
+    fn d48_covers_any_plausible_physical_memory_reading() {
+        // 16 GiB is 16 777 216 KiB — far beyond u32's positive D24 range, which
+        // is why this surface uses D48 and a u64 constructor.
+        const SIXTEEN_GIB_KIB: u64 = 16 * 1024 * 1024;
+        let positive_max = (1u64 << (PHYSICAL_MEMORY_KB_WIDTH - 1)) - 1;
+        assert!(
+            SIXTEEN_GIB_KIB < positive_max,
+            "D{PHYSICAL_MEMORY_KB_WIDTH} must hold 16 GiB in KiB"
+        );
+        assert_eq!(PHYSICAL_MEMORY_KB_WIDTH, 48);
+        assert!(sens::BinaryNumber::is_numeric_domain_width(PHYSICAL_MEMORY_KB_WIDTH));
+    }
+
     fn d24_covers_the_full_win32_word_group_count_range() {
         assert_eq!(PROCESSOR_GROUP_COUNT_WIDTH, 24);
         assert!(PROCESSOR_GROUP_COUNT_MAX >= u64::from(u16::MAX));

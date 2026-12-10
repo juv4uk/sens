@@ -11,6 +11,7 @@
 |---|---|---|
 | `система-процесорів` | `GetActiveProcessorCount(ALL_PROCESSOR_GROUPS)` | D48, повний позитивний діапазон DWORD |
 | `система-груп-процесорів` | `GetActiveProcessorGroupCount()` | D24, повний позитивний діапазон WORD |
+| `система-память-кілобайтів` | `GetPhysicallyInstalledSystemMemory()` | D48, кілобайти; `u64`, бо 16 GiB не вміщується в D24 |
 
 Це реальні запити до Win32, а не дані з фікстур. D48/D24 вибрані з урахуванням того,
 що Dn у SENS — signed two's-complement: D12 має 2047 як найбільше додатне значення,
