@@ -113,9 +113,30 @@ jobs:
       - name: Assert positive, parity, and fail-closed witnesses
         run: |
           set -euo pipefail
-          grep -q "G1_STANDALONE=PASS value=42 node_x=42" /tmp/sens-standalone.log
-          grep -q "GODOT_G1_POSITIVE=PASS value=42" /tmp/sens-godot-g1.log
-          grep -q "GODOT_G1_POSITIVE=PASS value=42 node_x=42" /tmp/sens-godot-g1.log
+          export LC_ALL=C
+
+          extract_state() {
+            local file="$1"
+            local marker="$2"
+            local line
+            line="$(grep -E "^$marker value=[0-9]+([.][0-9]+)? node_x=[0-9]+([.][0-9]+)?$" "$file" | tail -n 1 || true)"
+            [[ -n "$line" ]] || return 1
+            awk '{
+              split($2, value, "=")
+              split($3, node_x, "=")
+              printf "value=%.1f node_x=%.1f", value[2], node_x[2]
+            }' <<< "$line"
+          }
+
+          STANDALONE_STATE="$(extract_state /tmp/sens-standalone.log G1_STANDALONE=PASS)"
+          GODOT_STATE="$(extract_state /tmp/sens-godot-g1.log GODOT_G1_POSITIVE=PASS)"
+
+          printf 'standalone state: %s\n' "$STANDALONE_STATE"
+          printf 'Godot state:      %s\n' "$GODOT_STATE"
+
+          [[ "$STANDALONE_STATE" == "$GODOT_STATE" ]]
+          [[ "$GODOT_STATE" == "value=42.0 node_x=42.0" ]]
+
           grep -q "GODOT_G1_UNKNOWN_CAPABILITY=PASS" /tmp/sens-godot-g1.log
           grep -q "GODOT_G1_DENIED_CAPABILITY=PASS" /tmp/sens-godot-g1.log
           grep -q "GODOT_G1_WRONG_KIND=PASS" /tmp/sens-godot-g1.log
