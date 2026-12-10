@@ -62,8 +62,8 @@
 | Сховище | `BTreeMap<String, HostHandler>` (`capabilities.rs:62`) | `HashMap<CoreDomainIdentity, SensHostFn>` (`:67`) |
 | Реєстрація | `register_capability(name, handler)` | `register_sens_capability(identity, handler)` |
 | Обробник | `HostHandler::Raw` або `Evaluated { arity, .. }` | `fn(CoreDomainIdentity, &[Value], &Environment, Span) -> Result<Value, LanguageError>` |
-| **Гейт політики** | **є** — `is_host_capability_allowed(name)` | `NOT_VERIFIED` |
-| Помилка при відмові | `MechanismUnavailable`: «host capability forbidden by session policy» | `NOT_VERIFIED` |
+| **Гейт політики** | **за іменем** — `is_host_capability_allowed(name)` | **усе-або-нічого** — `are_exact_host_capabilities_allowed()` (bool) |
+| Помилка при відмові | `MechanismUnavailable`: «host capability forbidden by session policy: {name}» | `MechanismUnavailable`: «exact host capability forbidden by session policy: {sens}» |
 
 **Гейт підтверджено в джерелі** (`capabilities.rs:164`):
 
@@ -86,6 +86,11 @@ CapabilityLookup::Present(_) if !environment.is_host_capability_allowed(name) =>
 
 Реєстр за тотожністю призначений для іншого: прив'язати механізм до **вже
 наявної** точної функції SENS, не створюючи нової семантики.
+
+**Уточнення (перевірено в джерелі, `capabilities.rs:229`):** гейт реєстру за
+тотожністю — це **один булів** `are_exact_host_capabilities_allowed()`, тобто
+«усе або нічого», а не перевірка за іменем. Для ігрового рушія, де треба
+дозволити рівно одну здатність із багатьох, це непридатний інструмент.
 
 ### 1.6 Що повертає `installed_capabilities()`
 
@@ -174,8 +179,8 @@ fn(CoreDomainIdentity, &[Value], &Environment, Span) -> Result<Value, LanguageEr
 
 - що `load_core_library` не має прихованої залежності від робочої директорії;
 - що сесію можна перестворити дешево (для гарячого перезавантаження);
-- що `sens_registry` (за тотожністю) гейтиться політикою сесії — у джерелі гейт
-  знайдено лише для іменового реєстру.
+- що реєстру за тотожністю достатньо для вибіркових дозволів: його гейт —
+  єдиний булів, не перелік імен.
 
 **Жоден із цих пунктів не можна переносити в `PASS` без прогону.**
 
