@@ -428,18 +428,68 @@ fn physical_d5_multiplication_enforces_the_4096_bit_runtime_budget() {
 
 
 #[cfg(feature = "physical-t5m")]
+fn standalone_eval_from_same_t5m_bytes(
+    physical_bytes: &[u8],
+) -> Result<String, sens::PhysicalT5ExecutionDiagnostic> {
+    // This is the standalone SENS half of the same-carrier parity witness:
+    // decode the exact same input bytes with the single canonical Zig transport,
+    // then let the public SENS reader/runtime own admission and execution.
+    let decoded = sens_transport::zig_transport::decode_t5m_exact_words(physical_bytes)
+        .expect("standalone canonical Zig T5M decode");
+    let words = decoded
+        .into_iter()
+        .map(|word| {
+            sens::ExactDomainWord::from_physical_width_bits(word.width, &word.bits)
+                .expect("the exact physical words are admitted by SENS")
+        })
+        .collect::<Vec<_>>();
+    let program = sens::PhysicalT5Program::from_exact_domain_words_owned_with_diagnostics(words)
+        .expect("standalone SENS physical program admission");
+
+    let mut session = sens::Session {
+        environment: sens::Environment::root(),
+    };
+    sens::load_core_library(&mut session).expect("trusted standalone Core4 bootstrap");
+    session.environment = session
+        .environment
+        .clone()
+        .with_host_capability_allowlist(Vec::new())
+        .with_process_allowlist(Vec::new())
+        .with_fs_read_roots(Vec::new())
+        .with_fs_write_roots(Vec::new())
+        .with_tcp_connect_allowlist(Vec::new())
+        .with_tcp_listen_allowlist(Vec::new());
+    session.environment.activate_untrusted_runtime_limits();
+
+    let result = program.execute_with_diagnostics(&mut session)?;
+    let mut response = result.output.join("\\n");
+    if !response.is_empty() {
+        response.push('\\n');
+    }
+    response.push_str(&result.value.to_string());
+    Ok(response)
+}
+
+#[cfg(feature = "physical-t5m")]
+fn write_read_physical_sens(stem: &str, physical: &[u8]) -> Vec<u8> {
+    let path = std::env::temp_dir().join(format!(
+        "sens-embed-{stem}-{}.sens",
+        std::process::id()
+    ));
+    std::fs::write(&path, physical).expect("write one physical .sens carrier");
+    let bytes = std::fs::read(&path).expect("read the same physical .sens carrier as bytes");
+    std::fs::remove_file(&path).expect("remove temporary physical .sens carrier");
+    assert_eq!(bytes, physical);
+    bytes
+}
+
+#[cfg(feature = "physical-t5m")]
 #[test]
 fn raw_physical_sens_file_executes_through_shared_zig_and_sens_runtime() {
     let physical = encode_t5m_from_exact_word_records(&addition_records());
-    let path = std::env::temp_dir().join(format!(
-        "sens-embed-physical-{}.sens",
-        std::process::id()
-    ));
-    std::fs::write(&path, &physical).expect("write physical .sens bytes");
-    let bytes = std::fs::read(&path).expect("read physical .sens bytes");
-    std::fs::remove_file(&path).expect("remove temporary physical .sens file");
+    let bytes = write_read_physical_sens("positive-parity", &physical);
 
-    unsafe {
+    let embedded = unsafe {
         let session = sens_embed::sens_embed_session_new();
         assert!(!session.is_null());
         let mut diagnostic = sens_embed::SensEmbedEvalDiagnostic::default();
@@ -450,10 +500,65 @@ fn raw_physical_sens_file_executes_through_shared_zig_and_sens_runtime() {
             0
         );
         assert_eq!(diagnostic.status, sens_embed::SENS_EMBED_RESULT_OK);
-        assert_eq!(CStr::from_ptr(diagnostic.value_or_message).to_string_lossy(), "3");
+        let text = CStr::from_ptr(diagnostic.value_or_message)
+            .to_string_lossy().into_owned();
         sens_embed::sens_embed_eval_diagnostic_free(&mut diagnostic);
         sens_embed::sens_embed_session_free(session);
-    }
+        text
+    };
+    let standalone = standalone_eval_from_same_t5m_bytes(&bytes)
+        .expect("the same physical bytes execute in standalone SENS");
+    assert_eq!(embedded, "3");
+    assert_eq!(embedded, standalone, "Godot-facing embedding and standalone SENS must read the same carrier");
+}
+
+#[cfg(feature = "physical-t5m")]
+#[test]
+fn raw_t5m_same_carrier_error_matches_standalone_sens_diagnostic() {
+    let physical = encode_t5m_from_exact_word_records(&type_error_records());
+    let bytes = write_read_physical_sens("negative-parity", &physical);
+
+    let embedded = unsafe {
+        let session = sens_embed::sens_embed_session_new();
+        assert!(!session.is_null());
+        let mut diagnostic = sens_embed::SensEmbedEvalDiagnostic::default();
+        assert_eq!(
+            sens_embed::sens_embed_eval_t5m(
+                session, bytes.as_ptr(), bytes.len(), &mut diagnostic
+            ),
+            0
+        );
+        let message = CStr::from_ptr(diagnostic.value_or_message)
+            .to_string_lossy().into_owned();
+        let observed = (
+            diagnostic.status,
+            diagnostic.error_kind,
+            diagnostic.span_start,
+            diagnostic.span_end,
+            diagnostic.physical_form_index,
+            diagnostic.physical_word_start,
+            diagnostic.physical_word_end,
+            message,
+        );
+        sens_embed::sens_embed_eval_diagnostic_free(&mut diagnostic);
+        sens_embed::sens_embed_session_free(session);
+        observed
+    };
+
+    let standalone = standalone_eval_from_same_t5m_bytes(&bytes)
+        .expect_err("the same physical bytes must produce the same SENS type error");
+    assert_eq!(embedded.0, sens_embed::SENS_EMBED_RESULT_LANGUAGE_ERROR);
+    assert_eq!(embedded.1, sens_embed::SENS_EMBED_ERROR_TYPE);
+    assert_eq!(embedded.1, match standalone.error.kind {
+        sens::ErrorKind::Type => sens_embed::SENS_EMBED_ERROR_TYPE,
+        _ => panic!("standalone diagnostic must preserve the type error kind"),
+    });
+    assert_eq!(embedded.2, standalone.error.span.start as u64);
+    assert_eq!(embedded.3, standalone.error.span.end as u64);
+    assert_eq!(embedded.4, standalone.physical_form_index as u64);
+    assert_eq!(embedded.5, standalone.physical_word_start as u64);
+    assert_eq!(embedded.6, standalone.physical_word_end as u64);
+    assert_eq!(embedded.7, standalone.error.message);
 }
 
 #[cfg(feature = "physical-t5m")]
