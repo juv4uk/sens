@@ -89,6 +89,28 @@ int32_t sens_embed_register_unary(SensEmbedSession *session,
                                   SensEmbedUnaryFn callback,
                                   void *context);
 
+/*
+ * lib.rs:424. Двійковий канал значень (ABI v5).
+ *
+ * Виконує `source` і, якщо результат має канонічний двійковий кадр домену,
+ * пише його щільно упакованими бітами (8 біт на байт, MSB-first, без
+ * доповнення) у `*out_bytes`, довжину в байтах у `*out_len`, значущу
+ * довжину в бітах у `*out_bit_len`.
+ *
+ * Повертає: 0 — успіх; 1 — у значення немає канонічного двійкового кадру
+ * (fail-closed, нічого не записано); 2 — помилка розбору/виконання, текст
+ * у `*out_error` (звільняти `sens_embed_free_string`).
+ *
+ * Ширина домену їде всередині кадру: хост НЕ має виводити домен із
+ * кількості байтів.
+ */
+int32_t sens_embed_eval_binary(SensEmbedSession *session,
+                               const char *source,
+                               uint8_t **out_bytes,
+                               uintptr_t *out_len,
+                               uintptr_t *out_bit_len,
+                               char **out_error);
+
 /* lib.rs:505 */
 void sens_embed_free_bits(uint8_t *bytes, uintptr_t len);
 
