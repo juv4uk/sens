@@ -114,7 +114,9 @@ bool SensRunner::run() {
 
     // Механічний запис. Значення — з SENS, не з цього файлу.
     const double value = text.to_float();
-    set(property_name, value);
+    // set("position:x") не діє на індексовану підвластивість — потрібен
+    // set_indexed із NodePath. Це підтверджено прогоном: значення лишалось 0.0.
+    set_indexed(NodePath(property_name), value);
 
     // Зчитуємо НЕ через get("position:x"): індексований get повертає null.
     // Читаємо саму властивість, щоб свідок доводив реальну зміну стану.
