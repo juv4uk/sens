@@ -285,3 +285,65 @@ fn the_denied_call_succeeds_byte_for_byte_once_declared() {
     assert_eq!(success.value.to_string(), "t");
     assert_eq!(recorded().len(), 1, "дозволений виклик дійшов до моста рівно раз");
 }
+
+// --- Приклад гри: справжній файл .sens, а не псевдокод -------------------
+
+#[test]
+fn the_example_game_script_is_a_real_sens_program() {
+    // Критерій 2: проєкт містить СПРАВЖНІЙ файл .sens.
+    //
+    // Перевіряємо не «схоже на SENS», а що його розбирає той самий читач,
+    // який розбирає будь-яку програму мови.
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../docs/integrations/godot-sens/examples/player.sens");
+    let source = std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("не читається {}: {error}", path.display()));
+
+    let expressions = sens::parse(&source)
+        .unwrap_or_else(|error| panic!("приклад не розбирається як SENS: {error:?}"));
+
+    assert_eq!(
+        expressions.len(),
+        3,
+        "три форми: визначити handle, поставити властивість, прочитати назад"
+    );
+
+    // І він справді виконується — тим самим runtime, що й у Godot.
+    register_stubs();
+    reset_recorded();
+    let mut session = game_profile(&[HANDLE, SET_PROPERTY, "godot-node-get-property"]);
+    sens::register_evaluated_capability("godot-node-get-property", 2, godot_node_get_property);
+    sens::eval_program(&source, &mut session)
+        .unwrap_or_else(|error| panic!("приклад не виконується: {error:?}"));
+
+    let calls = recorded();
+    assert!(
+        calls.iter().any(|call| call.property == "position"),
+        "приклад мусить поставити властивість position: {calls:?}"
+    );
+}
+
+fn godot_node_get_property(
+    arguments: &[(Value, Span)],
+    _environment: &Environment,
+    span: Span,
+) -> Result<Value, LanguageError> {
+    let property = match &arguments[1].0 {
+        Value::String(text) => text.to_string(),
+        other => {
+            return Err(LanguageError::new(
+                sens::ErrorKind::Type,
+                format!("ім'я властивості мусить бути рядком, отримано {other:?}"),
+                span,
+            ))
+        }
+    };
+    RECORDED.with(|slot| {
+        slot.borrow_mut().push(Call {
+            node: "Player".to_string(),
+            property,
+            value: "<read>".to_string(),
+        })
+    });
+    Ok(Value::Bool(true))
+}
