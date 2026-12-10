@@ -237,3 +237,65 @@ G1 не потребує повного Script Editor plugin: простий run
 ---
 
 **Поточний результат станом на 10.12.2026:** аудит семантичної влади, публічної SENS embedding-поверхні, T5M фізичного шляху та Godot Rust API виконано на main@d72f9f0e44c1b6473ce341c253ed1d36dca4bf75. Це research evidence, не G0 PASS. Жодного working Godot extension, runtime embedding, language registration, Node mutation, parity witness або platform support ще не заявлено. Наступний доказовий крок — compile/load smoke для ScriptLanguageExtension + ScriptExtension, потім G1 runner із фізичним .sens.
+
+
+---
+
+## 9. Поточна координаторська звірка — 10.12.2026
+
+**Цей розділ є актуальним знімком стану й замінює застарілі припущення попередніх розділів щодо HEAD, ABI та готовності G0/G1.** Він не змінює семантичну владу й не є твердженням про злиття stacked-компонентів у `main`.
+
+**Точний `main`:** `521a4fcae85d629922a9e5875a392e66647c6690`.  
+**Канонічна задача:** [#6655](https://github.com/juv4uk/sens/issues/6655).  
+**Архітектурний документ:** [Draft PR #6656](https://github.com/juv4uk/sens/pull/6656).
+
+### 9.1 Семантична влада та публічне SENS embedding API
+
+- `CURRENT.md` і чинний [Contract 12.0](../../../contracts/language-contract-12.lisp) залишаються джерелами влади. Contract 12.0 має статус `owner-ratified-active`; його власницька ратифікація датована 25.10.2026.
+- Contract 13 та Domain Table 2 залишаються проєктами. Цей інтеграційний напрям не використовує їх як ратифіковану семантику.
+- Публічний `crates/sens` експортує `Session`, `Environment`, `ExactDomainWord`, `PhysicalT5Program`, `parse`, `parse_exact_domain_source`, `eval_exact_domain_program` та `eval_parsed_expressions`. Для фізичного `.sens` потрібен `ExactDomainWord` / `PhysicalT5Program` шлях; текстовий `eval_program` не є декодером T5M.
+- `Session` не можна вважати потокобезпечним: його стан використовує `Rc<RefCell<...>>`. Перший Godot runner створює, виконує та знищує сесію у головному потоці.
+- Ідентичність лишається `exact bits + exact domain + admitted/proved law`. Адаптер не може виводити функцію з назви чи ширини й не може оголошувати Godot API новими SENS-примітивами.
+
+### 9.2 Що є в main, а що — лише у stacked-кандидатах
+
+У поточному `main` інтеграційний Rust adapter **не є G1**: його ABI — v6, `.sens` читається через `read_to_string`, використовується текстовий `sens_embed_eval`, `on_main_thread()` є заглушкою, а тіло callback не змінює Godot Node. Цей legacy skeleton не можна подавати як фізичне виконання T5M.
+
+Фізичний embedding кандидат розробляється окремим stacked PR [#6679](https://github.com/juv4uk/sens/pull/6679), ABI v9, head `866bea82415dd6f264f39ea83e51f3a5da336fa5`. Його focused exact-head ABI/transport receipts мають статус SUCCESS (push [48480011530](https://github.com/juv4uk/sens/actions/runs/48480011530), PR [48480011496](https://github.com/juv4uk/sens/actions/runs/48480011496)). Це компонентний доказ physical ingress/embedding, а не доказ виконання всередині Godot. PR залишається Draft і базується на окремому prerequisite branch.
+
+Пов'язаний спільний Zig transport [#6680](https://github.com/juv4uk/sens/pull/6680) та SENS-owned physical diagnostics [#6692](https://github.com/juv4uk/sens/pull/6692) мають окремі focused component receipts. Вони також не є злитими в main залежностями й не дають права переносити їхній PASS на повний G1.
+
+### 9.3 G0 — фактичні свідки
+
+- Обрана стабільна ціль — **Godot 4.7.2 stable**, а не 4.8 RC. Перший перевірюваний target — Linux x86_64.
+- Native `ScriptLanguageExtension` registration smoke [run 48476902774](https://github.com/juv4uk/sens/actions/runs/48476902774) завершився SUCCESS: лог містить реєстрацію/перерахування/від'єднання мови. Але тестовий клас не реалізує чотири потрібні virtual callbacks (`_debug_get_current_stack_info`, `_init`, `_frame`, `_finish`). Отже, **registration smoke = PASS; повний ScriptLanguage = NOT_VERIFIED**.
+- Окремий raw-C GDExtension smoke на SHA `17bac76c24399005394623edf2593bb937e5d2e3`, run [48480418155](https://github.com/juv4uk/sens/actions/runs/48480418155), завершився FAILURE через abort/exit 134 під час editor import. Його не можна називати G0 PASS.
+- C++ GDExtension на основі офіційного `godot-cpp 10.0.0-stable` є поточним bridge-кандидатом G1; його точний compile/load свідок ще очікується. G0 не означає повної інтеграції ScriptLanguage у редакторі.
+
+### 9.4 G1 — єдиний поточний C++ write-set
+
+PR [#6698](https://github.com/juv4uk/sens/pull/6698) — єдиний власник `integrations/godot-sens/g1-cpp/**` і `.github/workflows/godot-physical-g1-cpp.yml`. Його актуальний head: `c3e238bfab79a91e0b6ff0e12bbb9690e8de53a8`; base — ABI v9 candidate `866bea82415dd6f264f39ea83e51f3a5da336fa5`. Diff містить 14 файлів тільки в оголошеному Godot-owned write-set. Конкурентний PR #6699 закрито; повторно створювати чи розвивати другий bridge у тих самих файлах не можна.
+
+Запланований та реалізований у кандидаті шлях:
+
+1. Godot `FileAccess::get_buffer()` читає фізичні байти `.sens`.
+2. C++ передає незмінену послідовність байтів до `sens_embed_eval_t5m` (ABI v9).
+3. `sens-embed` використовує єдиний canonical Zig T5M decoder.
+4. SENS виконує exact-domain admission та `PhysicalT5Program` через чинний runtime/Session.
+5. SENS викликає одну session-local typed unary capability з opaque Node handle. У SENS не передаються native pointers.
+6. Синхронний main-thread callback повторно знаходить Node, перевіряє owner, generation, liveness, тип і точний handle token, а потім змінює `Node2D.position.x` з 41 на 42. Значення 42 (40 + 2) обчислює SENS.
+7. Standalone runner виконує той самий фізичний файл через той самий ABI та перевіряє як значення SENS, так і callback-side результат `node_x=42`.
+
+Negative witnesses у кандидатові охоплюють невідому capability, відсутню реєстрацію (deny-by-default), неправильний kind handle, застарілу generation, невідповідний opaque handle token та malformed T5M. Вони мають підтвердити відмову без мутації Node.
+
+Для head `c3e238bfab79a91e0b6ff0e12bbb9690e8de53a8` exact-head push [48481585721](https://github.com/juv4uk/sens/actions/runs/48481585721) та PR [48481594025](https://github.com/juv4uk/sens/actions/runs/48481594025) наразі мають статус **QUEUED**. До завершення обох запусків із фактичними логами/маркерами Godot і standalone parity **G1 = NOT_VERIFIED**. Сам код, наявність workflow або успішні залежні component tests не замінюють end-to-end witness.
+
+### 9.5 Межі та наступні ворота
+
+- Поточний C++ bridge — кандидат для першого вертикального зрізу, а не доказ, що C++ загалом кращий за Rust. Вибір можна закріпити лише після exact-head compile/load/run evidence; legacy Rust skeleton не є рівноцінним кандидатом G1.
+- G1 обмежений Godot 4.7.2 stable на Linux x86_64. Windows, macOS, Android, Web та iOS лишаються `NOT_VERIFIED`.
+- Повноцінні `ScriptLanguageExtension` / `ScriptExtension`, script-resource lifecycle, diagnostics у редакторі, completion, debugger і profiling — окремий G3; вони не випливають із G1.
+- Не змінювати Contract 12.0, ратифіковані таблиці, core evaluator або центральний CI для цього доказу. Не додавати workflow concurrency/cancel-in-progress, що скасовує чи замінює попередні runs.
+- Не зливати stacked G1 окремо від його ABI/transport/diagnostics prerequisites. Кожен acceptance receipt має бути прив'язаний до точного SHA, а не до попереднього head.
+
+**Поточний координаторський вердикт:** SENS API inventory — INSPECTED; physical ABI/transport/diagnostics — component PASS на зазначених stacked heads; G0 registration smoke — PASS з неповною мовою редактора; raw-C smoke — FAILURE на вказаному head; C++ G1 exact-head runs — QUEUED; повний Godot G1 — **NOT_VERIFIED**. Жодна зміна main або семантичної влади цим оновленням не заявляється.
