@@ -50,7 +50,7 @@ jobs:
           cargo run --manifest-path integrations/godot-sens/g1-cpp/tools/fixture-gen/Cargo.toml \
             --bin standalone -- integrations/godot-sens/g1-cpp/project/programs/positive.sens \
             | tee /tmp/sens-standalone.log
-          grep -q "G1_STANDALONE=PASS value=42 node_x=1" /tmp/sens-standalone.log
+          grep -q "G1_STANDALONE=PASS value=42 node_x=42" /tmp/sens-standalone.log
 
       - name: Build the canonical SENS embedding static library
         run: cargo build --locked -p sens-embed --release

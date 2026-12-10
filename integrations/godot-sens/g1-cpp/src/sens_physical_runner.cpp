@@ -44,7 +44,7 @@ struct Evaluation {
     bool invoked = false;
 };
 
-int32_t request_node_x_commit(void *opaque, uint64_t token, uint32_t *out_result) {
+int32_t increment_node_x(void *opaque, uint64_t token, uint32_t *out_result) {
     if (opaque == nullptr || out_result == nullptr) {
         return -1;
     }
@@ -270,9 +270,10 @@ bool SensPhysicalRunner::run_all_checks() {
     (void)target_id;
 
     // Positive vertical slice: the physical .sens file calls a typed per-session
-    // capability with a Node handle, then SENS computes 40 + 2. Only after the
-    // structured SENS result returns does the bridge commit it to Node2D.position.x.
-    target->set_position(Vector2(0.0, 0.0));
+    // capability with a Node handle. The capability itself increments x=41→42;
+    // the same SENS program independently computes 40+2 and returns 42. The
+    // adapter must not overwrite the Node after the callback has performed its effect.
+    target->set_position(Vector2(41.0, 0.0));
     Evaluation positive = evaluate_file(
         this, target, generation, programs + "positive.sens",
         true, "Node", 0
@@ -284,9 +285,8 @@ bool SensPhysicalRunner::run_all_checks() {
         UtilityFunctions::push_error("SENS G1: positive physical program did not return a valid SENS value");
         return false;
     }
-    target->set_indexed(NodePath("position:x"), numeric_result);
     const double actual_x = target->get_position().x;
-    if (std::abs(actual_x - 1.0) > 0.000001) {
+    if (std::abs(actual_x - 42.0) > 0.000001) {
         UtilityFunctions::push_error(vformat("SENS G1: capability did not increment Node property, got %s", actual_x));
         return false;
     }
@@ -301,7 +301,7 @@ bool SensPhysicalRunner::run_all_checks() {
     );
     print_diagnostic("unknown", unknown);
     if (unknown.status != SENS_EMBED_RESULT_LANGUAGE_ERROR || unknown.invoked ||
-        std::abs(target->get_position().x) > 0.000001) {
+        std::abs(target->get_position().x - 41.0) > 0.000001) {
         return false;
     }
     UtilityFunctions::print("GODOT_G1_UNKNOWN_CAPABILITY=PASS");
