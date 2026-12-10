@@ -1,0 +1,18 @@
+; Маніфест GDExtension для SENS-адаптера.
+;
+; `entry_symbol` — символ, який експортує зібрана бібліотека. godot-rust
+; генерує його з імені: `gdext_rust_init`. Якщо адаптер колись буде
+; переписано на C/C++, символ треба буде змінити тут і в коді разом.
+;
+; СТАТУС: NOT_VERIFIED — завантаження в Godot не перевірялося.
+
+[configuration]
+
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = "4.7"
+reloadable = true
+
+[libraries]
+
+linux.debug.x86_64 = "res://bin/libsens_godot.so"
+linux.release.x86_64 = "res://bin/libsens_godot.so"
