@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+
+
+[node name="Main" type="Node2D"]
+
+[node name="SensRunner" type="SensRunner" parent="."]
+script_path = "res://programs/g1-set-property.sens"
+property_name = "position:x"

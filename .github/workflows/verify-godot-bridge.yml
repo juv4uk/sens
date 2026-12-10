@@ -1,11 +1,12 @@
-# ТИМЧАСОВА перевірка G1-мосту Godot ↔ SENS.
+# Перевірка G1-мосту Godot ↔ SENS на реальному раннері.
 #
 # Навіщо окремий файл: у середовищі розробки немає ні cargo, ні компілятора
-# C, тому parity-свідок (integrations/godot-sens/parity/parity.c) не міг бути
-# зібраний локально. Цей workflow дає РЕАЛЬНИЙ прогін на раннері.
+# C, ні Godot. Цей workflow дає РЕАЛЬНИЙ прогін:
+#   A) parity-свідок БЕЗ Godot (доводить міст і fail-closed);
+#   B) повний вертикальний зріз У Godot 4.7.2 headless.
 #
-# Не є постійним: після отримання доказу видаляється.
-# Не змінює центральний CI. Без concurrency/cancel-in-progress.
+# Не змінює центральний CI. Без concurrency/cancel-in-progress —
+# кожен push має власний run.
 
 name: verify-godot-bridge
 
@@ -19,9 +20,13 @@ on:
       - '.github/workflows/verify-godot-bridge.yml'
   workflow_dispatch:
 
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_CPP_TAG: "10.0.0-stable"
+
 jobs:
   parity:
-    name: parity-свідок без Godot
+    name: A · parity без Godot
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -32,11 +37,9 @@ jobs:
           rustup toolchain install stable --profile minimal
           rustup default stable
           rustc --version
-          cargo --version
 
       - name: Встановити закріплений Zig
         run: |
-          # crates/sens/build.rs вимагає саме закріплену версію з .zig-version.
           PINNED="$(cat .zig-version)"
           echo "закріплено: $PINNED"
           python3 -m pip install --quiet "ziglang==${PINNED}"
@@ -48,9 +51,6 @@ jobs:
       - name: Зібрати sens-embed
         run: cargo build -p sens-embed --release
 
-      - name: Перевірити, що бібліотека є
-        run: ls -la target/release/libsens_embed.a
-
       - name: Зібрати parity-свідок
         run: |
           cc -std=c11 -Wall -Wextra -I crates/sens-embed/include \
@@ -61,10 +61,83 @@ jobs:
       - name: Прогнати parity-свідок
         run: ./parity integrations/godot-sens/programs
 
-      - name: Показати програми, які виконувались
-        if: always()
+  godot:
+    name: B · вертикальний зріз у Godot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    needs: parity
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Встановити Rust
         run: |
-          for f in integrations/godot-sens/programs/*.sens; do
-            echo "=== $f"
-            cat "$f"
-          done
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: Встановити закріплений Zig
+        run: |
+          PINNED="$(cat .zig-version)"
+          python3 -m pip install --quiet "ziglang==${PINNED}"
+          ZIG_BIN="$(python3 -c 'import ziglang, os; print(os.path.join(os.path.dirname(ziglang.__file__), "zig"))')"
+          echo "ZIG=$ZIG_BIN" >> "$GITHUB_ENV"
+
+      - name: Зібрати sens-embed
+        run: cargo build -p sens-embed --release
+
+      - name: Завантажити Godot
+        run: |
+          set -euo pipefail
+          URL="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          echo "тягнемо $URL"
+          curl -sSL --retry 3 -o godot.zip "$URL"
+          unzip -q godot.zip
+          BIN="Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          test -f "$BIN"
+          chmod +x "$BIN"
+          ./"$BIN" --version
+          echo "GODOT_BIN=$PWD/$BIN" >> "$GITHUB_ENV"
+
+      - name: Завантажити godot-cpp
+        run: |
+          git clone --depth 1 --branch "${GODOT_CPP_TAG}" \
+            https://github.com/godotengine/godot-cpp /tmp/godot-cpp
+          ls /tmp/godot-cpp
+
+      - name: Зібрати розширення
+        run: |
+          cmake -S integrations/godot-sens/godot -B /tmp/build-godot \
+            -DGODOT_CPP_PATH=/tmp/godot-cpp \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/build-godot -j "$(nproc)"
+
+      - name: Зібрати тестовий проєкт
+        run: |
+          set -euo pipefail
+          P=integrations/godot-sens/project
+          mkdir -p "$P/bin" "$P/programs"
+          cp /tmp/build-godot/libsens_godot.so "$P/bin/"
+          cp integrations/godot-sens/godot/sens_godot.gdextension "$P/bin/"
+          cp integrations/godot-sens/programs/*.sens "$P/programs/"
+          ls -R "$P"
+
+      - name: Прогнати Godot headless
+        run: |
+          set -euo pipefail
+          P=integrations/godot-sens/project
+          set +e
+          "$GODOT_BIN" --headless --path "$P" --quit-after 20 2>&1 | tee /tmp/godot.log
+          set -e
+          echo "--- рядки-свідки:"
+          grep -E "SENS_G1_" /tmp/godot.log || true
+
+      - name: Перевірити свідчення
+        run: |
+          set -euo pipefail
+          test -f /tmp/godot.log
+          grep -q "SENS_G1_RESULT=PASS" /tmp/godot.log || {
+            echo "НЕМАЄ SENS_G1_RESULT=PASS"; exit 1; }
+          grep -q "SENS_G1_VALUE=42" /tmp/godot.log || {
+            echo "НЕМАЄ SENS_G1_VALUE=42"; exit 1; }
+          grep -q "SENS_G1_PROPERTY=42" /tmp/godot.log || {
+            echo "НЕМАЄ SENS_G1_PROPERTY=42"; exit 1; }
+          echo "GODOT_VERTICAL_SLICE=PASS"
