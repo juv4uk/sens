@@ -1,7 +1,8 @@
 # G0: Godot 4.7.2 у середовищі агента — перевірено
 
-Напрям A. Статус: **механізм GDExtension доведено**, мова SENS тут **не
-виконується** — це перевірка моста, не мови.
+Статус: **G0 native GDExtension smoke**. Цей шлях перевіряє лише запуск рушія,
+завантаження extension і фактичний виклик `create_instance_func`. Мова SENS тут
+**не виконується** — це перевірка механізму, не мови.
 
 ---
 
@@ -35,18 +36,23 @@ $ ./smoke/run-smoke.sh /tmp/Godot_v4.7.2-stable_linux.x86_64
   [OK] розширення скомпільовано (4202752 Б)
   [OK] рушій знайшов розширення (extension_list.cfg)
   [OK] клас зареєстровано, вузол створено
-  [OPEN DEFECT] SIGSEGV при завершенні (сам прогін чистий)
+  [LEGACY INVALID RECEIPT] попередній скрипт виводив PASS попри SIGSEGV.
 
-SMOKE: PASS — механізм GDExtension працює
+Цей legacy лог **не є PASS**. Поточний smoke script fail-closed: він вимагає
+код виходу 0, відсутність Godot ERROR/SCRIPT ERROR та явний маркер
+`SENS_G0_NODE_INSTANCE_CREATED`. Для нового SHA остаточний результат має
+підтвердити окремий GitHub Actions workflow.
 ```
 
-| Критерій G1 | Стан |
+| Критерій | Стан |
 |---|---|
-| 1. Godot відкриває тестовий проєкт | **PASS** |
-| 2. Проєкт містить справжній `.sens` | **PASS** (файл є) |
-| 3. SENS runtime виконує програму | `NOT_VERIFIED` — немає `libsens_embed` |
-| 4. Одна дозволена capability | `NOT_VERIFIED` |
-| 5. Godot змінює властивість Node | `NOT_VERIFIED` |
+| Godot 4.7.2 запускається та відкриває smoke-проєкт | **PASS** лише за exact-head workflow |
+| GDExtension завантажується та реєструє клас | **PASS** лише за exact-head workflow |
+| Godot викликає `create_instance_func` для `SensSmokeNode` | **PASS** лише за маркера `SENS_G0_NODE_INSTANCE_CREATED` і чистого exit 0 |
+| Проєкт містить фізичний T5M `.sens` carrier | `NOT_VERIFIED` — `probe.sens` є UTF-8 проєкцією, не T5M bytes |
+| SENS runtime виконує фізичну програму | `NOT_VERIFIED` |
+| Дозволена SENS capability викликає host | `NOT_VERIFIED` |
+| Capability змінює властивість живого Node | `NOT_VERIFIED` |
 
 ---
 
@@ -192,34 +198,23 @@ return object;
 
 Перевірено: `SMOKE: PASS`, код 0, помилок 0.
 
-## Rust: перевірено, що недоступний
+## Межа цього G0 smoke
 
-Спробу зроблено, щоб не гадати:
+Цей тест навмисно не збирає `sens-embed`, не створює SENS Session і не
+виконує жодної SENS-програми. Тому доступність або недоступність Rust
+toolchain у конкретній пісочниці не змінює його G0 результат.
 
-```bash
-$ pip download rustup
-rustup-1.29.3-py3-none-manylinux_2_17_x86_64.whl   # менеджер Є
-
-$ rustup toolchain install stable --profile minimal
-info: syncing channel updates for stable-x86_64-unknown-linux-gnu
-error: could not download file from
-  'https://static.rust-lang.org/dist/channel-rust-stable.toml.sha256':
-  tls handshake eof
-```
-
-Отже: **менеджер `rustup` ставиться з pypi, а сам тулчейн — ні**.
-`static.rust-lang.org` закритий на рівні TLS, і обходу, як для Godot
-(github.com), для Rust немає: офіційні бінарники лежать саме там.
-
-Це єдина ланка між поточним станом і закритими критеріями 3–8.
+Для G1 використовується окремий ABI v9 шлях (#6679), де focused workflow
+встановлює pinned Rust 1.99.0 та Zig 0.16.0. Саме той шлях має довести
+фізичне T5M → SENS runtime → per-session Godot capability. Цей smoke не
+замінює і не передбачає цей доказ.
 
 ## Що це змінює для решти PR
 
-1. **Аргумент «немає Godot» більше не діє.** Godot ставиться за 30 секунд
-   з github.com.
-2. **Критерії G1 №1 і №2 закриті** — проєкт відкривається.
-3. **Лишається один справжній блокер:** `libsens_embed` вимагає `cargo`, а
-   `static.rust-lang.org` не в allowlist. Це єдина ланка, якої бракує.
+1. Аргумент «немає Godot» не є блокером: зафіксовано доступний реліз Godot 4.7.2.
+2. G0 smoke має окремо підтвердити load/register/instance-create на exact head.
+3. G1 залишається `NOT_VERIFIED`: потрібні фізичні T5M bytes, прийнятий ABI v9,
+   SENS runtime, одна explicit capability і реальна зміна властивості Node.
 
 ---
 
