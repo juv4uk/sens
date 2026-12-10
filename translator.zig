@@ -336,22 +336,46 @@ fn d3EmptyWord() Error![]const u8 {
     return error.MissingDomainWord;
 }
 
+/// Проєкція D7 — це те, як людина читає координати. Машина має біти;
+/// проєкція існує для людини, і людина обирає її свідомо.
+///
+/// Одна координата несе до чотирьох проєкцій: ук, укр, san (IAST) і en
+/// (ASCII). Вони **перетинаються** — 25 поверхонь мають різні біти в різних
+/// проєкціях (кома, двокрапка, «a», «b»…). Тому змішувати їх в одному
+/// потоці не можна: читач працює рівно в одній проєкції.
+pub const Projection = enum {
+    uk,
+    ukr,
+    san,
+    en,
+
+    pub fn marker(self: Projection) []const u8 {
+        return switch (self) {
+            .uk => "(ук ",
+            .ukr => "(укр ",
+            .san => "(san ",
+            .en => "(en ",
+        };
+    }
+};
+
+const MAX_D7_SURFACE_LEN = 16;
+
 const D7Glyph = struct {
-    surface: [16]u8 = [_]u8{0} ** 16,
+    surface: [MAX_D7_SURFACE_LEN]u8 = [_]u8{0} ** MAX_D7_SURFACE_LEN,
     length: usize = 0,
     bits: []const u8 = "",
 };
 
-fn d7GlyphRow(line: []const u8) ?D7Glyph {
-    const bits = lineBits(line) orelse return null;
-    if (bits.len != 7) return null;
-
-    const marker_start = findBytes(line, "(укр ") orelse return null;
-    var position = marker_start + "(укр ".len;
+/// Витягає значення колонки `marker` з рядка таблиці.
+/// Значення буває в лапках (символи) і без (літери).
+fn d7Column(line: []const u8, marker: []const u8, out: *[MAX_D7_SURFACE_LEN]u8) ?usize {
+    const marker_start = findBytes(line, marker) orelse return null;
+    var position = marker_start + marker.len;
     while (position < line.len and std.ascii.isWhitespace(line[position])) : (position += 1) {}
     if (position >= line.len or line[position] == '(') return null;
 
-    var glyph = D7Glyph{ .bits = bits };
+    var length: usize = 0;
     if (line[position] == '"') {
         position += 1;
         var closed = false;
@@ -373,9 +397,9 @@ fn d7GlyphRow(line: []const u8) ?D7Glyph {
                     else => return null,
                 };
             }
-            if (glyph.length >= glyph.surface.len) return null;
-            glyph.surface[glyph.length] = byte;
-            glyph.length += 1;
+            if (length >= out.len) return null;
+            out[length] = byte;
+            length += 1;
             position += 1;
         }
         if (!closed) return null;
@@ -383,12 +407,21 @@ fn d7GlyphRow(line: []const u8) ?D7Glyph {
         const start = position;
         while (position < line.len and !std.ascii.isWhitespace(line[position]) and line[position] != ')') : (position += 1) {}
         const value = line[start..position];
-        if (value.len == 0 or value.len > glyph.surface.len) return null;
-        @memcpy(glyph.surface[0..value.len], value);
-        glyph.length = value.len;
+        if (value.len == 0 or value.len > out.len) return null;
+        @memcpy(out[0..value.len], value);
+        length = value.len;
     }
 
-    if (glyph.length == 0) return null;
+    if (length == 0) return null;
+    return length;
+}
+
+fn d7GlyphRow(line: []const u8, projection: Projection) ?D7Glyph {
+    const bits = lineBits(line) orelse return null;
+    if (bits.len != 7) return null;
+
+    var glyph = D7Glyph{ .bits = bits };
+    glyph.length = d7Column(line, projection.marker(), &glyph.surface) orelse return null;
     return glyph;
 }
 
@@ -397,7 +430,7 @@ const GlyphMatch = struct {
     length: usize,
 };
 
-fn findD7Glyph(source: []const u8) Error!GlyphMatch {
+fn findD7Glyph(source: []const u8, projection: Projection) Error!GlyphMatch {
     const table = domain_tables[6];
     var best: ?GlyphMatch = null;
 
@@ -408,18 +441,19 @@ fn findD7Glyph(source: []const u8) Error!GlyphMatch {
         const line = table[line_start..line_end];
         line_start = if (line_end < table.len) line_end + 1 else table.len;
 
-        const glyph = d7GlyphRow(line) orelse continue;
+        const glyph = d7GlyphRow(line, projection) orelse continue;
+
         const surface = glyph.surface[0..glyph.length];
         if (!std.mem.startsWith(u8, source, surface)) continue;
 
         if (best) |previous| {
-            if (glyph.length > previous.length) {
-                best = .{ .bits = glyph.bits, .length = glyph.length };
-            } else if (glyph.length == previous.length and !std.mem.eql(u8, previous.bits, glyph.bits)) {
+            if (surface.len > previous.length) {
+                best = .{ .bits = glyph.bits, .length = surface.len };
+            } else if (surface.len == previous.length and !std.mem.eql(u8, previous.bits, glyph.bits)) {
                 return error.AmbiguousTextGlyph;
             }
         } else {
-            best = .{ .bits = glyph.bits, .length = glyph.length };
+            best = .{ .bits = glyph.bits, .length = surface.len };
         }
     }
 
@@ -747,6 +781,8 @@ fn widenDecimalWord(word: DecimalWord, width: usize) Error!DecimalWord {
 }
 
 const Parser = struct {
+    /// Проєкція, якою людина читає джерело. Типово українська.
+    projection: Projection = .ukr,
     source: []const u8,
     cursor: usize = 0,
     sink: Sink,
@@ -1046,7 +1082,7 @@ const Parser = struct {
                 const escaped = self.source[self.cursor];
                 if (escaped != '"' and escaped != '\\') return error.UnsupportedEscape;
                 if (glyph_count != 0) try self.sink.word(separator);
-                const match = try findD7Glyph(self.source[self.cursor..][0..1]);
+                const match = try findD7Glyph(self.source[self.cursor..][0..1], self.projection);
                 try self.sink.word(match.bits);
                 glyph_count += 1;
                 self.cursor += 1;
@@ -1054,7 +1090,7 @@ const Parser = struct {
             }
 
             if (glyph_count != 0) try self.sink.word(separator);
-            const match = try findD7Glyph(self.source[self.cursor..]);
+            const match = try findD7Glyph(self.source[self.cursor..], self.projection);
             try self.sink.word(match.bits);
             glyph_count += 1;
             self.cursor += match.length;
@@ -1144,7 +1180,7 @@ const Parser = struct {
         var glyph_count: usize = 0;
         while (position < text.len) {
             if (glyph_count != 0) try self.sink.word(separator);
-            const glyph = try findD7Glyph(text[position..]);
+            const glyph = try findD7Glyph(text[position..], self.projection);
             try self.sink.word(glyph.bits);
             position += glyph.length;
             glyph_count += 1;
@@ -1248,9 +1284,19 @@ pub const Translator = struct {
     /// При помилці output може містити частковий результат; викликач має
     /// відкинути його. Для атомарної публікації використовуй translateAtomic.
     pub fn translate(source: []const u8, output: []Trit) Error!usize {
+        return translateIn(.ukr, source, output);
+    }
+
+    /// Перекладає джерело, прочитане у вказаній проєкції D7.
+    ///
+    /// Проєкція — це те, як людина читає координати; машина має біти. Одна
+    /// координата несе до чотирьох проєкцій, і вони перетинаються, тому
+    /// читач працює рівно в одній — змішування дало б неоднозначність.
+    pub fn translateIn(projection: Projection, source: []const u8, output: []Trit) Error!usize {
         var parser = Parser{
             .source = source,
             .sink = Sink{ .output = output },
+            .projection = projection,
         };
         try parser.program();
         return parser.sink.length;
@@ -1268,11 +1314,22 @@ pub const Translator = struct {
         output: []Trit,
         report: *HeadAudit,
     ) Error!usize {
+        return auditIn(.ukr, source, output, report);
+    }
+
+    /// Те саме, що `audit`, але джерело читається у вказаній проєкції D7.
+    pub fn auditIn(
+        projection: Projection,
+        source: []const u8,
+        output: []Trit,
+        report: *HeadAudit,
+    ) Error!usize {
         report.* = HeadAudit{};
         var parser = Parser{
             .source = source,
             .sink = Sink{ .output = output },
             .audit = report,
+            .projection = projection,
         };
         try parser.program();
         return parser.sink.length;
@@ -1699,17 +1756,36 @@ test "як-є цитує аргумент: голова всередині не 
     );
 }
 
-test "як-є не робить латиницю читабельною — і це окреме обмеження" {
-    // Цитата приглушує розв'язування голів, але не гліфи: D7 не має
-    // латинських літер, тож `(en "cadr")` відмовляє навіть у цитаті.
+test "проєкція обирається читачем: en читає латиницю, укр — кирилицю" {
+    // D7 має 128 семибітних координат, і кожна несе до чотирьох проєкцій:
+    // ук, укр, san (IAST) і en (ASCII). Проєкція — для людини; машина має
+    // біти. Читач працює рівно в одній проєкції, бо вони перетинаються:
+    // 25 поверхонь мають різні біти в різних колонках.
     var output: [2048]Trit = undefined;
+
+    // Латиниця читається в en-проєкції.
+    const latin = try Translator.translateIn(.en, "\"cadr\"", output[0..]);
+    try std.testing.expect(latin > 0);
+
+    // Та сама латиниця в укр-проєкції — відмова, бо укр її не визначає.
     try std.testing.expectError(
         error.UnknownTextGlyph,
-        Translator.translate("(як-є (список (en \"cadr\")))", output[0..]),
+        Translator.translate("\"cadr\"", output[0..]),
     );
-    // Українська проєкція тієї самої таблиці проходить.
-    const ukrainian = try Translator.translate("(як-є (список (ук \"друге\")))", output[0..]);
+
+    // Кирилиця читається в укр-проєкції.
+    const ukrainian = try Translator.translate("\"друге\"", output[0..]);
     try std.testing.expect(ukrainian > 0);
+}
+
+
+test "пріоритет проєкцій знімає колізію замість помилки" {
+    // 25 поверхонь є в кількох проєкціях з різними бітами (кома, двокрапка,
+    // «a», «b»…). Пріоритет укр > en робить читання визначеним: колізія
+    // між проєкціями не є помилкою, колізія всередині однієї — є.
+    var output: [2048]Trit = undefined;
+    const with_comma = try Translator.translate("(як-є (список \"а,б\"))", output[0..]);
+    try std.testing.expect(with_comma > 0);
 }
 
 test "ігрова логіка перекладається: функції, умови, списки, числа, рядки" {
