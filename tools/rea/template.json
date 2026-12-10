@@ -1,0 +1,27 @@
+{
+  "binary": {
+    "path": "vendor/example.dll",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "arch": "x86_64"
+  },
+  "rea_run": {
+    "id": "rea-YYYY-MM-DD-NN",
+    "tool": "rea",
+    "date": "2026-12-10",
+    "note": "ШАБЛОН. Замініть усі поля реальним виводом REA перед використанням."
+  },
+  "functions": [
+    {
+      "name": "Example_GetCount",
+      "calling_convention": "system",
+      "return_type": "u32",
+      "parameters": [],
+      "sens_name": "приклад-кількість",
+      "evidence": {
+        "kind": "export-table",
+        "quote": "Example_GetCount  RVA 0x00001234  ordinal 1",
+        "address": "0x140001234"
+      }
+    }
+  ]
+}
