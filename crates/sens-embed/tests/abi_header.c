@@ -9,6 +9,15 @@ _Static_assert(sizeof(((SensEmbedEvalDiagnostic *)0)->status) == sizeof(uint32_t
 _Static_assert(sizeof(((SensEmbedEvalDiagnostic *)0)->physical_word_start) == sizeof(uint64_t),
                "physical word coordinates must remain u64");
 
+typedef int32_t (*SensEmbedRegisterNullaryAsciiSurfaceSignature)(
+    SensEmbedSession *,
+    const char *,
+    SensEmbedNullaryFn,
+    void *);
+static SensEmbedRegisterNullaryAsciiSurfaceSignature const
+    sens_embed_register_nullary_ascii_surface_signature =
+        &sens_embed_register_nullary_ascii_surface;
+
 typedef int32_t (*SensEmbedEvalT5mSignature)(
     SensEmbedSession *,
     const uint8_t *,
@@ -25,6 +34,7 @@ void sens_embed_abi_header_compile_witness(void) {
     const uint8_t physical_bytes[] = {0};
 
     (void)sens_embed_abi_version();
+    (void)sens_embed_register_nullary_ascii_surface_signature;
     (void)sens_embed_eval_t5m(
         session,
         physical_bytes,
