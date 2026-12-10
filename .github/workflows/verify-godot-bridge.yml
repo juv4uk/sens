@@ -107,6 +107,7 @@ jobs:
         run: |
           cmake -S integrations/godot-sens/godot -B /tmp/build-godot \
             -DGODOT_CPP_PATH=/tmp/godot-cpp \
+            -DGODOTCPP_API_VERSION=4.7 \
             -DCMAKE_BUILD_TYPE=Release
           cmake --build /tmp/build-godot -j "$(nproc)"
 
