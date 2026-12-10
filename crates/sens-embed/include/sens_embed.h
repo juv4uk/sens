@@ -20,6 +20,8 @@ typedef struct SensEmbedSession SensEmbedSession;
  *   session concurrently or move it to a worker thread.
  * - Every registered callback function and its context pointer must remain
  *   valid until the session is freed; the embedding API has no unregister call.
+ * - Callbacks execute synchronously on the thread that evaluates the SENS
+ *   program; do not block it or forward Session/Environment to another thread.
  * - Initialize SensEmbedEvalDiagnostic to {0} before first use. Before reusing
  *   a populated diagnostic, call sens_embed_eval_diagnostic_free exactly once.
  * - The structured evaluation functions return 0 when the out_result pointer
@@ -78,9 +80,22 @@ int32_t sens_embed_bind_host_handle(
     const char *utf8_surface,
     const char *utf8_kind,
     uint64_t token);
+/* ASCII source-projection helpers: SENS validates/canonicalizes through Text7.
+ * Return -1 for null session/required pointer, -2 for invalid UTF-8 or a
+ * projection that Text7 cannot admit. The host must not encode Text7 itself. */
+int32_t sens_embed_bind_host_handle_ascii_surface(
+    SensEmbedSession *session,
+    const char *ascii_surface,
+    const char *utf8_kind,
+    uint64_t token);
 int32_t sens_embed_register_nullary(
     SensEmbedSession *session,
     const char *utf8_surface,
+    SensEmbedNullaryFn callback,
+    void *context);
+int32_t sens_embed_register_nullary_ascii_surface(
+    SensEmbedSession *session,
+    const char *ascii_surface,
     SensEmbedNullaryFn callback,
     void *context);
 /* SENS performs the ratified D7 v2 ASCII Text7 admission and canonical
@@ -93,6 +108,12 @@ int32_t sens_embed_register_nullary_ascii_surface(
 int32_t sens_embed_register_unary(
     SensEmbedSession *session,
     const char *utf8_surface,
+    const char *utf8_kind,
+    SensEmbedUnaryFn callback,
+    void *context);
+int32_t sens_embed_register_unary_ascii_surface(
+    SensEmbedSession *session,
+    const char *ascii_surface,
     const char *utf8_kind,
     SensEmbedUnaryFn callback,
     void *context);
