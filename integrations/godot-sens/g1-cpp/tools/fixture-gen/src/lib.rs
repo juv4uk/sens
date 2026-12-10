@@ -20,14 +20,18 @@ fn push_text7(words: &mut Vec<ExactT5MWord>, surface: &str) {
 }
 
 fn d24(value: u32) -> Vec<u8> {
-    (0..24).map(|shift| ((value >> shift) & 1) as u8).collect()
+    let mut bits = vec![0; 24];
+    for (shift, bit) in bits.iter_mut().rev().enumerate() {
+        *bit = ((value >> shift) & 1) as u8;
+    }
+    bits
 }
 
 fn push_call_with_node_handle(words: &mut Vec<ExactT5MWord>, capability: &str) {
     // The call is represented as a ratified D4 APPLY form. Its argument list
     // is a D3 CONS expression containing the bound Node handle and D3 EMPTY.
-    // The capability and handle names are canonical Text7 wire identities;
-    // they are not new SENS primitives or inferred domain coordinates.
+    // The names are ASCII Text7 source projections encoded as exact W7 cells.
+    // They are host bindings, not new SENS primitives or inferred coordinates.
     words.push(word(2, &[1, 0])); // D2 OPEN: APPLY form
     words.push(word(4, &[0, 0, 0, 0])); // ratified D4 APPLY
     words.push(word(2, &[0, 0])); // D2 separator
@@ -40,7 +44,9 @@ fn push_call_with_node_handle(words: &mut Vec<ExactT5MWord>, capability: &str) {
     words.push(word(2, &[1, 0])); // D2 OPEN: argument-list expression
     words.push(word(3, &[1, 1, 1])); // ratified D3 CONS
     words.push(word(2, &[0, 0])); // D2 separator
+    words.push(word(2, &[1, 0])); // D2 OPEN: Text7 Node-handle literal
     push_text7(words, HANDLE_SURFACE);
+    words.push(word(2, &[0, 1])); // D2 CLOSE: Text7 Node-handle literal
     words.push(word(2, &[0, 0])); // D2 separator
     words.push(word(3, &[0, 0, 0])); // ratified D3 EMPTY
     words.push(word(2, &[0, 1])); // D2 CLOSE: argument-list expression

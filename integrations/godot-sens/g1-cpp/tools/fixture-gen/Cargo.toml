@@ -2,6 +2,7 @@
 name = "sens-godot-g1-fixtures"
 version = "0.1.0"
 edition = "2021"
+license-file = "../../../../LICENSE"
 publish = false
 
 [workspace]
@@ -18,6 +19,6 @@ name = "standalone"
 path = "src/bin/standalone.rs"
 
 [dependencies]
-sens = { path = "../../../../crates/sens", default-features = false }
-sens-transport = { path = "../../../../crates/sens-transport", default-features = false, features = ["zig-transport"] }
-sens-embed = { path = "../../../../crates/sens-embed" }
+sens = { path = "../../../../../crates/sens", default-features = false }
+sens-transport = { path = "../../../../../crates/sens-transport", default-features = false, features = ["zig-transport"] }
+sens-embed = { path = "../../../../../crates/sens-embed" }
