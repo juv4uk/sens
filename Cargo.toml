@@ -11,6 +11,7 @@ members = [
     "crates/swarm-node",
     "crates/sens-host",
     "crates/sens-semantic",
+    "crates/sens-transport",
     "crates/sens-lsp",
     "crates/wsm-guard-core",
     "crates/wsm-guard-slice",
