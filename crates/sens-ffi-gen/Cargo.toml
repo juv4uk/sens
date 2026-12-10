@@ -1,0 +1,10 @@
+[package]
+name = "sens-ffi-gen"
+version = "0.1.0"
+edition = "2021"
+license-file = "../../LICENSE"
+description = "PE export-table reader that emits SENS FFI declarations"
+
+# НУЛЬ залежностей: розбір PE — це читання байтів за специфікацією
+# Microsoft PE/COFF. Жодного зовнішнього парсера, жодного vendor-у.
+[dependencies]
