@@ -86,25 +86,24 @@ Rust лишається допустимою альтернативою, але 
 Знімок перевірено проти GitHub API на 10.12.2026. PR та workflow є
 незлитими кандидатами; статус одного PR не переноситься на інший.
 
-### 4.1 Raw C GDExtension smoke — новий exact head очікує перевірки
+### 4.1 Raw C GDExtension smoke — exact-head FAIL
 
-[PR #6684](https://github.com/juv4uk/sens/pull/6684) тепер має head
-1a9f06b3cbf40250e333f4bea6c2ec5429c80a59. Його найновіші exact-head
-workflow [48480822060](https://github.com/juv4uk/sens/actions/runs/48480822060)
-та [48480816419](https://github.com/juv4uk/sens/actions/runs/48480816419)
-на момент оновлення цього звіту — QUEUED.
+[PR #6684](https://github.com/juv4uk/sens/pull/6684), current head
+1a9f06b3cbf40250e333f4bea6c2ec5429c80a59.
 
-На попередньому head
-17bac76c24399005394623edf2593bb937e5d2e3 workflow
-[48480418155](https://github.com/juv4uk/sens/actions/runs/48480418155)
-завершився FAIL: Godot 4.7.2 та C extension були зібрані, але
-під час --headless --editor --quit Godot завершився abort з кодом
-134. Це історичний результат попереднього SHA, не статус нового head.
+Обидва найновіші exact-head workflow завершилися FAIL:
+- [48480822060](https://github.com/juv4uk/sens/actions/runs/48480822060)
+- [48480816419](https://github.com/juv4uk/sens/actions/runs/48480816419)
 
-Навіть успішний raw-C smoke доводить лише завантаження GDExtension і
-створення custom Node. Він не доводить виконання SENS-програми.
-Для G1 основним є окремий фізичний C++ міст #6698.
+Godot 4.7.2 завантажився, C extension скомпілювався (16664 Б),
+рушій знайшов extension і тестовий вузол справді створився. Але
+editor-import процес завершився abort/core dump з кодом 134; runner
+потім показав SMOKE: FAIL. Це не PASS, хоча подальший probe підтвердив
+створення живого SensSmokeNode.
 
+Raw-C smoke не є обов'язковим runtime-мостом G1: фізичний міст
+окремо реалізується C++ кандидатом #6698. Цей результат залишає
+невирішеним саме raw-C editor-import/lifecycle smoke.
 ### 4.2 ScriptLanguageExtension registration smoke — exact-head PASS
 
 [PR #6667](https://github.com/juv4uk/sens/pull/6667), head
