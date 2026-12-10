@@ -42,11 +42,14 @@ echo
 
 # 1. Godot є?
 if ! command -v "$GODOT" >/dev/null 2>&1; then
-    note "NOT_VERIFIED" "немає godot у PATH (передайте шлях аргументом)"
-    exit 0
+    note "FAIL" "немає Godot у PATH (передайте перевірений бінарник аргументом)"
+    exit 1
 fi
 version="$("$GODOT" --version 2>/dev/null | head -1)"
-note "OK" "Godot: $version"
+case "$version" in
+    4.7.2*) note "OK" "Godot: $version" ;;
+    *) note "FAIL" "очікували Godot 4.7.2, отримали: $version"; exit 1 ;;
+esac
 
 # 2. Заголовок GDExtension — із самого Godot, не зі стороннього джерела.
 if [ ! -f "$HERE/gdextension_interface.h" ]; then
@@ -69,8 +72,8 @@ for candidate in "zig cc" "cc" "gcc" "clang"; do
     fi
 done
 if [ -z "$CC_BIN" ]; then
-    note "NOT_VERIFIED" "немає C-компілятора"
-    exit 0
+    note "FAIL" "немає C-компілятора для GDExtension smoke"
+    exit 1
 fi
 if $CC_BIN -std=c11 -shared -fPIC -I"$HERE" \
         "$HERE/gdext_smoke.c" -o "$HERE/libsens_smoke.so" 2>/dev/null; then
@@ -107,7 +110,8 @@ if [ -f "$LINT" ] && command -v python3 >/dev/null 2>&1; then
         fail=1
     fi
 else
-    note "NOT_VERIFIED" "немає tools/sens-lint.py"
+    note "FAIL" "немає обов'язкового tools/sens-lint.py або python3"
+    fail=1
 fi
 
 # 5. Головна перевірка: вузол створюється без підміни заглушкою.
@@ -124,8 +128,15 @@ elif grep -qi "cannot be created. A placeholder" /tmp/sens_smoke_run.log; then
 elif grep -qi "Attempt to register an extension class" /tmp/sens_smoke_run.log; then
     note "FAIL" "реєстрація класу відхилена"
     fail=1
+elif ! grep -Fq "SENS_G0_NODE_INSTANCE_CREATED" /tmp/sens_smoke_run.log; then
+    note "FAIL" "рушій не викликав create_instance_func для живого вузла"
+    fail=1
+elif grep -Eqi "ERROR:|SCRIPT ERROR:|Parse Error" /tmp/sens_smoke_run.log; then
+    note "FAIL" "рушій повідомив про помилку під час завантаження/створення сцени"
+    grep -Ei "ERROR:|SCRIPT ERROR:|Parse Error" /tmp/sens_smoke_run.log || true
+    fail=1
 else
-    note "OK" "клас зареєстровано, вузол створено"
+    note "OK" "рушій викликав create_instance_func і створив живий SensSmokeNode"
 fi
 
 # 6. Код виходу мусить бути 0 — збій виправлено.
