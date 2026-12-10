@@ -128,7 +128,7 @@ struct SensScriptNode {
 }
 
 #[godot_api]
-impl NodeVirtual for SensScriptNode {
+impl INode for SensScriptNode {
     fn init(base: Base<Node>) -> Self {
         Self {
             base,
@@ -199,8 +199,14 @@ impl NodeVirtual for SensScriptNode {
         }
     }
 
-    /// Звільняє все, що тримає вузол. Ідемпотентна: повторний виклик безпечний,
-    /// бо обидва покажчики обнулюються.
+    fn exit_tree(&mut self) {
+        unsafe { self.release_resources() }
+    }
+}
+
+impl SensScriptNode {
+    /// Звільняє ресурси вузла. Це звичайний helper, не метод Godot virtual trait.
+    /// Ідемпотентність забезпечується обнуленням обох покажчиків.
     ///
     /// # Safety
     ///
@@ -216,12 +222,6 @@ impl NodeVirtual for SensScriptNode {
         }
     }
 
-    fn exit_tree(&mut self) {
-        unsafe { self.release_resources() }
-    }
-}
-
-impl SensScriptNode {
     /// Перевірка «ми в головному потоці».
     ///
     /// `NOT_VERIFIED`: точний спосіб отримати id головного потока в
@@ -258,9 +258,9 @@ impl SensScriptNode {
             // розрізняються лише префіксом. Це BOOTSTRAP / TEMPORARY_INTEROP
             // і має бути замінене розширенням ABI (див. G0-EMBEDDING-AUDIT §3.1).
             if let Some(message) = text.strip_prefix("error: ") {
-                self.last_diagnostic = GString::from(format!("SENS: {message}"));
+                self.last_diagnostic = GString::from(&format!("SENS: {message}"));
             } else {
-                self.last_diagnostic = GString::from(text);
+                self.last_diagnostic = GString::from(text.as_str());
             }
         }
     }

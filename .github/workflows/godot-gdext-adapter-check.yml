@@ -1,0 +1,29 @@
+name: Godot SENS GDExtension adapter compile
+
+on:
+  push:
+    branches:
+      - fix/godot-gdext-helper-placement-20261210
+    paths:
+      - "integrations/godot-sens/Cargo.toml"
+      - "integrations/godot-sens/src/**"
+      - ".github/workflows/godot-gdext-adapter-check.yml"
+  pull_request:
+    paths:
+      - "integrations/godot-sens/Cargo.toml"
+      - "integrations/godot-sens/src/**"
+      - ".github/workflows/godot-gdext-adapter-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  gdextension-adapter:
+    name: Compile the isolated godot-rust adapter
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Compile GDExtension crate outside the workspace
+        working-directory: ${{ runner.temp }}
+        run: cargo check --manifest-path "${{ github.workspace }}/integrations/godot-sens/Cargo.toml" --lib
