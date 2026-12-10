@@ -33,7 +33,7 @@
 
 | Функція | Рядок | Призначення |
 | :--- | ---: | :--- |
-| `sens_embed_abi_version() -> u32` | `lib.rs:173` | версія контракту, `SENS_EMBED_ABI_VERSION = 6` (`lib.rs:22`) |
+| `sens_embed_abi_version() -> u32` | `lib.rs:173` | версія контракту, `SENS_EMBED_ABI_VERSION = 6` (`lib.rs:21`) |
 | `sens_embed_session_new() -> *mut SensEmbedSession` | `lib.rs:313` | нова сесія з `load_core_library` |
 | `sens_embed_eval(session, source) -> *mut c_char` | `lib.rs:332` | виконати UTF-8 джерело |
 | `sens_embed_free_string(ptr)` | `lib.rs:357` | звільнити результат |
