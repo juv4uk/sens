@@ -194,11 +194,7 @@ fn observed_physical_memory_kb() -> Option<u64> {
     // stack frame. The call writes at most one `ULONGLONG` and returns a BOOL;
     // a zero return means the value must not be read, which is checked below.
     let ok = unsafe { GetPhysicallyInstalledSystemMemory(&mut kibibytes) };
-    if ok == 0 {
-        None
-    } else {
-        Some(kibibytes)
-    }
+    (ok != 0).then_some(kibibytes)
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]
