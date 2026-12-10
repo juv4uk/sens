@@ -1,0 +1,24 @@
+{
+  "schema": "sens-godot-capability-contract/v1",
+  "note": "Явно оголошені capabilities моста SENS ↔ Godot. Кожна назва тут означає: ядро мусить кликати адаптер платформи, а не шукати означення в драбині. Це не доменна координата й не мовний примітив.",
+  "godot_version": "4.7.2-stable",
+  "gdextension_api": "4.7",
+  "capabilities": [
+    {
+      "surface": "вузол-пересунути-на-одиницю",
+      "arity": 1,
+      "kind": "Node",
+      "registration": "unary",
+      "effect": "position.x += 1.0 для прив'язаного вузла",
+      "returns": "true",
+      "stage": "G1"
+    }
+  ],
+  "handles": [
+    {
+      "surface": "вузол",
+      "kind": "Node",
+      "lifetime": "екземпляр скрипта; звільняється разом із сесією"
+    }
+  ]
+}
