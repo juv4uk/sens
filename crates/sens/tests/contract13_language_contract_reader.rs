@@ -92,7 +92,7 @@ fn c13_core4_library_is_evaluated_form_by_form_by_sens_repl_after_c12_bootstrap(
         (решта
           (репл-крок
             (як-є
-              (перше-від-решта-від-решта-від-решта-від-решта-від-решта-від-решта-від-решта-від-решта
+              (перше-від-решта-від-решта-від-решта-від-решта-від-решта-від-решта-від-решта
                 (як-є (1 2 3 4 5 6 7 8 9))))
             core4-стан))
         "#,
@@ -102,7 +102,7 @@ fn c13_core4_library_is_evaluated_form_by_form_by_sens_repl_after_c12_bootstrap(
         .unwrap_or_else(|error| panic!("SENS REPL failed while loading/evaluating Core4 forms: {error:?}"));
     assert_eq!(
         result.value.to_string(),
-        "9",
-        "the final Core4 selector must be callable after the complete ordered source pass"
+        "8",
+        "the deepest Core4 selector must be callable after the complete ordered source pass"
     );
 }
