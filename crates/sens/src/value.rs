@@ -1071,6 +1071,7 @@ impl Drop for Value {
             let mut value = std::mem::ManuallyDrop::new(value);
             match &mut *value {
                 Value::Pair(node) => {
+                    // SAFETY: `value` is wrapped in `ManuallyDrop`, so reading the `Rc` out moves it exactly once and the original field is never dropped afterwards.
                     let node = unsafe { std::ptr::read(node) };
                     if let Ok(mut inner) = Rc::try_unwrap(node) {
                         let head = std::mem::replace(&mut inner.head, Value::Nil);
@@ -1084,6 +1085,7 @@ impl Drop for Value {
                     }
                 }
                 _ => {
+                    // SAFETY: this arm leaves the contents untouched, so dropping the whole `ManuallyDrop` value here runs the normal destructor exactly once.
                     unsafe { std::mem::ManuallyDrop::drop(&mut value) };
                 }
             }
