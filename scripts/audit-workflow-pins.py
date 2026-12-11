@@ -25,11 +25,19 @@ SHA = re.compile(r"[0-9a-f]{40}\Z")
 LOCAL = re.compile(r"\./\S+\Z")
 
 # Воркфлоу, чиї чеки входять у REQUIRED_CHECKS релізного гейта.
+# Keep this inventory aligned with RELEASE_GATING_WORKFLOWS in
+# scripts/check-release-pins.py. In particular, ci.yml is the automatic
+# central Zig/SENS witness and must not disappear from this release-gate view.
 GATING = {
+    ".github/workflows/ci.yml": "central automatic Zig/SENS witness",
     ".github/workflows/ci-hosted.yml": "portable critical gates",
     ".github/workflows/important-file-guard.yml": "Physical SENS T5 file-admission oracle",
     ".github/workflows/binary-program-e2e.yml": "physical T5 to D2 D3 D4 D7 runtime",
     ".github/workflows/vertical-day-smoke.yml": "Lisp-owned pair to real CPU",
+    ".github/workflows/vertical-day-immutable-smoke.yml": "immutable vertical-day native SENS smoke",
+    ".github/workflows/triple-projection-gate.yml": "triple projection gate",
+    ".github/workflows/physical-binary-sens-cli.yml": "physical binary SENS CLI",
+    ".github/workflows/audit-t5-program-syntax.yml": "physical T5 D2 grammar audit",
 }
 
 
