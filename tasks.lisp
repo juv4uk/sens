@@ -1307,8 +1307,10 @@
   ("DEAD-WORKFLOW-REFERENCE-TRIAGE" . (
     (priority . 8.5)
     (origin . scanner-finding)
-    (status . :queued)
+    (claimed-by . "A1 / GPT-6")
+    (status . :in-progress)
     (depends-on . ())
+    (progress . "2026-12-12: confirmed current main tree has 500 .yml workflows (0 .yaml), 20 distinct workflows have at least one missing local file target, 23 de-duplicated workflow-target pairs, 27 raw reference-line occurrences, and 20 unique missing target paths. All 20 workflows were fetched and show only workflow_dispatch; none of the 20 missing target paths exists in the exact current tree; no missing target path appears in AGENTS.md or CURRENT.md. No deletion/restoration proposed; all findings require owner triage.")
     (context . "Run 48887829568 found 27 local workflow references to missing files. scripts/list_dead_workflow_refs.py printed paths including authority-guard-self-test.yml -> tests/test_three_pass_migration.py. No file or workflow was automatically removed.")
     (description . "Inspect every missing local workflow reference and classify it as missing active script, intentional archival reference, false positive or dead workflow. Reconcile docs/DEAD-WORKFLOWS.md only after classifications are supported by repository evidence.")
     (acceptance . "All 27 findings have exact path/line, target, classification, owner and next action. Every proposed restore/retirement has a separate evidence trail. The static inventory agrees with the current workflow count. No automatic deletion.")
