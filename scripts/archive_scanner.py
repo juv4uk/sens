@@ -416,7 +416,7 @@ def main() -> int:
     parser.add_argument(
         "--fail-on-findings",
         action="store_true",
-        help="return exit code 2 when any unsuppressed inventory finding exists (0 when clean)",
+        help="return exit code 2 when any inventory finding exists (0 when clean)",
     )
     args = parser.parse_args()
     if args.self_test:
