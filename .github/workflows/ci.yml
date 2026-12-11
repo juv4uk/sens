@@ -267,7 +267,10 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || inputs.suite == 'full'
     name: Contract 13 · SENS reader, self-load і Translator
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # Чотири тести завантажують власну бібліотеку мови (lib/core4.lisp:
+    # 528 КБ, 1224 форми) інтерпретатором. На 25 хвилинах job скасовувався,
+    # не дочитавши, — це не збій тесту, а замалий ліміт.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
