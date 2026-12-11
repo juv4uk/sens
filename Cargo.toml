@@ -10,6 +10,7 @@ members = [
     "crates/sens-wasi",
     "crates/swarm-node",
     "crates/sens-host",
+    "crates/sens-ffi-gen",
     "crates/sens-semantic",
     "crates/sens-lsp",
     "crates/wsm-guard-core",
