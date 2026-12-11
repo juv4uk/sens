@@ -1272,8 +1272,10 @@
     (side-effect-fix . "Lisp-to-SENS must ignore root tasks.lisp coordination registry; fixed paths and source filter in 16c18186b32ef43f31e3cb48a4cea4c4f49c2731")
     (open-findings . (stale-dead-workflow-inventory release-action-pin-drift current-authority-doc-check 221-pending-retired-semantic-witnesses latest-head-scanner-run-not-yet-observed))
     (latest-dispatch . "Scanner implementation commit b1eb7a0a003107987e5d17e6d8511e39c0497152 created run 48888931371; run remained queued at observation, so latest implementation does not yet have a hosted-run PASS.")
-        (blocker . (:type B5 :evidence "run 48889060882; job 150350516427; status=queued; fetch_workflow_job_logs returned NOT_FOUND / HTTP 404 BlobNotFound at 2026-12-11T22:27:..." ) :what-missing "GitHub has not allocated a hosted runner for the latest scanner job; there is no stdout, self-test result or report artifact for the current implementation." :next-if-unblocked "Fetch job 150350516427 logs; verify CHECKOUT_SHA_VERIFIED, py_compile, ARCHIVE_SCANNER_SELF_TEST=PASS, ARCHIVE_SCANNER=PASS and artifact on exact SHA."))
-    (done . nil)))
+        (blocker . (:type B5
+      :evidence "run 48889060882; job 150350516427; job status=queued; raw log retrieval response at 2026-12-11T22:26:23.1038599Z: NOT_FOUND: Error code: NOT_FOUND; GitHub API error 404; BlobNotFound."
+      :what-missing "GitHub has not allocated a hosted runner for the latest scanner job; there is no stdout, self-test result or report artifact for the current implementation."
+      :next-if-unblocked "Fetch job 150350516427 logs; verify CHECKOUT_SHA_VERIFIED, py_compile, ARCHIVE_SCANNER_SELF_TEST=PASS, ARCHIVE_SCANNER=PASS and artifact on exact SHA."))(done . nil)))
 
   ("CURRENT-AUTHORITY-DOC-GATE-RECONCILE" . (
     (priority . 9.5)
