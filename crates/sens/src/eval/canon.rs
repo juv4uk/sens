@@ -514,6 +514,40 @@ fn invoke_d4_eval(
     })())
 }
 
+/// Точний механізм D4:1101 `обчислити-список`: обчислює кожен елемент
+/// наданого списку зліва направо й повертає останній результат.
+///
+/// Список приходить даними (наприклад, із `читати-всі`), тому кожен елемент
+/// проходить той самий шлях, що й D4:0001 EVAL: `value_to_expr`, `lower`,
+/// `evaluate`. Жодного власного обчислювача тут немає.
+///
+/// Порожній список не дає жодного значення — повертається порожній список,
+/// як і належить формі послідовності без елементів.
+fn invoke_d4_sequence(
+    identity: CoreDomainIdentity,
+    args: &[Value],
+    environment: &Environment,
+    span: Span,
+) -> Option<Result<Value, LanguageError>> {
+    let CoreDomainIdentity::D4(word) = identity else {
+        return None;
+    };
+    if word.word().packed_bits() != 0b1101 {
+        return None;
+    }
+    Some((|| {
+        exact_args(identity, args, 1, span)?;
+        let mut result = Value::Nil;
+        let mut cursor = &args[0];
+        while let Value::Pair(node) = cursor {
+            result =
+                special_forms::eval_values(std::slice::from_ref(&node.head), environment, span)?;
+            cursor = &node.tail;
+        }
+        Ok(result)
+    })())
+}
+
 /// Точний механізм D4:0000: викликає функцію елементами правильного списку
 /// аргументів. Список є даними, а його елементи вже обчислені.
 fn invoke_d4_apply(
@@ -695,6 +729,9 @@ pub(crate) fn invoke_domain_identity(
         );
     }
 
+    if let Some(result) = invoke_d4_sequence(identity, args, environment, span) {
+        return result;
+    }
     if let Some(result) = invoke_d4_apply(identity, args, environment, span) {
         return result;
     }
