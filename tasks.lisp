@@ -1255,4 +1255,17 @@
     (acceptance . "Machine-readable closure-by-depth report; compare {-1,0,1} vs #3420 minimal basis; world axioms alone cannot manufacture contingent facts; MODEL_LAW and OBSERVATION enlarge meaningful closure; every derived node traces to primitive roots; feed #2304 semantic accounting and #3389 priority ranking.")
     (done . nil)))
 
+  ("ARCHIVE-SCANNER-REPAIR" . (
+    (priority . 10.0)
+    (capabilities . (repository-audit documentation workflow-pins test-coverage task-hygiene))
+    (origin . agent)
+    (claimed-by . "GPT-6; A1-A15 lane id not provisioned")
+    (status . :in-progress)
+    (depends-on . ())
+    (context . "Created 2026-12-12 after reading the canonical SENS tasks.lisp: no :queued or :in-progress task markers existed. The exact current main HEAD ff73691d55214767544d7ec88f66948ecd735068 has 499 workflow files. Name audit found only specialized audits (e.g. audit-workflow-pins, check-current-authority-docs, check-semantic-coverage-ledger); no single Archive Scanner workflow covering TODOs, missing documentation, dead pins and uncovered tests. Existing exact-head Contract 13 witness run 48758686521 is green, but it is not a repository-wide archive scan. Remote devices are offline; implementation must use evidence from hosted CI and no guessed local execution.")
+    (description . "Repair/build one read-only Archive Scanner command and GitHub Actions workflow that inventories actionable TODO/FIXME markers, missing/stale documentation references, dead or unsupported dependency/workflow pins, and test targets lacking an explicit evidence/coverage mapping. Reuse existing audit/check scripts where their semantics match; do not duplicate or weaken them. Emit a deterministic machine-readable report and human-readable summary with exact path/line evidence, severity, owner/suppression reason and next action. Never delete/archive files or change pins automatically. Keep main-only/no-new-branch policy and do not use concurrency cancellation/replacement that drops an earlier push run.")
+    (acceptance . "One discoverable scanner command and one workflow; each of the four scan classes has a positive fixture and a negative/control fixture; findings include exact source locations; clean input exits 0, actionable findings exit with documented status; report artifact is retained; workflow YAML and all checks pass on exact main SHA; independent push runs are not cancelled by later pushes.")
+    (evidence-expected . "Exact-head GitHub Actions run id and raw logs showing ARCHIVE_SCANNER=PASS with counts for TODO/docs/pins/test-coverage, fixture tests passing, and a report artifact; task record updated only after the evidence exists.")
+    (done . nil)))
+
   )))
