@@ -31,6 +31,46 @@ def archived(path: str) -> bool:
     return path.startswith(("docs/archive/", "docs/research/archive", "research/archive", "research/domain-archive/", "knowledge/archive/"))
 
 
+def missing_required_docs(known: set[str]) -> list[str]:
+    return [path for path in REQUIRED_DOCS if path not in known]
+
+
+def local_missing_refs(known: set[str], line: str) -> list[str]:
+    return [match.group(1) for match in LOCAL_REF_RE.finditer(line) if match.group(1) not in known]
+
+
+def classify_action_pin(ref: str) -> str:
+    if ref.startswith("./") or ref.startswith("dtolnay/rust-toolchain@"):
+        return "local-or-toolchain"
+    if "@" not in ref:
+        return "missing-ref"
+    return "sha-pinned" if SHA_RE.fullmatch(ref.rsplit("@", 1)[1]) else "floating-ref"
+
+
+def tracked_link_status(known: set[str], source: str, target: str) -> tuple[bool, str]:
+    resolved = resolve_link(source, target)
+    if resolved in (".", "..") or resolved.startswith("../"):
+        return False, resolved
+    candidates = [resolved]
+    if not PurePosixPath(resolved).suffix:
+        candidates.extend((resolved + ".md", resolved + "/index.md", resolved + "/README.md"))
+    return any(candidate in known for candidate in candidates), resolved
+
+
+def coverage_statuses(rows: list[dict[str, str]], limit: int = 200) -> tuple[Counter[str], list[dict[str, str]]]:
+    statuses: Counter[str] = Counter()
+    pending: list[dict[str, str]] = []
+    for row in rows:
+        status = row.get("status", "UNKNOWN")
+        statuses[status] += 1
+        if status == "PENDING" and len(pending) < limit:
+            pending.append({
+                "retired_test_id": row.get("retired_test_id", ""),
+                "rationale": row.get("rationale", "")[:180],
+            })
+    return statuses, pending
+
+
 def resolve_link(source: str, target: str) -> str:
     target = re.split(r"[?#]", target, maxsplit=1)[0]
     if target.startswith("/"):
@@ -83,7 +123,7 @@ def scan() -> dict:
                 if len(todos) < 250:
                     todos.append({"kind": m.group(1), "path": rel, "line": line_no, "tree": "historical" if archived(rel) else "active", "text": line.strip()[:200]})
 
-    missing_docs = [p for p in REQUIRED_DOCS if p not in known or not (ROOT / p).is_file()]
+    missing_docs = missing_required_docs(known)
     broken_links = []
     for rel in paths:
         if PurePosixPath(rel).suffix.lower() != ".md":
@@ -93,14 +133,7 @@ def scan() -> dict:
         except OSError:
             continue
         for line_no, target in extract_links(source):
-            resolved = resolve_link(rel, target)
-            if resolved in (".", "..") or resolved.startswith("../"):
-                exists = False
-            else:
-                candidate = ROOT.joinpath(*PurePosixPath(resolved).parts)
-                exists = candidate.exists()
-                if not exists and not candidate.suffix:
-                    exists = any((candidate.with_suffix(".md")).exists() for _ in [0]) or (candidate / "index.md").exists() or (candidate / "README.md").exists()
+            exists, resolved = tracked_link_status(known, rel, target)
             if not exists and len(broken_links) < 300:
                 broken_links.append({"kind": "broken-local-link", "path": rel, "line": line_no, "target": target, "resolved": resolved, "tree": "historical" if archived(rel) else "active"})
 
@@ -115,30 +148,24 @@ def scan() -> dict:
         except OSError:
             continue
         for line_no, line in enumerate(lines, 1):
-            for match in LOCAL_REF_RE.finditer(line):
-                target = match.group(1)
-                if not (ROOT / target).exists():
-                    dead_refs.append({"kind": "missing-workflow-file", "path": workflow.relative_to(ROOT).as_posix(), "line": line_no, "target": target})
+            for target in local_missing_refs(known, line):
+                dead_refs.append({"kind": "missing-workflow-file", "path": workflow.relative_to(ROOT).as_posix(), "line": line_no, "target": target})
             match = USES_RE.match(line)
             if not match:
                 continue
             ref = match.group(1)
-            if ref.startswith("./") or ref.startswith("dtolnay/rust-toolchain@"):
+            pin_status = classify_action_pin(ref)
+            if pin_status == "local-or-toolchain":
                 continue
-            if "@" in ref and SHA_RE.fullmatch(ref.rsplit("@", 1)[1]):
+            if pin_status == "sha-pinned":
                 sha_pinned += 1
             else:
-                action_refs.append({"kind": "floating-or-missing-action-ref", "path": workflow.relative_to(ROOT).as_posix(), "line": line_no, "ref": ref})
+                action_refs.append({"kind": pin_status, "path": workflow.relative_to(ROOT).as_posix(), "line": line_no, "ref": ref})
 
     ledger_path = ROOT / "docs" / "archaeology" / "semantic-coverage-ledger-2026-10-14.tsv"
-    statuses: Counter[str] = Counter()
-    pending = []
     with ledger_path.open("r", encoding="utf-8", newline="") as stream:
-        for row in csv.DictReader(stream, delimiter="\t"):
-            status = row.get("status", "UNKNOWN")
-            statuses[status] += 1
-            if status == "PENDING" and len(pending) < 200:
-                pending.append({"retired_test_id": row.get("retired_test_id", ""), "rationale": row.get("rationale", "")[:180]})
+        coverage_rows = list(csv.DictReader(stream, delimiter="\t"))
+    statuses, pending = coverage_statuses(coverage_rows)
 
     dead_doc = ROOT / "docs" / "DEAD-WORKFLOWS.md"
     stale_snapshot = None
@@ -173,15 +200,29 @@ def scan() -> dict:
 
 
 def self_test() -> None:
-    assert [m.group(1) for m in TODO_RE.finditer("TODO open\nFIXME triage\nclean")] == ["TODO", "FIXME"]
+    todo_text = "TODO open\nFIXME triage\nclean"
+    assert [m.group(1) for m in TODO_RE.finditer(todo_text)] == ["TODO", "FIXME"]
     assert not TODO_RE.search("all clear")
+    assert missing_required_docs(set(REQUIRED_DOCS)) == []
+    assert missing_required_docs(set(REQUIRED_DOCS[:-1])) == [REQUIRED_DOCS[-1]]
     assert resolve_link("docs/a.md", "../README.md") == "README.md"
-    assert extract_links("See [ok](../README.md) and [bad](missing.md).\n~~~\n[ignored](no.md)\n~~~") == [(1, "../README.md"), (1, "missing.md")]
-    assert SHA_RE.fullmatch("0123456789abcdef0123456789abcdef01234567")
-    assert not SHA_RE.fullmatch("v4")
-    assert LOCAL_REF_RE.findall("python scripts/missing.py") == ["scripts/missing.py"]
+    link_text = "See [ok](../README.md) and [bad](missing.md).\n~~~\n[ignored](no.md)\n~~~"
+    assert extract_links(link_text) == [(1, "../README.md"), (1, "missing.md")]
+    assert tracked_link_status({"README.md", "docs/a.md"}, "docs/a.md", "../README.md") == (True, "README.md")
+    assert tracked_link_status({"docs/a.md"}, "docs/a.md", "missing.md") == (False, "docs/missing.md")
+    assert classify_action_pin("actions/checkout@v4") == "floating-ref"
+    assert classify_action_pin("actions/checkout@0123456789abcdef0123456789abcdef01234567") == "sha-pinned"
+    assert classify_action_pin("actions/checkout") == "missing-ref"
+    assert classify_action_pin("./.github/actions/install-zig") == "local-or-toolchain"
+    assert local_missing_refs({"scripts/present.py"}, "python scripts/present.py && python scripts/missing.py") == ["scripts/missing.py"]
+    statuses, pending = coverage_statuses([
+        {"status": "PENDING", "retired_test_id": "retired::pending", "rationale": "needs witness"},
+        {"status": "COVERED", "retired_test_id": "retired::covered", "rationale": "linked witness"},
+        {"retired_test_id": "retired::unknown"},
+    ])
+    assert statuses == Counter({"PENDING": 1, "COVERED": 1, "UNKNOWN": 1})
+    assert [row["retired_test_id"] for row in pending] == ["retired::pending"]
     print("ARCHIVE_SCANNER_SELF_TEST=PASS")
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="read-only SENS archive scanner")
