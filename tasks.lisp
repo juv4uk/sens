@@ -1332,11 +1332,13 @@
   ("ACTIVE-TEST-TARGET-EVIDENCE-MAP" . (
     (priority . 7.5)
     (origin . scanner-finding)
-    (status . :queued)
+    (claimed-by . "A1 / GPT-6")
+    (status . :in-progress)
     (depends-on . ())
-    (context . "The Archive Scanner deliberately reports only the retired semantic migration ledger; it does not claim to inventory all active test targets. Existing audit-test-languages.py describes test-language placement, not semantic proof coverage.")
+    (context . "The Archive Scanner deliberately reports only the retired semantic migration ledger; it does not claim to inventory all active test targets. Existing audit-test-languages.py describes test-language placement, not semantic proof coverage. Full-tree review confirms its limited top-level globs omit nested tests and in-module test targets.")
     (description . "Build an inventory linking active test targets to the SENS-owned witness, negative control, exact domain/width/key, and latest exact-head runner receipt. Keep host-language harnesses as orchestration evidence only.")
     (acceptance . "Every active test target is mapped, explicitly excluded with rationale, or pending. The map never infers semantic coverage from a host-language assertion; reports exact current-head evidence and rejects stale receipts.")
+    (progress . "2026-12-12: claimed after retired semantic ledger triage. Existing scripts/audit-test-languages.py is count-only and scans crates/*/tests/*.rs, tests/*.rs, root-level *.zig, tests/semantic/*.lisp and tests/*.py. It does not bind active targets to physical SENS positive/negative witnesses, exact domain/width/key or same-commit native receipts. Full tracked-tree inventory is in progress; fixture files are not assumed executable targets.")
     (done . nil)))
 
   (:heartbeat :agent A1 :turn 18 :state PULL :last-run "48891606304")
