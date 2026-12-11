@@ -173,8 +173,10 @@ def scan() -> dict:
 
 
 def self_test() -> None:
+    assert [m.group(1) for m in TODO_RE.finditer("TODO open\\nFIXME triage\\nclean")] == ["TODO", "FIXME"]
+    assert not TODO_RE.search("all clear")
     assert resolve_link("docs/a.md", "../README.md") == "README.md"
-    assert extract_links("See [ok](../README.md) and [bad](missing.md).\n~~~\n[ignored](no.md)\n~~~") == [(1, "../README.md"), (1, "missing.md")]
+    assert extract_links("See [ok](../README.md) and [bad](missing.md).\\n~~~\\n[ignored](no.md)\\n~~~") == [(1, "../README.md"), (1, "missing.md")]
     assert SHA_RE.fullmatch("0123456789abcdef0123456789abcdef01234567")
     assert not SHA_RE.fullmatch("v4")
     assert LOCAL_REF_RE.findall("python scripts/missing.py") == ["scripts/missing.py"]
