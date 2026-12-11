@@ -36,6 +36,14 @@ ARCHIVED = {
     "unify": 11,
     "world": 21,
 }
+
+# The ledger intentionally includes two supplemental provenance scopes
+# beyond the 190 assertions copied from archived Rust test suites.
+LEDGER_SCOPES = {
+    "BULK_20261009": 190,
+    "TARGETED_20261009": 14,
+    "EVAL_20261009": 17,
+}
 COLUMNS = (
     "retired_test_id", "retired_path", "retired_test",
     "retired_source_blob_sha1", "retirement_provenance",
@@ -84,21 +92,29 @@ def git_blob_sha1(data: bytes) -> str:
     return hashlib.sha1(header + data).hexdigest()
 
 
+def count_scopes(rows: list[dict[str, str]]) -> Counter[str]:
+    return Counter(row["scope"] for row in rows)
+
+
 def validate(rows: list[dict[str, str]], root: Path, expected: set[str]) -> Counter[str]:
     must(len(rows) >= len(expected), "LEDGER_LOSS: fewer ledger rows than archived tests")
     ids: set[str] = set()
     bulk_ids: set[str] = set()
     statuses: Counter[str] = Counter()
+    scopes: Counter[str] = Counter()
     for line, r in enumerate(rows, 2):
         rid = r["retired_test_id"]
         must(rid == f'{r["retired_path"]}::{r["retired_test"]}',
              f"LEDGER_ID: line={line} id={rid}")
         must(rid not in ids, f"LEDGER_DUPLICATE: line={line} id={rid}")
         ids.add(rid)
-        if r["scope"] == "BULK_20261009":
+        scope = r["scope"]
+        must(scope in LEDGER_SCOPES,
+             f"LEDGER_SCOPE: line={line} id={rid} scope={scope!r}")
+        scopes[scope] += 1
+        if scope == "BULK_20261009":
             bulk_ids.add(rid)
-        must(SHA1.fullmatch(r["retired_source_blob_sha1"]) is not None
-             or r["retired_source_blob_sha1"] == "-",
+        must(SHA1.fullmatch(r["retired_source_blob_sha1"]) is not None,
              f"LEDGER_SOURCE_SHA1: line={line} id={rid}")
         must(r["retirement_provenance"].strip() not in ("", "-"),
              f"LEDGER_RETIREMENT_SOURCE: line={line} id={rid}")
@@ -149,6 +165,8 @@ def validate(rows: list[dict[str, str]], root: Path, expected: set[str]) -> Coun
                  r["native_run_url"] in ("", "-") and
                  r["native_run_commit_sha"] in ("", "-"),
                  f"FALSE_RECEIPT_ON_UNCOVERED: line={line} id={rid}")
+    must(scopes == Counter(LEDGER_SCOPES),
+         f"LEDGER_SCOPE_CENSUS: expected={dict(LEDGER_SCOPES)} actual={dict(scopes)}")
     must(bulk_ids == expected,
          f"LEDGER_ARCHAEOLOGY_CENSUS: missing={len(expected-bulk_ids)} "
          f"unexpected={len(bulk_ids-expected)}")
@@ -177,12 +195,20 @@ def self_test(rows: list[dict[str, str]], root: Path, expected: set[str]) -> Non
     must(target_path is not None, "LEDGER_SELF_TEST: require a candidate")
     target_path["candidate_sens_witness"] = "tests/semantic/not-a-real-witness.sens"
     rejects(bogus_path, "missing physical witness")
+    scope_drift = copy.deepcopy(rows)
+    extra_scope = next((row for row in scope_drift if row["scope"] == "TARGETED_20261009"), None)
+    must(extra_scope is not None, "LEDGER_SELF_TEST: require supplemental scope row")
+    extra_scope["scope"] = "BULK_20261009"
+    rejects(scope_drift, "scope reclassification/census drift")
+    missing_source_sha = copy.deepcopy(rows)
+    missing_source_sha[0]["retired_source_blob_sha1"] = "-"
+    rejects(missing_source_sha, "missing retired source provenance SHA")
     stale = copy.deepcopy(rows)
     pinned = next((row for row in stale if row["candidate_sens_witness"] != "-"), None)
     must(pinned is not None, "LEDGER_SELF_TEST: require pinned candidate")
     pinned["candidate_git_blob_sha1"] = "0" * 40
     rejects(stale, "stale Git blob SHA")
-    print("LEDGER_SELF_TEST_PASS: loss/duplicate/false-COVERED/missing-witness/stale-blob rejected")
+    print("LEDGER_SELF_TEST_PASS: loss/duplicate/false-COVERED/missing-witness/stale-blob/scope-drift/missing-source-sha rejected")
 
 
 def main() -> int:
@@ -198,6 +224,9 @@ def main() -> int:
         self_test(rows, ROOT, expected)
     if args.check:
         statuses = validate(rows, ROOT, expected)
+        print(f"LEDGER_SCOPE_CENSUS bulk={LEDGER_SCOPES['BULK_20261009']} "
+              f"targeted={LEDGER_SCOPES['TARGETED_20261009']} "
+              f"eval={LEDGER_SCOPES['EVAL_20261009']}")
         print(f"LEDGER_MECHANICAL_PASS rows={len(rows)} archived={len(expected)} "
               f"COVERED={statuses['COVERED']} EXCLUDED={statuses['EXCLUDED']} "
               f"PENDING={statuses['PENDING']} semantic_pass=NOT_INFERRED")
