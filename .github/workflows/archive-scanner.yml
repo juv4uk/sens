@@ -135,6 +135,23 @@ jobs:
           cat "$RUNNER_TEMP/archive-scanner/test-language-audit.json"
           exit 0
 
+      - name: Build active test target and evidence map
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/audit-active-test-targets.py
+          python3 scripts/audit-active-test-targets.py --self-test
+          python3 scripts/audit-active-test-targets.py \
+            --json-out "$RUNNER_TEMP/archive-scanner/active-test-targets.json" \
+            --tsv-out "$RUNNER_TEMP/archive-scanner/active-test-targets.tsv" \
+            --markdown-out "$RUNNER_TEMP/archive-scanner/active-test-targets.md" \
+            | tee "$RUNNER_TEMP/archive-scanner/active-test-targets.log"
+          cat "$RUNNER_TEMP/archive-scanner/active-test-targets.md" >> "$GITHUB_STEP_SUMMARY"
+          test -s "$RUNNER_TEMP/archive-scanner/active-test-targets.json"
+          test -s "$RUNNER_TEMP/archive-scanner/active-test-targets.tsv"
+          test -s "$RUNNER_TEMP/archive-scanner/active-test-targets.md"
+          echo "ACTIVE_TEST_TARGET_EVIDENCE_REPORT=PASS"
+
       - name: Check normative documentation entry points
         shell: bash
         run: |
