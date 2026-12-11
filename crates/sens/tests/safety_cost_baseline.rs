@@ -20,9 +20,17 @@ fn environment_reparent_rejects_direct_and_indirect_cycles() {
     let child = root.child();
     let grandchild = child.child();
 
-    grandchild.reparent(root.clone()).expect("acyclic reparent is valid");
-    assert!(root.reparent(grandchild).is_err(), "must reject a path back to self");
-    assert!(child.reparent(child.clone()).is_err(), "must reject self-parenting");
+    grandchild
+        .reparent(root.clone())
+        .expect("acyclic reparent is valid");
+    assert!(
+        root.reparent(grandchild).is_err(),
+        "must reject a path back to self"
+    );
+    assert!(
+        child.reparent(child.clone()).is_err(),
+        "must reject self-parenting"
+    );
 }
 
 #[test]
@@ -58,7 +66,9 @@ fn opaque_host_resource_lives_until_last_value_handle_is_dropped() {
 
     assert_eq!(first.as_host_handle(), Some(("test-resource", 17)));
     assert!(first.as_host_resource::<DropProbe>("wrong-kind").is_none());
-    assert!(first.as_host_resource::<DropProbe>("test-resource").is_some());
+    assert!(first
+        .as_host_resource::<DropProbe>("test-resource")
+        .is_some());
 
     drop(first);
     assert_eq!(dropped.load(Ordering::SeqCst), 0);
@@ -78,11 +88,8 @@ fn untrusted_tcp_session_denies_network_by_default() {
 
 #[test]
 fn tcp_allowlist_is_narrow_and_inclusive_at_both_bounds() {
-    let restricted = Environment::root().with_tcp_connect_allowlist(vec![(
-        "127.0.0.1".to_owned(),
-        4100,
-        4110,
-    )]);
+    let restricted =
+        Environment::root().with_tcp_connect_allowlist(vec![("127.0.0.1".to_owned(), 4100, 4110)]);
 
     assert!(!restricted.is_tcp_connect_allowed("127.0.0.2", 4105));
     assert!(!restricted.is_tcp_connect_allowed("127.0.0.1", 4099));
@@ -435,7 +442,10 @@ fn domain_table_rows(domain: u32) -> usize {
     );
 
     let sens::ExprKind::List(items) = &expressions[0].kind else {
-        panic!("таблиця мусить бути списком, а не {:?}", expressions[0].kind);
+        panic!(
+            "таблиця мусить бути списком, а не {:?}",
+            expressions[0].kind
+        );
     };
     // Перший елемент — імʼя форми `domain-table-N`, решта — рядки.
     assert!(
@@ -473,17 +483,23 @@ fn domain_table_definitions(domain: u32) -> Vec<String> {
     };
     let mut found = Vec::new();
     for row in items[1..].iter() {
-        let sens::ExprKind::List(cells) = &row.kind else { continue };
+        let sens::ExprKind::List(cells) = &row.kind else {
+            continue;
+        };
         // `cells` — це `&Rc<[Expr]>`; `Rc<[T]>` не є ітератором, потрібен `.iter()`.
         for cell in cells.iter() {
-            let sens::ExprKind::List(pair) = &cell.kind else { continue };
+            let sens::ExprKind::List(pair) = &cell.kind else {
+                continue;
+            };
             let is_def = matches!(&pair[0].kind, sens::ExprKind::Symbol(name) if &**name == "def");
             if !is_def {
                 continue;
             }
             // `(def (решта (перше x)))` — дужки навколо визначення прибираємо,
             // щоб дістати сам вираз; `(def ())` означає «визначення немає».
-            let sens::ExprKind::List(body) = &pair[1].kind else { continue };
+            let sens::ExprKind::List(body) = &pair[1].kind else {
+                continue;
+            };
             if body.is_empty() {
                 continue;
             }
@@ -514,8 +530,8 @@ fn a_definition_taken_from_the_table_actually_runs() {
     // Доводимо це, виконавши його з конкретним аргументом.
     let mut session = sens::Session::bare();
     let source = "(визначити x (список 10 20 30)) (перше (решта x))";
-    let result = sens::eval_program(source, &mut session)
-        .expect("визначення з таблиці мусить виконуватись");
+    let result =
+        sens::eval_program(source, &mut session).expect("визначення з таблиці мусить виконуватись");
     let _ = result;
 }
 
@@ -554,7 +570,6 @@ fn core_plus_table_resolves_an_operation_to_its_definition() {
         "SENS має витягти тіло def із D4 1001, виконати його для x=(10 20 30) і повернути другий елемент"
     );
 }
-
 
 #[test]
 fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
@@ -624,11 +639,9 @@ fn core_returns_nil_for_an_unknown_key() {
         .unwrap_or_else(|error| panic!("невідомий ключ дав помилку: {error:?}"));
     assert_eq!(
         result.value,
-        sens::Value::DomainIdentity(sens::DomainIdentity::D1(
-            sens::PredicateBit::from_word(
-                sens::Bit1::new(1).expect("canonical D1 yes bit"),
-            ),
-        )),
+        sens::Value::DomainIdentity(sens::DomainIdentity::D1(sens::PredicateBit::from_word(
+            sens::Bit1::new(1).expect("canonical D1 yes bit"),
+        ),)),
         "невідомий ключ має дати точний D1:1, а не host Bool чи D3 empty"
     );
 }
@@ -703,7 +716,11 @@ fn every_projection_of_an_operation_yields_one_coordinate() {
         let mut session = sens::Session::bare();
         let result = sens::eval_program(&program, &mut session)
             .unwrap_or_else(|error| panic!("{name}: координата не знайдена: {error:?}"));
-        assert_eq!(result.value.to_string(), "\"1001\"", "{name} мусить дати 1001");
+        assert_eq!(
+            result.value.to_string(),
+            "\"1001\"",
+            "{name} мусить дати 1001"
+        );
     }
 }
 
@@ -744,9 +761,7 @@ fn a_coordinate_becomes_trits_with_a_closing_separator() {
     // Представлення трита взято з наявного наступника `translator.zig:129`:
     // zero=0, one=1, separator=2. Розділювач закриває доменне слово.
     let (table, core) = domain_core_and_table(4);
-    let program = format!(
-        "(визначити таблиця (як-є {table})) {core} (трити-рядка \"1001\")"
-    );
+    let program = format!("(визначити таблиця (як-є {table})) {core} (трити-рядка \"1001\")");
     let mut session = sens::Session::bare();
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("трити не побудувались: {error:?}"));
@@ -806,5 +821,9 @@ fn sens_executes_a_definition_read_from_its_own_table() {
     let mut session = sens::Session::bare();
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("означення з таблиці не виконалось: {error:?}"));
-    assert_eq!(result.value.to_string(), "20", "«друге» від (10 20 30) = 20");
+    assert_eq!(
+        result.value.to_string(),
+        "20",
+        "«друге» від (10 20 30) = 20"
+    );
 }
