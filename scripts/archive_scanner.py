@@ -243,6 +243,9 @@ def scan() -> dict:
     with ledger_path.open("r", encoding="utf-8", newline="") as stream:
         coverage_rows = list(csv.DictReader(stream, delimiter="\t"))
     statuses, pending = coverage_statuses(coverage_rows)
+    coverage_scopes: Counter[str] = Counter(
+        row.get("scope", "UNKNOWN") for row in coverage_rows
+    )
 
     dead_doc = ROOT / "docs" / "DEAD-WORKFLOWS.md"
     stale_snapshot = None
@@ -288,13 +291,21 @@ def scan() -> dict:
             "sha_pinned_action_refs": sha_pinned_actions,
             "sha_pinned_reusable_workflow_refs": sha_pinned_reusable_workflows,
             "retired_test_coverage_ledger": dict(sorted(statuses.items())),
+            "retired_test_coverage_scopes": dict(sorted(coverage_scopes.items())),
         },
         "todos": {"by_marker": dict(sorted(todo_counts.items())), "findings": todos, "truncated": sum(todo_counts.values()) > len(todos)},
         "documentation": {"missing_required_docs": missing_docs, "missing_required_doc_findings": missing_doc_findings, "broken_links": broken_links, "broken_links_truncated": broken_link_total > len(broken_links), "stale_snapshot": stale_snapshot},
         "workflow_refs": {"total": len(dead_refs), "findings": dead_refs[:300], "truncated": len(dead_refs) > 300},
         "action_pins": {"floating_or_missing": action_refs[:300], "truncated": len(action_refs) > 300, "sha_remote_reachability": "NOT_VERIFIED"},
         "reusable_workflow_pins": {"floating_or_missing": reusable_workflow_refs[:300], "truncated": len(reusable_workflow_refs) > 300, "sha_remote_reachability": "NOT_VERIFIED"},
-        "uncovered_retired_tests": {"pending_count": statuses["PENDING"], "examples": pending, "truncated": statuses["PENDING"] > len(pending), "scope": "retired Rust semantic assertions only; not total source-code coverage"},
+        "uncovered_retired_tests": {
+            "pending_count": statuses["PENDING"],
+            "status_counts": dict(sorted(statuses.items())),
+            "scope_counts": dict(sorted(coverage_scopes.items())),
+            "examples": pending,
+            "truncated": statuses["PENDING"] > len(pending),
+            "scope": "retired Rust semantic assertion migration ledger only; not total source-code coverage; no semantic pass inferred",
+        },
         "limitations": ["TODO markers require human triage.", "Historical Markdown links may be intentionally stale.", "A 40-hex action ref is format-checked only; upstream reachability is NOT_VERIFIED.", "The semantic coverage TSV is a migration ledger, not universal code coverage.", "No files are modified, deleted, archived or re-pinned."],
     }
 
@@ -364,10 +375,16 @@ def render_markdown(report: dict) -> str:
         report["reusable_workflow_pins"]["floating_or_missing"],
         report["counts"]["floating_or_missing_reusable_workflow_refs"],
     )
+    coverage = report["uncovered_retired_tests"]
+    lines.extend(["", "## Retired-test ledger provenance census", ""])
+    lines.append("All entries remain evidence-accounting records; no SENS semantic pass is inferred.")
+    for scope, count in coverage["scope_counts"].items():
+        lines.append("- " + scope + ": " + str(count))
+    lines.append("Status counts: " + json.dumps(coverage["status_counts"], sort_keys=True))
     add_section(
         "Retired-test evidence still pending",
-        report["uncovered_retired_tests"]["examples"],
-        report["uncovered_retired_tests"]["pending_count"],
+        coverage["examples"],
+        coverage["pending_count"],
     )
     stale = report["documentation"]["stale_snapshot"]
     add_section("Stale workflow inventory snapshot", [stale] if stale else [])
@@ -431,13 +448,22 @@ def self_test() -> None:
         "workflow_refs": {"findings": [], "total": 0},
         "action_pins": {"floating_or_missing": []},
         "reusable_workflow_pins": {"floating_or_missing": []},
-        "uncovered_retired_tests": {"examples": [], "pending_count": 0},
+        "uncovered_retired_tests": {
+            "examples": [],
+            "pending_count": 0,
+            "status_counts": {"COVERED": 0, "EXCLUDED": 0, "PENDING": 0},
+            "scope_counts": {"BULK_20261009": 190, "TARGETED_20261009": 14, "EVAL_20261009": 17},
+        },
         "limitations": ["fixture boundary"],
     }
     markdown = render_markdown(sample)
     assert "scripts/example.py:7" in markdown
     assert "severity: low" in markdown and "owner: test-owner" in markdown
     assert "next: triage marker" in markdown
+    assert "BULK_20261009: 190" in markdown
+    assert "TARGETED_20261009: 14" in markdown
+    assert "EVAL_20261009: 17" in markdown
+    assert "PENDING" in markdown
     print("ARCHIVE_SCANNER_SELF_TEST=PASS")
 
 def main() -> int:
