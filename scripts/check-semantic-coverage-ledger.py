@@ -19,6 +19,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "docs/archaeology/semantic-coverage-ledger-2026-10-14.tsv"
 ARCHIVE = ROOT / "docs/archive/historical/retired-rust-semantic-suites-2026-10-09"
+TARGETED_PROVENANCE_DOC = ROOT / "docs/research/archaeology/retired-rust-semantic-tests-20261009.uk.md"
+BULK_RETIREMENT_COMMIT = "a6f611ca9d58246d48d7aaad32f353778af2daf8"
+TARGETED_RETIREMENT_DOC = "docs/research/archaeology/retired-rust-semantic-tests-20261009.uk.md"
+EVAL_RETIREMENT_COMMIT = "89f429cbea60b27bea847f0ff45b8fc3f293ebf5"
+EVAL_SOURCE_BLOB = "7fd13bab1810ee3589e261213e74c3e65a939add"
+RECONCILIATION_DOC = ROOT / "docs/archaeology/semantic-coverage-cohort-reconciliation-2026-10-14.md"
 STATUSES = {"COVERED", "EXCLUDED", "PENDING"}
 SHA1 = re.compile(r"[0-9a-f]{40}\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
@@ -96,8 +102,54 @@ def count_scopes(rows: list[dict[str, str]]) -> Counter[str]:
     return Counter(row["scope"] for row in rows)
 
 
+def validate_source_provenance(rows: list[dict[str, str]], root: Path) -> None:
+    """Validate that each cohort has an independently inspectable retirement source."""
+    targeted_doc = TARGETED_PROVENANCE_DOC.relative_to(ROOT)
+    source_text = (root / targeted_doc).read_text(encoding="utf-8")
+    reconciliation_text = (root / RECONCILIATION_DOC.relative_to(ROOT)).read_text(encoding="utf-8")
+    must(
+        "Reconciliation of the 221-row retired semantic coverage ledger" in reconciliation_text,
+        "LEDGER_RECONCILIATION_DOC: missing reviewed 221-row cohort explanation",
+    )
+    must(EVAL_SOURCE_BLOB in source_text and EVAL_RETIREMENT_COMMIT in source_text,
+         "LEDGER_EVAL_PROVENANCE_DOC: evaluator retirement source blob/commit absent")
+    for line, row in enumerate(rows, 2):
+        scope = row["scope"]
+        source_sha = row["retired_source_blob_sha1"]
+        retirement = row["retirement_provenance"]
+        retired_path = row["retired_path"]
+        retired_test = row["retired_test"]
+        if scope == "BULK_20261009":
+            must(retirement == BULK_RETIREMENT_COMMIT,
+                 f"LEDGER_BULK_RETIREMENT: line={line} id={row['retired_test_id']}")
+            expected_path = f"crates/sens/tests/{Path(retired_path).stem}.rs"
+            must(retired_path == expected_path,
+                 f"LEDGER_BULK_PATH: line={line} id={row['retired_test_id']}")
+            archived_path = ARCHIVE / f"{Path(retired_path).stem}.rs.txt"
+            must(archived_path.is_file(),
+                 f"LEDGER_BULK_ARCHIVE_MISSING: line={line} path={archived_path}")
+            actual_sha = git_blob_sha1((root / archived_path.relative_to(ROOT)).read_bytes())
+            must(actual_sha == source_sha,
+                 f"LEDGER_BULK_SOURCE_BLOB: line={line} id={row['retired_test_id']} "
+                 f"pinned={source_sha} archived={actual_sha}")
+        elif scope == "TARGETED_20261009":
+            must(retirement == TARGETED_RETIREMENT_DOC,
+                 f"LEDGER_TARGETED_RETIREMENT: line={line} id={row['retired_test_id']}")
+            must(retired_test in source_text and source_sha in source_text,
+                 f"LEDGER_TARGETED_SOURCE: line={line} id={row['retired_test_id']} "
+                 "test name or source blob absent from targeted archaeology register")
+        elif scope == "EVAL_20261009":
+            must(retirement == EVAL_RETIREMENT_COMMIT and source_sha == EVAL_SOURCE_BLOB,
+                 f"LEDGER_EVAL_SOURCE_IDENTITY: line={line} id={row['retired_test_id']}")
+            must(retired_test in source_text,
+                 f"LEDGER_EVAL_TEST_SOURCE: line={line} id={row['retired_test_id']} "
+                 "test name absent from evaluator retirement register")
+
+
 def validate(rows: list[dict[str, str]], root: Path, expected: set[str]) -> Counter[str]:
-    must(len(rows) >= len(expected), "LEDGER_LOSS: fewer ledger rows than archived tests")
+    must(len(rows) == sum(LEDGER_SCOPES.values()),
+         f"LEDGER_TOTAL_CENSUS: expected={sum(LEDGER_SCOPES.values())} actual={len(rows)}")
+    validate_source_provenance(rows, root)
     ids: set[str] = set()
     bulk_ids: set[str] = set()
     statuses: Counter[str] = Counter()
@@ -203,12 +255,15 @@ def self_test(rows: list[dict[str, str]], root: Path, expected: set[str]) -> Non
     missing_source_sha = copy.deepcopy(rows)
     missing_source_sha[0]["retired_source_blob_sha1"] = "-"
     rejects(missing_source_sha, "missing retired source provenance SHA")
+    wrong_provenance = copy.deepcopy(rows)
+    wrong_provenance[0]["retirement_provenance"] = "NOT_VERIFIED"
+    rejects(wrong_provenance, "retirement provenance drift")
     stale = copy.deepcopy(rows)
     pinned = next((row for row in stale if row["candidate_sens_witness"] != "-"), None)
     must(pinned is not None, "LEDGER_SELF_TEST: require pinned candidate")
     pinned["candidate_git_blob_sha1"] = "0" * 40
     rejects(stale, "stale Git blob SHA")
-    print("LEDGER_SELF_TEST_PASS: loss/duplicate/false-COVERED/missing-witness/stale-blob/scope-drift/missing-source-sha rejected")
+    print("LEDGER_SELF_TEST_PASS: loss/duplicate/false-COVERED/missing-witness/stale-blob/scope-drift/missing-source-sha/retirement-provenance rejected")
 
 
 def main() -> int:
