@@ -97,10 +97,10 @@ fn execute_and_retain(
                     .ok_or_else(|| "SENS result lost its D24+ identity".to_string())?;
                 let copy = BinaryNumber::from_numeric_domain_bits(width_bits, &exact_bits)
                     .ok_or_else(|| "deep-copy control could not retain exact D24+".to_string())?;
-                if &copy != number {
+                if &copy != number.as_ref() {
                     return Err("deep-copy control changed the SENS result".into());
                 }
-                copy
+                Box::new(copy)
             }
         };
         retained.push(Value::BinaryNumber(value));

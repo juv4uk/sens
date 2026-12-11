@@ -64,11 +64,19 @@ pub(crate) fn string_to_codepoint_values(
 
 fn exact_scalar_value(value: &Value, span: Span) -> Result<u32, LanguageError> {
     let integer = match value {
-        // Canonical result of D8:11100000 CHAR-CODE, exact-width D24.
-        Value::BinaryNumber(bits) if bits.numeric_domain_width() == Some(24) => bits
-            .as_bits()
-            .iter()
-            .fold(0u32, |scalar, &bit| (scalar << 1) | u32::from(bit)),
+        Value::BinaryNumber(number) if number.numeric_domain_width().is_some() => {
+            let bits = number
+                .exact_numeric_domain_bits()
+                .ok_or_else(|| invalid_scalar(span))?;
+            if bits.first() != Some(&0) {
+                return Err(invalid_scalar(span));
+            }
+            bits.into_iter()
+                .try_fold(0u32, |scalar, bit| {
+                    scalar.checked_mul(2)?.checked_add(u32::from(bit))
+                })
+                .ok_or_else(|| invalid_scalar(span))?
+        }
         Value::Number(number, Exactness::Exact) if number.is_finite() && number.fract() == 0.0 => {
             if *number < 0.0 || *number > 0x10ffff as f64 {
                 return Err(invalid_scalar(span));
