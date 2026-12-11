@@ -40,12 +40,12 @@ fn next_tcp_handle_token(span: Span) -> Result<u64, LanguageError> {
     allocate_tcp_handle_token(&NEXT_TCP_HANDLE_TOKEN, span)
 }
 
-/// Represent one host I/O byte as its exact nonnegative D24+ mathematical value.
-fn d24_byte_value(byte: u8) -> Value {
-    let mut bits = vec![0; 16];
+/// Represent one host I/O byte as its exact nonnegative D12 mathematical value.
+fn numeric_byte_value(byte: u8) -> Value {
+    let mut bits = vec![0; 4];
     bits.extend((0..8).rev().map(|shift| (byte >> shift) & 1));
-    let number = BinaryNumber::from_numeric_domain_bits(24, &bits)
-        .expect("an unsigned byte is representable as a nonnegative D24+ integer");
+    let number = BinaryNumber::from_numeric_domain_bits(12, &bits)
+        .expect("an unsigned byte is representable as a nonnegative D12 integer");
     Value::BinaryNumber(Box::new(number))
 }
 
@@ -380,7 +380,7 @@ fn evaluate_read_file_bytes(
     let bytes = read_file_bytes(path, environment, span)?;
     // Один байт файлу — одна cons-комірка: 1 МіБ давав 1 048 576 комірок
     // за один диспетчер, тобто у 10× більше за весь бюджет недовіреного сеансу.
-    environment.cons_list(bytes.into_iter().map(d24_byte_value))
+    environment.cons_list(bytes.into_iter().map(numeric_byte_value))
 }
 
 /// Raw host mechanism only: reads a file and validates it as UTF-8 in one
@@ -494,7 +494,7 @@ fn expect_tcp_byte_list(value: &Value, span: Span) -> Result<Vec<u8>, LanguageEr
         match current {
             Value::Nil => return Ok(bytes),
             Value::Pair(node) => {
-                // Language-owned UTF-8 encoding produces exact D24+ values;
+                // Language-owned UTF-8 encoding produces exact D12+ values;
                 // retain legacy host numbers only as a compatibility input.
                 let byte = match &node.head {
                     Value::Number(number, _)
@@ -502,17 +502,17 @@ fn expect_tcp_byte_list(value: &Value, span: Span) -> Result<Vec<u8>, LanguageEr
                     {
                         Some(*number as u8)
                     }
-                    Value::BinaryNumber(number)
-                        if number.numeric_domain_width() == Some(24) =>
-                    {
+                    Value::BinaryNumber(number) if number.numeric_domain_width().is_some() => {
                         number.exact_numeric_domain_bits().and_then(|bits| {
-                            if bits[0] != 0 {
+                            if bits.len() < 8 || bits[..bits.len() - 8].iter().any(|bit| *bit != 0)
+                            {
                                 return None;
                             }
-                            let value = bits.iter().fold(0u32, |value, bit| {
-                                (value << 1) | u32::from(*bit)
-                            });
-                            u8::try_from(value).ok()
+                            Some(
+                                bits[bits.len() - 8..]
+                                    .iter()
+                                    .fold(0u8, |byte, bit| (byte << 1) | *bit),
+                            )
                         })
                     }
                     _ => None,
@@ -520,7 +520,7 @@ fn expect_tcp_byte_list(value: &Value, span: Span) -> Result<Vec<u8>, LanguageEr
                 let Some(byte) = byte else {
                     return Err(LanguageError::new(
                         ErrorKind::Type,
-                        "tcp-write-raw expects each element to be an integer byte between 0 and 255, as a legacy host number or exact D24+ value · tcp-write-raw ochikuie tsilyi baity 0-255 yak host-chyslo abo tochne znachennia D24+",
+                        "tcp-write-raw expects each element to be an integer byte between 0 and 255, as a legacy host number or exact D12+ value · tcp-write-raw ochikuie tsilyi baity 0-255 yak host-chyslo abo tochne znachennia D12+",
                         span,
                     ));
                 };
@@ -742,10 +742,10 @@ fn evaluate_tcp_read_raw(
         ));
     };
     let bytes = tcp_read_raw(connection, span)?;
-    // The Lisp UTF-8 decoder performs D24+ arithmetic. Qualify each physical
+    // The Lisp UTF-8 decoder performs D12+ arithmetic. Qualify each physical
     // byte explicitly as its nonnegative mathematical value at this boundary.
     // Один байт — одна комірка: 64-КіБ буфер давав 65 536 комірок за диспетчер.
-    environment.cons_list(bytes.into_iter().map(d24_byte_value))
+    environment.cons_list(bytes.into_iter().map(numeric_byte_value))
 }
 
 fn evaluate_tcp_write_raw(
