@@ -176,7 +176,7 @@ cat lib/core1.lisp tests/integration/core1/core1-local-variable.lisp \
   "$scratch/core1-standalone.lisp" \
   "$scratch/core1-standalone.sens"
 "$sens" "$scratch/core1-standalone.sens" > "$scratch/core1-standalone.out"
-printf '%s\n' '((2 3) 1 7 1 ((0 0 0) 0 (0 9 0) 1 1) 9 (7 7 99 11 () 4 5))' > "$scratch/core1-standalone.expected"
+printf '%s\n' '((2 3) 1 7 так ((0 0 0) 0 (0 9 0) так так) 9 (7 7 99 11 () 4 5))' > "$scratch/core1-standalone.expected"
 cmp -s "$scratch/core1-standalone.expected" "$scratch/core1-standalone.out" || {
   echo 'CORE1_STANDALONE_LOCAL_VARIABLE_MISMATCH' >&2
   diff -u "$scratch/core1-standalone.expected" "$scratch/core1-standalone.out" >&2 || true
@@ -287,7 +287,7 @@ cmp -s "$scratch/core1-nth-fixture.sens" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/integration/core1/core1-nth.lisp \
   > "$scratch/core1-nth.out"
-printf '%s\n' '(1 1 1 1)' > "$scratch/core1-nth.expected"
+printf '%s\n' '(так так так так)' > "$scratch/core1-nth.expected"
 cmp -s "$scratch/core1-nth.expected" "$scratch/core1-nth.out" || {
   echo 'CORE1_NTH_MISMATCH' >&2
   diff -u "$scratch/core1-nth.expected" "$scratch/core1-nth.out" >&2 || true
@@ -296,7 +296,7 @@ cmp -s "$scratch/core1-nth.expected" "$scratch/core1-nth.out" || {
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-map-onto-accumulator-law.lisp \
   > "$scratch/core1-map-onto-law.out"
-printf '%s\n' '1' > "$scratch/core1-map-onto-law.expected"
+printf '%s\n' 'так' > "$scratch/core1-map-onto-law.expected"
 cmp -s "$scratch/core1-map-onto-law.expected" \
   "$scratch/core1-map-onto-law.out" || {
   echo 'CORE1_MAP_ONTO_LAW_MISMATCH' >&2
@@ -307,7 +307,7 @@ cmp -s "$scratch/core1-map-onto-law.expected" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-filter-onto-accumulator-law.lisp \
   > "$scratch/core1-filter-onto-law.out"
-printf '%s\n' '1' > "$scratch/core1-filter-onto-law.expected"
+printf '%s\n' 'так' > "$scratch/core1-filter-onto-law.expected"
 cmp -s "$scratch/core1-filter-onto-law.expected" \
   "$scratch/core1-filter-onto-law.out" || {
   echo 'CORE1_FILTER_ONTO_LAW_MISMATCH' >&2
@@ -318,7 +318,7 @@ cmp -s "$scratch/core1-filter-onto-law.expected" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-filter-onto-accumulator-mutant.lisp \
   > "$scratch/core1-filter-onto-mutant.out"
-printf '%s\n' '0' > "$scratch/core1-filter-onto-mutant.expected"
+printf '%s\n' 'ні' > "$scratch/core1-filter-onto-mutant.expected"
 cmp -s "$scratch/core1-filter-onto-mutant.expected" \
   "$scratch/core1-filter-onto-mutant.out" || {
   echo 'CORE1_FILTER_ONTO_ACCEPTED_ORDER_MUTANT' >&2
@@ -329,7 +329,7 @@ cmp -s "$scratch/core1-filter-onto-mutant.expected" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-filter-independent-law.lisp \
   > "$scratch/core1-filter-law.out"
-printf '%s\n' '1' > "$scratch/core1-filter-law.expected"
+printf '%s\n' 'так' > "$scratch/core1-filter-law.expected"
 cmp -s "$scratch/core1-filter-law.expected" \
   "$scratch/core1-filter-law.out" || {
   echo 'CORE1_FILTER_LAW_MISMATCH' >&2
@@ -356,7 +356,7 @@ grep -Fq 'перше очікує непорожній список' \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-maplist-signature-law.lisp \
   > "$scratch/core1-maplist-signature.out"
-printf '%s\n' '(1 1 1)' > "$scratch/core1-maplist-signature.expected"
+printf '%s\n' '(так так так)' > "$scratch/core1-maplist-signature.expected"
 cmp -s "$scratch/core1-maplist-signature.expected" \
   "$scratch/core1-maplist-signature.out" || {
   echo 'CORE1_MAPLIST_SIGNATURE_MISMATCH' >&2
@@ -367,7 +367,7 @@ cmp -s "$scratch/core1-maplist-signature.expected" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-maplist-preflight-laws.lisp \
   > "$scratch/core1-maplist-preflight.out"
-printf '%s\n' '1' > "$scratch/core1-maplist-preflight.expected"
+printf '%s\n' 'так' > "$scratch/core1-maplist-preflight.expected"
 cmp -s "$scratch/core1-maplist-preflight.expected" \
   "$scratch/core1-maplist-preflight.out" || {
   echo 'CORE1_MAPLIST_PREFLIGHT_MISMATCH' >&2
@@ -378,7 +378,7 @@ cmp -s "$scratch/core1-maplist-preflight.expected" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-maplist-suffix-order-mutant.lisp \
   > "$scratch/core1-maplist-order-mutant.out"
-printf '%s\n' '0' > "$scratch/core1-maplist-order-mutant.expected"
+printf '%s\n' 'ні' > "$scratch/core1-maplist-order-mutant.expected"
 cmp -s "$scratch/core1-maplist-order-mutant.expected" \
   "$scratch/core1-maplist-order-mutant.out" || {
   echo 'CORE1_MAPLIST_ACCEPTED_SUFFIX_ORDER_MUTANT' >&2
@@ -402,7 +402,7 @@ grep -Fq 'перше очікує непорожній список' \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-map-filter-uk-laws.lisp \
   > "$scratch/core1-map-filter-laws.out"
-printf '%s\n' '(1 1 1 1 1 1)' > "$scratch/core1-map-filter-laws.expected"
+printf '%s\n' '(так так так так так так)' > "$scratch/core1-map-filter-laws.expected"
 cmp -s "$scratch/core1-map-filter-laws.expected" \
   "$scratch/core1-map-filter-laws.out" || {
   echo 'CORE1_MAP_FILTER_LAWS_MISMATCH' >&2
@@ -413,7 +413,7 @@ cmp -s "$scratch/core1-map-filter-laws.expected" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-compose-flip-law.lisp \
   > "$scratch/core1-compose-flip-law.out"
-printf '%s\n' '1' > "$scratch/core1-compose-flip-law.expected"
+printf '%s\n' 'так' > "$scratch/core1-compose-flip-law.expected"
 cmp -s "$scratch/core1-compose-flip-law.expected" \
   "$scratch/core1-compose-flip-law.out" || {
   echo 'CORE1_COMPOSE_FLIP_CURRY_LAW_MISMATCH' >&2
@@ -436,7 +436,7 @@ cmp -s "$scratch/core1-compose-flip-laws.expected" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-compose-flip-mutant.lisp \
   > "$scratch/core1-compose-mutant.out"
-printf '%s\n' '0' > "$scratch/core1-compose-mutant.expected"
+printf '%s\n' 'ні' > "$scratch/core1-compose-mutant.expected"
 cmp -s "$scratch/core1-compose-mutant.expected" \
   "$scratch/core1-compose-mutant.out" || {
   echo 'CORE1_COMPOSE_ACCEPTED_REVERSED_ORDER_MUTANT' >&2
@@ -513,7 +513,7 @@ cat lib/core1.lisp tests/semantic/d10-core1-if-law.lisp \
   "$scratch/core1-if-profile.lisp" \
   "$scratch/core1-if-profile.sens" \
   --core1-profile > "$scratch/core1-if-profile.out"
-printf '%s\n' '1' > "$scratch/core1-if-profile.expected"
+printf '%s\n' 'так' > "$scratch/core1-if-profile.expected"
 cmp -s "$scratch/core1-if-profile.expected" "$scratch/core1-if-profile.out" || {
   echo 'CORE1_EXACT_D10_PROFILE_MISMATCH' >&2
   diff -u "$scratch/core1-if-profile.expected" \
@@ -657,7 +657,7 @@ cmp -s "$scratch/core1-reverse-fixture.sens" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/integration/core1/core1-reverse.lisp \
   > "$scratch/core1-reverse.out"
-printf '%s\n' '(1 1 1)' > "$scratch/core1-reverse.expected"
+printf '%s\n' '(так так так)' > "$scratch/core1-reverse.expected"
 cmp -s "$scratch/core1-reverse.expected" \
   "$scratch/core1-reverse.out" || {
   echo 'CORE1_REVERSE_MISMATCH' >&2
@@ -676,7 +676,7 @@ cmp -s "$scratch/core1-append-fixture.sens" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/integration/core1/core1-append.lisp \
   > "$scratch/core1-append.out"
-printf '%s\n' '(1 1 1)' > "$scratch/core1-append.expected"
+printf '%s\n' '(так так так)' > "$scratch/core1-append.expected"
 cmp -s "$scratch/core1-append.expected" \
   "$scratch/core1-append.out" || {
   echo 'CORE1_APPEND_MISMATCH' >&2
@@ -729,7 +729,7 @@ cat lib/core1.lisp tests/integration/core1/core1-assoc.lisp \
   > "$scratch/core1-assoc.lisp"
 "$sens" --t5m-mint "$scratch/core1-assoc.lisp" "$scratch/core1-assoc.sens"
 "$sens" "$scratch/core1-assoc.sens" > "$scratch/core1-assoc.out"
-printf '%s\n' '(1 1 1)' > "$scratch/core1-assoc.expected"
+printf '%s\n' '(так так так)' > "$scratch/core1-assoc.expected"
 cmp -s "$scratch/core1-assoc.expected" "$scratch/core1-assoc.out" || {
   diff -u "$scratch/core1-assoc.expected" "$scratch/core1-assoc.out" >&2 || true
   exit 1
@@ -779,7 +779,7 @@ cat lib/core1.lisp tests/integration/core1/core1-reader-markers.lisp \
   > "$scratch/core1-reader-markers.lisp"
 "$sens" --t5m-mint "$scratch/core1-reader-markers.lisp" "$scratch/core1-reader-markers.sens"
 "$sens" "$scratch/core1-reader-markers.sens" > "$scratch/core1-reader-markers.out"
-printf '%s\n' '(1 1)' > "$scratch/core1-reader-markers.expected"
+printf '%s\n' '(так так)' > "$scratch/core1-reader-markers.expected"
 cmp -s "$scratch/core1-reader-markers.expected" "$scratch/core1-reader-markers.out" || {
   echo 'CORE1_READER_MARKER_MISMATCH' >&2
   diff -u "$scratch/core1-reader-markers.expected" "$scratch/core1-reader-markers.out" >&2 || true
@@ -790,7 +790,7 @@ cat lib/core1.lisp tests/integration/core1/core1-condition-domains.lisp \
   > "$scratch/core1-condition-domains.lisp"
 "$sens" --t5m-mint "$scratch/core1-condition-domains.lisp" "$scratch/core1-condition-domains.sens"
 "$sens" "$scratch/core1-condition-domains.sens" > "$scratch/core1-condition-domains.out"
-printf '%s\n' '(22 11 1)' > "$scratch/core1-condition-domains.expected"
+printf '%s\n' '(22 11 так)' > "$scratch/core1-condition-domains.expected"
 cmp -s "$scratch/core1-condition-domains.expected" "$scratch/core1-condition-domains.out" || {
   echo 'CORE1_CONDITION_DOMAIN_MISMATCH' >&2
   diff -u "$scratch/core1-condition-domains.expected" "$scratch/core1-condition-domains.out" >&2 || true
@@ -818,7 +818,7 @@ cat lib/core1.lisp tests/integration/core1/core1-call-arity.lisp \
   > "$scratch/core1-call-arity.lisp"
 "$sens" --t5m-mint "$scratch/core1-call-arity.lisp" "$scratch/core1-call-arity.sens"
 "$sens" "$scratch/core1-call-arity.sens" > "$scratch/core1-call-arity.out"
-printf '%s\n' '(8 1 1)' > "$scratch/core1-call-arity.expected"
+printf '%s\n' '(8 так так)' > "$scratch/core1-call-arity.expected"
 cmp -s "$scratch/core1-call-arity.expected" "$scratch/core1-call-arity.out" || {
   echo 'CORE1_CALL_ARITY_MISMATCH' >&2
   diff -u "$scratch/core1-call-arity.expected" "$scratch/core1-call-arity.out" >&2 || true
@@ -832,7 +832,7 @@ cat lib/core1.lisp tests/integration/core1/core1-quote-arity.lisp \
   "$scratch/core1-quote-arity.sens"
 "$sens" "$scratch/core1-quote-arity.sens" \
   > "$scratch/core1-quote-arity.out"
-printf '%s\n' '((1101100 1100110 1111001 1110011) 1 1)' > "$scratch/core1-quote-arity.expected"
+printf '%s\n' '((1101100 1100110 1111001 1110011) так так)' > "$scratch/core1-quote-arity.expected"
 cmp -s \
   "$scratch/core1-quote-arity.expected" \
   "$scratch/core1-quote-arity.out" || {
@@ -913,7 +913,7 @@ cat lib/core1.lisp tests/integration/core1/core1-prog-coverage.lisp \
   "$scratch/core1-prog-coverage.lisp" \
   "$scratch/core1-prog-coverage.sens"
 "$sens" "$scratch/core1-prog-coverage.sens" > "$scratch/core1-prog-coverage.out"
-printf '%s\n' '(7 42 1 1 ())' > "$scratch/core1-prog-coverage.expected"
+printf '%s\n' '(7 42 так так ())' > "$scratch/core1-prog-coverage.expected"
 cmp -s "$scratch/core1-prog-coverage.expected" "$scratch/core1-prog-coverage.out" || {
   echo 'CORE1_PROG_COVERAGE_MISMATCH' >&2
   diff -u "$scratch/core1-prog-coverage.expected" "$scratch/core1-prog-coverage.out" >&2 || true
@@ -924,7 +924,7 @@ cat lib/core1.lisp tests/integration/core1/core1-prog-rev.lisp \
   > "$scratch/core1-prog-rev.lisp"
 "$sens" --t5m-mint "$scratch/core1-prog-rev.lisp" "$scratch/core1-prog-rev.sens"
 "$sens" "$scratch/core1-prog-rev.sens" > "$scratch/core1-prog-rev.out"
-printf '%s\n' '1' > "$scratch/core1-prog-rev.expected"
+printf '%s\n' 'так' > "$scratch/core1-prog-rev.expected"
 cmp -s "$scratch/core1-prog-rev.expected" "$scratch/core1-prog-rev.out" || {
   echo 'CORE1_PROG_RECURSIVE_REV_MISMATCH' >&2
   diff -u "$scratch/core1-prog-rev.expected" "$scratch/core1-prog-rev.out" >&2 || true
@@ -935,7 +935,7 @@ cat lib/core1.lisp tests/semantic/core1-gc-reachability-laws.lisp \
   > "$scratch/core1-gc.lisp"
 "$sens" --t5m-mint "$scratch/core1-gc.lisp" "$scratch/core1-gc.sens"
 "$sens" "$scratch/core1-gc.sens" > "$scratch/core1-gc.out"
-printf '%s\n' '1' > "$scratch/core1-gc.expected"
+printf '%s\n' 'так' > "$scratch/core1-gc.expected"
 cmp -s "$scratch/core1-gc.expected" "$scratch/core1-gc.out" || {
   echo 'CORE1_GC_REACHABILITY_MISMATCH' >&2
   diff -u "$scratch/core1-gc.expected" "$scratch/core1-gc.out" >&2 || true
