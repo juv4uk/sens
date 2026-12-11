@@ -521,7 +521,7 @@ cmp -s "$scratch/core1-if-profile.expected" "$scratch/core1-if-profile.out" || {
   exit 1
 }
 check_core1_semantic_witness d8-and-or-d9-fifth-laws \
-  tests/semantic/d8-and-or-d9-fifth-laws.lisp '(1 1 1 1 1 1 1 1)'
+  tests/semantic/d8-and-or-d9-fifth-laws.lisp '(так так так так так так так так)'
 printf '%s\n' \
   '(відсіяти-до (функція (елемент) так) (сполучити (як-є а) ні) (як-є ()))' \
   > "$scratch/core1-filter-onto-improper-tail.lisp"
