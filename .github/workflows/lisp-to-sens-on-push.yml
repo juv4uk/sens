@@ -16,6 +16,7 @@ on:
     branches: [main]
     paths:
       - "**.lisp"
+      - "!tasks.lisp" # repository coordination data, not a program to mint
       # Contract 13 proposal is inert S-expression metadata, not a source program.
       # It must be read as language data, not minted through the legacy T5M path.
       - "!contracts/language-contract-13-proposal.lisp"
@@ -75,7 +76,7 @@ jobs:
           # generated/surface не є джерелами мови; docs/research — історія;
           # translator-rust — corpus REFERENCE-порівняння; agent-discoveries — координаційний реєстр.
           changed="$(git -c core.quotePath=false diff --name-only "$before" "$GITHUB_SHA" -- '*.lisp' \
-            | grep -vE '^(lib/generated/|lib/surface/|docs/|research/|superseded/|target/|benchmarks/translator-rust/|knowledge/agent-discoveries\.lisp$|contracts/language-contract-13-proposal\.lisp$)' || true)"
+            | grep -vE '^(lib/generated/|lib/surface/|docs/|research/|superseded/|target/|benchmarks/translator-rust/|knowledge/agent-discoveries\.lisp$|contracts/language-contract-13-proposal\.lisp$|tasks\.lisp$)' || true)"
 
           if [[ -z "$changed" ]]; then
             echo "LISP_TO_SENS_NO_CHANGES"
