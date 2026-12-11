@@ -65,14 +65,18 @@ fn bench_main() {
     println!("REPS {reps}");
 
     // Прогрів обох шляхів, щоб перший виклик не потрапив у замір.
+    // SAFETY: `a` and `b` are vectors of exactly `n` f64 values, so the FFI reads only elements that exist.
     let w1 = unsafe { sens_dot_scalar(a.as_ptr(), b.as_ptr(), n) };
+    // SAFETY: `a` and `b` are vectors of exactly `n` f64 values, so the FFI reads only elements that exist.
     let w2 = unsafe { sens_dot_avx2(a.as_ptr(), b.as_ptr(), n) };
     println!("WARM_SCALAR {w1}");
     println!("WARM_AVX2 {w2}");
 
+    // SAFETY: `a` and `b` are vectors of exactly `n` f64 values, so the FFI reads only elements that exist.
     let (ns_scalar, sum_scalar) = time(reps, || unsafe {
         sens_dot_scalar(a.as_ptr(), b.as_ptr(), n)
     });
+    // SAFETY: `a` and `b` are vectors of exactly `n` f64 values, so the FFI reads only elements that exist.
     let (ns_avx2, sum_avx2) = time(reps, || unsafe { sens_dot_avx2(a.as_ptr(), b.as_ptr(), n) });
 
     println!("SCALAR_WALL_NS {ns_scalar}");

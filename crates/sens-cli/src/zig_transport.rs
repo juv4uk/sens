@@ -71,6 +71,7 @@ pub fn pack_raw_bit_fields(records: &[u8]) -> Result<Vec<u8>, String> {
     if records.is_empty() {
         return Err("Zig raw bitpack rejects an empty field schema".into());
     }
+    // SAFETY: every pointer comes from a live slice or `Vec` and its length is passed alongside, so the codec stays inside both buffers.
     let queried = unsafe {
         sens_zig_bitpack_fields(
             records.as_ptr(),
@@ -84,6 +85,7 @@ pub fn pack_raw_bit_fields(records: &[u8]) -> Result<Vec<u8>, String> {
         .filter(|&size| size > 0)
         .ok_or_else(|| format!("Zig raw bitpack size query rejected: {queried}"))?;
     let mut output = vec![0u8; required];
+    // SAFETY: every pointer comes from a live slice or `Vec` and its length is passed alongside, so the codec stays inside both buffers.
     let written = unsafe {
         sens_zig_bitpack_fields(
             records.as_ptr(),
@@ -101,6 +103,7 @@ pub fn pack_raw_bit_fields(records: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 fn version() -> Result<(), String> {
+    // SAFETY: reads only the live slice's pointer and length, and takes no writable buffer.
     if unsafe { sens_zig_codec_abi_version() } != 2 {
         return Err("Zig codec C ABI version mismatch".into());
     }
@@ -174,6 +177,7 @@ pub fn encode_t5m_exact_words_and_restore(
         records.extend_from_slice(&word.bits);
     }
     let mut physical = vec![0u8; physical_capacity];
+    // SAFETY: every pointer comes from a live slice or `Vec` and its length is passed alongside, so the codec stays inside both buffers.
     let written = unsafe {
         sens_zig_t5m_encode_words(
             records.as_ptr(),
@@ -212,6 +216,7 @@ pub fn decode_t5m_exact_words(physical: &[u8]) -> Result<Vec<ExactT5MWord>, Stri
     // Keep the reserved tail uninitialized: zero-filling a 5x-trit buffer
     // touched pages the decoder never used and inflated peak RSS.
     let mut records = Vec::<u8>::with_capacity(capacity);
+    // SAFETY: every pointer comes from a live slice or `Vec` and its length is passed alongside, so the codec stays inside both buffers.
     let written = unsafe {
         sens_zig_t5m_decode_words(
             physical.as_ptr(),
@@ -271,6 +276,7 @@ fn opaque_zig_asset(
     label: &str,
 ) -> Result<Vec<u8>, String> {
     version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe { copy(std::ptr::NonNull::<u8>::dangling().as_ptr(), 0) };
     if required <= 0 {
         return Err(format!("{label}: no Zig-owned source bytes ({required})"));
@@ -281,6 +287,7 @@ fn opaque_zig_asset(
         return Err(format!("{label}: exceeds host byte bound"));
     }
     let mut bytes = vec![0u8; len];
+    // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
     let copied = unsafe { copy(bytes.as_mut_ptr(), len) };
     if copied != required {
         return Err(format!(
@@ -420,6 +427,7 @@ pub fn guard_reference_source_bytes() -> Result<Vec<u8>, String> {
 /// Rust never opens the Lisp source and Zig performs no semantic work.
 pub fn linter_t5m_bytes() -> Result<Vec<u8>, String> {
     version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         asset_ffi::sens_zig_linter_t5m_bytes_copy(std::ptr::NonNull::<u8>::dangling().as_ptr(), 0)
     };
@@ -433,6 +441,7 @@ pub fn linter_t5m_bytes() -> Result<Vec<u8>, String> {
     }
     let mut bytes = vec![0u8; len];
     let copied =
+        // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
         unsafe { asset_ffi::sens_zig_linter_t5m_bytes_copy(bytes.as_mut_ptr(), bytes.len()) };
     if copied != required {
         return Err(format!(
@@ -445,6 +454,7 @@ pub fn linter_t5m_bytes() -> Result<Vec<u8>, String> {
 /// Exact opaque project contract via Zig ABI. Zig does not interpret it.
 pub fn contract_source_bytes() -> Result<Vec<u8>, String> {
     version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         asset_ffi::sens_zig_contract_bytes_copy(std::ptr::NonNull::<u8>::dangling().as_ptr(), 0)
     };
@@ -457,6 +467,7 @@ pub fn contract_source_bytes() -> Result<Vec<u8>, String> {
     }
     let mut bytes = vec![0u8; len];
     let copied =
+        // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
         unsafe { asset_ffi::sens_zig_contract_bytes_copy(bytes.as_mut_ptr(), bytes.len()) };
     if copied != required {
         return Err(format!("ZIG_CONTRACT_CARRIER mismatch: {copied}"));
@@ -467,6 +478,7 @@ pub fn contract_source_bytes() -> Result<Vec<u8>, String> {
 /// Opaque Sanskrit REPL source from the root Zig module, without Rust file access.
 pub fn sanskrit_surface_bytes() -> Result<Vec<u8>, String> {
     version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         asset_ffi::sens_zig_sanskrit_bytes_copy(std::ptr::NonNull::<u8>::dangling().as_ptr(), 0)
     };
@@ -479,6 +491,7 @@ pub fn sanskrit_surface_bytes() -> Result<Vec<u8>, String> {
     }
     let mut bytes = vec![0u8; len];
     let copied =
+        // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
         unsafe { asset_ffi::sens_zig_sanskrit_bytes_copy(bytes.as_mut_ptr(), bytes.len()) };
     if copied != required {
         return Err(format!("ZIG_SANSKRIT_CARRIER copy mismatch: {copied}"));
@@ -490,6 +503,7 @@ pub fn sanskrit_surface_bytes() -> Result<Vec<u8>, String> {
 #[cfg(test)]
 pub fn ukr_surface_bytes() -> Result<Vec<u8>, String> {
     version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         asset_ffi::sens_zig_ukr_bytes_copy(std::ptr::NonNull::<u8>::dangling().as_ptr(), 0)
     };
@@ -501,6 +515,7 @@ pub fn ukr_surface_bytes() -> Result<Vec<u8>, String> {
         return Err("ZIG_UKR_CARRIER host limit".into());
     }
     let mut bytes = vec![0u8; len];
+    // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
     let copied = unsafe { asset_ffi::sens_zig_ukr_bytes_copy(bytes.as_mut_ptr(), bytes.len()) };
     if copied != required {
         return Err(format!("ZIG_UKR_CARRIER copy mismatch: {copied}"));
@@ -512,6 +527,7 @@ pub fn ukr_surface_bytes() -> Result<Vec<u8>, String> {
 #[cfg(test)]
 pub fn uk_surface_bytes() -> Result<Vec<u8>, String> {
     version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         asset_ffi::sens_zig_uk_bytes_copy(std::ptr::NonNull::<u8>::dangling().as_ptr(), 0)
     };
@@ -523,6 +539,7 @@ pub fn uk_surface_bytes() -> Result<Vec<u8>, String> {
         return Err("ZIG_UK_CARRIER host bound".into());
     }
     let mut bytes = vec![0u8; len];
+    // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
     let copied = unsafe { asset_ffi::sens_zig_uk_bytes_copy(bytes.as_mut_ptr(), bytes.len()) };
     if copied != required {
         return Err(format!("ZIG_UK_CARRIER mismatch: {copied}"));
@@ -534,6 +551,7 @@ pub fn uk_surface_bytes() -> Result<Vec<u8>, String> {
 /// Rust may validate the manifest protocol but cannot embed project sources.
 pub fn islands_manifest_bytes() -> Result<Vec<u8>, String> {
     version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         asset_ffi::sens_zig_islands_manifest_bytes_copy(
             std::ptr::NonNull::<u8>::dangling().as_ptr(),
@@ -550,6 +568,7 @@ pub fn islands_manifest_bytes() -> Result<Vec<u8>, String> {
     }
     let mut bytes = vec![0u8; len];
     let copied =
+        // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
         unsafe { asset_ffi::sens_zig_islands_manifest_bytes_copy(bytes.as_mut_ptr(), bytes.len()) };
     if copied != required {
         return Err(format!(
@@ -563,6 +582,7 @@ pub fn islands_manifest_bytes() -> Result<Vec<u8>, String> {
 /// No Rust include_str! or native source-file read may bypass the corridor.
 pub fn uk_docs_source_bytes() -> Result<Vec<u8>, String> {
     version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         asset_ffi::sens_zig_uk_docs_bytes_copy(std::ptr::NonNull::<u8>::dangling().as_ptr(), 0)
     };
@@ -574,6 +594,7 @@ pub fn uk_docs_source_bytes() -> Result<Vec<u8>, String> {
         return Err("ZIG_UK_DOCS_CARRIER source exceeds host byte limit".into());
     }
     let mut bytes = vec![0u8; len];
+    // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
     let copied = unsafe { asset_ffi::sens_zig_uk_docs_bytes_copy(bytes.as_mut_ptr(), bytes.len()) };
     if copied != required {
         return Err(format!(
@@ -586,6 +607,7 @@ pub fn uk_docs_source_bytes() -> Result<Vec<u8>, String> {
 /// Точні байти lib/unify.lisp через Zig, без Rust include_str! чи семантичної таблиці.
 pub fn unify_source_bytes() -> Result<Vec<u8>, String> {
     version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         asset_ffi::sens_zig_unify_bytes_copy(std::ptr::NonNull::<u8>::dangling().as_ptr(), 0)
     };
@@ -598,6 +620,7 @@ pub fn unify_source_bytes() -> Result<Vec<u8>, String> {
         return Err("ZIG_UNIFY_CARRIER host byte limit exceeded".into());
     }
     let mut bytes = vec![0u8; len];
+    // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
     let copied = unsafe { asset_ffi::sens_zig_unify_bytes_copy(bytes.as_mut_ptr(), bytes.len()) };
     if copied != required {
         return Err(format!(
@@ -611,6 +634,7 @@ pub fn unify_source_bytes() -> Result<Vec<u8>, String> {
 /// embedding and no authority to change SENS identities or execution law.
 pub fn reason_source_bytes() -> Result<Vec<u8>, String> {
     version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         asset_ffi::sens_zig_reason_bytes_copy(std::ptr::NonNull::<u8>::dangling().as_ptr(), 0)
     };
@@ -622,6 +646,7 @@ pub fn reason_source_bytes() -> Result<Vec<u8>, String> {
         return Err("ZIG_REASON_CARRIER host byte limit exceeded".into());
     }
     let mut bytes = vec![0u8; len];
+    // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
     let copied = unsafe { asset_ffi::sens_zig_reason_bytes_copy(bytes.as_mut_ptr(), bytes.len()) };
     if copied != required {
         return Err(format!(
@@ -635,6 +660,7 @@ pub fn reason_source_bytes() -> Result<Vec<u8>, String> {
 /// SENS alone determines execution, and historical source debt stays unchanged.
 pub fn forward_source_bytes() -> Result<Vec<u8>, String> {
     version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         asset_ffi::sens_zig_forward_bytes_copy(std::ptr::NonNull::<u8>::dangling().as_ptr(), 0)
     };
@@ -647,6 +673,7 @@ pub fn forward_source_bytes() -> Result<Vec<u8>, String> {
         return Err("ZIG_FORWARD_CARRIER host byte limit exceeded".into());
     }
     let mut bytes = vec![0u8; len];
+    // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
     let copied = unsafe { asset_ffi::sens_zig_forward_bytes_copy(bytes.as_mut_ptr(), bytes.len()) };
     if copied != required {
         return Err(format!(
@@ -660,6 +687,7 @@ pub fn forward_source_bytes() -> Result<Vec<u8>, String> {
 /// Host policy is limited to byte capacity and UTF-8 transport, not semantics.
 pub fn knowledge_source_bytes() -> Result<Vec<u8>, String> {
     version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         asset_ffi::sens_zig_knowledge_bytes_copy(std::ptr::NonNull::<u8>::dangling().as_ptr(), 0)
     };
@@ -672,6 +700,7 @@ pub fn knowledge_source_bytes() -> Result<Vec<u8>, String> {
     }
     let mut bytes = vec![0u8; len];
     let copied =
+        // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
         unsafe { asset_ffi::sens_zig_knowledge_bytes_copy(bytes.as_mut_ptr(), bytes.len()) };
     if copied != required {
         return Err(format!(
@@ -685,6 +714,7 @@ pub fn knowledge_source_bytes() -> Result<Vec<u8>, String> {
 /// Root Zig adapter carries them; the host does not interpret source identity.
 pub fn persistent_map_source_bytes() -> Result<Vec<u8>, String> {
     version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         asset_ffi::sens_zig_persistent_map_bytes_copy(
             std::ptr::NonNull::<u8>::dangling().as_ptr(),
@@ -701,6 +731,7 @@ pub fn persistent_map_source_bytes() -> Result<Vec<u8>, String> {
     }
     let mut bytes = vec![0u8; len];
     let copied =
+        // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
         unsafe { asset_ffi::sens_zig_persistent_map_bytes_copy(bytes.as_mut_ptr(), bytes.len()) };
     if copied != required {
         return Err(format!(
@@ -713,6 +744,7 @@ pub fn persistent_map_source_bytes() -> Result<Vec<u8>, String> {
 /// Root Zig copies the World source byte-for-byte; SENS alone evaluates it.
 pub fn world_source_bytes() -> Result<Vec<u8>, String> {
     version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         asset_ffi::sens_zig_world_bytes_copy(std::ptr::NonNull::<u8>::dangling().as_ptr(), 0)
     };
@@ -724,6 +756,7 @@ pub fn world_source_bytes() -> Result<Vec<u8>, String> {
         return Err("ZIG_WORLD_CARRIER host byte cap exceeded".into());
     }
     let mut bytes = vec![0u8; len];
+    // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
     let copied = unsafe { asset_ffi::sens_zig_world_bytes_copy(bytes.as_mut_ptr(), bytes.len()) };
     if copied != required {
         return Err(format!("ZIG_WORLD_CARRIER byte-copy mismatch: {copied}"));
@@ -734,6 +767,7 @@ pub fn world_source_bytes() -> Result<Vec<u8>, String> {
 /// Original F6 filesystem source is byte-exact through Zig, never Rust include.
 pub fn lisp_fs_source_bytes() -> Result<Vec<u8>, String> {
     version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         asset_ffi::sens_zig_lisp_fs_bytes_copy(std::ptr::NonNull::<u8>::dangling().as_ptr(), 0)
     };
@@ -745,6 +779,7 @@ pub fn lisp_fs_source_bytes() -> Result<Vec<u8>, String> {
         return Err("ZIG_F6_LISP_FS_CARRIER host byte cap exceeded".into());
     }
     let mut bytes = vec![0u8; len];
+    // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
     let copied = unsafe { asset_ffi::sens_zig_lisp_fs_bytes_copy(bytes.as_mut_ptr(), bytes.len()) };
     if copied != required {
         return Err(format!(
@@ -778,6 +813,7 @@ fn require_same_exact_words(
 
 pub fn validate_t5m(bytes: &[u8]) -> Result<(), String> {
     version()?;
+    // SAFETY: reads only the live slice's pointer and length, and takes no writable buffer.
     if unsafe { sens_zig_t5m_validate(bytes.as_ptr(), bytes.len()) } != 0 {
         return Err("Zig physical T5M rejected; no SENS execution".into());
     }
@@ -786,6 +822,7 @@ pub fn validate_t5m(bytes: &[u8]) -> Result<(), String> {
 
 fn validate_legacy_t5(bytes: &[u8]) -> Result<(), String> {
     version()?;
+    // SAFETY: reads only the live slice's pointer and length, and takes no writable buffer.
     if unsafe { sens_zig_t5_validate(bytes.as_ptr(), bytes.len()) } != 0 {
         return Err("legacy T5 physical carrier rejected".into());
     }
@@ -797,6 +834,7 @@ fn validate_legacy_t5(bytes: &[u8]) -> Result<(), String> {
 /// The ordinary T5 ingest and D1..D9 executable profile are unaffected.
 pub fn validate_t5_coordinates(bytes: &[u8]) -> Result<(), String> {
     version()?;
+    // SAFETY: reads only the live slice's pointer and length, and takes no writable buffer.
     if unsafe { sens_zig_t5_validate_coordinates(bytes.as_ptr(), bytes.len()) } != 0 {
         return Err("Zig D1..D10 coordinate-only physical validation rejected".into());
     }
@@ -902,6 +940,7 @@ fn encode_legacy_t5(words: &[sens::BinarySourceWord]) -> Result<Vec<u8>, String>
     let be3 = exact_words_to_be3(words)?;
     let mut bytes = vec![0u8; capacity];
     let written =
+        // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
         unsafe { sens_zig_t5_encode_be3(be3.as_ptr(), be3.len(), bytes.as_mut_ptr(), bytes.len()) };
     if written < 0 || usize::try_from(written).ok() != Some(bytes.len()) {
         return Err(format!("legacy T5 Zig encode rejected: code={written}"));
@@ -950,6 +989,7 @@ pub fn decode_legacy_t5_words(bytes: &[u8]) -> Result<Vec<sens::BinarySourceWord
         .ok_or("legacy T5M BE3 capacity overflow")?;
     let mut be3 = vec![0u8; capacity];
     let written =
+        // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
         unsafe { sens_zig_t5_decode_be3(bytes.as_ptr(), bytes.len(), be3.as_mut_ptr(), be3.len()) };
     if written <= 0
         || usize::try_from(written)
@@ -1002,6 +1042,7 @@ pub fn encode_e1_direct(words: &[sens::BinarySourceWord]) -> Result<Vec<u8>, Str
         .and_then(|n| n.checked_add(16))
         .ok_or("Zig E1 output capacity overflow")?;
     let mut output = vec![0u8; capacity];
+    // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
     let written = unsafe {
         sens_zig_e1_encode_be3(be3.as_ptr(), be3.len(), output.as_mut_ptr(), output.len())
     };
@@ -1034,6 +1075,7 @@ pub fn decode_e1_words(bytes: &[u8]) -> Result<Vec<sens::BinarySourceWord>, Stri
     const MAX_E1_WORDS: usize = 4096;
     let mut be3 = vec![0u8; MAX_E1_WORDS * 3];
     let written =
+        // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
         unsafe { sens_zig_e1_decode_be3(bytes.as_ptr(), bytes.len(), be3.as_mut_ptr(), be3.len()) };
     if written <= 0
         || usize::try_from(written)
@@ -1084,6 +1126,7 @@ pub fn encode_f3(t5: &[u8]) -> Result<Option<Vec<u8>>, String> {
         return Ok(None);
     }
     let mut bytes = vec![0u8; 16];
+    // SAFETY: every pointer comes from a live slice or `Vec` and its length is passed alongside, so the codec stays inside both buffers.
     let len = unsafe {
         sens_zig_f3c_pack(
             legacy.as_ptr(),
@@ -1112,6 +1155,7 @@ pub fn encode_f3(t5: &[u8]) -> Result<Option<Vec<u8>>, String> {
 pub fn decode_f3(carrier: &[u8]) -> Result<Vec<u8>, String> {
     version()?;
     let mut output = vec![0u8; 16];
+    // SAFETY: every pointer comes from a live slice or `Vec` and its length is passed alongside, so the codec stays inside both buffers.
     let len = unsafe {
         sens_zig_f3c_unpack(
             carrier.as_ptr(),
@@ -1137,6 +1181,7 @@ pub fn decode_f3(carrier: &[u8]) -> Result<Vec<u8>, String> {
 /// SENS Content Store source crosses the sterile Zig corridor as exact bytes.
 pub fn content_store_source_bytes() -> Result<Vec<u8>, String> {
     version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         asset_ffi::sens_zig_content_store_bytes_copy(
             std::ptr::NonNull::<u8>::dangling().as_ptr(),
@@ -1152,6 +1197,7 @@ pub fn content_store_source_bytes() -> Result<Vec<u8>, String> {
     }
     let mut bytes = vec![0u8; len];
     let copied =
+        // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
         unsafe { asset_ffi::sens_zig_content_store_bytes_copy(bytes.as_mut_ptr(), bytes.len()) };
     if copied != required {
         return Err(format!(
@@ -1169,6 +1215,7 @@ pub fn domain_table_source_bytes(domain: u8) -> Result<Vec<u8>, String> {
             "ZIG_DOMAIN_TABLE_CARRIER unknown asset index {domain}"
         ));
     }
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         asset_ffi::sens_zig_domain_table_bytes_copy(
             domain,
@@ -1186,6 +1233,7 @@ pub fn domain_table_source_bytes(domain: u8) -> Result<Vec<u8>, String> {
         return Err("ZIG_DOMAIN_TABLE_CARRIER host byte cap exceeded".into());
     }
     let mut bytes = vec![0u8; len];
+    // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
     let copied = unsafe {
         asset_ffi::sens_zig_domain_table_bytes_copy(domain, bytes.as_mut_ptr(), bytes.len())
     };

@@ -335,6 +335,7 @@ impl BitPacker {
                 bit_len: 0,
             });
         }
+        // SAFETY: every pointer comes from a live slice or `Vec` and its length is passed alongside, so the codec stays inside both buffers.
         let queried = unsafe {
             sens_zig_bitpack_fields(
                 self.records.as_ptr(),
@@ -348,6 +349,7 @@ impl BitPacker {
             .filter(|&size| size == byte_len_for_bits(self.bit_len))
             .ok_or_else(|| format!("Zig bitpack size query rejected: {queried}"))?;
         let mut bytes = vec![0u8; required];
+        // SAFETY: every pointer comes from a live slice or `Vec` and its length is passed alongside, so the codec stays inside both buffers.
         let written = unsafe {
             sens_zig_bitpack_fields(
                 self.records.as_ptr(),

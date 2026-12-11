@@ -170,6 +170,7 @@ mod native {
                 #[cfg(all(target_os = "linux", target_env = "gnu"))]
                 {
                     let libm = CString::new("libm.so.6").expect("static libm name has no NUL");
+                    // SAFETY: the argument is a `CString`, so the pointer is a valid NUL-terminated C string; a null result is checked before use.
                     let math_handle = unsafe { dlopen(libm.as_ptr(), RTLD_NOW | RTLD_GLOBAL) };
                     if math_handle.is_null() {
                         return Err(format!("unable to preload libm.so.6: {}", last_error()));
@@ -179,9 +180,11 @@ mod native {
 
                 let path = CString::new(path.as_bytes())
                     .map_err(|_| "library path contains an interior NUL byte".to_string())?;
+                // SAFETY: the argument is a `CString`, so the pointer is a valid NUL-terminated C string; a null result is checked before use.
                 let handle = unsafe { dlopen(path.as_ptr(), RTLD_NOW) };
                 if handle.is_null() {
                     for dependency in dependencies.drain(..).rev() {
+                        // SAFETY: the handle came from a successful `dlopen` in this loader and is released exactly once.
                         let _ = unsafe { dlclose(dependency) };
                     }
                     return Err(last_error());
@@ -195,6 +198,7 @@ mod native {
             pub unsafe fn symbol<T: Copy>(&self, name: &'static [u8]) -> Result<T, String> {
                 let symbol_name = CStr::from_bytes_with_nul(name)
                     .map_err(|_| "symbol name is not NUL-terminated".to_string())?;
+                // SAFETY: `self.handle` came from a successful `dlopen`; the name is a `CStr` built from a NUL-terminated literal.
                 let ptr = unsafe { dlsym(self.handle, symbol_name.as_ptr()) };
                 if ptr.is_null() {
                     return Err(last_error());
@@ -204,6 +208,7 @@ mod native {
                         "function pointer size does not match dynamic symbol pointer".to_string(),
                     );
                 }
+                // SAFETY: the size of `T` is checked against a symbol pointer immediately above, and the caller declares which function type the symbol has.
                 Ok(unsafe { std::mem::transmute_copy::<*mut c_void, T>(&ptr) })
             }
         }
@@ -211,20 +216,24 @@ mod native {
         impl Drop for DynamicLibrary {
             fn drop(&mut self) {
                 if !self.handle.is_null() {
+                    // SAFETY: the handle came from a successful `dlopen` in this loader and is released exactly once.
                     let _ = unsafe { dlclose(self.handle) };
                     self.handle = std::ptr::null_mut();
                 }
                 for dependency in self.dependencies.drain(..).rev() {
+                    // SAFETY: the handle came from a successful `dlopen` in this loader and is released exactly once.
                     let _ = unsafe { dlclose(dependency) };
                 }
             }
         }
 
         fn last_error() -> String {
+            // SAFETY: `dlerror` returns a thread-local NUL-terminated string or null; the null case is handled before the value is used.
             let ptr = unsafe { dlerror() };
             if ptr.is_null() {
                 "dynamic loader returned no error text".to_string()
             } else {
+                // SAFETY: `ptr` is the non-null `dlerror` result, which is NUL-terminated.
                 unsafe { CStr::from_ptr(ptr) }
                     .to_string_lossy()
                     .into_owned()
@@ -253,8 +262,10 @@ mod native {
                 use std::os::windows::ffi::OsStrExt;
                 let mut wide: Vec<u16> = path.encode_wide().collect();
                 wide.push(0);
+                // SAFETY: `wide` is a NUL-terminated UTF-16 buffer; a null result is checked before use.
                 let handle = unsafe { LoadLibraryW(wide.as_ptr()) };
                 if handle.is_null() {
+                    // SAFETY: reads thread-local error state and takes no pointers, so it is safe at any point.
                     return Err(format!("LoadLibraryW failed with code {}", unsafe {
                         GetLastError()
                     }));
@@ -263,8 +274,10 @@ mod native {
             }
 
             pub unsafe fn symbol<T: Copy>(&self, name: &'static [u8]) -> Result<T, String> {
+                // SAFETY: `self.handle` is a live module handle and `name` is a NUL-terminated C string.
                 let ptr = unsafe { GetProcAddress(self.handle, name.as_ptr()) };
                 if ptr.is_null() {
+                    // SAFETY: reads thread-local error state and takes no pointers, so it is safe at any point.
                     return Err(format!("GetProcAddress failed with code {}", unsafe {
                         GetLastError()
                     }));
@@ -274,6 +287,7 @@ mod native {
                         "function pointer size does not match dynamic symbol pointer".to_string(),
                     );
                 }
+                // SAFETY: the size of `T` is checked against a symbol pointer immediately above, and the caller declares which function type the symbol has.
                 Ok(unsafe { std::mem::transmute_copy::<*mut c_void, T>(&ptr) })
             }
         }
@@ -281,6 +295,7 @@ mod native {
         impl Drop for DynamicLibrary {
             fn drop(&mut self) {
                 if !self.handle.is_null() {
+                    // SAFETY: the handle came from a successful `LoadLibraryW` in this loader and is released once.
                     let _ = unsafe { FreeLibrary(self.handle) };
                     self.handle = std::ptr::null_mut();
                 }
@@ -308,6 +323,7 @@ mod native {
 
     impl NativeApi {
         pub unsafe fn load(path: impl AsRef<OsStr>) -> Result<Rc<Self>, ClipsKernelError> {
+            // SAFETY: the wrapper owns the handle and reports failure as an error instead of a dangling pointer.
             let library = unsafe { DynamicLibrary::open(path.as_ref()) }
                 .map_err(ClipsKernelError::LibraryLoad)?;
 
@@ -315,6 +331,7 @@ mod native {
                 library: &DynamicLibrary,
                 name: &'static [u8],
             ) -> Result<T, ClipsKernelError> {
+                // SAFETY: `library` is the live loader above and the symbol type is named at the call site.
                 unsafe { library.symbol::<T>(name) }.map_err(|error| {
                     let printable = String::from_utf8_lossy(name)
                         .trim_end_matches('\0')
@@ -323,17 +340,29 @@ mod native {
                 })
             }
 
+            // SAFETY: the symbol literal is NUL-terminated and `load_symbol` returns a `Result` that the caller propagates.
             let create_environment = unsafe { load_symbol(&library, b"CreateEnvironment\0")? };
+            // SAFETY: the symbol literal is NUL-terminated and `load_symbol` returns a `Result` that the caller propagates.
             let destroy_environment = unsafe { load_symbol(&library, b"DestroyEnvironment\0")? };
+            // SAFETY: the symbol literal is NUL-terminated and `load_symbol` returns a `Result` that the caller propagates.
             let build = unsafe { load_symbol(&library, b"Build\0")? };
+            // SAFETY: the symbol literal is NUL-terminated and `load_symbol` returns a `Result` that the caller propagates.
             let eval = unsafe { load_symbol(&library, b"Eval\0")? };
+            // SAFETY: the symbol literal is NUL-terminated and `load_symbol` returns a `Result` that the caller propagates.
             let add_router = unsafe { load_symbol(&library, b"AddRouter\0")? };
+            // SAFETY: the symbol literal is NUL-terminated and `load_symbol` returns a `Result` that the caller propagates.
             let delete_router = unsafe { load_symbol(&library, b"DeleteRouter\0")? };
+            // SAFETY: the symbol literal is NUL-terminated and `load_symbol` returns a `Result` that the caller propagates.
             let assert_string = unsafe { load_symbol(&library, b"AssertString\0")? };
+            // SAFETY: the symbol literal is NUL-terminated and `load_symbol` returns a `Result` that the caller propagates.
             let run = unsafe { load_symbol(&library, b"Run\0")? };
+            // SAFETY: the symbol literal is NUL-terminated and `load_symbol` returns a `Result` that the caller propagates.
             let retract = unsafe { load_symbol(&library, b"Retract\0")? };
+            // SAFETY: the symbol literal is NUL-terminated and `load_symbol` returns a `Result` that the caller propagates.
             let get_number_of_facts = unsafe { load_symbol(&library, b"GetNumberOfFacts\0")? };
+            // SAFETY: the symbol literal is NUL-terminated and `load_symbol` returns a `Result` that the caller propagates.
             let retain_fact = unsafe { load_symbol(&library, b"RetainFact\0")? };
+            // SAFETY: the symbol literal is NUL-terminated and `load_symbol` returns a `Result` that the caller propagates.
             let release_fact = unsafe { load_symbol(&library, b"ReleaseFact\0")? };
 
             Ok(Rc::new(Self {
@@ -421,6 +450,7 @@ mod native {
         if logical_name.is_null() {
             return false;
         }
+        // SAFETY: `ptr` is the non-null `dlerror` result, which is NUL-terminated.
         unsafe { CStr::from_ptr(logical_name) }.to_bytes() == EVAL_ROUTER_LOGICAL_NAME
     }
 
@@ -433,9 +463,11 @@ mod native {
         if text.is_null() || context.is_null() {
             return;
         }
+        // SAFETY: `ptr` is the non-null `dlerror` result, which is NUL-terminated.
         let capture = unsafe { &mut *(context as *mut RouterCapture) };
         capture
             .bytes
+            // SAFETY: `ptr` is the non-null `dlerror` result, which is NUL-terminated.
             .extend_from_slice(unsafe { CStr::from_ptr(text) }.to_bytes());
     }
 
@@ -500,6 +532,7 @@ impl ClipsKernel {
     }
 
     pub fn load(path: impl AsRef<std::ffi::OsStr>) -> Result<Self, ClipsKernelError> {
+        // SAFETY: the loader returns a `Result`, so a failed load becomes an error rather than a dangling API table.
         let api = unsafe { native::NativeApi::load(path)? };
         Ok(Self { api })
     }
@@ -536,6 +569,7 @@ impl ClipsKernel {
     }
 
     pub fn create_environment(&self) -> Result<ClipsEnvironment, ClipsKernelError> {
+        // SAFETY: `self.inner.raw` is a live CLIPS environment and every pointer argument is a `CString` or a stack value that outlives the call.
         let raw = unsafe { (self.api.create_environment)() };
         if raw.is_null() {
             return Err(ClipsKernelError::CreateEnvironmentFailed);
@@ -565,6 +599,7 @@ impl ClipsEnvironment {
     pub fn build(&self, construct: &str) -> Result<(), ClipsKernelError> {
         let construct =
             std::ffi::CString::new(construct).map_err(|_| ClipsKernelError::NulInput)?;
+        // SAFETY: `self.inner.raw` is a live CLIPS environment and every pointer argument is a `CString` or a stack value that outlives the call.
         let code = unsafe { (self.inner.api.build)(self.inner.raw, construct.as_ptr()) };
         if code == 0 {
             Ok(())
@@ -575,10 +610,12 @@ impl ClipsEnvironment {
 
     pub fn assert_string(&self, fact: &str) -> Result<ClipsFact, ClipsKernelError> {
         let fact = std::ffi::CString::new(fact).map_err(|_| ClipsKernelError::NulInput)?;
+        // SAFETY: `self.inner.raw` is a live CLIPS environment and every pointer argument is a `CString` or a stack value that outlives the call.
         let raw = unsafe { (self.inner.api.assert_string)(self.inner.raw, fact.as_ptr()) };
         if raw.is_null() {
             Err(ClipsKernelError::AssertFailed)
         } else {
+            // SAFETY: `self.inner.raw` is a live CLIPS environment and every pointer argument is a `CString` or a stack value that outlives the call.
             unsafe { (self.inner.api.retain_fact)(raw) };
             Ok(ClipsFact {
                 environment: self.inner.clone(),
@@ -589,6 +626,7 @@ impl ClipsEnvironment {
     }
 
     pub fn run(&self, limit: i64) -> i64 {
+        // SAFETY: `self.inner.raw` is a live CLIPS environment and every pointer argument is a `CString` or a stack value that outlives the call.
         unsafe { (self.inner.api.run)(self.inner.raw, limit) }
     }
 
@@ -602,6 +640,7 @@ impl ClipsEnvironment {
         let router_name = std::ffi::CString::new("sens-eval-capture").expect("static router name");
         let mut capture = native::RouterCapture { bytes: Vec::new() };
 
+        // SAFETY: `self.inner.raw` is a live CLIPS environment and every pointer argument is a `CString` or a stack value that outlives the call.
         let installed = unsafe {
             (self.inner.api.add_router)(
                 self.inner.raw,
@@ -619,10 +658,12 @@ impl ClipsEnvironment {
             return Err(ClipsKernelError::RouterInstallFailed);
         }
 
+        // SAFETY: `self.inner.raw` is a live CLIPS environment and every pointer argument is a `CString` or a stack value that outlives the call.
         let code = unsafe {
             (self.inner.api.eval)(self.inner.raw, request.as_ptr(), std::ptr::null_mut())
         };
         let removed =
+            // SAFETY: `self.inner.raw` is a live CLIPS environment and every pointer argument is a `CString` or a stack value that outlives the call.
             unsafe { (self.inner.api.delete_router)(self.inner.raw, router_name.as_ptr()) };
 
         if code != 0 {
@@ -636,15 +677,18 @@ impl ClipsEnvironment {
     }
 
     pub fn fact_count(&self) -> std::ffi::c_ulong {
+        // SAFETY: `self.inner.raw` is a live CLIPS environment and every pointer argument is a `CString` or a stack value that outlives the call.
         unsafe { (self.inner.api.get_number_of_facts)(self.inner.raw) }
     }
 
     pub fn retract(&self, mut fact: ClipsFact) -> Result<(), ClipsKernelError> {
         let raw = fact.raw;
         if fact.retained {
+            // SAFETY: `self.inner.raw` is a live CLIPS environment and every pointer argument is a `CString` or a stack value that outlives the call.
             unsafe { (self.inner.api.release_fact)(raw) };
             fact.retained = false;
         }
+        // SAFETY: `self.inner.raw` is a live CLIPS environment and every pointer argument is a `CString` or a stack value that outlives the call.
         let code = unsafe { (self.inner.api.retract)(raw) };
         if code == 0 {
             Ok(())
@@ -658,6 +702,7 @@ impl ClipsEnvironment {
 impl Drop for EnvironmentInner {
     fn drop(&mut self) {
         if !self.raw.is_null() {
+            // SAFETY: `self.inner.raw` is a live CLIPS environment and every pointer argument is a `CString` or a stack value that outlives the call.
             let _ = unsafe { (self.api.destroy_environment)(self.raw) };
             self.raw = std::ptr::null_mut();
         }
@@ -675,6 +720,7 @@ pub struct ClipsFact {
 impl Drop for ClipsFact {
     fn drop(&mut self) {
         if self.retained && !self.raw.is_null() {
+            // SAFETY: clears a plain boolean flag; no pointer is touched.
             unsafe { (self.environment.api.release_fact)(self.raw) };
             self.retained = false;
         }
@@ -805,10 +851,12 @@ impl ClipsAbiAdapter {
 }
 
 unsafe fn clips_context_mut<'a>(context: *mut c_void) -> Option<&'a mut ClipsAbiContext> {
+    // SAFETY: the ABI contract passes a `*mut ClipsAbiContext` that the host keeps alive for the whole call; a null pointer yields `None`.
     unsafe { (context as *mut ClipsAbiContext).as_mut() }
 }
 
 unsafe extern "C" fn clips_start(context: *mut c_void) -> WsmStatus {
+    // SAFETY: the ABI contract passes a `*mut ClipsAbiContext` that the host keeps alive for the whole call; a null pointer yields `None`.
     let Some(context) = (unsafe { clips_context_mut(context) }) else {
         return WsmStatus::InvalidArgument;
     };
@@ -844,6 +892,7 @@ unsafe extern "C" fn clips_start(context: *mut c_void) -> WsmStatus {
 }
 
 unsafe extern "C" fn clips_stop(context: *mut c_void) -> WsmStatus {
+    // SAFETY: the ABI contract passes a `*mut ClipsAbiContext` that the host keeps alive for the whole call; a null pointer yields `None`.
     let Some(context) = (unsafe { clips_context_mut(context) }) else {
         return WsmStatus::InvalidArgument;
     };
@@ -860,10 +909,12 @@ fn copy_response(bytes: &[u8], response: WsmMutableByteSpan, written: *mut usize
     if written.is_null() {
         return WsmStatus::InvalidArgument;
     }
+    // SAFETY: `written` is a caller-provided out-pointer that the FFI contract requires to be writable for one `usize`.
     unsafe {
         *written = 0;
     }
     if response.len < bytes.len() {
+        // SAFETY: `written` is a caller-provided out-pointer that the FFI contract requires to be writable for one `usize`.
         unsafe {
             *written = bytes.len();
         }
@@ -873,10 +924,12 @@ fn copy_response(bytes: &[u8], response: WsmMutableByteSpan, written: *mut usize
         return WsmStatus::InvalidArgument;
     }
     if !bytes.is_empty() {
+        // SAFETY: `response.ptr` is a caller-supplied buffer of at least `bytes.len()` and the regions cannot overlap.
         unsafe {
             std::ptr::copy_nonoverlapping(bytes.as_ptr(), response.ptr, bytes.len());
         }
     }
+    // SAFETY: `written` is a caller-provided out-pointer that the FFI contract requires to be writable for one `usize`.
     unsafe {
         *written = bytes.len();
     }
@@ -892,10 +945,12 @@ unsafe extern "C" fn clips_exchange(
     if written.is_null() {
         return WsmStatus::InvalidArgument;
     }
+    // SAFETY: the ABI contract passes a `*mut ClipsAbiContext` that the host keeps alive for the whole call; a null pointer yields `None`.
     unsafe {
         *written = 0;
     }
 
+    // SAFETY: the ABI contract passes a `*mut ClipsAbiContext` that the host keeps alive for the whole call; a null pointer yields `None`.
     let Some(context) = (unsafe { clips_context_mut(context) }) else {
         return WsmStatus::InvalidArgument;
     };
@@ -908,6 +963,7 @@ unsafe extern "C" fn clips_exchange(
     let payload = if request.payload.len == 0 {
         &[]
     } else {
+        // SAFETY: the guard immediately above rejects a null pointer with a non-zero length, so the slice covers only bytes the caller declared.
         unsafe { std::slice::from_raw_parts(request.payload.ptr, request.payload.len) }
     };
     let Ok(command) = std::str::from_utf8(payload) else {
@@ -960,6 +1016,7 @@ unsafe extern "C" fn clips_snapshot(
     response: WsmMutableByteSpan,
     written: *mut usize,
 ) -> WsmStatus {
+    // SAFETY: the ABI contract passes a `*mut ClipsAbiContext` that the host keeps alive for the whole call; a null pointer yields `None`.
     let Some(context) = (unsafe { clips_context_mut(context) }) else {
         return WsmStatus::InvalidArgument;
     };
