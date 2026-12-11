@@ -36,6 +36,7 @@ fn source_asset(asset: u32) -> Result<String, String> {
 
     // Zig transports opaque bytes only. SENS remains responsible for UTF-8
     // validation, parsing, and every interpretation of the source.
+    // SAFETY: `asset` is an opaque identifier produced by this crate's own loader and the call only returns a length; no pointer is exposed or dereferenced.
     let length = unsafe { sens_wasm_source_asset_len(asset) };
     if length == 0 || length > MAX_SOURCE_BYTES {
         return Err(format!(
@@ -44,6 +45,7 @@ fn source_asset(asset: u32) -> Result<String, String> {
     }
 
     let mut bytes = vec![0; length];
+    // SAFETY: the destination is a live `Vec` sized by the required-length query above, so the codec writes only inside it.
     let copied = unsafe { sens_wasm_source_asset_copy(asset, bytes.as_mut_ptr(), bytes.len()) };
     if copied < 0 || copied as usize != length {
         return Err(format!(
