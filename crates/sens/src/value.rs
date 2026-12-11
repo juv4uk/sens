@@ -1037,9 +1037,41 @@ fn render_pair_canonical_wire(value: &Value) -> String {
     }
 }
 
+/// A proper list whose every element is a D7 identity carrying a printable
+/// `uk` surface is how SENS carries a word. Render it as that word, not as a
+/// row of separate characters: `(д а н і)` is noise, `дані` is the value.
+///
+/// Returns `None` for anything that is not such a list, including improper
+/// tails and any non-D7 element, so ordinary lists keep their usual shape.
+fn render_d7_word(value: &Value) -> Option<String> {
+    let mut out = String::new();
+    let mut current = value;
+    loop {
+        match current {
+            Value::Pair(node) => {
+                let Value::DomainIdentity(identity @ DomainIdentity::D7(_)) = node.head else {
+                    return None;
+                };
+                let name = crate::semantic_registry::surface_for_domain_identity(identity, "uk")?;
+                if name.is_empty() || name.chars().any(char::is_control) {
+                    return None;
+                }
+                out.push_str(name);
+                current = &node.tail;
+            }
+            Value::Nil => break,
+            _ => return None,
+        }
+    }
+    if out.is_empty() { None } else { Some(out) }
+}
+
 fn render_pair_at(value: &Value, quote_strings: bool, depth: usize) -> String {
     if depth > MAX_RENDER_DEPTH {
         return "#<depth-limit>".to_string();
+    }
+    if let Some(word) = render_d7_word(value) {
+        return word;
     }
     let mut out = String::from("(");
     let mut current = value;
