@@ -62,7 +62,7 @@
 - `crates/sens/src/eval/d5_predicates.rs` — видалений дубль; Git blob `0c0b8090ba1158826d7c0e6f9faa686b981e4f21`.
 - `crates/sens/tests/d5_zero_number_predicates.rs` — вилучені Rust-assertions ZEROP/NUMBERP; blob `ebd02fdcafe7cea5779e47ba0155545cb48f64d5`.
 - `crates/sens/tests/d5_zerop_numberp_runtime.rs` — вилучені Rust-assertions ZEROP/NUMBERP; blob `3a33b71febbd4a427e2dcff3643d121d21affd0c`.
-- `crates/sens/tests/machine_exact_d5_zerop.rs` — прибрано `exact_d5_zerop_language_law_crosses_only_as_d1`; збережено лише механічні перевірки обмеженого machine bridge.
+- `crates/sens/tests/machine_exact_d5_zerop.rs` — прибрано `exact_d5_zerop_language_law_crosses_only_as_d1`; збережено лише механічні перевірки обмеженого machine bridge. Початковий blob SHA-1 `fbd37e3aaf031516ae05c531a23a3efb21a6fa27`; тест вилучено комітом `c230eba750b4b6376905cf4f44c0917d290a07f1`.
 - Окремі CI workflows `d5-zero-number-predicates.yml` і `d5-zerop-numberp.yml` видалені, аби CI не вимагав застарілі закони.
 
 Відновлення цих семантичних оракулів у Rust заборонене; закон має бути встановлений у Lisp-owned SENS, із незалежною перевіркою, а не доданий до хостового evaluator.
@@ -74,7 +74,7 @@ Rust-межа зберігає механічне виконання/транс�
 - `crates/sens/tests/compiler_nucleus_request_diff.rs`: старий Rust-host reference vs SENS compiler law, Git blob `43ad04ac015272d8eed03535a339ac2e15688db1`.
 - `crates/sens/tests/d6_pure_laws.rs`: історичні Rust assertions D6 функціональних законів, Git blob `50d875780a17658e7704d1997f59e038ed60cd90`.
 - `.github/workflows/d6-pure-laws.yml`: CI старого Rust semantic oracle, Git blob `34fee3855d113193a0118619d59a929621e595a2`.
-- `crates/sens/tests/compiler_l1_l5_role.rs`: вилучено окремий `sens_l1_l5_derivation_matches_rust_oracle_for_all_d3_identities`, залишено механічні тести ширини/ізоляції доменів.
+- `crates/sens/tests/compiler_l1_l5_role.rs`: вилучено окремий `sens_l1_l5_derivation_matches_rust_oracle_for_all_d3_identities`, залишено механічні тести ширини/ізоляції доменів. Початковий blob SHA-1 `c2489467ed7ad77fcf3ee01c5ed9693bdf1f768b`; тест вилучено комітом `1c4e3e8a638f3d25ee1a8a0a6f4d415b768cb649`.
 
 Не переносити ці історичні очікування в інші Rust-тести для «зеленого» CI: semantic authority залишається лише у ратифікованих SENS/Lisp джерелах.
 
