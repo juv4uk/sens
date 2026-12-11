@@ -927,7 +927,17 @@ fn render_at(value: &Value, quote_strings: bool, depth: usize) -> String {
             }
         }
         Value::Sid(sid) => sid.to_string(),
-        Value::DomainIdentity(identity) => identity.to_string(),
+        // Human projection: an identity with a ratified `uk` surface shows as
+        // that name — D1:1 as `так`, D1:0 as `ні`, D7:1000001 as `A` — because
+        // a reader expects words, not a bit pattern. The exact bit word stays
+        // the fallback for any identity without a surface name, so no
+        // coordinate is lost: this is display only and never feeds back into
+        // identity, equality or callability. The trit route reads packed bits
+        // numerically and is untouched.
+        Value::DomainIdentity(identity) => {
+            crate::semantic_registry::surface_for_domain_identity(*identity, "uk")
+                .map_or_else(|| identity.to_string(), |name| name.to_owned())
+        }
         Value::String(text) => {
             if quote_strings {
                 let mut escaped = String::with_capacity(text.len() + 2);
@@ -1027,9 +1037,41 @@ fn render_pair_canonical_wire(value: &Value) -> String {
     }
 }
 
+/// A proper list whose every element is a D7 identity carrying a printable
+/// `uk` surface is how SENS carries a word. Render it as that word, not as a
+/// row of separate characters: `(д а н і)` is noise, `дані` is the value.
+///
+/// Returns `None` for anything that is not such a list, including improper
+/// tails and any non-D7 element, so ordinary lists keep their usual shape.
+fn render_d7_word(value: &Value) -> Option<String> {
+    let mut out = String::new();
+    let mut current = value;
+    loop {
+        match current {
+            Value::Pair(node) => {
+                let Value::DomainIdentity(identity @ DomainIdentity::D7(_)) = node.head else {
+                    return None;
+                };
+                let name = crate::semantic_registry::surface_for_domain_identity(identity, "uk")?;
+                if name.is_empty() || name.chars().any(char::is_control) {
+                    return None;
+                }
+                out.push_str(name);
+                current = &node.tail;
+            }
+            Value::Nil => break,
+            _ => return None,
+        }
+    }
+    if out.is_empty() { None } else { Some(out) }
+}
+
 fn render_pair_at(value: &Value, quote_strings: bool, depth: usize) -> String {
     if depth > MAX_RENDER_DEPTH {
         return "#<depth-limit>".to_string();
+    }
+    if let Some(word) = render_d7_word(value) {
+        return word;
     }
     let mut out = String::from("(");
     let mut current = value;
@@ -1071,6 +1113,7 @@ impl Drop for Value {
             let mut value = std::mem::ManuallyDrop::new(value);
             match &mut *value {
                 Value::Pair(node) => {
+                    // SAFETY: `value` is wrapped in `ManuallyDrop`, so reading the `Rc` out moves it exactly once and the original field is never dropped afterwards.
                     let node = unsafe { std::ptr::read(node) };
                     if let Ok(mut inner) = Rc::try_unwrap(node) {
                         let head = std::mem::replace(&mut inner.head, Value::Nil);
@@ -1084,6 +1127,7 @@ impl Drop for Value {
                     }
                 }
                 _ => {
+                    // SAFETY: this arm leaves the contents untouched, so dropping the whole `ManuallyDrop` value here runs the normal destructor exactly once.
                     unsafe { std::mem::ManuallyDrop::drop(&mut value) };
                 }
             }

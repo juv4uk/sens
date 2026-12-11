@@ -97,6 +97,7 @@ fn invoke_nullary(
         ));
     }
     let mut raw_result = SENS_EMBED_NIL;
+    // SAFETY: `callback` is the host-provided function pointer from the embedding contract, `context` is the host's opaque value, and `raw_result` is a live stack slot.
     let status = unsafe { callback(context, &mut raw_result) };
     if status != 0 {
         return Err(sens::LanguageError::new(
@@ -149,6 +150,7 @@ fn invoke_unary(
     }
 
     let mut raw_result = SENS_EMBED_NIL;
+    // SAFETY: `callback` is the host-provided function pointer from the embedding contract, `context` is the host's opaque value, and `raw_result` is a live stack slot.
     let status = unsafe { callback(context, token, &mut raw_result) };
     if status != 0 {
         return Err(sens::LanguageError::new(

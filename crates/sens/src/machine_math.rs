@@ -223,9 +223,9 @@ pub(crate) fn exact_words_add_sub(operator: &str, left: &[u64], right: &[u64]) -
     }
     let mut out = vec![0_u64; left.len()];
     #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
+    // SAFETY: обидва входи та вихід містять рівно len чинних
+    // елементів u64; вихідний буфер окремий; системний ABI x86-64.
     unsafe {
-        // SAFETY: обидва входи та вихід містять рівно len чинних
-        // елементів u64; вихідний буфер окремий; системний ABI x86-64.
         match operator {
             "+" => {
                 sens_words_add_exact(left.as_ptr(), right.as_ptr(), out.as_mut_ptr(), left.len())
@@ -270,9 +270,9 @@ pub(crate) fn exact_words_mul_unsigned(left: &[u64], right: &[u64]) -> Option<Ve
     let out_len = left.len().checked_mul(2)?;
     let mut output = vec![0_u64; out_len];
     #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
+    // SAFETY: output is 2*n elements and never aliases inputs.
+    // ASM preserves callee-saved registers under x86-64 System V ABI.
     unsafe {
-        // SAFETY: output is 2*n elements and never aliases inputs.
-        // ASM preserves callee-saved registers under x86-64 System V ABI.
         sens_words_mul_exact(
             left.as_ptr(),
             right.as_ptr(),
