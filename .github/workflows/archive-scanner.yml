@@ -80,12 +80,21 @@ jobs:
       - name: Cross-check workflow action pins
         shell: bash
         run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/audit-workflow-pins.py
+          python3 scripts/audit-workflow-pins.py --self-test
+          echo "ACTION_PIN_INVENTORY_SELF_TEST=PASS"
           set +e
           python3 scripts/audit-workflow-pins.py --strict \
+            --json-out "$RUNNER_TEMP/archive-scanner/action-pin-inventory.json" \
+            --markdown-out "$RUNNER_TEMP/archive-scanner/action-pin-inventory.md" \
             > "$RUNNER_TEMP/archive-scanner/action-pins.log" 2>&1
           status=$?
           echo "ACTION_PIN_INVENTORY_EXIT=$status"
           cat "$RUNNER_TEMP/archive-scanner/action-pins.log"
+          test -s "$RUNNER_TEMP/archive-scanner/action-pin-inventory.json"
+          test -s "$RUNNER_TEMP/archive-scanner/action-pin-inventory.md"
+          echo "ACTION_PIN_INVENTORY_REPORT=PASS"
           exit 0
 
       - name: Validate release pins without changing them
