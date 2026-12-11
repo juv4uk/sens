@@ -819,7 +819,7 @@ mod d7_zig_cli_boundary_tests {
         .expect("binary program should execute existing exact-domain functions");
         assert_eq!(
             result.value.to_string(),
-            "((1000001 1000010 1000011 1000100) 3 (1000011 1000010 1000001) так (1011000 1000010 1011000) ((1011000) (1011001) 1000011))"
+            "((Ф И С В) 3 (С И Ф) так (Ч И Ч) ((Ч) (Н) С))"
         );
     }
 
