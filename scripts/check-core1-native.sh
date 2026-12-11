@@ -445,29 +445,29 @@ cmp -s "$scratch/core1-compose-mutant.expected" \
   exit 1
 }
 check_core1_semantic_witness d4-second-selector-law \
-  tests/semantic/d4-second-selector-law.lisp 1
+  tests/semantic/d4-second-selector-law.lisp так
 check_core1_semantic_witness d4-second-selector-mutant \
-  tests/semantic/d4-second-selector-mutant.lisp 0
+  tests/semantic/d4-second-selector-mutant.lisp ні
 check_core1_semantic_witness d4-nested-selectors-law \
-  tests/semantic/d4-nested-pair-selectors-law.lisp 1
+  tests/semantic/d4-nested-pair-selectors-law.lisp так
 check_core1_semantic_witness d4-nested-selectors-mutant \
-  tests/semantic/d4-nested-pair-selectors-mutant.lisp 0
+  tests/semantic/d4-nested-pair-selectors-mutant.lisp ні
 check_core1_semantic_witness d4-selector-composition-law \
-  tests/semantic/d4-selector-composition-law.lisp 1
+  tests/semantic/d4-selector-composition-law.lisp так
 check_core1_semantic_witness d4-selector-composition-mutant \
-  tests/semantic/d4-selector-composition-mutant.lisp 0
+  tests/semantic/d4-selector-composition-mutant.lisp ні
 check_core1_semantic_witness d4-selector-domain-law \
-  tests/semantic/d4-selector-domain-law.lisp 1
+  tests/semantic/d4-selector-domain-law.lisp так
 check_core1_semantic_witness d4-selector-domain-mutant \
-  tests/semantic/d4-selector-domain-mutant.lisp 0
+  tests/semantic/d4-selector-domain-mutant.lisp ні
 check_core1_semantic_witness d5-selector-derived-law \
-  tests/semantic/d5-selector-derived-law.lisp 1
+  tests/semantic/d5-selector-derived-law.lisp так
 check_core1_semantic_witness d5-selector-derived-mutant \
-  tests/semantic/d5-selector-derived-mutant.lisp 0
+  tests/semantic/d5-selector-derived-mutant.lisp ні
 check_core1_semantic_witness d5-assoc-core1-law \
-  tests/semantic/d5-assoc-total-list-law.lisp 1
+  tests/semantic/d5-assoc-total-list-law.lisp так
 check_core1_semantic_witness d5-member-core1-law \
-  tests/semantic/d5-member-total-list-law.lisp 1
+  tests/semantic/d5-member-total-list-law.lisp так
 for source in \
   tests/semantic/d5-assoc-hidden-tail-negative.lisp \
   tests/semantic/d5-assoc-late-record-negative.lisp \
@@ -486,21 +486,21 @@ for source in \
   }
 done
 check_core1_semantic_witness d9-core1-fifth-law \
-  tests/semantic/d9-core1-fifth-law.lisp 1
+  tests/semantic/d9-core1-fifth-law.lisp так
 check_core1_semantic_witness d9-core1-fifth-mutant \
-  tests/semantic/d9-core1-fifth-mutant.lisp 0
+  tests/semantic/d9-core1-fifth-mutant.lisp ні
 check_core1_semantic_witness d9-core1-identity-law \
-  tests/semantic/d9-core1-identity-law.lisp 1
+  tests/semantic/d9-core1-identity-law.lisp так
 check_core1_semantic_witness d9-core1-identity-mutant \
-  tests/semantic/d9-core1-identity-mutant.lisp 0
+  tests/semantic/d9-core1-identity-mutant.lisp ні
 check_core1_semantic_witness d8-core1-logic-law \
-  tests/semantic/d8-core1-logic-law.lisp 1
+  tests/semantic/d8-core1-logic-law.lisp так
 check_core1_semantic_witness d8-core1-logic-mutant \
-  tests/semantic/d8-core1-logic-mutant.lisp 0
+  tests/semantic/d8-core1-logic-mutant.lisp ні
 check_core1_semantic_witness d10-core1-if-law \
-  tests/semantic/d10-core1-if-law.lisp 1
+  tests/semantic/d10-core1-if-law.lisp так
 check_core1_semantic_witness d10-core1-if-mutant \
-  tests/semantic/d10-core1-if-mutant.lisp 0
+  tests/semantic/d10-core1-if-mutant.lisp ні
 # Exercise Core1's local D10 definition in a physical carrier with no Core4
 # bootstrap, so the test cannot pass by observing Core4's occupied slot.
 cat lib/core1.lisp tests/semantic/d10-core1-if-law.lisp \
