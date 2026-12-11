@@ -48,7 +48,9 @@ def classify_action_pin(ref: str) -> str:
 
 
 def uses_reference_kind(line: str) -> str:
-    return "action" if re.match(r"^\s*-\s*uses:", line) else "reusable-workflow"
+    """Classify a uses: key by YAML nesting: job-level reusable calls are shallow."""
+    indentation = len(line) - len(line.lstrip())
+    return "reusable-workflow" if indentation <= 4 else "action"
 
 
 def tracked_link_status(known: set[str], source: str, target: str) -> tuple[bool, str]:
@@ -399,6 +401,7 @@ def self_test() -> None:
     assert USES_RE.match("      - uses: actions/checkout@v5").group(1) == "actions/checkout@v5"
     assert USES_RE.match("    uses: owner/repo/.github/workflows/ci.yml@main").group(1) == "owner/repo/.github/workflows/ci.yml@main"
     assert uses_reference_kind("      - uses: actions/checkout@v5") == "action"
+    assert uses_reference_kind("        uses: actions/upload-artifact@v4") == "action"
     assert uses_reference_kind("    uses: owner/repo/.github/workflows/ci.yml@main") == "reusable-workflow"
     assert local_missing_refs({"scripts/present.py"}, "python scripts/present.py && python scripts/missing.py") == ["scripts/missing.py"]
     statuses, pending = coverage_statuses([
