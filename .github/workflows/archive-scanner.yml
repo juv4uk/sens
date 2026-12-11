@@ -81,7 +81,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          python3 scripts/audit-workflow-pins.py \
+          python3 scripts/audit-workflow-pins.py --strict \
             > "$RUNNER_TEMP/archive-scanner/action-pins.log" 2>&1
           status=$?
           echo "ACTION_PIN_INVENTORY_EXIT=$status"
