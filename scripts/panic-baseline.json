@@ -2,7 +2,7 @@
   "schema": "sens-panic-baseline/v1",
   "note": "Базова лінія поверхні паніки. Кожне нове місце мусить бути або прибране, або внесене сюди з обґрунтуванням у повідомленні коміту.",
   "counts": {
-    "total": 282,
+    "total": 284,
     "by_risk": {
       "documented": 173,
       "assert": 63,
@@ -296,7 +296,7 @@
       "line": 48,
       "kind": "expect",
       "risk": "documented",
-      "text": ".expect(\"an unsigned byte is representable as a nonnegative D24+ integer\");"
+      "text": ".expect(\"an unsigned byte is representable as a nonnegative D12 integer\");"
     },
     {
       "path": "crates/sens-host/src/lib.rs",
@@ -409,6 +409,20 @@
       "kind": "expect",
       "risk": "documented",
       "text": "let state = guard.as_mut().expect(\"session set by init_if_needed\");"
+    },
+    {
+      "path": "crates/sens-win-host/src/system.rs",
+      "line": 51,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "const _: () = assert!(core::mem::size_of::<MemoryStatusEx>() == 64);"
+    },
+    {
+      "path": "crates/sens-win-host/src/system.rs",
+      "line": 53,
+      "kind": "assert",
+      "risk": "assert",
+      "text": "const _: () = assert!(core::mem::size_of::<SystemInfo>() == 48);"
     },
     {
       "path": "crates/sens/build.rs",
