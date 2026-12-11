@@ -66,6 +66,9 @@ def coverage_statuses(rows: list[dict[str, str]], limit: int = 200) -> tuple[Cou
         if status == "PENDING" and len(pending) < limit:
             pending.append({
                 "retired_test_id": row.get("retired_test_id", ""),
+                "retired_path": row.get("retired_path", ""),
+                "retired_test": row.get("retired_test", ""),
+                "ledger_path": "docs/archaeology/semantic-coverage-ledger-2026-10-14.tsv",
                 "line": line_number,
                 "severity": "medium",
                 "owner": "UNASSIGNED",
@@ -149,6 +152,7 @@ def scan() -> dict:
         "next_action": "restore the required document or record an explicitly ratified replacement",
     } for path in missing_docs]
     broken_links = []
+    broken_link_total = 0
     for rel in paths:
         if PurePosixPath(rel).suffix.lower() != ".md":
             continue
@@ -158,19 +162,22 @@ def scan() -> dict:
             continue
         for line_no, target in extract_links(source):
             exists, resolved = tracked_link_status(known, rel, target)
-            if not exists and len(broken_links) < 300:
-                broken_links.append({
-                    "kind": "broken-local-link",
-                    "path": rel,
-                    "line": line_no,
-                    "target": target,
-                    "resolved": resolved,
-                    "tree": "historical" if archived(rel) else "active",
-                    "severity": "low" if archived(rel) else "medium",
-                    "owner": "UNASSIGNED",
-                    "suppression_reason": "historical reference requires owner review before cleanup" if archived(rel) else None,
-                    "next_action": "verify the destination; restore, correct or explicitly classify the reference",
-                })
+            if not exists:
+                broken_link_total += 1
+                if len(broken_links) < 300:
+                    broken_links.append({
+                        "kind": "broken-local-link",
+                        "path": rel,
+                        "line": line_no,
+                        "target": target,
+                        "resolved": resolved,
+                        "tree": "historical" if archived(rel) else "active",
+                        "severity": "low" if archived(rel) else "medium",
+                        "owner": "UNASSIGNED",
+                        "suppression_reason": "historical reference requires owner review before cleanup" if archived(rel) else None,
+                        "next_action": "verify the destination; restore, correct or explicitly classify the reference",
+                    })
+
 
     workflow_dir = ROOT / ".github" / "workflows"
     workflows = sorted(list(workflow_dir.glob("*.yml")) + list(workflow_dir.glob("*.yaml")))
@@ -235,16 +242,27 @@ def scan() -> dict:
                 "next_action": "reconcile the generated inventory after reviewing each missing workflow target",
             }
 
+    findings_count = (
+        sum(todo_counts.values())
+        + len(missing_doc_findings)
+        + broken_link_total
+        + len(dead_refs)
+        + len(action_refs)
+        + statuses["PENDING"]
+        + (1 if stale_snapshot else 0)
+    )
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
     return {
         "schema": "sens.archive-scanner/1",
         "commit": commit,
         "mode": "read-only; findings are inventory, not automatic deletion or policy decisions",
+        "findings_count": findings_count,
         "counts": {
             "tracked_files": len(paths),
             "workflow_files": len(workflows),
             "todo_candidates": sum(todo_counts.values()),
             "broken_local_markdown_links_reported": len(broken_links),
+            "broken_local_markdown_links_total": broken_link_total,
             "missing_required_docs": len(missing_docs),
             "dead_workflow_local_refs": len(dead_refs),
             "floating_or_missing_action_refs": len(action_refs),
@@ -252,12 +270,91 @@ def scan() -> dict:
             "retired_test_coverage_ledger": dict(sorted(statuses.items())),
         },
         "todos": {"by_marker": dict(sorted(todo_counts.items())), "findings": todos, "truncated": sum(todo_counts.values()) > len(todos)},
-        "documentation": {"missing_required_docs": missing_docs, "missing_required_doc_findings": missing_doc_findings, "broken_links": broken_links, "broken_links_truncated": len(broken_links) == 300, "stale_snapshot": stale_snapshot},
+        "documentation": {"missing_required_docs": missing_docs, "missing_required_doc_findings": missing_doc_findings, "broken_links": broken_links, "broken_links_truncated": broken_link_total > len(broken_links), "stale_snapshot": stale_snapshot},
         "workflow_refs": {"total": len(dead_refs), "findings": dead_refs[:300], "truncated": len(dead_refs) > 300},
         "action_pins": {"floating_or_missing": action_refs[:300], "truncated": len(action_refs) > 300, "sha_remote_reachability": "NOT_VERIFIED"},
         "uncovered_retired_tests": {"pending_count": statuses["PENDING"], "examples": pending, "truncated": statuses["PENDING"] > len(pending), "scope": "retired Rust semantic assertions only; not total source-code coverage"},
         "limitations": ["TODO markers require human triage.", "Historical Markdown links may be intentionally stale.", "A 40-hex action ref is format-checked only; upstream reachability is NOT_VERIFIED.", "The semantic coverage TSV is a migration ledger, not universal code coverage.", "No files are modified, deleted, archived or re-pinned."],
     }
+
+
+
+def strict_exit_code(findings_count: int) -> int:
+    """Strict inventory mode: 0 means clean; 2 means one or more findings."""
+    return 2 if findings_count > 0 else 0
+
+
+def render_markdown(report: dict) -> str:
+    """Human-readable inventory with evidence locations and triage metadata."""
+    lines = [
+        "# SENS Archive Scanner",
+        "",
+        "Commit: " + report["commit"],
+        "Mode: read-only; findings are inventory, not automatic deletion or policy decisions.",
+        "Finding count: " + str(report["findings_count"]),
+        "",
+        "| Scan | Count |",
+        "|---|---:|",
+    ]
+    for key, value in report["counts"].items():
+        lines.append("| " + str(key) + " | " + str(value) + " |")
+
+    def add_section(title: str, items: list[dict[str, object]], total: int | None = None) -> None:
+        lines.extend(["", "## " + title, ""])
+        total = len(items) if total is None else total
+        if total == 0:
+            lines.append("No findings.")
+            return
+        lines.append("Showing " + str(len(items)) + " of " + str(total) + " finding(s).")
+        for item in items:
+            path = str(item.get("path") or item.get("ledger_path") or "(repository)")
+            line = item.get("line")
+            location = "`" + path + (":" + str(line) if line is not None else "") + "`"
+            kind = str(item.get("kind") or "finding")
+            summary = str(
+                item.get("text") or item.get("target") or item.get("ref")
+                or item.get("retired_test_id") or item.get("next_action") or ""
+            ).replace("\n", " ").replace(chr(96), chr(92) + chr(96))
+            lines.append("- **" + kind + "** at " + location + " — " + summary)
+            severity = str(item.get("severity") or "unspecified")
+            owner = str(item.get("owner") or "UNASSIGNED")
+            suppression = str(item.get("suppression_reason") or "none")
+            next_action = str(item.get("next_action") or "review and classify")
+            lines.append(
+                "  - severity: " + severity + "; owner: " + owner
+                + "; suppression: " + suppression + "; next: " + next_action
+            )
+
+    add_section("TODO / FIXME / XXX / HACK", report["todos"]["findings"], report["counts"]["todo_candidates"])
+    add_section("Missing required documents", report["documentation"]["missing_required_doc_findings"])
+    add_section(
+        "Broken local Markdown links",
+        report["documentation"]["broken_links"],
+        report["counts"]["broken_local_markdown_links_total"],
+    )
+    add_section("Missing workflow-local references", report["workflow_refs"]["findings"], report["workflow_refs"]["total"])
+    add_section(
+        "Floating or missing external action refs",
+        report["action_pins"]["floating_or_missing"],
+        report["counts"]["floating_or_missing_action_refs"],
+    )
+    add_section(
+        "Retired-test evidence still pending",
+        report["uncovered_retired_tests"]["examples"],
+        report["uncovered_retired_tests"]["pending_count"],
+    )
+    stale = report["documentation"]["stale_snapshot"]
+    add_section("Stale workflow inventory snapshot", [stale] if stale else [])
+
+    lines.extend(["", "## Boundaries", ""])
+    lines.extend(["- " + item for item in report["limitations"]])
+    lines.extend([
+        "",
+        "Exit codes: default inventory mode returns 0 after a successful scan; "
+        "--fail-on-findings returns 0 when clean and 2 when findings are present.",
+        "",
+    ])
+    return "\n".join(lines)
 
 
 def self_test() -> None:
@@ -283,6 +380,32 @@ def self_test() -> None:
     ])
     assert statuses == Counter({"PENDING": 1, "COVERED": 1, "UNKNOWN": 1})
     assert [row["retired_test_id"] for row in pending] == ["retired::pending"]
+    assert pending[0]["ledger_path"].endswith("semantic-coverage-ledger-2026-10-14.tsv")
+    assert pending[0]["retired_path"] == ""
+    assert strict_exit_code(0) == 0
+    assert strict_exit_code(1) == 2
+    sample = {
+        "commit": "0" * 40,
+        "findings_count": 1,
+        "counts": {"todo_candidates": 1, "broken_local_markdown_links_total": 0, "floating_or_missing_action_refs": 0},
+        "todos": {"findings": [{
+            "kind": "TODO", "path": "scripts/example.py", "line": 7,
+            "severity": "low", "owner": "test-owner",
+            "suppression_reason": None, "next_action": "triage marker",
+            "text": "TODO test fixture",
+        }]},
+        "documentation": {
+            "missing_required_doc_findings": [], "broken_links": [], "stale_snapshot": None,
+        },
+        "workflow_refs": {"findings": [], "total": 0},
+        "action_pins": {"floating_or_missing": []},
+        "uncovered_retired_tests": {"examples": [], "pending_count": 0},
+        "limitations": ["fixture boundary"],
+    }
+    markdown = render_markdown(sample)
+    assert "scripts/example.py:7" in markdown
+    assert "severity: low" in markdown and "owner: test-owner" in markdown
+    assert "next: triage marker" in markdown
     print("ARCHIVE_SCANNER_SELF_TEST=PASS")
 
 def main() -> int:
@@ -290,6 +413,11 @@ def main() -> int:
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--json-out")
     parser.add_argument("--markdown-out")
+    parser.add_argument(
+        "--fail-on-findings",
+        action="store_true",
+        help="return exit code 2 when any unsuppressed inventory finding exists (0 when clean)",
+    )
     args = parser.parse_args()
     if args.self_test:
         self_test()
@@ -297,21 +425,19 @@ def main() -> int:
             return 0
     report = scan()
     payload = json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
-    lines = [
-        "# SENS Archive Scanner", "",
-        "Commit: " + report["commit"], "",
-        "| Scan | Count |", "|---|---:|",
-    ]
-    for key, value in report["counts"].items():
-        lines.append("| " + key + " | " + str(value) + " |")
-    lines += ["", "## Boundaries", ""] + ["- " + x for x in report["limitations"]]
-    markdown = "\n".join(lines) + "\n"
+    markdown = render_markdown(report)
     if args.json_out:
         Path(args.json_out).write_text(payload, encoding="utf-8")
     if args.markdown_out:
         Path(args.markdown_out).write_text(markdown, encoding="utf-8")
     print("ARCHIVE_SCANNER=PASS")
-    print(json.dumps(report["counts"], ensure_ascii=False, sort_keys=True))
+    print(json.dumps({**report["counts"], "findings_count": report["findings_count"]}, ensure_ascii=False, sort_keys=True))
+    if args.fail_on_findings:
+        status = strict_exit_code(report["findings_count"])
+        if status:
+            print("ARCHIVE_SCANNER_FINDINGS=RED exit_code=2", file=sys.stderr)
+            return status
+    print("ARCHIVE_SCANNER_FINDINGS=" + ("0" if report["findings_count"] == 0 else str(report["findings_count"])))
     return 0
 
 
