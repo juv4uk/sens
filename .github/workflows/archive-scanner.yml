@@ -1,0 +1,126 @@
+name: SENS Archive Scanner
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  archive-scanner:
+    name: Archive Scanner · TODO, docs, pins and test evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact triggering revision
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Verify exact checkout
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA"
+          echo "CHECKOUT_SHA_VERIFIED=$actual"
+
+      - name: Scanner syntax and self-test
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/archive_scanner.py
+          python3 scripts/archive_scanner.py --self-test
+
+      - name: Run read-only repository inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/archive-scanner"
+          python3 scripts/archive_scanner.py \
+            --json-out "$RUNNER_TEMP/archive-scanner/report.json" \
+            --markdown-out "$RUNNER_TEMP/archive-scanner/report.md" \
+            | tee "$RUNNER_TEMP/archive-scanner/scanner.log"
+          cat "$RUNNER_TEMP/archive-scanner/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cross-check local dead workflow references
+        shell: bash
+        run: |
+          set +e
+          python3 scripts/list_dead_workflow_refs.py \
+            > "$RUNNER_TEMP/archive-scanner/dead-workflow-refs.log" 2>&1
+          status=$?
+          echo "DEAD_WORKFLOW_REF_SCAN_EXIT=$status"
+          cat "$RUNNER_TEMP/archive-scanner/dead-workflow-refs.log"
+          exit 0
+
+      - name: Cross-check workflow action pins
+        shell: bash
+        run: |
+          set +e
+          python3 scripts/audit-workflow-pins.py \
+            > "$RUNNER_TEMP/archive-scanner/action-pins.log" 2>&1
+          status=$?
+          echo "ACTION_PIN_INVENTORY_EXIT=$status"
+          cat "$RUNNER_TEMP/archive-scanner/action-pins.log"
+          exit 0
+
+      - name: Validate release pins without changing them
+        shell: bash
+        run: |
+          set +e
+          python3 scripts/check-release-pins.py \
+            > "$RUNNER_TEMP/archive-scanner/release-pins.log" 2>&1
+          status=$?
+          echo "RELEASE_PIN_GUARD_EXIT=$status"
+          cat "$RUNNER_TEMP/archive-scanner/release-pins.log"
+          exit 0
+
+      - name: Audit retired semantic-test evidence ledger
+        shell: bash
+        run: |
+          set +e
+          python3 scripts/check-semantic-coverage-ledger.py --self-test --check \
+            > "$RUNNER_TEMP/archive-scanner/semantic-coverage.log" 2>&1
+          status=$?
+          echo "SEMANTIC_COVERAGE_LEDGER_EXIT=$status"
+          cat "$RUNNER_TEMP/archive-scanner/semantic-coverage.log"
+          exit 0
+
+      - name: Inventory test-language placement
+        shell: bash
+        run: |
+          set +e
+          python3 scripts/audit-test-languages.py --json \
+            > "$RUNNER_TEMP/archive-scanner/test-language-audit.json" 2>&1
+          status=$?
+          echo "TEST_LANGUAGE_AUDIT_EXIT=$status"
+          cat "$RUNNER_TEMP/archive-scanner/test-language-audit.json"
+          exit 0
+
+      - name: Check normative documentation entry points
+        shell: bash
+        run: |
+          set +e
+          bash scripts/check-current-authority-docs.sh \
+            > "$RUNNER_TEMP/archive-scanner/current-authority-docs.log" 2>&1
+          status=$?
+          echo "CURRENT_AUTHORITY_DOCS_EXIT=$status"
+          cat "$RUNNER_TEMP/archive-scanner/current-authority-docs.log"
+          exit 0
+
+      - name: Retain scanner evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sens-archive-scanner-${{ github.run_id }}
+          path: ${{ runner.temp }}/archive-scanner/
+          if-no-files-found: warn
+          retention-days: 30
