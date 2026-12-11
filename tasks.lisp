@@ -1273,14 +1273,14 @@
     (open-findings . (stale-dead-workflow-inventory release-action-pin-drift current-authority-doc-check 221-pending-retired-semantic-witnesses latest-head-scanner-run-not-yet-observed))
     (latest-dispatch . "Scanner implementation commit b1eb7a0a003107987e5d17e6d8511e39c0497152 created run 48888931371; run remained queued at observation, so latest implementation does not yet have a hosted-run PASS.")
         (blocker . (:type B5
-      :evidence "run 48889060882; job 150350516427; job status=queued; raw log retrieval response at 2026-12-11T22:26:23.1038599Z: NOT_FOUND: Error code: NOT_FOUND; GitHub API error 404; BlobNotFound."
-      :what-missing "GitHub has not allocated a hosted runner for the latest scanner job; there is no stdout, self-test result or report artifact for the current implementation."
-      :next-if-unblocked "Fetch job 150350516427 logs; verify CHECKOUT_SHA_VERIFIED, py_compile, ARCHIVE_SCANNER_SELF_TEST=PASS, ARCHIVE_SCANNER=PASS and artifact on exact SHA."))(done . nil)))
+      :evidence "run 48889659041; job 150352566212; exact commit b82fc7613346c968fd590448d3a78774629209e6; job status=queued; raw log retrieval 2026-12-11T22:31:57.2065573Z: NOT_FOUND: Error code: NOT_FOUND; GitHub API error 404; BlobNotFound."
+      :what-missing "The hosted runner has not started the exact-head scanner job; no stdout, strict-exit conformance result, current-authority gate result or report artifact exists for the current implementation."
+      :next-if-unblocked "Fetch job 150352566212 logs; verify CHECKOUT_SHA_VERIFIED, py_compile, ARCHIVE_SCANNER_SELF_TEST=PASS, ARCHIVE_SCANNER=PASS, ARCHIVE_SCANNER_STRICT_EXIT_CONFORMANT=PASS, CURRENT_AUTHORITY_DOCS_EXIT=0 and the artifact on exact SHA."))(done . nil)))
 
   ("CURRENT-AUTHORITY-DOC-GATE-RECONCILE" . (
     (priority . 9.5)
     (origin . scanner-finding)
-    (claimed-by . "GPT-6; A1-A15 lane id not provisioned")
+    (claimed-by . "A1 / GPT-6")
     (status . :in-progress)
     (depends-on . ())
     (context . "Run 48887829568 recorded CURRENT_AUTHORITY_DOCS_EXIT=1: current-authority-required-text-missing in CURRENT.md for the exact required wording about no universal 256-slot function ontology. Determine whether CURRENT.md is missing a ratified statement or the guard is stale; do not rewrite semantic authority based only on a string assertion.")
@@ -1288,16 +1288,20 @@
     (acceptance . "Document the authoritative source for the disputed statement; either restore the exact ratified text or update the checker with an equally strict current assertion; validate bilingual authority docs and run the gate on exact main SHA. No C12/C13 promotion.")
     (progress . "2026-12-12: raw run 48887829568 log showed CURRENT_AUTHORITY_DOCS_EXIT=1 only because gate script required stale wording 'SENS no longer has one universal 256-slot function ontology'. CURRENT.md contains the semantically equivalent exact normative wording 'SENS has no universal 256-slot function ontology'. Updated only scripts/check-current-authority-docs.sh to require the literal actually present in CURRENT.md; commit fdcf49270c0afb1bcb97083ae18ee530d364eff7. Exact-head SENS CI run 48889190975 and scanner run 48889191101 were created and were queued at observation; re-run gate logs not yet available. Source review 2026-12-12: `contracts/language-contract-12.lisp` SHA c0732b6403dfaf653415d3b13de94ad35a11202c declares Contract 12.0 owner-ratified-active, preserves distinct D1-D11 identities and D12-first numeric authority, and separately marks implementation completeness as not asserted. `CURRENT.md` SHA 93d1eb088c2a21b87f36f6cb73a7c138168c4454 contains the exact gate literal and states identity as exact bits + exact domain + admitted/proved law. The English authority map SHA a64774152b6139e90a78f067df65be76eefe9208 and Ukrainian map SHA 200cefc410f66728111204f25c7b7f74a3dc4bb5 both state domain-qualified identity and bounded historical exact-eight-bit compatibility. The old mismatch is therefore stale guard wording, not a missing ratified language law. Recheck scanner run 48889191101 (exact fdcf49270c0afb1bcb97083ae18ee530d364eff7) and latest exact-main scanner run 48889646089 (89798d18596bd52d36d2f99e8ddca6e9910ddccf); both remain queued at latest observation, so gate execution evidence is pending.")
     (dispatched-run . "48889190975 SENS CI; 48889191101 Archive Scanner; exact SHA fdcf49270c0afb1bcb97083ae18ee530d364eff7; both queued.")
+    (blocker . (:type B5 :evidence "run 48889659041; job 150352566212; exact commit b82fc7613346c968fd590448d3a78774629209e6; job queued; raw fetch_workflow_job_logs response: NOT_FOUND / HTTP 404 / BlobNotFound at 2026-12-11T22:31:57.2065573Z." :what-missing "The runner has not emitted the current-authority-docs gate result after the stale literal was corrected in fdcf49270c0afb1bcb97083ae18ee530d364eff7." :next-if-unblocked "Read CURRENT_AUTHORITY_DOCS_EXIT from run 48889659041 and require exit 0 on the exact current main SHA."))
     (done . nil)))
 
   ("RELEASE-ACTION-PIN-DRIFT-TRIAGE" . (
     (priority . 9.0)
     (origin . scanner-finding)
-    (status . :queued)
+    (claimed-by . "A1 / GPT-6")
+    (status . :in-progress)
     (depends-on . ())
+    (progress . "2026-12-12: inspected artifact from scanner run 48888252611 (commit 1c21996e), which inventories 537 floating/missing external refs, 53 SHA-pinned refs, and retained 300 representative findings. Existing scripts/check-release-pins.py reports 13 RED items in active .github/workflows/ci.yml: 12 actions/checkout@v4 or actions/upload-artifact@v4 (line-addressed in release-pins.log) plus nightly toolchain at line 513 vs pinned Rust channel 1.99.0. Broad pin changes deferred until upstream SHA and scope are verified. The current scanner report does not verify remote SHA reachability; all such statuses remain NOT_VERIFIED.")
     (context . "Run 48887829568 inventory: 537 floating or missing external action refs, 53 SHA-pinned refs. Existing strict release-pin check exited 1 for actions/checkout@v4, actions/upload-artifact@v4 and nightly toolchain in .github/workflows/ci.yml. Do not mass-pin archival workflows or assume a 40-hex ref is reachable.")
     (description . "Classify action/toolchain pin drift by active production, release-critical, research, archive and legacy workflow scope; verify upstream identities before any pin mutation.")
     (acceptance . "Produce a line-addressed inventory with scope, owner, risk, verified upstream SHA or NOT_VERIFIED, and a reviewed remediation order. Do not bulk-edit pins; any actual change requires a separate bounded task and exact CI evidence.")
+    (inventory-scope . "active workflow and release-critical workflow review; no automatic pin rewrites")
     (done . nil)))
 
   ("DEAD-WORKFLOW-REFERENCE-TRIAGE" . (
@@ -1329,5 +1333,7 @@
     (description . "Build an inventory linking active test targets to the SENS-owned witness, negative control, exact domain/width/key, and latest exact-head runner receipt. Keep host-language harnesses as orchestration evidence only.")
     (acceptance . "Every active test target is mapped, explicitly excluded with rationale, or pending. The map never infers semantic coverage from a host-language assertion; reports exact current-head evidence and rejects stale receipts.")
     (done . nil)))
+
+  (:heartbeat :agent A1 :turn 15 :state PULL :last-run "48889659041")
 
   )))
