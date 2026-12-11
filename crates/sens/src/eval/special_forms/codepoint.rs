@@ -65,14 +65,26 @@ pub(crate) fn string_to_codepoint_values(
 fn exact_scalar_value(value: &Value, span: Span) -> Result<u32, LanguageError> {
     let integer = match value {
         Value::BinaryNumber(number) if number.numeric_domain_width().is_some() => {
-            let bits = number
-                .exact_numeric_domain_bits()
-                .ok_or_else(|| invalid_scalar(span))?;
-            if bits.first() != Some(&0) {
+            // Read the stored word in place. `exact_numeric_domain_bits` would
+            // allocate a padded copy only to fold leading zeros into the same
+            // number, and this runs once per decoded character — the UTF-8
+            // reader calls it for every scalar of every source file.
+            //
+            // Sign: a value stored shorter than its domain has no leading one,
+            // so it is non-negative. At full domain width the first bit decides.
+            let bits = number.as_bits();
+            let domain_width = number.numeric_domain_width().unwrap_or(number.width());
+            if number.width() > domain_width {
+                // A stored word wider than its declared domain has no admitted
+                // padding; the old padded read rejected it, so keep rejecting.
                 return Err(invalid_scalar(span));
             }
-            bits.into_iter()
-                .try_fold(0u32, |scalar, bit| {
+            let non_negative = number.width() < domain_width || bits.first() == Some(&0);
+            if !non_negative {
+                return Err(invalid_scalar(span));
+            }
+            bits.iter()
+                .try_fold(0u32, |scalar, &bit| {
                     scalar.checked_mul(2)?.checked_add(u32::from(bit))
                 })
                 .ok_or_else(|| invalid_scalar(span))?
