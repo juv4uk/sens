@@ -26,6 +26,7 @@ COMMANDS = (
     ("zig-test", re.compile(r"\bzig\s+test\b[^\n]*")),
     ("python-unittest", re.compile(r"\bpython3?\s+-m\s+unittest\b[^\n]*")),
     ("pytest", re.compile(r"\bpytest\b[^\n]*")),
+    ("python-script", re.compile(r"\bpython3?\s+((?:scripts|tests|benchmarks|research)/[\w./-]+\.py)\b[^\n]*")),
     ("shell-proof", re.compile(r"\b(?:bash|sh)\s+scripts/(?:prove|test)[\w./-]*\.sh\b[^\n]*")),
 )
 FIELDS = [
@@ -212,10 +213,14 @@ def workflow_commands(paths: list[str]) -> list[dict]:
                 if not m:
                     continue
                 command = m.group(0).strip()
+                refs = PATH_REF.findall(command)
+                search_roots = re.findall(r"(?:-s|--start-directory)\s+([\w./-]+)", command)
+                search_roots.extend(re.findall(r"(?:^|\s)(?:pytest|python3?\s+-m\s+pytest)\s+([\w./-]+)", command))
                 out.append({
                     "kind": kind, "workflow": path, "line": line_no,
                     "events": events, "trigger_scope": trigger,
-                    "command": command, "references": PATH_REF.findall(command),
+                    "command": command, "references": refs,
+                    "search_roots": search_roots,
                     "semantic_authority": "HOST_ORCHESTRATION_ONLY",
                 })
                 break
@@ -267,8 +272,9 @@ def host_targets(paths: list[str], commands: list[dict]) -> list[dict]:
                         matched.append(cmd)
                 elif lang == "zig" and cmd["kind"] == "zig-test" and path in cmd["command"]:
                     matched.append(cmd)
-                elif lang == "python" and cmd["kind"] == "python-unittest":
-                    if any(path.startswith(ref.rstrip("/") + "/") for ref in cmd["references"]):
+                elif lang == "python" and cmd["kind"] in {"python-unittest", "pytest", "python-script"}:
+                    references = cmd["references"] + cmd.get("search_roots", [])
+                    if any(path == ref or path.startswith(ref.rstrip("/") + "/") for ref in references):
                         matched.append(cmd)
 
             out.append({
@@ -277,7 +283,7 @@ def host_targets(paths: list[str], commands: list[dict]) -> list[dict]:
                 "line": definition["line"], "package": package,
                 "workflow_commands": matched,
                 "semantic_authority": "HOST_ORCHESTRATION_ONLY",
-                "status": "HOST_ONLY_MAPPED" if matched else "PENDING_INVOCATION_MAPPING",
+                "status": ("HOST_ONLY_MAPPED_MANUAL_ONLY" if matched and all(x["trigger_scope"] == "manual-only" for x in matched) else "HOST_ONLY_MAPPED") if matched else "PENDING_INVOCATION_MAPPING",
                 "next_action": (
                     "host-language target is mapped as orchestration only; never infer SENS semantics" if matched else
                     "locate active invocation or explicitly exclude as inactive"
@@ -497,6 +503,9 @@ def self_test() -> None:
     agg = next(x for x in families if x["family"] == "aggregate")
     assert agg["status"] == "PENDING_NEGATIVE_CONTROL"
     assert workflow_events("name: X\n'on':\n  push:\n  workflow_dispatch:\njobs:\n") == ["push", "workflow_dispatch"]
+    unittest_command = "python3 -m unittest discover -s research/safety-lab-2026-12-09"
+    search_root = re.findall(r"(?:-s|--start-directory)\s+([\w./-]+)", unittest_command)
+    assert search_root == ["research/safety-lab-2026-12-09"]
     print("ACTIVE_TEST_TARGET_MAP_SELF_TEST=PASS")
 
 
