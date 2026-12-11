@@ -10,6 +10,10 @@ use std::sync::{
     Arc,
 };
 
+#[path = "support/text_io.rs"]
+mod text_io;
+use text_io::load_sens_text_io;
+
 #[test]
 fn environment_reparent_rejects_direct_and_indirect_cycles() {
     let root = Environment::root();
@@ -556,9 +560,6 @@ fn core_plus_table_resolves_an_operation_to_its_definition() {
 fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
     // Keep every stage separate so the regression identifies the failing
     // boundary instead of hiding it inside one large eval_program call.
-    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
-    INSTALL_HOST.call_once(sens_host::install);
-
     let table_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../lib/domains/d4.sx")
         .canonicalize()
@@ -568,40 +569,14 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
         .replace('"', "\\\"");
 
     let core = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains/core.sx")
-    ).expect("SENS core source must be readable");
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains/core.sx"),
+    )
+    .expect("SENS core source must be readable");
 
     let mut session = sens::Session::bare();
-    sens::load_core_library(&mut session).expect("SENS core bootstrap must load");
-    sens::load_fs_library(&mut session).expect("SENS file-text library must load");
+    load_sens_text_io(&mut session);
 
-    // Stage 1: owner-supplied D24 byte probe; preserve as an independent witness.
-    let byte_probe = format!(
-        "((функція (байт) (список байт (кодова-одиниця-кодування-юнікод-8-у-допустимому-діапазоні? байт кодування-число-нуль кодування-число-двісті-п'ятдесят-п'ять) (це-допустимий-байт-кодування-юнікод-8? байт) (кодування-юнікод-8-ціла-остача байт кодування-число-один))) (перше (читати-байти-файла \"{}\")))",
-        table_path
-    );
-    // The UTF-8 module has a path-pinned source reader: it lifts these D10
-    // call heads and all integer projections to exact D24 before evaluation.
-    // Parse the real module plus this one probe, then execute only the final
-    // form so the already-loaded UTF8 bootstrap is not redefined.
-    let utf8_source = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/utf8.lisp")
-    ).expect("SENS UTF-8 source must be readable");
-    let pinned_probe_source = format!("{utf8_source}\n{byte_probe}");
-    let mut pinned_forms = sens::parse_mixed_exact_domain_utf8_source(
-        "lib/utf8.lisp",
-        &pinned_probe_source
-    ).unwrap_or_else(|error| panic!("UTF-8 pinned reader rejected D24 probe: {error:?}"));
-    let probe_form = pinned_forms.pop().expect("D24 probe form must be present");
-    let byte_probe_result = sens::eval_parsed_expressions(&[probe_form], &mut session)
-        .unwrap_or_else(|error| panic!("D24 byte probe failed: {error:?}"));
-    eprintln!(
-        "C13 UTF8 byte probe (expected first byte 59): {:#?} / {}",
-        byte_probe_result.value,
-        byte_probe_result.value
-    );
-
-    // Stage 2: host byte transport plus SENS UTF-8 decoding.
+    // Stage 1: current SENS UTF-8 and filesystem sources read the real table.
     let read_probe = format!("(читати-файл \"{}\")", table_path);
     let read_result = sens::eval_program(&read_probe, &mut session)
         .unwrap_or_else(|error| panic!("SENS читати-файл failed: {error:?}"));
@@ -614,7 +589,7 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
         "SENS reader must return the D4 source text"
     );
 
-    // Stage 3: SENS read-all parses the actual file into inert table data.
+    // Stage 2: SENS read-all parses the actual file into inert table data.
     let table_load = format!(
         "(визначити таблиця (перше (читати-всі (читати-файл \"{}\"))))",
         table_path
@@ -622,11 +597,11 @@ fn sens_file_reader_loads_domain_table_and_executes_its_definition() {
     sens::eval_program(&table_load, &mut session)
         .unwrap_or_else(|error| panic!("SENS read-all failed on d4.sx: {error:?}"));
 
-    // Stage 4: load the SENS-authored table operations separately.
+    // Stage 3: load the SENS-authored table operations separately.
     sens::eval_program(&core, &mut session)
         .unwrap_or_else(|error| panic!("SENS domain core failed to load: {error:?}"));
 
-    // Stage 5: look up and execute the exact D4:1001 definition.
+    // Stage 4: look up and execute the exact D4:1001 definition.
     let result = sens::eval_program(
         "(визначити x (список 10 20 30)) (обчислити (перше (решта (означення таблиця \"1001\"))))",
         &mut session,
