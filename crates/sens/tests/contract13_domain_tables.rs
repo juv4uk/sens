@@ -36,10 +36,13 @@ fn c13_all_four_nonempty_d4_definitions_execute_from_the_table() {
         let mut session = Session::bare();
         let result = sens::eval_program(&program, &mut session)
             .unwrap_or_else(|error| panic!("SENS did not execute D4 projection {name}: {error:?}"));
-        assert_eq!(result.value.to_string(), expected, "wrong result for {name}");
+        assert_eq!(
+            result.value.to_string(),
+            expected,
+            "wrong result for {name}"
+        );
     }
 }
-
 
 #[test]
 fn c13_projection_names_resolve_to_one_coordinate_and_unknown_names_fail_closed() {
@@ -51,7 +54,11 @@ fn c13_projection_names_resolve_to_one_coordinate_and_unknown_names_fail_closed(
         let mut session = Session::bare();
         let result = sens::eval_program(&program, &mut session)
             .unwrap_or_else(|error| panic!("{name}: coordinate lookup failed: {error:?}"));
-        assert_eq!(result.value.to_string(), "\"1001\"", "{name} must resolve to D4:1001");
+        assert_eq!(
+            result.value.to_string(),
+            "\"1001\"",
+            "{name} must resolve to D4:1001"
+        );
     }
 
     let program = format!(
@@ -60,9 +67,11 @@ fn c13_projection_names_resolve_to_one_coordinate_and_unknown_names_fail_closed(
     let mut session = Session::bare();
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("unknown coordinate lookup errored: {error:?}"));
-    assert!(matches!(result.value, Value::Nil), "unknown projection must not mint a coordinate");
+    assert!(
+        matches!(result.value, Value::Nil),
+        "unknown projection must not mint a coordinate"
+    );
 }
-
 
 #[test]
 fn c13_definition_lookup_accepts_every_surface_projection() {
@@ -82,9 +91,7 @@ fn c13_definition_lookup_accepts_every_surface_projection() {
 fn c13_unknown_key_and_human_name_return_exact_d1_no() {
     let (table, core) = domain_table_and_core(4);
     let expected_no = Value::DomainIdentity(sens::DomainIdentity::D1(
-        sens::PredicateBit::from_word(
-            sens::Bit1::new(1).expect("canonical D1 yes bit"),
-        ),
+        sens::PredicateBit::from_word(sens::Bit1::new(1).expect("canonical D1 yes bit")),
     ));
 
     let unknown_key = format!(
@@ -93,7 +100,10 @@ fn c13_unknown_key_and_human_name_return_exact_d1_no() {
     let mut session = Session::bare();
     let key_result = sens::eval_program(&unknown_key, &mut session)
         .unwrap_or_else(|error| panic!("unknown key raised an error: {error:?}"));
-    assert_eq!(key_result.value, expected_no, "unknown key must produce exact D1 yes");
+    assert_eq!(
+        key_result.value, expected_no,
+        "unknown key must produce exact D1 yes"
+    );
 
     let unknown_name = format!(
         "(визначити таблиця (як-є {table})) {core} (порожнє? (означення-за-назвою таблиця \"такої-операції-немає\"))"
@@ -101,9 +111,11 @@ fn c13_unknown_key_and_human_name_return_exact_d1_no() {
     let mut session = Session::bare();
     let name_result = sens::eval_program(&unknown_name, &mut session)
         .unwrap_or_else(|error| panic!("unknown name raised an error: {error:?}"));
-    assert_eq!(name_result.value, expected_no, "unknown name must produce exact D1 yes");
+    assert_eq!(
+        name_result.value, expected_no,
+        "unknown name must produce exact D1 yes"
+    );
 }
-
 
 fn selector_rows(source: &str) -> Vec<(String, String)> {
     let mut result = Vec::new();
@@ -143,7 +155,6 @@ fn complete_pair_tree(depth: usize, leaf_index: usize) -> String {
     format!("({left} . {right})")
 }
 
-
 #[test]
 fn c13_whole_program_coordinate_route_is_atomic_and_ordered() {
     let (table, core) = domain_table_and_core(4);
@@ -175,14 +186,22 @@ fn c13_unknown_projection_fails_the_entire_route_without_a_partial_prefix() {
         "(визначити таблиця (як-є {table})) {core} (координати-програми таблиця (список \"друге\" \"невідома-операція\" \"перше-першого\"))"
     );
     let mut session = Session::bare();
-    let result = sens::eval_program(&program, &mut session)
-        .unwrap_or_else(|error| panic!("unknown projection should be a result, not a host error: {error:?}"));
+    let result = sens::eval_program(&program, &mut session).unwrap_or_else(|error| {
+        panic!("unknown projection should be a result, not a host error: {error:?}")
+    });
     assert_eq!(result.value.to_string(), "(\"error\" ())");
 }
 
 #[test]
 fn c13_all_984_derived_cadr_family_definitions_match_their_projection_paths() {
-    let domains_and_expected = [(5u32, 8usize), (6, 16), (8, 64), (9, 128), (10, 256), (11, 512)];
+    let domains_and_expected = [
+        (5u32, 8usize),
+        (6, 16),
+        (8, 64),
+        (9, 128),
+        (10, 256),
+        (11, 512),
+    ];
     let mut verified = 0usize;
 
     for (domain, expected_count) in domains_and_expected {
@@ -198,9 +217,8 @@ fn c13_all_984_derived_cadr_family_definitions_match_their_projection_paths() {
         // steps returns a subtree rather than a leaf. Build the expected subtree
         // from the same independent path oracle and compare the whole value.
         let tree = complete_pair_tree(9, 0);
-        let setup = format!(
-            "(визначити таблиця (як-є {table})) {core} (визначити x (як-є {tree}))"
-        );
+        let setup =
+            format!("(визначити таблиця (як-є {table})) {core} (визначити x (як-є {tree}))");
         let mut session = Session::bare();
         sens::eval_program(&setup, &mut session)
             .unwrap_or_else(|error| panic!("D{domain}: table/core/tree setup failed: {error:?}"));
@@ -215,23 +233,26 @@ fn c13_all_984_derived_cadr_family_definitions_match_their_projection_paths() {
             let remaining_depth = 9 - letters.len();
             let expected = complete_pair_tree(remaining_depth, path_index);
             let expected_source = format!("(як-є {expected})");
-            let expected_value = sens::eval_program(&expected_source, &mut session)
-                .unwrap_or_else(|error| panic!("D{domain}:{key} {name} expected subtree is invalid: {error:?}"));
-            let expression = format!(
-                "(обчислити (перше (решта (означення таблиця \"{key}\"))))"
-            );
-            let result = sens::eval_program(&expression, &mut session)
-                .unwrap_or_else(|error| panic!("D{domain}:{key} {name} did not execute: {error:?}"));
+            let expected_value =
+                sens::eval_program(&expected_source, &mut session).unwrap_or_else(|error| {
+                    panic!("D{domain}:{key} {name} expected subtree is invalid: {error:?}")
+                });
+            let expression = format!("(обчислити (перше (решта (означення таблиця \"{key}\"))))");
+            let result = sens::eval_program(&expression, &mut session).unwrap_or_else(|error| {
+                panic!("D{domain}:{key} {name} did not execute: {error:?}")
+            });
             assert_eq!(
-                result.value,
-                expected_value.value,
+                result.value, expected_value.value,
                 "D{domain}:{key} {name} must follow selector path {letters}"
             );
             verified += 1;
         }
     }
 
-    assert_eq!(verified, 984, "all generated selector definitions must be exercised");
+    assert_eq!(
+        verified, 984,
+        "all generated selector definitions must be exercised"
+    );
 }
 
 #[test]
@@ -261,8 +282,9 @@ fn c13_sens_public_reader_loads_all_eleven_domain_images() {
                (так ()))",
             path
         );
-        let result = sens::eval_program(&program, &mut session)
-            .unwrap_or_else(|error| panic!("D{domain}: SENS reader rejected table image: {error:?}"));
+        let result = sens::eval_program(&program, &mut session).unwrap_or_else(|error| {
+            panic!("D{domain}: SENS reader rejected table image: {error:?}")
+        });
 
         let expected = format!("(domain-table-{domain}");
         let rendered = result.value.to_string();
@@ -285,7 +307,11 @@ fn c13_each_serialized_domain_table_is_one_parseable_sens_expression() {
             .unwrap_or_else(|error| panic!("Д{domain}: cannot read table fixture: {error}"));
         let expressions = sens::parse(&source)
             .unwrap_or_else(|error| panic!("Д{domain}: SENS parser rejected .sx: {error:?}"));
-        assert_eq!(expressions.len(), 1, "Д{domain}: expected one table expression");
+        assert_eq!(
+            expressions.len(),
+            1,
+            "Д{domain}: expected one table expression"
+        );
     }
 }
 
@@ -298,7 +324,10 @@ fn c13_definition_rows_are_present_as_inert_data_until_evaluated() {
     let mut session = Session::bare();
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("SENS could not inspect the D4 definition cell: {error:?}"));
-    assert!(matches!(result.value, Value::Pair(_)), "definition cell should remain inert data");
+    assert!(
+        matches!(result.value, Value::Pair(_)),
+        "definition cell should remain inert data"
+    );
 }
 
 #[test]
@@ -315,8 +344,9 @@ fn c13_sens_reads_the_d4_file_and_executes_the_table_definition() {
         .replace('"', "\\\"");
 
     let core = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains/core.sx")
-    ).expect("SENS core source must be readable");
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains/core.sx"),
+    )
+    .expect("SENS core source must be readable");
 
     let mut session = Session::bare();
     load_sens_text_io(&mut session);
@@ -373,8 +403,6 @@ fn c13_unknown_coordinate_fails_without_publishing_partial_trits() {
         .unwrap_or_else(|error| panic!("unknown coordinate should be a result: {error:?}"));
     assert_eq!(result.value.to_string(), "(\"error\" ())");
 }
-
-
 
 #[test]
 fn c13_sens_reader_resolves_d1_d3_surfaces_to_exact_coordinates() {
@@ -504,15 +532,15 @@ fn c13_sens_loads_and_executes_a_core4_definition_via_its_reader() {
     let mut session = Session::bare();
     load_sens_text_io(&mut session);
 
-    let result = sens::eval_program(&program, &mut session)
-        .unwrap_or_else(|error| panic!("SENS could not load and execute Core4's first definition: {error:?}"));
+    let result = sens::eval_program(&program, &mut session).unwrap_or_else(|error| {
+        panic!("SENS could not load and execute Core4's first definition: {error:?}")
+    });
     assert_eq!(
         result.value.to_string(),
         "42",
         "the definition read from Core4 must be installed and callable in the same session"
     );
 }
-
 
 #[test]
 fn tail_recursion_walks_the_whole_library_without_growing_the_stack() {
@@ -547,9 +575,8 @@ fn tail_recursion_walks_the_whole_library_without_growing_the_stack() {
     let mut session = Session::bare();
     load_sens_text_io(&mut session);
 
-    let result = sens::eval_program(&program, &mut session).unwrap_or_else(|error| {
-        panic!("хвостовий обхід усіх форм Core4 не вдався: {error:?}")
-    });
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("хвостовий обхід усіх форм Core4 не вдався: {error:?}"));
     // Обхід має дійти до кінця списку — 1 224 форми, жодного переповнення.
     assert_eq!(result.value.to_string(), "t");
 }
@@ -611,8 +638,7 @@ fn the_library_source_works_where_the_stale_image_does_not() {
     let fs_path = path_of("fs.lisp");
 
     let mut legacy_session = Session::bare();
-    sens::load_core_library(&mut legacy_session)
-        .expect("legacy C12 core bootstrap must load");
+    sens::load_core_library(&mut legacy_session).expect("legacy C12 core bootstrap must load");
     sens::load_fs_library(&mut legacy_session)
         .expect("legacy C12 FS compatibility image must load");
     let legacy_program = format!("(читати-всі (читати-файл \"{}\"))", fs_path);
