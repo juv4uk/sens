@@ -21,7 +21,7 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 fn bytes_to_value(bytes: &[u8]) -> Value {
-    Value::list(bytes.iter().map(|byte| super::d24_byte_value(*byte)))
+    Value::list(bytes.iter().map(|byte| super::numeric_byte_value(*byte)))
 }
 
 fn process_resource_error(message: impl Into<String>, span: Span) -> LanguageError {

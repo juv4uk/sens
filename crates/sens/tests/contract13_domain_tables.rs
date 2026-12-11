@@ -325,8 +325,9 @@ fn c13_sens_reads_the_d4_file_and_executes_the_table_definition() {
     let read_result = sens::eval_program(&read_probe, &mut session)
         .unwrap_or_else(|error| panic!("SENS file read failed: {error:?}"));
     assert!(
-        matches!(read_result.value, Value::String(ref text) if text.contains("(domain-table-4")),
-        "SENS must read the actual D4 source as text"
+        matches!(&read_result.value, Value::String(text) if text.contains("(domain-table-4")),
+        "SENS must read the actual D4 source as text, got {:?}",
+        read_result.value
     );
 
     let table_load = format!(
