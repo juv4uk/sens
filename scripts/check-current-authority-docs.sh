@@ -46,7 +46,8 @@ for path in CURRENT.md docs/semantic-authority-map.md docs/semantic-authority-ma
 done
 
 # Чинна онтологія: exact bits + exact domain + admitted/proved law.
-require_literal CURRENT.md 'SENS no longer has one universal 256-slot function ontology'
+# Match the current normative wording; do not require a stale paraphrase.
+require_literal CURRENT.md 'SENS has no universal 256-slot function ontology'
 require_literal CURRENT.md 'exact binary word (0/1 digits)'
 require_literal docs/semantic-authority-map.md 'Canonical semantic identity is domain-qualified'
 require_literal docs/semantic-authority-map.md 'Historical exact-eight-bit Sens8/Sid8/Function8 values remain bounded compatibility'
