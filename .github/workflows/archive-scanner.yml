@@ -69,13 +69,18 @@ jobs:
       - name: Cross-check local dead workflow references
         shell: bash
         run: |
-          set +e
+          set -euo pipefail
+          python3 -m py_compile scripts/list_dead_workflow_refs.py
+          python3 scripts/list_dead_workflow_refs.py --self-test
+          echo "DEAD_WORKFLOW_REFERENCE_SELF_TEST=PASS"
           python3 scripts/list_dead_workflow_refs.py \
+            --json-out "$RUNNER_TEMP/archive-scanner/dead-workflow-reference-inventory.json" \
+            --markdown-out "$RUNNER_TEMP/archive-scanner/dead-workflow-reference-inventory.md" \
             > "$RUNNER_TEMP/archive-scanner/dead-workflow-refs.log" 2>&1
-          status=$?
-          echo "DEAD_WORKFLOW_REF_SCAN_EXIT=$status"
           cat "$RUNNER_TEMP/archive-scanner/dead-workflow-refs.log"
-          exit 0
+          test -s "$RUNNER_TEMP/archive-scanner/dead-workflow-reference-inventory.json"
+          test -s "$RUNNER_TEMP/archive-scanner/dead-workflow-reference-inventory.md"
+          echo "DEAD_WORKFLOW_REFERENCE_REPORT=PASS"
 
       - name: Cross-check workflow action pins
         shell: bash
