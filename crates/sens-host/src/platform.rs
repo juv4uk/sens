@@ -41,6 +41,7 @@ mod imp {
     }
 
     pub(crate) fn allocate_rw(length: usize) -> Result<ExecutableMemory, String> {
+        // SAFETY: anonymous private mapping of `length` bytes; the result is compared with MAP_FAILED before any use.
         let memory = unsafe {
             mmap(
                 std::ptr::null_mut(),
@@ -64,6 +65,7 @@ mod imp {
     }
 
     pub(crate) fn make_executable(memory: &ExecutableMemory) -> Result<(), String> {
+        // SAFETY: `pointer`/`length` come from this module's own `allocate_rw`, so the range is a live mapping we own.
         if unsafe { mprotect(memory.pointer, memory.length, PROT_READ | PROT_EXEC) } != 0 {
             return Err(format!(
                 "mprotect RW->RX failed: {}",
@@ -74,6 +76,7 @@ mod imp {
     }
 
     pub(crate) fn release(memory: &ExecutableMemory) -> Result<(), String> {
+        // SAFETY: releases exactly the mapping `allocate_rw` returned; `release` is the only caller and runs once per allocation.
         if unsafe { munmap(memory.pointer, memory.length) } != 0 {
             return Err(format!(
                 "munmap failed: {}",
@@ -115,6 +118,7 @@ mod imp {
     }
 
     pub(crate) fn allocate_rw(length: usize) -> Result<ExecutableMemory, String> {
+        // SAFETY: reserves fresh pages with no caller-supplied address; a null result is checked before use.
         let memory = unsafe {
             VirtualAlloc(
                 std::ptr::null_mut(),
@@ -137,6 +141,7 @@ mod imp {
 
     pub(crate) fn make_executable(memory: &ExecutableMemory) -> Result<(), String> {
         let mut old_protect: u32 = 0;
+        // SAFETY: the range is this module's own allocation and `old_protect` is a live out-parameter; the result is checked.
         let protected = unsafe {
             VirtualProtect(
                 memory.pointer,
@@ -152,6 +157,7 @@ mod imp {
             ));
         }
         let flushed =
+            // SAFETY: the range is our own just-protected block, so the instruction cache flush touches only memory we allocated.
             unsafe { FlushInstructionCache(GetCurrentProcess(), memory.pointer, memory.length) };
         if flushed == 0 {
             return Err(format!(
@@ -165,6 +171,7 @@ mod imp {
     pub(crate) fn release(memory: &ExecutableMemory) -> Result<(), String> {
         // dwSize must be exactly 0 for MEM_RELEASE, per Microsoft's
         // VirtualFree documentation.
+        // SAFETY: `pointer` came from this module's `VirtualAlloc`; size 0 is required by MEM_RELEASE and the result is checked.
         let freed = unsafe { VirtualFree(memory.pointer, 0, MEM_RELEASE) };
         if freed == 0 {
             return Err(format!(

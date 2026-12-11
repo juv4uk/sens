@@ -326,10 +326,12 @@ impl PrologAbiAdapter {
 }
 
 unsafe fn abi_context_mut<'a>(context: *mut c_void) -> Option<&'a mut PrologAbiContext> {
+    // SAFETY: the ABI contract passes a `*mut` context that the host keeps alive for the whole call; a null pointer yields `None` before any use.
     unsafe { (context as *mut PrologAbiContext).as_mut() }
 }
 
 unsafe extern "C" fn prolog_start(context: *mut c_void) -> WsmStatus {
+    // SAFETY: the ABI contract passes a `*mut` context that the host keeps alive for the whole call; a null pointer yields `None` before any use.
     let Some(context) = (unsafe { abi_context_mut(context) }) else {
         return WsmStatus::InvalidArgument;
     };
@@ -338,6 +340,7 @@ unsafe extern "C" fn prolog_start(context: *mut c_void) -> WsmStatus {
 }
 
 unsafe extern "C" fn prolog_stop(context: *mut c_void) -> WsmStatus {
+    // SAFETY: the ABI contract passes a `*mut` context that the host keeps alive for the whole call; a null pointer yields `None` before any use.
     let Some(context) = (unsafe { abi_context_mut(context) }) else {
         return WsmStatus::InvalidArgument;
     };
@@ -353,6 +356,7 @@ unsafe extern "C" fn prolog_snapshot(
     if context.is_null() || written.is_null() {
         return WsmStatus::InvalidArgument;
     }
+    // SAFETY: `written` is a caller-provided out-pointer that the FFI contract requires to be writable for one `usize`.
     unsafe {
         *written = 0;
     }
@@ -368,10 +372,12 @@ unsafe extern "C" fn prolog_exchange(
     if written.is_null() {
         return WsmStatus::InvalidArgument;
     }
+    // SAFETY: `written` is a caller-provided out-pointer that the FFI contract requires to be writable for one `usize`.
     unsafe {
         *written = 0;
     }
 
+    // SAFETY: the ABI contract passes a `*mut` context that the host keeps alive for the whole call; a null pointer yields `None` before any use.
     let Some(context) = (unsafe { abi_context_mut(context) }) else {
         return WsmStatus::InvalidArgument;
     };
@@ -385,6 +391,7 @@ unsafe extern "C" fn prolog_exchange(
     let payload = if request.payload.len == 0 {
         &[]
     } else {
+        // SAFETY: the guard immediately above rejects a null pointer with a non-zero length, so the slice covers only bytes the caller declared.
         unsafe { std::slice::from_raw_parts(request.payload.ptr, request.payload.len) }
     };
     let Ok(payload_text) = std::str::from_utf8(payload) else {
@@ -408,6 +415,7 @@ unsafe extern "C" fn prolog_exchange(
     context.last_legacy_abi_id = Some(result.semantic_id);
 
     if response.len < result.stdout.len() {
+        // SAFETY: `written` is a caller-provided out-pointer that the FFI contract requires to be writable for one `usize`.
         unsafe {
             *written = result.stdout.len();
         }
@@ -418,6 +426,7 @@ unsafe extern "C" fn prolog_exchange(
     }
 
     if !result.stdout.is_empty() {
+        // SAFETY: `response.ptr` is a caller-supplied buffer of at least `len` bytes and the regions cannot overlap.
         unsafe {
             std::ptr::copy_nonoverlapping(
                 result.stdout.as_ptr(),
@@ -426,6 +435,7 @@ unsafe extern "C" fn prolog_exchange(
             );
         }
     }
+    // SAFETY: `written` is a caller-provided out-pointer that the FFI contract requires to be writable for one `usize`.
     unsafe {
         *written = result.stdout.len();
     }
