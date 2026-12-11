@@ -255,7 +255,7 @@ cmp -s "$scratch/core1-min-max-list.expected" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-min-max-list-laws.lisp \
   > "$scratch/core1-min-max-list-laws.out"
-printf '%s\n' '(1 1 1 1 1 1 1 1)' \
+printf '%s\n' '(так так так так так так так так)' \
   > "$scratch/core1-min-max-list-laws.expected"
 cmp -s "$scratch/core1-min-max-list-laws.expected" \
   "$scratch/core1-min-max-list-laws.out" || {
@@ -267,7 +267,7 @@ cmp -s "$scratch/core1-min-max-list-laws.expected" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-list-uk-laws.lisp \
   > "$scratch/core1-d6-list-laws.out"
-printf '%s\n' '(1 1 1 1 1 1 1 1 1)' \
+printf '%s\n' '(так так так так так так так так так)' \
   > "$scratch/core1-d6-list-laws.expected"
 cmp -s "$scratch/core1-d6-list-laws.expected" \
   "$scratch/core1-d6-list-laws.out" || {
@@ -424,7 +424,7 @@ cmp -s "$scratch/core1-compose-flip-law.expected" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-compose-flip-laws.lisp \
   > "$scratch/core1-compose-flip-laws.out"
-printf '%s\n' '(1 1 1 1 1 1 1 1 1 1 1 1)' \
+printf '%s\n' '(так так так так так так так так так так так так)' \
   > "$scratch/core1-compose-flip-laws.expected"
 cmp -s "$scratch/core1-compose-flip-laws.expected" \
   "$scratch/core1-compose-flip-laws.out" || {
@@ -702,7 +702,7 @@ cmp -s "$scratch/core1-array-boundaries-fixture.sens" \
   "$scratch/core1-array-boundaries.lisp" \
   "$scratch/core1-array-boundaries.sens" \
   > "$scratch/core1-array-boundaries.out"
-printf '%s\n' '(1 1 1 0 () 10 (10 20 99) 1 1 1)' \
+printf '%s\n' '(так так так ні () 10 (10 20 99) так так так)' \
   > "$scratch/core1-array-boundaries.expected"
 cmp -s "$scratch/core1-array-boundaries.expected" \
   "$scratch/core1-array-boundaries.out" || {
