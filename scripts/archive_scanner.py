@@ -60,12 +60,17 @@ def tracked_link_status(known: set[str], source: str, target: str) -> tuple[bool
 def coverage_statuses(rows: list[dict[str, str]], limit: int = 200) -> tuple[Counter[str], list[dict[str, str]]]:
     statuses: Counter[str] = Counter()
     pending: list[dict[str, str]] = []
-    for row in rows:
+    for line_number, row in enumerate(rows, 2):
         status = row.get("status", "UNKNOWN")
         statuses[status] += 1
         if status == "PENDING" and len(pending) < limit:
             pending.append({
                 "retired_test_id": row.get("retired_test_id", ""),
+                "line": line_number,
+                "severity": "medium",
+                "owner": "UNASSIGNED",
+                "suppression_reason": None,
+                "next_action": "attach a SENS-native witness or justify an explicit EXCLUDED status",
                 "rationale": row.get("rationale", "")[:180],
             })
     return statuses, pending
@@ -121,9 +126,28 @@ def scan() -> dict:
             if m:
                 todo_counts[m.group(1)] += 1
                 if len(todos) < 250:
-                    todos.append({"kind": m.group(1), "path": rel, "line": line_no, "tree": "historical" if archived(rel) else "active", "text": line.strip()[:200]})
+                    todos.append({
+                        "kind": m.group(1),
+                        "path": rel,
+                        "line": line_no,
+                        "tree": "historical" if archived(rel) else "active",
+                        "severity": {"FIXME": "medium", "TODO": "low", "XXX": "medium", "HACK": "medium"}[m.group(1)],
+                        "owner": "UNASSIGNED",
+                        "suppression_reason": None,
+                        "next_action": "triage whether this marker is still actionable and assign an owner",
+                        "text": line.strip()[:200],
+                    })
 
     missing_docs = missing_required_docs(known)
+    missing_doc_findings = [{
+        "kind": "missing-required-document",
+        "path": path,
+        "line": None,
+        "severity": "high",
+        "owner": "UNASSIGNED",
+        "suppression_reason": None,
+        "next_action": "restore the required document or record an explicitly ratified replacement",
+    } for path in missing_docs]
     broken_links = []
     for rel in paths:
         if PurePosixPath(rel).suffix.lower() != ".md":
@@ -135,7 +159,18 @@ def scan() -> dict:
         for line_no, target in extract_links(source):
             exists, resolved = tracked_link_status(known, rel, target)
             if not exists and len(broken_links) < 300:
-                broken_links.append({"kind": "broken-local-link", "path": rel, "line": line_no, "target": target, "resolved": resolved, "tree": "historical" if archived(rel) else "active"})
+                broken_links.append({
+                    "kind": "broken-local-link",
+                    "path": rel,
+                    "line": line_no,
+                    "target": target,
+                    "resolved": resolved,
+                    "tree": "historical" if archived(rel) else "active",
+                    "severity": "low" if archived(rel) else "medium",
+                    "owner": "UNASSIGNED",
+                    "suppression_reason": "historical reference requires owner review before cleanup" if archived(rel) else None,
+                    "next_action": "verify the destination; restore, correct or explicitly classify the reference",
+                })
 
     workflow_dir = ROOT / ".github" / "workflows"
     workflows = sorted(list(workflow_dir.glob("*.yml")) + list(workflow_dir.glob("*.yaml")))
@@ -149,7 +184,16 @@ def scan() -> dict:
             continue
         for line_no, line in enumerate(lines, 1):
             for target in local_missing_refs(known, line):
-                dead_refs.append({"kind": "missing-workflow-file", "path": workflow.relative_to(ROOT).as_posix(), "line": line_no, "target": target})
+                dead_refs.append({
+                    "kind": "missing-workflow-file",
+                    "path": workflow.relative_to(ROOT).as_posix(),
+                    "line": line_no,
+                    "target": target,
+                    "severity": "high",
+                    "owner": "UNASSIGNED",
+                    "suppression_reason": None,
+                    "next_action": "restore the target or retire/rewire the workflow after owner review",
+                })
             match = USES_RE.match(line)
             if not match:
                 continue
@@ -160,7 +204,16 @@ def scan() -> dict:
             if pin_status == "sha-pinned":
                 sha_pinned += 1
             else:
-                action_refs.append({"kind": pin_status, "path": workflow.relative_to(ROOT).as_posix(), "line": line_no, "ref": ref})
+                action_refs.append({
+                    "kind": pin_status,
+                    "path": workflow.relative_to(ROOT).as_posix(),
+                    "line": line_no,
+                    "ref": ref,
+                    "severity": "high" if pin_status == "missing-ref" else "medium",
+                    "owner": "UNASSIGNED",
+                    "suppression_reason": None,
+                    "next_action": "verify the upstream action and pin its immutable commit SHA",
+                })
 
     ledger_path = ROOT / "docs" / "archaeology" / "semantic-coverage-ledger-2026-10-14.tsv"
     with ledger_path.open("r", encoding="utf-8", newline="") as stream:
@@ -172,7 +225,15 @@ def scan() -> dict:
     if dead_doc.is_file():
         match = re.search(r"\b(?:of|З)\s+(\d+)\s+workflow", dead_doc.read_text(encoding="utf-8", errors="replace"), re.I)
         if match and int(match.group(1)) != len(workflows):
-            stale_snapshot = {"path": "docs/DEAD-WORKFLOWS.md", "documented_workflows": int(match.group(1)), "actual_workflows": len(workflows)}
+            stale_snapshot = {
+                "path": "docs/DEAD-WORKFLOWS.md",
+                "documented_workflows": int(match.group(1)),
+                "actual_workflows": len(workflows),
+                "severity": "medium",
+                "owner": "UNASSIGNED",
+                "suppression_reason": None,
+                "next_action": "reconcile the generated inventory after reviewing each missing workflow target",
+            }
 
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
     return {
@@ -191,7 +252,7 @@ def scan() -> dict:
             "retired_test_coverage_ledger": dict(sorted(statuses.items())),
         },
         "todos": {"by_marker": dict(sorted(todo_counts.items())), "findings": todos, "truncated": sum(todo_counts.values()) > len(todos)},
-        "documentation": {"missing_required_docs": missing_docs, "broken_links": broken_links, "broken_links_truncated": len(broken_links) == 300, "stale_snapshot": stale_snapshot},
+        "documentation": {"missing_required_docs": missing_docs, "missing_required_doc_findings": missing_doc_findings, "broken_links": broken_links, "broken_links_truncated": len(broken_links) == 300, "stale_snapshot": stale_snapshot},
         "workflow_refs": {"total": len(dead_refs), "findings": dead_refs[:300], "truncated": len(dead_refs) > 300},
         "action_pins": {"floating_or_missing": action_refs[:300], "truncated": len(action_refs) > 300, "sha_remote_reachability": "NOT_VERIFIED"},
         "uncovered_retired_tests": {"pending_count": statuses["PENDING"], "examples": pending, "truncated": statuses["PENDING"] > len(pending), "scope": "retired Rust semantic assertions only; not total source-code coverage"},
