@@ -17,7 +17,7 @@ TEXT_SUFFIXES = {".py", ".rs", ".zig", ".lisp", ".sens", ".md", ".sh", ".yml", "
 TODO_RE = re.compile(r"\b(TODO|FIXME|XXX|HACK)\b")
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\n]+)\)")
 LOCAL_REF_RE = re.compile(r"(?<![\w/.-])((?:scripts|tests|benchmarks|tools)/[\w./-]+\.(?:py|sh|zig|rs|lisp))")
-USES_RE = re.compile(r"^\s*-\s*uses:\s*(\S+)(?:\s+#.*)?\s*$")
+USES_RE = re.compile(r"^\s*-?\s*uses:\s*(\S+)(?:\s+#.*)?\s*$")
 SHA_RE = re.compile(r"[0-9a-f]{40}\Z")
 REQUIRED_DOCS = ("README.md", "CURRENT.md", "docs/README.md", "docs/semantic-authority-map.md", "docs/semantic-authority-map.uk.md", "docs/ukrainian-api.md", "docs/program-surface-translator.md", "docs/contract-13/STATUS.uk.md")
 
@@ -45,6 +45,10 @@ def classify_action_pin(ref: str) -> str:
     if "@" not in ref:
         return "missing-ref"
     return "sha-pinned" if SHA_RE.fullmatch(ref.rsplit("@", 1)[1]) else "floating-ref"
+
+
+def uses_reference_kind(line: str) -> str:
+    return "action" if re.match(r"^\s*-\s*uses:", line) else "reusable-workflow"
 
 
 def tracked_link_status(known: set[str], source: str, target: str) -> tuple[bool, str]:
@@ -183,7 +187,9 @@ def scan() -> dict:
     workflows = sorted(list(workflow_dir.glob("*.yml")) + list(workflow_dir.glob("*.yaml")))
     dead_refs = []
     action_refs = []
-    sha_pinned = 0
+    reusable_workflow_refs = []
+    sha_pinned_actions = 0
+    sha_pinned_reusable_workflows = 0
     for workflow in workflows:
         try:
             lines = workflow.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -208,19 +214,28 @@ def scan() -> dict:
             pin_status = classify_action_pin(ref)
             if pin_status == "local-or-toolchain":
                 continue
+            reference_kind = uses_reference_kind(line)
             if pin_status == "sha-pinned":
-                sha_pinned += 1
+                if reference_kind == "action":
+                    sha_pinned_actions += 1
+                else:
+                    sha_pinned_reusable_workflows += 1
             else:
-                action_refs.append({
+                finding = {
                     "kind": pin_status,
                     "path": workflow.relative_to(ROOT).as_posix(),
                     "line": line_no,
                     "ref": ref,
+                    "reference_type": reference_kind,
                     "severity": "high" if pin_status == "missing-ref" else "medium",
                     "owner": "UNASSIGNED",
                     "suppression_reason": None,
-                    "next_action": "verify the upstream action and pin its immutable commit SHA",
-                })
+                    "next_action": "verify the upstream action/workflow and pin its immutable commit SHA",
+                }
+                if reference_kind == "action":
+                    action_refs.append(finding)
+                else:
+                    reusable_workflow_refs.append(finding)
 
     ledger_path = ROOT / "docs" / "archaeology" / "semantic-coverage-ledger-2026-10-14.tsv"
     with ledger_path.open("r", encoding="utf-8", newline="") as stream:
@@ -248,6 +263,7 @@ def scan() -> dict:
         + broken_link_total
         + len(dead_refs)
         + len(action_refs)
+        + len(reusable_workflow_refs)
         + statuses["PENDING"]
         + (1 if stale_snapshot else 0)
     )
@@ -266,13 +282,16 @@ def scan() -> dict:
             "missing_required_docs": len(missing_docs),
             "dead_workflow_local_refs": len(dead_refs),
             "floating_or_missing_action_refs": len(action_refs),
-            "sha_pinned_action_refs": sha_pinned,
+            "floating_or_missing_reusable_workflow_refs": len(reusable_workflow_refs),
+            "sha_pinned_action_refs": sha_pinned_actions,
+            "sha_pinned_reusable_workflow_refs": sha_pinned_reusable_workflows,
             "retired_test_coverage_ledger": dict(sorted(statuses.items())),
         },
         "todos": {"by_marker": dict(sorted(todo_counts.items())), "findings": todos, "truncated": sum(todo_counts.values()) > len(todos)},
         "documentation": {"missing_required_docs": missing_docs, "missing_required_doc_findings": missing_doc_findings, "broken_links": broken_links, "broken_links_truncated": broken_link_total > len(broken_links), "stale_snapshot": stale_snapshot},
         "workflow_refs": {"total": len(dead_refs), "findings": dead_refs[:300], "truncated": len(dead_refs) > 300},
         "action_pins": {"floating_or_missing": action_refs[:300], "truncated": len(action_refs) > 300, "sha_remote_reachability": "NOT_VERIFIED"},
+        "reusable_workflow_pins": {"floating_or_missing": reusable_workflow_refs[:300], "truncated": len(reusable_workflow_refs) > 300, "sha_remote_reachability": "NOT_VERIFIED"},
         "uncovered_retired_tests": {"pending_count": statuses["PENDING"], "examples": pending, "truncated": statuses["PENDING"] > len(pending), "scope": "retired Rust semantic assertions only; not total source-code coverage"},
         "limitations": ["TODO markers require human triage.", "Historical Markdown links may be intentionally stale.", "A 40-hex action ref is format-checked only; upstream reachability is NOT_VERIFIED.", "The semantic coverage TSV is a migration ledger, not universal code coverage.", "No files are modified, deleted, archived or re-pinned."],
     }
@@ -339,6 +358,11 @@ def render_markdown(report: dict) -> str:
         report["counts"]["floating_or_missing_action_refs"],
     )
     add_section(
+        "Floating or missing reusable-workflow refs",
+        report["reusable_workflow_pins"]["floating_or_missing"],
+        report["counts"]["floating_or_missing_reusable_workflow_refs"],
+    )
+    add_section(
         "Retired-test evidence still pending",
         report["uncovered_retired_tests"]["examples"],
         report["uncovered_retired_tests"]["pending_count"],
@@ -372,6 +396,10 @@ def self_test() -> None:
     assert classify_action_pin("actions/checkout@0123456789abcdef0123456789abcdef01234567") == "sha-pinned"
     assert classify_action_pin("actions/checkout") == "missing-ref"
     assert classify_action_pin("./.github/actions/install-zig") == "local-or-toolchain"
+    assert USES_RE.match("      - uses: actions/checkout@v5").group(1) == "actions/checkout@v5"
+    assert USES_RE.match("    uses: owner/repo/.github/workflows/ci.yml@main").group(1) == "owner/repo/.github/workflows/ci.yml@main"
+    assert uses_reference_kind("      - uses: actions/checkout@v5") == "action"
+    assert uses_reference_kind("    uses: owner/repo/.github/workflows/ci.yml@main") == "reusable-workflow"
     assert local_missing_refs({"scripts/present.py"}, "python scripts/present.py && python scripts/missing.py") == ["scripts/missing.py"]
     statuses, pending = coverage_statuses([
         {"status": "PENDING", "retired_test_id": "retired::pending", "rationale": "needs witness"},
@@ -387,7 +415,7 @@ def self_test() -> None:
     sample = {
         "commit": "0" * 40,
         "findings_count": 1,
-        "counts": {"todo_candidates": 1, "broken_local_markdown_links_total": 0, "floating_or_missing_action_refs": 0},
+        "counts": {"todo_candidates": 1, "broken_local_markdown_links_total": 0, "floating_or_missing_action_refs": 0, "floating_or_missing_reusable_workflow_refs": 0},
         "todos": {"findings": [{
             "kind": "TODO", "path": "scripts/example.py", "line": 7,
             "severity": "low", "owner": "test-owner",
@@ -399,6 +427,7 @@ def self_test() -> None:
         },
         "workflow_refs": {"findings": [], "total": 0},
         "action_pins": {"floating_or_missing": []},
+        "reusable_workflow_pins": {"floating_or_missing": []},
         "uncovered_retired_tests": {"examples": [], "pending_count": 0},
         "limitations": ["fixture boundary"],
     }
