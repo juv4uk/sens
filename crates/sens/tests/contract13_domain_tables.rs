@@ -578,7 +578,9 @@ fn tail_recursion_walks_the_whole_library_without_growing_the_stack() {
     let result = sens::eval_program(&program, &mut session)
         .unwrap_or_else(|error| panic!("хвостовий обхід усіх форм Core4 не вдався: {error:?}"));
     // Обхід має дійти до кінця списку — 1 224 форми, жодного переповнення.
-    assert_eq!(result.value.to_string(), "t");
+    // `так` — це D1:1, і мова показує його людською проєкцією `так`
+    // (ук-назва з реєстру поверхонь), а не латинським `t`.
+    assert_eq!(result.value.to_string(), "так");
 }
 
 #[test]
@@ -664,6 +666,5 @@ fn the_library_source_works_where_the_stale_image_does_not() {
         Value::DomainIdentity(sens::DomainIdentity::D1(sens::PredicateBit::from_word(
             sens::Bit1::new(1).expect("canonical D1 yes bit"),
         ),)),
-        "рядок? для source-loaded читати-файл має повернути точний D1:1"
-    );
+        "рядок? для source-loaded читати-файл має повернути точний D1:1"    );
 }
