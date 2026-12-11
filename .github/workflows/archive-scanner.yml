@@ -50,6 +50,22 @@ jobs:
             | tee "$RUNNER_TEMP/archive-scanner/scanner.log"
           cat "$RUNNER_TEMP/archive-scanner/report.md" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Verify strict finding-exit semantics
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          python3 scripts/archive_scanner.py --fail-on-findings \
+            > "$RUNNER_TEMP/archive-scanner/strict-findings.log" 2>&1
+          status=$?
+          set -e
+          findings="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["findings_count"])' "$RUNNER_TEMP/archive-scanner/report.json")"
+          if (( findings > 0 )); then expected=2; else expected=0; fi
+          echo "ARCHIVE_SCANNER_STRICT_EXIT=$status EXPECTED=$expected FINDINGS=$findings"
+          cat "$RUNNER_TEMP/archive-scanner/strict-findings.log"
+          test "$status" -eq "$expected"
+          echo "ARCHIVE_SCANNER_STRICT_EXIT_CONFORMANT=PASS"
+
       - name: Cross-check local dead workflow references
         shell: bash
         run: |
