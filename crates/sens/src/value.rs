@@ -927,21 +927,17 @@ fn render_at(value: &Value, quote_strings: bool, depth: usize) -> String {
             }
         }
         Value::Sid(sid) => sid.to_string(),
-        // Human projection for the truth values: D1:1 shows as `так`, D1:0 as
-        // `ні`. A reader of the language expects to see the word, not the bit.
-        //
-        // Scoped to D1 on purpose. Every other domain keeps its exact bit word,
-        // because those words are consumed as coordinates by the trit route
-        // (`lib/domains/core.sx`) and by the reader — rendering a name there
-        // would feed a surface spelling back into a coordinate path. This is
-        // display only: identity, equality and callability are untouched.
-        Value::DomainIdentity(identity) => match identity {
-            DomainIdentity::D1(_) => crate::semantic_registry::surface_for_domain_identity(
-                *identity, "uk",
-            )
-            .map_or_else(|| identity.to_string(), |name| name.to_owned()),
-            _ => identity.to_string(),
-        },
+        // Human projection: an identity with a ratified `uk` surface shows as
+        // that name — D1:1 as `так`, D1:0 as `ні`, D7:1000001 as `A` — because
+        // a reader expects words, not a bit pattern. The exact bit word stays
+        // the fallback for any identity without a surface name, so no
+        // coordinate is lost: this is display only and never feeds back into
+        // identity, equality or callability. The trit route reads packed bits
+        // numerically and is untouched.
+        Value::DomainIdentity(identity) => {
+            crate::semantic_registry::surface_for_domain_identity(*identity, "uk")
+                .map_or_else(|| identity.to_string(), |name| name.to_owned())
+        }
         Value::String(text) => {
             if quote_strings {
                 let mut escaped = String::with_capacity(text.len() + 2);
