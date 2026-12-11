@@ -1320,8 +1320,10 @@
   ("RETIRED-SEMANTIC-WITNESS-MIGRATION" . (
     (priority . 8.0)
     (origin . scanner-finding)
-    (status . :queued)
+    (claimed-by . "A1 / GPT-6")
+    (status . :in-progress)
     (depends-on . ())
+    (progress . "2026-12-12: PULL NEXT claimed after dead-workflow triage. First read the exact TSV schema, its 221 current rows, checker enumeration of archived assertions, and the archived source inventory. No row will be marked COVERED without a physical SENS-native witness, negative control, exact domain/width/key, current blob SHA and native runner receipt.")
     (context . "Run 48887829568 reported 221 PENDING rows in docs/archaeology/semantic-coverage-ledger-2026-10-14.tsv while the checker enumerates 190 archived Rust assertions. Log explicitly prints semantic_pass=NOT_INFERRED. This is a migration-ledger gap, not a universal coverage number.")
     (description . "Reconcile 221 ledger rows against the 190 archived assertions, classify extra rows and migrate retired behavior only through SENS-native witnesses and negative controls. Rust/Python/TSV presence must never prove a SENS semantic pass.")
     (acceptance . "Every row has valid provenance and exact disposition COVERED, EXCLUDED or PENDING. COVERED requires physical SENS witness, matching Git blob SHA, native run receipt, negative witness and exact run/commit. Extra 31 rows are explained individually; no unproved row is marked COVERED.")
