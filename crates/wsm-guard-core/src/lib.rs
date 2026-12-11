@@ -16,6 +16,7 @@ unsafe extern "C" {
 
 #[cfg(feature = "zig-source")]
 fn exact_words(id: u32, label: &str) -> Result<Vec<ExactDomainWord>, String> {
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
     let required = unsafe {
         sens_zig_guard_t5m_words_copy(id, std::ptr::NonNull::<u8>::dangling().as_ptr(), 0)
     };
@@ -31,6 +32,7 @@ fn exact_words(id: u32, label: &str) -> Result<Vec<ExactDomainWord>, String> {
         return Err(format!("ZIG_GUARD_T5M_HOST_CAP label={label} size={len}"));
     }
     let mut records = vec![0u8; len];
+    // SAFETY: the destination is a live `Vec` sized by the required-length query above, so the codec writes only inside it.
     let copied = unsafe { sens_zig_guard_t5m_words_copy(id, records.as_mut_ptr(), records.len()) };
     if copied != required {
         return Err(format!(
@@ -224,12 +226,14 @@ mod tests {
     #[test]
     fn zig_decodes_guard_t5m_into_exact_word_records() {
         for (label, id) in [("core", 0u32), ("unify", 1u32), ("guard", 2u32)] {
+            // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
             let length = unsafe {
                 sens_zig_guard_t5m_words_copy(id, std::ptr::NonNull::<u8>::dangling().as_ptr(), 0)
             };
             assert!(length > 1, "invalid Zig {label} T5M record length={length}");
             let mut short = [0xa5u8];
             assert_eq!(
+                // SAFETY: the destination is a live `Vec` sized by the required-length query above, so the codec writes only inside it.
                 unsafe { sens_zig_guard_t5m_words_copy(id, short.as_mut_ptr(), short.len()) },
                 -2,
                 "short {label} T5M buffer must be rejected"

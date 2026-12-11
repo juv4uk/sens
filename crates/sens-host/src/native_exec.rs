@@ -150,6 +150,7 @@ fn prepare_executable(
     let memory = platform::allocate_rw(bytes.len())
         .map_err(|detail| mechanism_error(operation, "allocate RW", &detail, span))?;
 
+    // SAFETY: the destination is a fresh RW block of exactly `bytes.len()` and the source is a live slice of that length, so the regions cannot overlap.
     unsafe {
         std::ptr::copy_nonoverlapping(bytes.as_ptr(), memory.as_ptr().cast::<u8>(), bytes.len());
     }
@@ -165,6 +166,7 @@ fn prepare_executable(
 fn execute_u64(bytes: &[u8], span: Span) -> Result<u64, LanguageError> {
     let operation = "native-call-u64-raw";
     let memory = prepare_executable(bytes, operation, span)?;
+    // SAFETY: `prepare_executable` filled this block with the code bytes and made it executable; the callee contract preserves nonvolatile registers, and the null argument is the documented no-arena case.
     let result = unsafe {
         call_guest_preserving_sysv64_nonvolatile(memory.as_ptr().cast::<u8>(), std::ptr::null_mut())
     };
@@ -187,6 +189,7 @@ fn execute_u64_with_arena(
         mechanism_error(operation, "allocate arena", &detail, span)
     })?;
 
+    // SAFETY: `code` was filled and made executable by `prepare_executable`; `arena` is a live buffer the guest may write within its declared size.
     let result = unsafe {
         call_guest_preserving_sysv64_nonvolatile(
             code.as_ptr().cast::<u8>(),
