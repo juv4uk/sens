@@ -832,7 +832,7 @@ cat lib/core1.lisp tests/integration/core1/core1-quote-arity.lisp \
   "$scratch/core1-quote-arity.sens"
 "$sens" "$scratch/core1-quote-arity.sens" \
   > "$scratch/core1-quote-arity.out"
-printf '%s\n' '((1101100 1100110 1111001 1110011) так так)' > "$scratch/core1-quote-arity.expected"
+printf '%s\n' '((д а н і) так так)' > "$scratch/core1-quote-arity.expected"
 cmp -s \
   "$scratch/core1-quote-arity.expected" \
   "$scratch/core1-quote-arity.out" || {
@@ -850,7 +850,7 @@ cat lib/core1.lisp tests/integration/core1/core1-evaluated-arguments.lisp \
   "$scratch/core1-evaluated-arguments.sens"
 "$sens" "$scratch/core1-evaluated-arguments.sens" \
   > "$scratch/core1-evaluated-arguments.out"
-printf '%s\n' '((1100110 0101100))' > "$scratch/core1-evaluated-arguments.expected"
+printf '%s\n' '((а б))' > "$scratch/core1-evaluated-arguments.expected"
 cmp -s \
   "$scratch/core1-evaluated-arguments.expected" \
   "$scratch/core1-evaluated-arguments.out" || {
