@@ -1,0 +1,10 @@
+[configuration]
+
+entry_symbol = "sens_smoke_init"
+compatibility_minimum = "4.7"
+reloadable = false
+
+[libraries]
+
+linux.debug.x86_64 = "../libsens_smoke.so"
+linux.release.x86_64 = "../libsens_smoke.so"
