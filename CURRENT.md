@@ -2,10 +2,19 @@
 
 SENS є кінцевою самостійною мовою програмування та цільовою платформою власного компілятора, runtime й екосистеми. Зовнішні мови дозволені як тимчасові bootstrap/reference/research/migration/interop засоби, але не визначають семантику чи кінцеву архітектуру SENS. Самохостинг розвивається поступово; зовнішні компоненти переводяться в historical legacy лише після доведеної SENS-native заміни.
 
-Повна чинна стратегічна директива: [docs/OWNER-DIRECTIVE-SENS-SELFHOSTING.md](docs/OWNER-DIRECTIVE-SENS-SELFHOSTING.md). Вона не змінює Contract 12.0 або інші джерела семантичної влади. Канонічна ідентичність лишається `exact bits + exact domain + admitted/proved law`.
+Повна чинна стратегічна директива: [docs/OWNER-DIRECTIVE-SENS-SELFHOSTING.md](docs/OWNER-DIRECTIVE-SENS-SELFHOSTING.md). Вона не змінює нормативний текст ратифікованого Contract 13 або інші власницькі рішення. Канонічна ідентичність лишається `exact bits + exact domain + admitted/proved law`.
 
 # CURRENT — where the truth actually lives
 
+## Чинна семантична влада та production-маршрут · 12.12.2026
+
+**Contract 13 ратифіковано власником 2026-12-12.** Нормативний машинно-читаний текст: [contracts/language-contract-13-proposal.lisp](contracts/language-contract-13-proposal.lisp), `status=ratified-by-owner`. Назва файлу лишилася для сумісності читачів/тестів; слово «proposal» у назві більше не означає статус пропозиції.
+
+**Розділяти норму й активний механізм:** Contract 13 є чинною нормативною мовною владою. `language-contract.lisp` і активний виконуваний шлях ще спираються на Contract 12.0/T5M до доведеного C13 Translator+Compiler cutover. Ратифікація не означає, що implementation-open-items завершені; не змінювати production route, `COMPILER_CONTRACT_VERSION` або release gates без окремого cutover із доказами.
+
+Стан реалізації на `main@f4d02afdbe5cb49fa2308d6b43f53eeca4a7b3d3`: 2 558 координат; 989 непорожніх `def`, 1 569 порожніх; серед функціональних рядків D4–D6/D8–D10 заповнено 477 із 1 904, лишається 1 427 порожніх. D1–D3 — базові примітиви, D7 — текстовий домен, D11 має 512/512 тіл. Непорожнє тіло не дорівнює доведеній callability/admission.
+
+**Відкриті задачі cutover:** повна Domain Table 2/schema validation і trust root; закони, докази, точні залежності та admission; capability/resource/ByteSequence + обмежений файловий ABI; цілісний SENS-native Translator; standalone Compiler і C0–C1–C2 fixed point; evidence-preserving migration тестів; фізичний language image та ESP32 proof. Поточний C12/T5M маршрут зберігається до завершення цих робіт.
 Українською: це єдина точка входу для «що зараз чинне». Якщо будь-який інший документ, включно з архівом, застарілим планом чи старим рев'ю, суперечить джерелам нижче — **чинні джерела нижче перемагають**. `docs/archive/**` зберігає історію, але не є специфікацією.
 
 This file exists per [`DOC-AUTHORITY-ARCHIVE`](https://github.com/juv4uk/ecosystem/issues/5): **one active truth, many preserved histories**. Read this first. Historical material may explain how SENS arrived here, but it cannot override current contract and executable evidence.
@@ -18,7 +27,7 @@ This file exists per [`DOC-AUTHORITY-ARCHIVE`](https://github.com/juv4uk/ecosyst
 
 ## Перевірений стан реалізації · 19.10.2026
 
-Цей розділ описує **виявлений код** за чинним Contract 12.0; відділяти нормативну владу від фактичного стану конкретних entrypoints.
+Цей розділ описує **виявлений код**: Contract 13 є нормативною владою, але активний production entrypoint тимчасово зберігає C12/T5M до завершення C13 cutover.
 
 - **D11 має 512 математично визначених похідних селекторів:** 256 ратифікованих селекторів D10 породжують по два точні 11-бітні визначення за законом `p(CAR(x))` / `p(CDR(x))`. Це **визначені функції**, не кандидати й не нові примітивні закони. [`knowledge/d11-selector-seed.json`](knowledge/d11-selector-seed.json) і [таблиця проєкцій](knowledge/d11/база-доступних-функцій/селектори-512-д11.tsv) задають похідні коди. Окремо [`lib/domains/d11.lisp`](lib/domains/d11.lisp) містить 43 нератифіковані тестові позначення (22.10.2026 власник заперечив їх ратифікацію; це не зайняті адреси функцій). Пряме виконання всіх 512 як окремих машинних opcode ще не підтверджене; їхня математична визначеність від цього не залежить.
 - **Десяткові цілі у людському source:** [`crates/sens/src/source_projection.rs`](crates/sens/src/source_projection.rs) починають звичайну проєкцію зі знакових D12 значень і розширюють їх до найменшого потрібного D24/D48/D96/D192 домену. Явний профіль може задати ширший мінімум. Пов'язані D5-математичні дерева узгоджують домен; число розбирається по цифрах; вихід за signed D192 — явна помилка без host integer/float. Дробові source-літерали мають окремі обмеження.
@@ -37,12 +46,12 @@ This file exists per [`DOC-AUTHORITY-ARCHIVE`](https://github.com/juv4uk/ecosyst
 ## Authority order (highest wins)
 
 1. **Machine-readable language authority**
-   - [`language-contract.lisp`](language-contract.lisp) — compatibility entrypoint; current authority is [`contracts/language-contract-12.lisp`](contracts/language-contract-12.lisp), Contract 12.0, ratified 2026-10-25. Dated statements below that describe Contract 11.9 are historical snapshots.
-   - [`lib/domains/d1.lisp`](lib/domains/d1.lisp) … [`lib/domains/d11.lisp`](lib/domains/d11.lisp) — human-readable domain projections. The active semantic authority is Contract 12.0, not the historical Contract 11.9 summaries retained below. Domain identity, admission to call, and physical execution are distinct; exact domain laws come from the ratified sources, not spelling or width alone. D7 keyboard v2 and D1–D11 inventory details remain in their ratified tables. No aggregate cross-domain table overrides them.
+   - [`contracts/language-contract-13-proposal.lisp`](contracts/language-contract-13-proposal.lisp) — normative Contract 13, ratified by the owner 2026-12-12. The filename is retained for reader/test compatibility; the contract data says `ratified-by-owner`. [`language-contract.lisp`](language-contract.lisp) remains the active compatibility entrypoint for the C12/T5M execution route until the separately evidenced C13 cutover.
+   - [`lib/domains/d1.lisp`](lib/domains/d1.lisp) … [`lib/domains/d11.lisp`](lib/domains/d11.lisp) — human-readable domain projections. Contract 13 owns current normative semantics; exact identity remains domain + width + bits, while callable/implemented/executable/admitted states remain independently evidenced. D7 keyboard v2 and D1–D11 inventory details remain in their ratified tables. No aggregate cross-domain table overrides them.
    - [`lib/surface/semantic-registry.lisp`](lib/surface/semantic-registry.lisp) — migration input only. Existing exact-eight-bit rows are historical crosswalk evidence, not an executable registry or a source of current identity. All live consumers are to move to generated exact-domain ownership; spelling never owns meaning.
    - [`tests/fixtures/conformance.lisp`](tests/fixtures/conformance.lisp) and other admitted executable conformance fixtures — behavior evidence independent of one host implementation.
    - SENS has no universal 256-slot function ontology. Canonical identity is `exact bits + exact domain + admitted/proved law`. Contract 12.0 preserves D1–D11 resident identities, D10 whole-domain authority, and the D12-first numeric decision. It does not claim implementation completeness; legacy SID8/Sens8 runtime removal remains to be verified.
-   - Current generation boundary: Contract 12.0 preserves ratified D1–D11 resident identities, D10 whole-domain authority, and the D12-first numeric decision. Ratification does not establish implementation completeness; legacy SID8/Sens8 runtime paths are marked for removal. Physical `.sens` uses T5M; T5 is historical, not an active codec route.
+   - Current generation boundary: Contract 13 is the normative ratified contract. Ratification does not establish implementation completeness. The executable production path still uses C12/T5M until C13 Translator and Compiler cutover is demonstrated. Physical `.sens` remains the current T5M carrier during this transition; T5 is historical.
 2. **Ratified ADRs and accepted decisions** — [`docs/adr/`](docs/adr) records scoped decisions. McCarthy/Lisp names in historical ADRs describe provenance or Core1 compatibility; they do not create a second current function ontology.
 3. **Reference implementation and substrates**
    - [`crates/sens`](crates/sens) — current Rust reference crate. Rust owns implementation mechanisms, not language meaning.
