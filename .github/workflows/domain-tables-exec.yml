@@ -21,7 +21,7 @@ jobs:
           V="$(tr -d '\r\n' < .zig-version)"
           echo "zig=$V"
           curl -fsSL --retry 3 -o /tmp/z.txz \
-            "https://ziglang.org/download/${V}/zig-x86_64-linux-${V}.tar.xz"
+            "https://ziglang.org/download/${V}/zig-linux-x86_64-${V}.tar.xz"
           mkdir -p /tmp/z && tar -xJf /tmp/z.txz -C /tmp/z --strip-components=1
           echo "/tmp/z" >> "$GITHUB_PATH"
           /tmp/z/zig version
