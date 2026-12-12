@@ -1,6 +1,9 @@
 # Contract 13 — стан, координація, наступні кроки
 
-*9 грудня 2026 р. · PROPOSAL · не ратифіковано · Contract 12.0 лишається чинною production-владою*
+*9 грудня 2026 р. · РАТИФІКОВАНО ВЛАСНИКОМ 12 грудня 2026 р. · C12/T5M лишається перехідним production-маршрутом до окремого cutover*
+
+> **Межа рішення.** Contract 13 ратифіковано як нормативний текст 12.12.2026. Це не є доказом завершення реалізації або production cutover. C12/T5M — лише перехідний виконуваний маршрут до SENS-native Translator/Compiler та окремого точного доказу cutover.
+> **Поточна робота з драбинами.** Джерело визначень — `lib/domains/dN.yaml`; `.sx` — згенерований образ, який оновлюється штатним генератором. Для кожної порції потрібні короткі композиції з наявних функцій та SENS-закон/мутант; непідтверджене лишається `def ()`.
 
 ## 1. Ціль
 
@@ -32,7 +35,7 @@
 
 **Точна межа доказу:** SENS тепер реально відкриває та розбирає всі одинадцять поточних `.sx` файлів і знаходить кілька поверхонь. Це ще не означає, що вона перевіряє Domain Table 2 schema, manifest/root digest, всі ключі/дублікати/ambiguity, закони, proof closure, ресурси та admission кожного рядка. До цих перевірок таблиці лишаються v1 migration images, а не завершений C13 Language Image.
 
-Машинно-читабельний проєкт контракту доданий як `contracts/language-contract-13-proposal.lisp`, а кандидатна схема описана в `docs/contract-13/DOMAIN-TABLE-2-DRAFT.uk.md`. Обидва артефакти мають статус PROPOSAL; Contract 12.0 лишається production authority.
+Машинно-читаний текст `contracts/language-contract-13-proposal.lisp` ратифікований власником 12.12.2026 (`status=ratified-by-owner`); суфікс `proposal` залишився лише в назві файла для сумісності. Окремий `DOMAIN-TABLE-2-DRAFT.uk.md`, capability catalog і їхня runtime-інтеграція залишаються проєктними артефактами. `language-contract.lisp` досі несе C12/T5M compatibility route, але це не змінює нормативної влади C13.
 ### 2.2. Актуальний checkpoint · main@c84ed15 · 9 грудня 2026
 
 Поточний перевірений `main`: `c84ed15987aa238842f359001a36f059581a6b75`.
@@ -49,7 +52,9 @@
 **Поточна межа:** SENS уже читає власні файли й сам виконує UTF-8 decode та domain definitions, але Language Image v2 не має реалізованої перевірки повної схеми/digest/law-proof/dependency/admission closure. Capability catalog поки schema design; host adapter є низькорівневим bootstrap transport, а повний target-neutral resolver/ESP32 adapter proof ще відсутній.
 Поточні кількості таблиць: D1=2, D2=4, D3=8, D4=16, D5=32, D6=64, D7=128, D8=256, D9=512, D10=1024, D11=512 — разом 2,558 рядків. D11 навмисно неповний (512 із 2,048).
 
-У таблицях зараз **988 непорожніх `def`**: чотири D4-композиції плюс **984 похідні селектори** родини `c[ad]+r` (D5=8, D6=16, D8=64, D9=128, D10=256, D11=512; D7 є окремим Text7-доменом і не входить у цю родину). Генератор `scripts/derive_ladder_definitions.py` механічно перетворює `a → перше`, `d → решта`; `domains_yaml_to_sens.py` зберігає наявні `def` при генерації. Це композиційні визначення, не 984 окремі примітиви.
+У поточних згенерованих `lib/domains/dN.sx` є **989 непорожніх `def`**: п'ять D4-визначень плюс **984 похідні селектори** родини `c[ad]+r` (D5=8, D6=16, D8=64, D9=128, D10=256, D11=512; D7 є окремим Text7-доменом і не входить у цю родину). Генератор `scripts/derive_ladder_definitions.py` механічно перетворює `a → перше`, `d → решта`; `domains_yaml_to_sens.py` серіалізує таблиці в `.sx`. Це композиційні визначення, не 984 окремі примітиви.
+
+**Окремий борг синхронізації authoring YAML ↔ `.sx` на `main@9d0da17`:** у цільових D4/D5/D6/D8/D9/D10 YAML є 73 непорожні тіла (5/8/0/0/30/30), тоді як `.sx` має 477 (5/8/16/64/128/256). Отже, 404 наявні в `.sx` визначення ще не відображені в авторських YAML (D6:16, D8:64, D9:98, D10:226). Поки ці записи не синхронізовано й не перевірено штатним генератором, їх не рахувати завершеними YAML-міграціями.
 
 Збереження означень тепер має CI-гейт `python3 scripts/derive_ladder_definitions.py --check` (доданий PR #6636). Він перевіряє, що наявні похідні тіла не зникли; це **регресійний count/preservation gate**, не доказ закону, доказу, точних залежностей або admission для кожного рядка.
 
@@ -64,7 +69,7 @@
 - Незалежні push runs захищені комітом d0a09ba3d4d58e8b97f9ef9bd34692b2f7cc8547: CI, Lisp mint і release не мають спільних concurrency-груп; retention guard перевіряє всі кореневі workflow. Run 48236394316 та 48236880533 існували як окремі push-запуски; перший завершився RED через D24 probe з невідомим символом байт, а не через guard.
 - PR #6638 — лише draft path census, не архівація: 3 782 candidate paths мають NOT_CLASSIFIED; snapshot знято з main@f112b3e, це не актуальний execution census. Жоден старий тест ще не перенесено, жоден C12 gate не замінено.
 
-Цей checkpoint не ратифікує Contract 13, не змінює CURRENT.md, D7, C12 production compiler чи T5M route.
+Цей checkpoint від 9.12.2026 був доперед-ратифікаційним знімком. Власник ратифікував Contract 13 12.12.2026; після цього рішення normative authority оновлена, але сам checkpoint не доводить production cutover і не змінює фактичний C12/T5M перехідний маршрут.
 
 ### 2.4. Self-load witness checkpoint · main@7ac4116 · історичний зріз
 
@@ -87,7 +92,7 @@
 - **C13 винесено в окремий job:** `.github/workflows/ci.yml` тепер має `contract13-language`, незалежний від `sens-and-mechanisms`/C12 `safety_cost_baseline`. Старий job більше не запускає ті самі C13 targets повторно; `zig test translator.zig` перенесено із загального історичного Zig transport step у C13 slice.
 - Новий `scripts/check-contract13-language.sh` запускає з `--no-fail-fast` чотири Rust acceptance targets (`contract13_domain_tables`, `contract13_trit_accumulator`, `contract13_language_contract_reader`, `filesystem_contract13`), а потім окремо `zig test translator.zig`. Він повертає RED, якщо впав будь-який із них; PASS з'являється лише після завершення всіх.
 - C13 job має власний exact-SHA checkout і retention guard. У першому run [48238806729](https://github.com/juv4uk/sens/actions/runs/48238806729) на цьому SHA retention guard вже SUCCESS, ізольований C13 witness slice був IN_PROGRESS; job ще не мав завершеного результату на момент запису.
-- Це розділяє спостережуваність доказів: C12 safety RED більше не може приховати, чи виконалися C13 domain-table, trit accumulator, public reader, filesystem і Zig translator tests. Воно **не** робить старі C12 тести історичними автоматично та не ратифікує C13.
+- Це розділяє спостережуваність доказів: C12 safety RED більше не може приховати, чи виконалися C13 domain-table, trit accumulator, public reader, filesystem і Zig translator tests. Ратифікація C13 від 12.12.2026 уже відбулася, але це **не** робить старі C12 тести історичними автоматично, не доводить replacement coverage і не дозволяє вимкнути C12 gates без окремого cutover.
 - Поточні архітектурні блокери без змін: повний self-reader не читає Latin crosswalk metadata поза чинною D7; `translator.zig` ще має host `@embedFile`/index і не є SENS-owned whole-program Translator; compiler C12 path лишається T5M; self-load witness `7ac4116` досі використовує preloaded core/FS bootstrap та host byte adapter.
 - Жоден старий тест не видалено й не архівовано фізично. PR #6638 — лише path census із 3 782 `NOT_CLASSIFIED` кандидатами, не execution census і не завершена міграційна карта.
 - Реальних coding-subagent sessions/agent IDs не підтверджено. Паралельні PR/commits — реальні repo contributions, але не доказ запуску subagent. Незаклеймлені lanes мають лишатися READY/UNCLAIMED до реального claim, exact base SHA, write-set і test plan.
@@ -96,13 +101,13 @@
 
 ### 2.6. Свідки форми таблиць і швидкість C13-зрізу · 12 грудня 2026
 
-- Новий `crates/sens/tests/contract13_table_conformance.rs` (8 свідків) перевіряє образ таблиць проти K13.2/K13.3: D1–D10 повні й упорядковані (1024/1024 у D10); D11 — суцільне вікно 512 координат 768..=1279 із 2048; усі ключі мають точну ширину з провідними нулями й унікальні; жодна українська поверхня функціональних доменів не неоднозначна; D7 має рівно 33 клітинки без поверхні (коди 0–31 і 127). Усього рядків 2 558, з тілом 988, **без тіла 1 570 (NOT_VERIFIED)**.
+- Новий `crates/sens/tests/contract13_table_conformance.rs` (8 свідків) перевіряє образ таблиць проти K13.2/K13.3: D1–D10 повні й упорядковані (1024/1024 у D10); D11 — суцільне вікно 512 координат 768..=1279 із 2048; усі ключі мають точну ширину з провідними нулями й унікальні; жодна українська поверхня функціональних доменів не неоднозначна; D7 має рівно 33 клітинки без поверхні (коди 0–31 і 127). Усього рядків 2 558, з тілом 989, **без тіла 1 569 (NOT_VERIFIED)**.
 - **Прогалина K13.2 виміряна:** з 13 обов'язкових полів рядка таблиці мають 3 (identity, surfaces, definition); бракує 10 (role, kind, signature, law, proof, exact-dependencies, independent-states, capabilities, resource-bounds, provenance). Тест упаде, коли з'явиться schema v2.
 - **Причина повільності:** 91 % часу читання таблиць через SENS — перевірка `усі-елементи-є-байтами-кодування-юнікод-8?` (`ціла-остача байт 1`, ≈0,5 мс/байт); власне декод 0,59 с із 7,9 с на D6. Виправлення в `lib/utf8.lisp` потребує перевипуску `utf8.sens` і рішення власника.
 - `scripts/check-contract13-language.sh` тепер збирає в профілі `ci-meta`; важкі читання таблиць і `core4.lisp` у `contract13_domain_tables` йдуть через хост-можливість `читати-сирий-текст-файла` (UTF-8 у Rust). Декодер SENS лишається під `filesystem_contract13` і D4-читанням. Локально: conformance 8/8 за ~58 с (було 474 с), domain_tables 19/19 за 327 с (було 788 с); у CI до цього зріз тривав 39 хв (debug).
 - **Роль Rust-декодера — BOOTSTRAP, а не нова влада (K13.6, самохостинг).** Пропозиція C13 лишається незмінною: кінцевий власник UTF-8 validation/encode/decode — SENS (`UTF8-validation-encode-decode . SENS-owned`). Rust-можливість `читати-сирий-текст-файла` — тимчасова роль BOOTSTRAP: scope — лише читання тексту файлів у хості/REPL (за рішенням власника 12.12.2026 Unicode — людська проєкція на межі, мова двійкова); exact-dependency — `crates/sens-host`, повертає `(decoded текст)` або `(rejected invalid-utf8)`; критерій зняття — власний SENS-компілятор виконує декод/валідацію зі свідками парності з Rust-декодером (valid, обрізаний, перекритий, суррогат, надмірне кодування) на тому самому корпусі за прийнятної вартості, після чого хост-шлях лишається лише адаптером байтів. До цього `lib/utf8.lisp` лишається джерелом законів і шляху запису. Це не відступ від K13.2a, а етап самохостингу.
 
-- Ця зміна не ратифікує Contract 13 і не змінює production-маршрут C12/T5M.
+- На момент цього історичного checkpoint-а Contract 13 ще не був ратифікований; власник ратифікував його 12.12.2026. Ця зміна сама по собі не перемикає production-маршрут: C12/T5M лишається перехідним до доведеного cutover.
 
 ## 3. Самочитання таблиць — що доведено, а що ні
 
@@ -118,9 +123,9 @@ Capability catalog відокремлено від доменної тотожн
 
 ## 4. Авторитет таблиць і визначення функцій
 
-Поточний перехідний шлях генерації: `dN.lisp` → `domains_lisp_to_yaml.py` (+ тимчасові migration overlays) → `dN.yaml` → `domains_yaml_to_sens.py` → `dN.sx`. Тому сьогодні `.sx` є SENS-readable похідним образом, але ще не є єдиним нормативним source of truth Contract 13.
+Поточний робочий source-of-truth для таблиць драбин — `lib/domains/dN.yaml`: короткі визначення редагуються там. `scripts/domains_yaml_to_sens.py` генерує `lib/domains/dN.sx`; згенерований `.sx` не редагується вручну. Старі `dN.lisp` та migration overlays лишаються provenance/історичними входами, а не паралельним джерелом нових визначень.
 
-**Нормативна ціль за рішенням власника:** один канонічний SENS-readable `.sx` Language Image. YAML дозволений для короткої CI/build-конфігурації (шляхи, команди, залежності, ліміти, digests), а не як семантична таблиця чи паралельне авторське джерело. Поточні `dN.yaml` та `semantics/*.yaml` — лише тимчасові migration inputs/provenance; вони не мають бути runtime/compiler dependencies і не стають Contract 13 authority. До ратифікації потрібно перенести перевірені дані в канонічні `.sx`, перевірити відтворюваність і чітко позначити YAML snapshots як історичні/похідні.
+Для поточного завдання діє власницьке правило авторства: один короткий `def` у кожному заповненому рядку таблиці, авторське джерело — `lib/domains/dN.yaml`, виконуваний `.sx` — його згенерований образ. Сам факт генерації не робить `.sx` окремим авторським джерелом; parity перевіряється на точному SHA. Проєкти Domain Table 2 та capability metadata не розширювати без окремого власницького рішення.
 
 D4 продемонстрував конкретний regression: повний прогін генерації втратив чотири `def`, бо вони були в migration overlay, але не в початкових `d4.lisp`. Чотири тіла тимчасово повернуто через `lib/domains/semantics/d4.yaml` → `d4.yaml` → `d4.sx`. Це **тимчасовий migration repair**, не схвалення YAML як семантичного source of truth і не ратифікація доменної семантики.
 
@@ -203,13 +208,13 @@ PR #6633 прибрав кілька C13 table witnesses із `safety_cost_basel
 5. Почати C13 compiler slice лише після producer API; зберігати T5M у C12 legacy path до реального standalone parity.
 6. Створити replacement witnesses і migration-map; не архівувати C12 тести до еквівалентної перевірки.
 
-## 10. Заборони до ратифікації/cutover
+## 10. Обмеження до production cutover
 
-- Не оголошувати Contract 13 чинним і не змінювати `CURRENT.md`/production compiler defaults.
-- Не видаляти T5M, не міняти `COMPILER_CONTRACT_VERSION`, не змінювати продакшн routing до окремої ратифікації та parity evidence.
-- Не видавати `.sx` як канонічний authority, доки D4 та інші overlays/generators не мають точного provenance contract.
-- Не робити `packTrits` фізичним стандартом або логічною мовною семантикою.
-- Не видаляти Contract 12 tests; не називати parser-only або harness-only test public SENS self-reader proof.
+- Contract 13 уже ратифіковано; не позначати його як proposal або як рішення, що ще очікується.
+- Не перемикати production compiler/runtime routing, не видаляти перехідний C12/T5M шлях і не змінювати `COMPILER_CONTRACT_VERSION`, доки SENS-native Translator/Compiler не доведені на точному SHA та власник не прийняв окремий cutover.
+- Джерелом авторства визначень залишаються `lib/domains/dN.yaml`; `.sx` оновлюється генератором `scripts/domains_yaml_to_sens.py`, руками його не редагувати.
+- Не робити `packTrits` фізичним стандартом або логічною мовною семантикою без окремого прийнятого формату й доказів.
+- Не архівувати C12-тести, доки для кожного активного інваріанта не є replacement-witness і migration-map; не називати parser-only/harness-only тест доказом публічного SENS self-reader.
 - Не вгадувати закони, dependencies, T2/EOF, callability чи admission; невідоме — `NOT_VERIFIED`.
 ## Ратифікація · 2026-12-12
 
