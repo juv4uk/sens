@@ -12,6 +12,7 @@ status=0
 
 cargo test --locked --profile ci-meta --no-fail-fast -p sens \
   --test contract13_domain_tables \
+  --test contract13_d5_zerop \
   --test contract13_table_conformance \
   --test contract13_translator_forms \
   --test contract13_trit_accumulator \
