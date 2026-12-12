@@ -1,4 +1,4 @@
-use sens::{Session, Value};
+use sens::Session;
 use std::path::{Path, PathBuf};
 
 #[path = "support/text_io.rs"]
