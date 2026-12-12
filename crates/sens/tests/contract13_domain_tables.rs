@@ -19,6 +19,9 @@ fn domain_table_and_core(domain: u32) -> (String, String) {
     (table, core)
 }
 
+#[path = "contract13_d9_table_definition.rs"]
+mod contract13_d9_table_definition;
+
 #[test]
 fn c13_all_four_nonempty_d4_definitions_execute_from_the_table() {
     let (table, core) = domain_table_and_core(4);
