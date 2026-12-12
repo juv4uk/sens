@@ -6,6 +6,9 @@
 
 use sens::{Session, Value};
 
+#[path = "contract13_d8_table_definition.rs"]
+mod contract13_d8_table_definition;
+
 #[path = "support/text_io.rs"]
 mod text_io;
 use text_io::{install_sens_host, load_sens_text_io};
