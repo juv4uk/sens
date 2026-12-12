@@ -45,6 +45,32 @@ fn c13_all_four_nonempty_d4_definitions_execute_from_the_table() {
 }
 
 #[test]
+fn c13_d6_add1_and_sub1_definitions_execute_from_the_table() {
+    let (table, core) = domain_table_and_core(6);
+    let cases = [
+        ("додати-1", "число-нуль", "1"),
+        ("відняти-1", "число-два", "1"),
+    ];
+
+    for (name, input, expected) in cases {
+        let mut session = Session::bare();
+        sens::load_core_library(&mut session)
+            .unwrap_or_else(|error| panic!("Core4 exact numeric bindings failed to load: {error:?}"));
+        sens::eval_program(&core, &mut session)
+            .unwrap_or_else(|error| panic!("SENS table core failed to load: {error:?}"));
+        let program = format!(
+            "(визначити таблиця (як-є {table})) \
+             (визначити тіло (перше (решта (означення-за-назвою таблиця \"{name}\")))) \
+             (визначити виконати-табличне-означення (функція (x) (обчислити тіло))) \
+             (виконати-табличне-означення {input})"
+        );
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("D6 {name} definition from table failed: {error:?}"));
+        assert_eq!(result.value.to_string(), expected, "D6 {name} exact result");
+    }
+}
+
+#[test]
 fn c13_projection_names_resolve_to_one_coordinate_and_unknown_names_fail_closed() {
     let (table, core) = domain_table_and_core(4);
     for name in ["друге", "ādi-śeṣa", "cadr", "CADR"] {
