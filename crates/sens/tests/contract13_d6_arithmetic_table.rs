@@ -1,13 +1,15 @@
 use sens::{Session, Value};
 use std::path::Path;
 
-fn d6_table_and_core() -> (String, String) {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
-    let table = std::fs::read_to_string(root.join("d6.sx"))
+fn d6_table_core_and_core4() -> (String, String, String) {
+    let lib = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib");
+    let table = std::fs::read_to_string(lib.join("domains/d6.sx"))
         .expect("D6 SENS table image must be present");
-    let core = std::fs::read_to_string(root.join("core.sx"))
+    let core = std::fs::read_to_string(lib.join("domains/core.sx"))
         .expect("SENS table core source must be present");
-    (table, core)
+    let core4 = std::fs::read_to_string(lib.join("core4.lisp"))
+        .expect("canonical Core4 constants and library must be present");
+    (table, core, core4)
 }
 
 fn d1(value: u8) -> Value {
@@ -20,22 +22,24 @@ fn d1(value: u8) -> Value {
 
 #[test]
 fn c13_d6_four_short_arithmetic_definitions_execute_from_the_table() {
-    let (table, core) = d6_table_and_core();
+    let (table, core, core4) = d6_table_core_and_core4();
     let cases = [
-        ("додати-1", "4", "5"),
-        ("відняти-1", "4", "3"),
-        ("змінити-знак", "4", "-4"),
-        ("модуль", "(відняти 0 4)", "4"),
+        ("додати-1", "число-один", "2"),
+        ("відняти-1", "число-один", "0"),
+        ("змінити-знак", "число-один", "-1"),
+        ("модуль", "(відняти число-нуль число-один)", "1"),
     ];
 
     for (name, input, expected) in cases {
+        let bootstrap = format!("(визначити таблиця (як-є {table})) {core} {core4}");
+        let mut session = Session::bare();
+        sens::eval_program(&bootstrap, &mut session)
+            .unwrap_or_else(|error| panic!("Core4 bootstrap for D6 {name} failed: {error:?}"));
         let program = format!(
-            "(визначити таблиця (як-є {table})) {core} \
-             (визначити x {input}) \
+            "(визначити x {input}) \
              (визначити тіло (перше (решта (означення-за-назвою таблиця \"{name}\")))) \
              (обчислити тіло)"
         );
-        let mut session = Session::bare();
         let result = sens::eval_program(&program, &mut session)
             .unwrap_or_else(|error| panic!("D6 table body {name} did not execute: {error:?}"));
         assert_eq!(result.value.to_string(), expected, "wrong D6 body for {name}");
@@ -44,6 +48,11 @@ fn c13_d6_four_short_arithmetic_definitions_execute_from_the_table() {
 
 #[test]
 fn c13_d6_arithmetic_sens_law_and_mutant_return_opposite_d1_values() {
+    let lib = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib");
+    let core = std::fs::read_to_string(lib.join("domains/core.sx"))
+        .expect("SENS table core source must be present");
+    let core4 = std::fs::read_to_string(lib.join("core4.lisp"))
+        .expect("canonical Core4 constants and library must be present");
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/semantic");
     for (file, expected) in [
         ("d6-arithmetic-definitions-law.lisp", d1(1)),
@@ -52,6 +61,8 @@ fn c13_d6_arithmetic_sens_law_and_mutant_return_opposite_d1_values() {
         let source = std::fs::read_to_string(root.join(file))
             .unwrap_or_else(|error| panic!("cannot read {file}: {error}"));
         let mut session = Session::bare();
+        sens::eval_program(&format!("{core} {core4}"), &mut session)
+            .unwrap_or_else(|error| panic!("Core4 bootstrap before {file} failed: {error:?}"));
         let result = sens::eval_program(&source, &mut session)
             .unwrap_or_else(|error| panic!("{file} did not execute as SENS: {error:?}"));
         assert_eq!(result.value, expected, "{file} returned the wrong D1 verdict");
