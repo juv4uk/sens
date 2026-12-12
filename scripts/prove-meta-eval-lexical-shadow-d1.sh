@@ -57,11 +57,11 @@ run_form() {
 
 for i in "${!law_forms[@]}"; do
   number=$((i + 1))
-  run_form "$id-law" "$number" "${law_forms[$i]}" "1"
+  run_form "$id-law" "$number" "${law_forms[$i]}" "так"
 done
 for i in "${!mutant_forms[@]}"; do
   number=$((i + 1))
-  run_form "$id-mutant" "$number" "${mutant_forms[$i]}" "0"
+  run_form "$id-mutant" "$number" "${mutant_forms[$i]}" "ні"
 done
 
 # The singular fixture deliberately changes only the first law; the remaining
@@ -71,7 +71,7 @@ if [[ -z "$first_form" ]]; then
   printf 'REGRESSION test_id=%s layer=fixture empty-first-mutant\n' "$id" >&2
   exit 1
 fi
-run_form "$id-first-mutant" 1 "$first_form" "0"
+run_form "$id-first-mutant" 1 "$first_form" "ні"
 
 # Test a physical T5M law pair from checked-in source, with the native SENS
 # evaluator deciding the verdict. The carrier itself is not a semantic oracle.
@@ -81,7 +81,7 @@ if ! timeout 45s "$cli" --t5m-pair "$law" "$physical_law" --core4-runtime --bind
   cat "$tmp/physical-law.err" >&2
   exit 1
 fi
-printf '1\n' > "$tmp/expected-physical"
+printf 'так\n' > "$tmp/expected-physical"
 if ! cmp -s "$tmp/expected-physical" "$tmp/physical-law.out"; then
   printf 'REGRESSION test_id=%s layer=physical-T5M expected=D1:1 actual=wrong-verdict\n' "$id" >&2
   exit 1
@@ -102,7 +102,7 @@ if ! timeout 45s "$cli" --t5m-pair "$tmp/first-mutant.lisp" "$tmp/first-mutant.s
   cat "$tmp/physical-mutant.err" >&2
   exit 1
 fi
-printf '0\n' > "$tmp/expected-mutant"
+printf 'ні\n' > "$tmp/expected-mutant"
 if ! cmp -s "$tmp/expected-mutant" "$tmp/physical-mutant.out"; then
   printf 'REGRESSION test_id=%s layer=physical-mutant expected=D1:0 actual=false-positive\n' "$id" >&2
   exit 1

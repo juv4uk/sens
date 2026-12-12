@@ -20,7 +20,7 @@ else
   cp "$law" "$tmp/positive.lisp"
   cp "$mutant" "$tmp/mutant.lisp"
 fi
-printf '1\n' > "$tmp/expected"
+printf 'так\n' > "$tmp/expected"
 printf 'NATIVE_SENS_EXECUTOR id=%s\n' "$id"
 if ! "$cli" "$tmp/positive.lisp" > "$tmp/actual" 2>"$tmp/err"; then
   printf 'REGRESSION id=%s actual=execution-error\n' "$id" >&2

@@ -13,7 +13,7 @@ if [[ ! -f "$law" ]]; then
   printf 'REGRESSION id=%s actual=fixture-absent\n' "$id" >&2; exit 1
 fi
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-printf '1\n' > "$tmp/expected"
+printf 'так\n' > "$tmp/expected"
 if ! "$cli" "$law" > "$tmp/actual" 2>"$tmp/err"; then
   printf 'REGRESSION id=%s actual=execution-error\n' "$id" >&2; cat "$tmp/err" >&2; exit 1
 fi
@@ -29,7 +29,7 @@ if ! timeout 45s "$cli" "$mutant" > "$tmp/m.out" 2>"$tmp/m.err"; then
   cat "$tmp/m.err" >&2
   exit 1
 fi
-printf '0\n' > "$tmp/expected-mutant"
+printf 'ні\n' > "$tmp/expected-mutant"
 if ! cmp -s "$tmp/expected-mutant" "$tmp/m.out"; then
   printf 'REGRESSION id=%s-mutant expected=D1:0 actual=wrong-verdict\n' "$id" >&2
   cat "$tmp/m.out" >&2

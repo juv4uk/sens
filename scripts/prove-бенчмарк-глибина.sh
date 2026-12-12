@@ -10,7 +10,7 @@ if [[ ! -x "$cli" ]]; then
   printf 'REGRESSION test_id=%s actual=executor-missing\n' "$id" >&2; exit 1
 fi
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-printf '1\n' > "$tmp/expected"
+printf 'так\n' > "$tmp/expected"
 if ! "$cli" "$law" > "$tmp/actual" 2>"$tmp/err"; then
   printf 'REGRESSION id=%s actual=execution-error\n' "$id" >&2; cat "$tmp/err" >&2; exit 1
 fi

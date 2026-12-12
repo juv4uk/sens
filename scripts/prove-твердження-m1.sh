@@ -23,7 +23,7 @@ cp "$law" "$tmp/positive.lisp"
 cp "$negative" "$tmp/negative.lisp"
 cp "$mutant" "$tmp/mutant.lisp"
 printf 'ВИКОНАВЕЦЬ_SENS id=%s path=%s version=%s\n' "$id" "$cli" "$("$cli" --version 2>/dev/null || echo unknown)"
-printf '1\n' > "$tmp/expected"
+printf 'так\n' > "$tmp/expected"
 trit="${SENS_TRIT_BINARY:-target/debug/sens-trit}"
 if [[ ! -x "$trit" ]]; then
   printf 'REGRESSION test_id=%s layer=physical-eval actual=zig-t5m-reader-missing\n' "$id" >&2
@@ -67,10 +67,10 @@ run_core4_witness() {
   fi
   printf 'SENS_T5M_CORE4_WITNESS_PASS id=%s-%s source=%s physical=ZIG_VERIFIED paired=PASS standalone=PASS verdict=%s\n' "$id" "$label" "$source" "$expected"
 }
-run_core4_witness positive "$tmp/positive.lisp" 1
-run_core4_witness negative-law "$tmp/negative.lisp" 1
+run_core4_witness positive "$tmp/positive.lisp" так
+run_core4_witness negative-law "$tmp/negative.lisp" так
 printf 'НЕГАТИВНИЙ_СВІДОК id=%s-negative fixture=%s verdict=yes\n' "$id" "$negative"
-printf '0\n' > "$tmp/expected-mutant"
+printf 'ні\n' > "$tmp/expected-mutant"
 if ! "$cli" "$tmp/mutant.lisp" > "$tmp/mutant.out" 2> "$tmp/mutant.err"; then
   # відмова виконання мутанта також припустима як негативний свідок
   printf 'НЕГАТИВНИЙ_СВІДОК id=%s-mutant mode=execution-reject\n' "$id"
