@@ -38,7 +38,10 @@ MANIFEST = PACKED / "SHA256SUMS"
 
 def pack(number: int) -> bytes:
     data = (DOMAINS / f"d{number}.lisp").read_bytes()
-    return gzip.compress(data, compresslevel=9, mtime=0)
+    compressed = bytearray(gzip.compress(data, compresslevel=9, mtime=0))
+    # Fix RFC 1952 OS byte (offset 9) to Unix (3) so Windows/Linux match byte-for-byte.
+    compressed[9] = 3
+    return bytes(compressed)
 
 
 def render_manifest() -> str:

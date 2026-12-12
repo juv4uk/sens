@@ -108,11 +108,11 @@ impl HostProfile {
     }
 }
 
-/// Абсолютний шлях Windows — незалежно від ОС, де виконується розбір.
+/// Абсолютний або кореневий шлях Windows — незалежно від ОС, де виконується розбір.
 fn is_absolute_windows(path: &str) -> bool {
     let bytes = path.as_bytes();
     if bytes.len() >= 2 && bytes[1] == b':' && bytes[0].is_ascii_alphabetic() {
         return true;
     }
-    path.starts_with("\\\\") || path.starts_with('/')
+    path.starts_with('\\') || path.starts_with('/')
 }

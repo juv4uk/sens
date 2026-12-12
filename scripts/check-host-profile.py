@@ -12,6 +12,7 @@ Deny-by-default: порожній профіль валідний і означ�
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -19,13 +20,11 @@ DIRECTIVES = {"capability", "write-root", "write-limit"}
 
 
 def _is_absolute_windows(path: str) -> bool:
-    """Абсолютний шлях Windows — незалежно від ОС, де запущено чекер."""
+    """Абсолютний або кореневий шлях Windows — незалежно від ОС, де запущено чекер."""
     if len(path) >= 2 and path[1] == ":" and path[0].isalpha():
-        return True          # C:\\..., D:...
-    if path.startswith("\\\\"):
-        return True          # UNC \\\\server\\share
-    if path.startswith("/"):
-        return True          # POSIX-абсолютний теж не годиться
+        return True          # C:\..., D:...
+    if path.startswith("\\") or path.startswith("/"):
+        return True          # UNC \\server\share, drive-root \Windows, POSIX /...
     return False
 
 
@@ -59,7 +58,8 @@ def parse(text: str) -> tuple[dict, list[str]]:
 
         elif directive == "write-root":
             # Шлях не має виходити за межі: інакше write-root нічого не обмежує.
-            if ".." in Path(argument).parts:
+            # Розбиваємо явно за обома слешами: Path(arg).parts на Linux не ділить '\'.
+            if any(part == ".." for part in re.split(r"[/\\]", argument)):
                 errors.append(f"рядок {number}: write-root «{argument}» містить «..»")
                 continue
             # Профіль — для Windows, а чекер може виконуватись на Linux, де
