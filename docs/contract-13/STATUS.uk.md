@@ -94,6 +94,14 @@
 
 Наступний порядок: #6602 стабілізує SENS-readable table schema/public reader; #6603 переносить лише exact SENS definitions із laws/proofs/dependencies; #6605 переводить whole-program Translator на цей reader та один atomic logical ProgramTritStream; #6606 створює незалежний executable compiler consumer; #6607 історизує C12 snapshots і веде replacement coverage окремо; #6620 доводить той самий Language Image на конкретній ESP32 платі.
 
+### 2.6. Свідки форми таблиць і швидкість C13-зрізу · 12 грудня 2026
+
+- Новий `crates/sens/tests/contract13_table_conformance.rs` (8 свідків) перевіряє образ таблиць проти K13.2/K13.3: D1–D10 повні й упорядковані (1024/1024 у D10); D11 — суцільне вікно 512 координат 768..=1279 із 2048; усі ключі мають точну ширину з провідними нулями й унікальні; жодна українська поверхня функціональних доменів не неоднозначна; D7 має рівно 33 клітинки без поверхні (коди 0–31 і 127). Усього рядків 2 558, з тілом 988, **без тіла 1 570 (NOT_VERIFIED)**.
+- **Прогалина K13.2 виміряна:** з 13 обов'язкових полів рядка таблиці мають 3 (identity, surfaces, definition); бракує 10 (role, kind, signature, law, proof, exact-dependencies, independent-states, capabilities, resource-bounds, provenance). Тест упаде, коли з'явиться schema v2.
+- **Причина повільності:** 91 % часу читання таблиць через SENS — перевірка `усі-елементи-є-байтами-кодування-юнікод-8?` (`ціла-остача байт 1`, ≈0,5 мс/байт); власне декод 0,59 с із 7,9 с на D6. Виправлення в `lib/utf8.lisp` потребує перевипуску `utf8.sens` і рішення власника.
+- `scripts/check-contract13-language.sh` тепер збирає в профілі `ci-meta`; важкі читання таблиць і `core4.lisp` у `contract13_domain_tables` йдуть через хост-можливість `читати-сирий-текст-файла` (UTF-8 у Rust). Декодер SENS лишається під `filesystem_contract13` і D4-читанням. Локально: conformance 8/8 за ~58 с (було 474 с), domain_tables 19/19 за 327 с (було 788 с); у CI до цього зріз тривав 39 хв (debug).
+- Ця зміна не ратифікує Contract 13 і не змінює production-маршрут C12/T5M.
+
 ## 3. Самочитання таблиць — що доведено, а що ні
 
 Є три рівні доказу, які не можна плутати.
