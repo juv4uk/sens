@@ -25,7 +25,7 @@ rows:
   010000 | парне? | парне? | sama-saṅkhyā | evenp? | EVENP | "2?" | true when the integer is even | 
   010001 | непарне? | непарне? | viṣama-saṅkhyā | oddp? | ODDP | "1?" | true when the integer is odd | 
   010010 | змінити-знак | змінити-знак | cihna-viparyaya | neg | NEG | "-н" | negate a number | (відняти 0 x)
-  010011 | модуль | модуль | rūpa | abs | ABS | "?а" | absolute value of a number | 
+  010011 | модуль | модуль | rūpa | abs | ABS | "?а" | absolute value of a number | (за-умовою ((менше? x 0) (відняти 0 x)) (так x))
   010100 | остача | остача | avasiṣṭa | remainder | REMAINDER | "%" | remainder left by integer division | 
   010101 | нсд | найбільший-спільний-дільник | mahattama-samāpavartaka | gcd | GCD | "%н" | greatest common divisor of two integers | 
   010110 | обернене | обернене | vyutkrama | recip | RECIP | "/1" | reciprocal: one divided by the number | 
