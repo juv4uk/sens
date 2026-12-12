@@ -41,7 +41,7 @@ trap 'rm -rf "$tmp"' EXIT
 cat "$lib" "$law" > "$tmp/positive.lisp"
 cat "$lib" "$mutant" > "$tmp/mutant.lisp"
 printf 'NATIVE_SENS_EXECUTOR id=%s path=%s version=%s\n' "$id" "$cli" "$("$cli" --version 2>/dev/null || echo unknown)"
-printf '1\n' > "$tmp/expected"
+printf 'так\n' > "$tmp/expected"
 if ! "$cli" "$tmp/positive.lisp" > "$tmp/actual" 2> "$tmp/positive.err"; then
   printf 'REGRESSION id=%s layer=eval fixture=%s actual=execution-error\n' "$id" "$law" >&2
   cat "$tmp/positive.err" >&2
@@ -51,7 +51,7 @@ if ! cmp -s "$tmp/expected" "$tmp/actual"; then
   printf 'REGRESSION id=%s layer=eval fixture=%s actual=wrong-verdict\n' "$id" "$law" >&2
   exit 1
 fi
-printf '0\n' > "$tmp/expected-mutant"
+printf 'ні\n' > "$tmp/expected-mutant"
 if ! "$cli" "$tmp/mutant.lisp" > "$tmp/mutant.out" 2> "$tmp/mutant.err"; then
   printf 'REGRESSION id=%s-mutant layer=eval actual=execution-error\n' "$id" >&2
   cat "$tmp/mutant.err" >&2

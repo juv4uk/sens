@@ -21,8 +21,8 @@ done
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-printf '1\n' > "$tmp/expected-positive"
-printf '0\n' > "$tmp/expected-negative"
+printf 'так\n' > "$tmp/expected-positive"
+printf 'ні\n' > "$tmp/expected-negative"
 
 if ! timeout 45s "$cli" --t5m-files lib/твердження.lisp "$library" "$law" > "$tmp/positive.out" 2> "$tmp/positive.err"; then
   printf 'REGRESSION id=%s layer=sens-positive actual=execution-error\n' "$id" >&2
