@@ -48,7 +48,7 @@ fn utf8_host_reader_matches_sens_source_decoder_for_valid_and_invalid_corpus() {
 
     let corpus: &[(&str, &[u8], bool)] = &[
         ("empty", &[], true),
-        ("ascii", b"SENS ASCII\\0\\n", true),
+        ("ascii", b"SENS ASCII\0\n", true),
         ("two-byte", &[0xC2, 0xA2], true),
         ("three-byte", &[0xE2, 0x82, 0xAC], true),
         ("four-byte", &[0xF0, 0x9F, 0x8C, 0x8D], true),
@@ -77,7 +77,7 @@ fn utf8_host_reader_matches_sens_source_decoder_for_valid_and_invalid_corpus() {
             .unwrap_or_else(|error| panic!("fixture {name} must be written: {error}"));
 
         let host_program = format!(
-            "(читати-сирий-текст-файла \\"{}\\")",
+            "(читати-сирий-текст-файла \"{}\")",
             source_path(&file_path)
         );
         let byte_expression = sens_byte_list(bytes);
@@ -114,8 +114,8 @@ fn utf8_host_reader_matches_sens_source_decoder_for_valid_and_invalid_corpus() {
 
     assert!(
         mismatches.is_empty(),
-        "UTF-8 host/SENS parity mismatches ({}):\\n{}",
+        "UTF-8 host/SENS parity mismatches ({}):\n{}",
         mismatches.len(),
-        mismatches.join("\\n")
+        mismatches.join("\n")
     );
 }
