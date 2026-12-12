@@ -70,6 +70,31 @@ fn c13_d4_null_predicate_definition_executes_from_the_table() {
 }
 
 #[test]
+fn c13_d4_append_definition_executes_from_the_table() {
+    let (table, core) = domain_table_and_core(4);
+    let cases = [
+        (
+            "(як-є (лівий середній))",
+            "(як-є (правий))",
+            "(лівий середній правий)",
+        ),
+        ("(як-є ())", "(як-є (правий))", "(правий)"),
+    ];
+
+    for (left, right, expected) in cases {
+        let program = format!(
+            "(визначити таблиця (як-є {table})) {core} \
+             (визначити тіло (перше (решта (означення-за-назвою таблиця \"приєднати\")))) \
+             (визначити a {left}) (визначити b {right}) (обчислити тіло)"
+        );
+        let mut session = Session::bare();
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("SENS did not execute D4 приєднати from table: {error:?}"));
+        assert_eq!(result.value.to_string(), expected);
+    }
+}
+
+#[test]
 fn c13_projection_names_resolve_to_one_coordinate_and_unknown_names_fail_closed() {
     let (table, core) = domain_table_and_core(4);
     for name in ["друге", "ādi-śeṣa", "cadr", "CADR"] {
