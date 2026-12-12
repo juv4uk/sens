@@ -1,0 +1,32 @@
+name: domain-tables-exec
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'lib/domains/*.lisp'
+      - '.github/workflows/domain-tables-exec.yml'
+permissions:
+  contents: read
+jobs:
+  exec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Виконати визначення з таблиць доменів
+        run: |
+          set -o pipefail
+          FAIL=0
+          for f in lib/domains/d*.lisp; do
+            if cargo run --locked -q -p sens-cli --bin sens -- "$f" > /tmp/o.log 2>&1; then
+              echo "$f: виконано"
+            else
+              echo "$f: НЕ виконано"
+              tail -5 /tmp/o.log
+              FAIL=$((FAIL+1))
+            fi
+          done
+          echo "RESULT: $([ $FAIL -eq 0 ] && echo PASS || echo FAIL) failed=$FAIL"
+          [ $FAIL -eq 0 ]
