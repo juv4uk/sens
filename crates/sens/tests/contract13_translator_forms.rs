@@ -201,3 +201,35 @@ fn c13_row_address_is_read_as_exact_bits_not_a_number() {
     // Негативне: адреса з не-бітом — не адреса, програма відхиляється.
     assert_eq!(run_text("(01x0 друге)"), "(\"error\" ())");
 }
+
+/// D9 `двійковий` визначений у самій таблиці й виконується з неї: аргумент —
+/// слова D1 (біти), результат — ті самі слова; не-біт видно в результаті.
+fn binary_from_table(call: &str) -> String {
+    let program = format!(
+        "(визначити д9 (як-є {})) {} \
+         (обчислити (список (як-є визначити) (як-є двійковий) \
+           (список (як-є функція) (як-є (x)) (перше (решта (означення-за-назвою д9 \"двійковий\")))))) \
+         {call}",
+        table(9),
+        read("lib/domains/core.sx"),
+    );
+    let mut session = Session::bare();
+    load_sens_text_io(&mut session);
+    sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("двійковий: {error:?}"))
+        .value
+        .to_string()
+}
+
+#[test]
+fn c13_d9_binary_is_defined_in_the_table_over_d1_words() {
+    // Закон: слова D1 лишаються тими самими й у тому ж порядку, ширина = довжина.
+    assert_eq!(binary_from_table("(двійковий (список ні так так ні))"), "(ні так так ні)");
+    assert_eq!(binary_from_table("(двійковий (список ні ні ні ні))"), "(ні ні ні ні)");
+    assert_eq!(binary_from_table("(двійковий (список так))"), "(так)");
+    // Мутанти: інший порядок і втрачені нулі — інші слова.
+    assert_ne!(binary_from_table("(двійковий (список ні так так ні))"), "(так ні ні так)");
+    assert_ne!(binary_from_table("(двійковий (список ні так так ні))"), "(так так ні)");
+    // Негативне: не-біт не проходить непомітно — він лишається видимим у результаті.
+    assert_ne!(binary_from_table("(двійковий (список ні друге ні))"), "(ні ні)");
+}
