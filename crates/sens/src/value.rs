@@ -1037,15 +1037,18 @@ fn render_pair_canonical_wire(value: &Value) -> String {
     }
 }
 
-/// A proper list whose every element is a D7 identity carrying a printable
-/// `uk` surface is how SENS carries a word. Render it as that word, not as a
-/// row of separate characters: `(д а н і)` is noise, `дані` is the value.
+/// A proper list of two or more D7 identities carrying printable `uk`
+/// surfaces is how SENS carries a multi-letter word. Render it as that word,
+/// not as a row of separate characters: `(д а н і)` is noise, `дані` is the
+/// value. A single-element D7 list `(а)` must keep its parentheses so it
+/// stays distinct from the bare D7 identity `а` (`read(print(x)) == x`).
 ///
-/// Returns `None` for anything that is not such a list, including improper
-/// tails and any non-D7 element, so ordinary lists keep their usual shape.
+/// Returns `None` for anything that is not such a list, including singletons,
+/// improper tails, and any non-D7 element, so ordinary lists keep their shape.
 fn render_d7_word(value: &Value) -> Option<String> {
     let mut out = String::new();
     let mut current = value;
+    let mut count = 0usize;
     loop {
         match current {
             Value::Pair(node) => {
@@ -1057,13 +1060,14 @@ fn render_d7_word(value: &Value) -> Option<String> {
                     return None;
                 }
                 out.push_str(name);
+                count += 1;
                 current = &node.tail;
             }
             Value::Nil => break,
             _ => return None,
         }
     }
-    if out.is_empty() { None } else { Some(out) }
+    if count < 2 { None } else { Some(out) }
 }
 
 fn render_pair_at(value: &Value, quote_strings: bool, depth: usize) -> String {
@@ -1158,5 +1162,35 @@ mod value_drop_safety_tests {
 
         let root = Value::list([left, right, shared.clone(), shared]);
         drop(root);
+    }
+}
+
+#[cfg(test)]
+mod render_d7_word_tests {
+    use super::Value;
+    use crate::{Bit7, DomainIdentity};
+
+    fn d7(uk: &str) -> Value {
+        let bits = crate::d7_keyboard::encode(uk, crate::d7_keyboard::D7Mode::Uk)
+            .expect("valid D7 uk glyph")[0];
+        Value::DomainIdentity(DomainIdentity::D7(crate::D7DataWord::from_word(
+            Bit7::new(bits).expect("7-bit D7 coordinate"),
+        )))
+    }
+
+    #[test]
+    fn singleton_d7_list_keeps_parentheses() {
+        let single = Value::list([d7("а")]);
+        assert_eq!(single.to_string(), "(а)");
+        assert_ne!(single.to_string(), d7("а").to_string());
+
+        let nested = Value::list([Value::list([d7("а")]), Value::list([d7("б")])]);
+        assert_eq!(nested.to_string(), "((а) (б))");
+    }
+
+    #[test]
+    fn multi_letter_d7_list_renders_as_word() {
+        let word = Value::list([d7("д"), d7("а"), d7("н"), d7("і")]);
+        assert_eq!(word.to_string(), "дані");
     }
 }
