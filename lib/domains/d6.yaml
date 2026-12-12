@@ -58,10 +58,10 @@ rows:
   110001 | відкинути | відкинути | tyāga | drop | DROP | "вд" | the list without its first n elements | 
   110010 | робити | робити | kriyā-punarāvṛtti | do | DO | "дл" | run a loop body repeatedly until the termination test holds | 
   110011 | поки | поки | yāvat-punarāvṛtti | while | WHILE | "пк" | repeat a loop body while the test stays true | 
-  110100 | не-більше? | не-більше? | na-adhika | leq? | LEQ | "не-більше?" | true when the first number is not greater than the second | 
-  110101 | найменше | найменше | alpatara | min | MIN | "-" | the smaller of two numbers | 
-  110110 | не-менше? | не-менше? | na-hīna | geq? | GEQ | "не-менше?" | true when the first number is not less than the second | 
-  110111 | найбільше | найбільше | brhattara | max | MAX | "+" | the larger of two numbers | 
+  110100 | не-більше? | не-більше? | na-adhika | leq? | LEQ | "не-більше?" | true when the first number is not greater than the second | (хибне? (більше? x y))
+  110101 | найменше | найменше | alpatara | min | MIN | "-" | the smaller of two numbers | (за-умовою ((менше? a b) a) (так b))
+  110110 | не-менше? | не-менше? | na-hīna | geq? | GEQ | "не-менше?" | true when the first number is not less than the second | (хибне? (менше? x y))
+  110111 | найбільше | найбільше | brhattara | max | MAX | "+" | the larger of two numbers | (за-умовою ((більше? a b) a) (так b))
   111000 | спарувати-послідовності | спарувати-послідовності | yugma-saṃyojana | zip | ZIP | "зп" | pair up two lists element-wise into a list of pairs | 
   111001 | розпарувати-пари | розпарувати-пари | yugma-vibhajana | unzip | UNZIP | "рз" | split a list of pairs into a pair of lists | 
   111010 | перетин | перетин | mithaścheda | intersection | INTERSECTION | "пт" | the elements present in both lists | 
