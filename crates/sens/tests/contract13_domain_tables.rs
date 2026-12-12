@@ -45,6 +45,34 @@ fn c13_all_four_nonempty_d4_definitions_execute_from_the_table() {
 }
 
 #[test]
+fn c13_d6_add1_and_sub1_sens_laws_and_mutants_return_opposite_d1_values() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/semantic");
+    let cases = [
+        ("d6-add1-law.lisp", 1u8),
+        ("d6-add1-mutant.lisp", 0u8),
+        ("d6-sub1-law.lisp", 1u8),
+        ("d6-sub1-mutant.lisp", 0u8),
+    ];
+
+    for (filename, expected_bit) in cases {
+        let source_path = root.join(filename);
+        let source = std::fs::read_to_string(&source_path)
+            .unwrap_or_else(|error| panic!("не читається {}: {error}", source_path.display()));
+        let mut session = Session::bare();
+        sens::load_core_library(&mut session)
+            .unwrap_or_else(|error| panic!("Core4 failed before {filename}: {error:?}"));
+        let result = sens::eval_program(&source, &mut session)
+            .unwrap_or_else(|error| panic!("SENS law/mutant {filename} failed to execute: {error:?}"));
+        let expected = Value::DomainIdentity(sens::DomainIdentity::D1(
+            sens::PredicateBit::from_word(
+                sens::Bit1::new(expected_bit).expect("canonical D1 witness bit"),
+            ),
+        ));
+        assert_eq!(result.value, expected, "{filename} must return its declared D1 bit");
+    }
+}
+
+#[test]
 fn c13_d6_add1_and_sub1_definitions_execute_from_the_table() {
     let (table, core) = domain_table_and_core(6);
     let cases = [
