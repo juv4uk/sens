@@ -25,18 +25,11 @@ jobs:
           mkdir -p /tmp/z && tar -xJf /tmp/z.txz -C /tmp/z --strip-components=1
           echo "/tmp/z" >> "$GITHUB_PATH"
           /tmp/z/zig version
-      - name: Виконати визначення з таблиць доменів
+      - name: Виконати визначення з таблиць (штатний тест Контракту 13)
         run: |
           set -o pipefail
-          FAIL=0
-          for f in lib/domains/d*.lisp; do
-            if cargo run --locked -q -p sens-cli --bin sens -- "$f" > /tmp/o.log 2>&1; then
-              echo "$f: виконано"
-            else
-              echo "$f: НЕ виконано"
-              tail -5 /tmp/o.log
-              FAIL=$((FAIL+1))
-            fi
-          done
-          echo "RESULT: $([ $FAIL -eq 0 ] && echo PASS || echo FAIL) failed=$FAIL"
-          [ $FAIL -eq 0 ]
+          cargo test --locked -p sens --test contract13_domain_tables -- --nocapture > /tmp/t.log 2>&1
+          RC=$?
+          tail -30 /tmp/t.log
+          echo "RESULT: $([ $RC -eq 0 ] && echo PASS || echo FAIL) rc=$RC"
+          [ $RC -eq 0 ]
