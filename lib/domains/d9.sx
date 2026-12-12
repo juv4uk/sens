@@ -346,7 +346,7 @@
   ("101010100" (ук "намір-ціль") (укр "намір-ціль") (san "abhiprāya-lakṣya") (en "intent-goal") (lisp "INTENT-GOAL") (sym "") (semantics "") (def ()))
   ("101010101" (ук "минуло-нс") (укр "минуло-нс") (san "gata-ns") (en "elapsed-ns") (lisp "ELAPSED-NS") (sym "") (semantics "") (def ()))
   ("101010110" (ук "доказ?") (укр "доказ?") (san "pramāṇa-lekha") (en "evidence?") (lisp "EVIDENCE?") (sym "") (semantics "") (def ()))
-  ("101010111" (ук "вектор-кількість") (укр "вектор-кількість") (san "samūha-saṅkhyā") (en "vec-count") (lisp "VEC-COUNT") (sym "") (semantics "") (def ()))
+  ("101010111" (ук "вектор-кількість") (укр "вектор-кількість") (san "samūha-saṅkhyā") (en "vec-count") (lisp "VEC-COUNT") (sym "") (semantics "") (def (перше x)))
   ("101011000" (ук "вектор-список") (укр "вектор-список") (san "samūha-śreṇī") (en "vec->list") (lisp "VEC->LIST") (sym "") (semantics "") (def ()))
   ("101011001" (ук "зібрати-факти-про") (укр "зібрати-факти-про") (san "saṅgraha-tathyāni-viṣaye") (en "collect-facts-about") (lisp "COLLECT-FACTS-ABOUT") (sym "") (semantics "") (def ()))
   ("101011010" (ук "спостереження?") (укр "спостереження?") (san "nirīkṣaṇa") (en "observation?") (lisp "OBSERVATION?") (sym "") (semantics "") (def ()))
