@@ -6,11 +6,11 @@ domain: 6
 width: 6
 columns: bits | ук | укр | san | en | lisp | sym | semantics | def
 rows:
-  000000 | довжина | довжина | pramāṇa | length | LENGTH | "№д" | number of top-level elements in a list | 
+  000000 | довжина | довжина | pramāṇa | length | LENGTH | "№д" | number of top-level elements in a list | (за-умовою ((порожній? x) 0) ((додати 1 (довжина (решта x))))) 
   000001 | довжина-до | довжина-до | pramāṇa-saṅkalana | length-onto | LENGTH-ONTO | "№д+" | length of a list added to an accumulator | 
   000010 | найменше-у-списку | найменше-у-списку | śreṇī-alpatara | min-list | MIN-LIST | "-м" | smallest number in a list | 
   000011 | найбільше-у-списку | найбільше-у-списку | śreṇī-brhattara | max-list | MAX-LIST | "+м" | largest number in a list | 
-  000100 | елемент-списку | елемент-списку-за-індексом | kramāṅka | nth | NTH | "№" | element at a zero-based index in a list | 
+  000100 | елемент-списку | елемент-списку-за-індексом | kramāṅka | nth | NTH | "№" | element at a zero-based index in a list | (за-умовою ((нуль? n) (перше x)) ((елемент-списку (решта x) (відняти n 1)))) 
   000101 | відобразити-залишки | відобразити-залишки | śeṣa-āvartana | maplist | MAPLIST | "№р" | apply a function to every tail of a list, collecting the results | 
   000110 | розгорнути-макрос-1 | розгорнути-макрос-1 | vistāra-rūpa-prasāra-eka | macroexpand-1 | MACROEXPAND-1 | "?1" | expand the outermost macro call once | 
   000111 | розгорнути-макрос | розгорнути-макрос | vistāra-rūpa-prasāra | macroexpand | MACROEXPAND | "?" | expand macro calls repeatedly until the head is not a macro | 
@@ -18,7 +18,7 @@ rows:
   001001 | нехай* | нехай-послідовно | krama-sthānika-bandha | let* | LET* | "==" | bind names in sequence, each seeing the earlier bindings | 
   001010 | підставити-пари | підставити-пари | yugma-ādeśa | sublis | SUBLIS | "/п" | substitute values in a tree using an association list | 
   001011 | скласти-функції | скласти-функції | phalana-saṃyojana | compose | COMPOSE | "оо" | build a function that applies the first function to the result of the second | 
-  001100 | знайти-за-значенням | знайти-за-значенням | mūlya-saṃbandha-anveṣaṇa | rassoc | RASSOC | "№з" | find the pair whose value equals the given value in an association list | 
+  001100 | знайти-за-значенням | знайти-за-значенням | mūlya-saṃbandha-anveṣaṇa | rassoc | RASSOC | "№з" | find the pair whose value equals the given value in an association list | (за-умовою ((порожній? x) ()) ((однакові? (решта (перше x)) значення) (перше x)) ((знайти-за-значенням (решта x) значення))) 
   001101 | додати-асоціацію | додати-асоціацію | saṃbandha-niveśana | acons | ACONS | "+:" | prepend a key-value pair to an association list | 
   001110 | додати-1 | додати-1 | eka-yoga | add1 | ADD1 | "+1" | add one to a number | 
   001111 | відняти-1 | відняти-1 | eka-viyoga | sub1 | SUB1 | "-1" | subtract one from a number | 
@@ -27,9 +27,9 @@ rows:
   010010 | змінити-знак | змінити-знак | cihna-viparyaya | neg | NEG | "-н" | negate a number | 
   010011 | модуль | модуль | rūpa | abs | ABS | "?а" | absolute value of a number | 
   010100 | остача | остача | avasiṣṭa | remainder | REMAINDER | "%" | remainder left by integer division | 
-  010101 | нсд | найбільший-спільний-дільник | mahattama-samāpavartaka | gcd | GCD | "%н" | greatest common divisor of two integers | 
+  010101 | нсд | найбільший-спільний-дільник | mahattama-samāpavartaka | gcd | GCD | "%н" | greatest common divisor of two integers | (за-умовою ((нуль? y) x) ((нсд y (остача x y)))) 
   010110 | обернене | обернене | vyutkrama | recip | RECIP | "/1" | reciprocal: one divided by the number | 
-  010111 | піднести-до-степеня | піднести-до-степеня | ghāta | expt | EXPT | "**" | raise the base to the power of the exponent | 
+  010111 | піднести-до-степеня | піднести-до-степеня | ghāta | expt | EXPT | "**" | raise the base to the power of the exponent | (за-умовою ((нуль? n) 1) ((помножити x (піднести-до-степеня x (відняти n 1))))) 
   011000 | рппп | решта-перше-перше-перше | śeṣa-ādi-ādi-ādi | cdaaar | CDAAAR | ":рппп" | tail of the head of the head of the head of a cons | 
   011001 | рппр | решта-перше-перше-решта | śeṣa-ādi-ādi-śeṣa | cdaadr | CDAADR | ":рппр" | tail of the head of the head of the tail of a cons | 
   011010 | рпрп | решта-перше-решта-перше | śeṣa-ādi-śeṣa-ādi | cdadar | CDADAR | ":рпрп" | tail of the head of the tail of the head of a cons | 
@@ -46,23 +46,23 @@ rows:
   100101 | прпр | перше-решта-перше-решта | ādi-śeṣa-ādi-śeṣa | cadadr | CADADR | ":прпр" | head of the tail of the head of the tail of a cons | 
   100110 | пррп | перше-решта-решта-перше | ādi-śeṣa-śeṣa-ādi | caddar | CADDAR | ":пррп" | head of the tail of the tail of the head of a cons | 
   100111 | пррр | четверте | ādi-śeṣa-śeṣa-śeṣa | cadddr | CADDDR | ":пррр" | head of the tail of the tail of the tail of a cons, i.e. its fourth element | 
-  101000 | відобразити | відобразити | āvartana | map | MAP | "№м" | apply a function to every element, collecting the results | 
+  101000 | відобразити | відобразити | āvartana | map | MAP | "№м" | apply a function to every element, collecting the results | (за-умовою ((порожній? x) ()) ((сполучити (f (перше x)) (відобразити f (решта x))))) 
   101001 | відсіяти | відсіяти | kalpana | filter | FILTER | "№ф" | keep only the elements that satisfy a predicate | 
   101010 | відобразити-до | відобразити-до | āvartana-saṅkalana | map-onto | MAP-ONTO | "№м+" | map a function over a list and prepend the results to another list | 
   101011 | відсіяти-до | відсіяти-до | kalpana-saṅkalana | filter-onto | FILTER-ONTO | "№ф+" | filter a list and prepend the kept elements to another list | 
   101100 | частково-застосувати | частково-застосувати | pūrva-bandha | curry | CURRY | "кк" | fix the first argument of a function and return a function of the rest | 
   101101 | поміняти-аргументи | поміняти-аргументи | krama-viparyaya | flip | FLIP | "фл" | return a function that swaps its first two arguments | 
-  101110 | згорнути | згорнути | saṅgraha | reduce | REDUCE | "№зг" | fold a list into one value with a binary function | 
+  101110 | згорнути | згорнути | saṅgraha | reduce | REDUCE | "№зг" | fold a list into one value with a binary function | (за-умовою ((порожній? x) z) ((згорнути (решта x) (f z (перше x))))) 
   101111 | накопичувати | накопичувати | krama-saṅgraha | scan | SCAN | "№н" | the list of successive accumulator values of a fold | 
-  110000 | взяти | взяти | grahaṇa | take | TAKE | "вз" | the first n elements of a list | 
-  110001 | відкинути | відкинути | tyāga | drop | DROP | "вд" | the list without its first n elements | 
+  110000 | взяти | взяти | grahaṇa | take | TAKE | "вз" | the first n elements of a list | (за-умовою ((нуль? n) ()) ((сполучити (перше x) (взяти (решта x) (відняти n 1))))) 
+  110001 | відкинути | відкинути | tyāga | drop | DROP | "вд" | the list without its first n elements | (за-умовою ((нуль? n) x) ((відкинути (решта x) (відняти n 1)))) 
   110010 | робити | робити | kriyā-punarāvṛtti | do | DO | "дл" | run a loop body repeatedly until the termination test holds | 
   110011 | поки | поки | yāvat-punarāvṛtti | while | WHILE | "пк" | repeat a loop body while the test stays true | 
   110100 | не-більше? | не-більше? | na-adhika | leq? | LEQ | "не-більше?" | true when the first number is not greater than the second | 
   110101 | найменше | найменше | alpatara | min | MIN | "-" | the smaller of two numbers | 
   110110 | не-менше? | не-менше? | na-hīna | geq? | GEQ | "не-менше?" | true when the first number is not less than the second | 
   110111 | найбільше | найбільше | brhattara | max | MAX | "+" | the larger of two numbers | 
-  111000 | спарувати-послідовності | спарувати-послідовності | yugma-saṃyojana | zip | ZIP | "зп" | pair up two lists element-wise into a list of pairs | 
+  111000 | спарувати-послідовності | спарувати-послідовності | yugma-saṃyojana | zip | ZIP | "зп" | pair up two lists element-wise into a list of pairs | (за-умовою ((порожній? x) ()) ((сполучити (сполучити (перше x) (перше y)) (спарувати-послідовності (решта x) (решта y))))) 
   111001 | розпарувати-пари | розпарувати-пари | yugma-vibhajana | unzip | UNZIP | "рз" | split a list of pairs into a pair of lists | 
   111010 | перетин | перетин | mithaścheda | intersection | INTERSECTION | "пт" | the elements present in both lists | 
   111011 | об'єднання | об'єднання | samūha-saṃyoga | union | UNION | "++" | the elements present in either list, without duplicates | 
