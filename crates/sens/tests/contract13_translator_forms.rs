@@ -167,3 +167,22 @@ fn c13_translates_small_real_programs_to_the_words_of_their_binary_views() {
     assert!(matched >= 47, "збігів стало менше: {matched}");
     assert!(refused <= 13, "відмов стало більше: {refused}");
 }
+
+#[test]
+fn c13_binary_marker_keeps_exact_bits_and_width() {
+    // (двійкове 0110) — одне слово 0110; нулі зліва й ширина зберігаються.
+    let first = |s: &str| {
+        run(&format!(
+            r#"(перше (перше (решта (розбір-усі-форми "{s}"))))"#
+        ))
+    };
+    assert_eq!(first("(двійкове 0110)"), trits(&["0110"]));
+    assert_eq!(first("(двійкове 0000)"), trits(&["0000"]));
+    assert_eq!(first("(двійкове 1)"), trits(&["1"]));
+    // Мутант: десяткове 110 чи без нулів — інше слово.
+    assert_ne!(first("(двійкове 0110)"), trits(&["110"]));
+    // Негативні: не-біти, порожнє, зайві частини, вкладена форма.
+    for bad in ["(двійкове 01x)", "(двійкове)", "(двійкове 01 10)", "(двійкове (а))"] {
+        assert_eq!(first(bad), "(\"error\" ())", "{bad}");
+    }
+}
