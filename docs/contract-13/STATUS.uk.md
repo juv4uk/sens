@@ -1,6 +1,9 @@
 # Contract 13 — стан, координація, наступні кроки
 
-*9 грудня 2026 р. · PROPOSAL · не ратифіковано · Contract 12.0 лишається чинною production-владою*
+*9 грудня 2026 р. · РАТИФІКОВАНО ВЛАСНИКОМ 12 грудня 2026 р. · C12/T5M лишається перехідним production-маршрутом до окремого cutover*
+
+> **Межа рішення.** Contract 13 ратифіковано як нормативний текст 12.12.2026. Це не є доказом завершення реалізації або production cutover. C12/T5M — лише перехідний виконуваний маршрут до SENS-native Translator/Compiler та окремого точного доказу cutover.
+> **Поточна робота з драбинами.** Джерело визначень — `lib/domains/dN.yaml`; `.sx` — згенерований образ, який оновлюється штатним генератором. Для кожної порції потрібні короткі композиції з наявних функцій та SENS-закон/мутант; непідтверджене лишається `def ()`.
 
 ## 1. Ціль
 
@@ -203,13 +206,13 @@ PR #6633 прибрав кілька C13 table witnesses із `safety_cost_basel
 5. Почати C13 compiler slice лише після producer API; зберігати T5M у C12 legacy path до реального standalone parity.
 6. Створити replacement witnesses і migration-map; не архівувати C12 тести до еквівалентної перевірки.
 
-## 10. Заборони до ратифікації/cutover
+## 10. Обмеження до production cutover
 
-- Не оголошувати Contract 13 чинним і не змінювати `CURRENT.md`/production compiler defaults.
-- Не видаляти T5M, не міняти `COMPILER_CONTRACT_VERSION`, не змінювати продакшн routing до окремої ратифікації та parity evidence.
-- Не видавати `.sx` як канонічний authority, доки D4 та інші overlays/generators не мають точного provenance contract.
-- Не робити `packTrits` фізичним стандартом або логічною мовною семантикою.
-- Не видаляти Contract 12 tests; не називати parser-only або harness-only test public SENS self-reader proof.
+- Contract 13 уже ратифіковано; не позначати його як proposal або як рішення, що ще очікується.
+- Не перемикати production compiler/runtime routing, не видаляти перехідний C12/T5M шлях і не змінювати `COMPILER_CONTRACT_VERSION`, доки SENS-native Translator/Compiler не доведені на точному SHA та власник не прийняв окремий cutover.
+- Джерелом авторства визначень залишаються `lib/domains/dN.yaml`; `.sx` оновлюється генератором `scripts/domains_yaml_to_sens.py`, руками його не редагувати.
+- Не робити `packTrits` фізичним стандартом або логічною мовною семантикою без окремого прийнятого формату й доказів.
+- Не архівувати C12-тести, доки для кожного активного інваріанта не є replacement-witness і migration-map; не називати parser-only/harness-only тест доказом публічного SENS self-reader.
 - Не вгадувати закони, dependencies, T2/EOF, callability чи admission; невідоме — `NOT_VERIFIED`.
 ## Ратифікація · 2026-12-12
 
