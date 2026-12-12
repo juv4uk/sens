@@ -26,8 +26,8 @@ rows:
   10001 | перше-п-р | перше-після-першого | ādi-ādi-śeṣa | caadr | CAADR |  | head of the head of the tail of a cons |(перше (перше (решта x)))
   10010 | перше-р-п | перше-решти-першого | ādi-śeṣa-ādi | cadar | CADAR |  | head of the tail of the head of a cons |(перше (решта (перше x)))
   10011 | третє | третє | ādi-śeṣa-śeṣa | caddr | CADDR |  | head of the tail of the tail of a cons, i.e. its third element |(перше (решта (решта x)))
-  10100 | зворот | зворот | viloma | reverse | REVERSE |  | return a list whose elements are in reverse order | 
-  10101 | зворот-до | зворот-до | viloma-saṅkalana | reverse-onto | REVERSE-ONTO |  | reverse a list and prepend the result to another list | 
+  10100 | зворот | зворот | viloma | reverse | REVERSE |  | return a list whose elements are in reverse order | (зворот-до вхід (як-є ()))
+  10101 | зворот-до | зворот-до | viloma-saṅkalana | reverse-onto | REVERSE-ONTO |  | reverse a list and prepend the result to another list | (за-умовою ((атом? вхід) (за-умовою ((тотожне? вхід (як-є ())) накопичувач) (так (перше (як-є ()))))) (так (зворот-до (решта вхід) (сполучити (перше вхід) накопичувач))))
   10110 | помножити | помножити | guṇana | times | TIMES | * | product of the numeric arguments | 
   10111 | частка | частка | bhāga | quotient | QUOTIENT |  | integer division of the first number by the second | 
   11000 | перейти | перейти | gamana | go | GO |  | jump to a label inside the enclosing PROG | 
