@@ -255,7 +255,7 @@ cmp -s "$scratch/core1-min-max-list.expected" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-min-max-list-laws.lisp \
   > "$scratch/core1-min-max-list-laws.out"
-printf '%s\n' '(так так так так так так так так)' \
+printf '%s\n' '(1 1 1 1 1 1 1 1)' \
   > "$scratch/core1-min-max-list-laws.expected"
 cmp -s "$scratch/core1-min-max-list-laws.expected" \
   "$scratch/core1-min-max-list-laws.out" || {
@@ -267,7 +267,7 @@ cmp -s "$scratch/core1-min-max-list-laws.expected" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-list-uk-laws.lisp \
   > "$scratch/core1-d6-list-laws.out"
-printf '%s\n' '(так так так так так так так так так)' \
+printf '%s\n' '(1 1 1 1 1 1 1 1 1)' \
   > "$scratch/core1-d6-list-laws.expected"
 cmp -s "$scratch/core1-d6-list-laws.expected" \
   "$scratch/core1-d6-list-laws.out" || {
@@ -318,7 +318,7 @@ cmp -s "$scratch/core1-filter-onto-law.expected" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-filter-onto-accumulator-mutant.lisp \
   > "$scratch/core1-filter-onto-mutant.out"
-printf '%s\n' 'ні' > "$scratch/core1-filter-onto-mutant.expected"
+printf '%s\n' '0' > "$scratch/core1-filter-onto-mutant.expected"
 cmp -s "$scratch/core1-filter-onto-mutant.expected" \
   "$scratch/core1-filter-onto-mutant.out" || {
   echo 'CORE1_FILTER_ONTO_ACCEPTED_ORDER_MUTANT' >&2
@@ -378,7 +378,7 @@ cmp -s "$scratch/core1-maplist-preflight.expected" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-maplist-suffix-order-mutant.lisp \
   > "$scratch/core1-maplist-order-mutant.out"
-printf '%s\n' 'ні' > "$scratch/core1-maplist-order-mutant.expected"
+printf '%s\n' '0' > "$scratch/core1-maplist-order-mutant.expected"
 cmp -s "$scratch/core1-maplist-order-mutant.expected" \
   "$scratch/core1-maplist-order-mutant.out" || {
   echo 'CORE1_MAPLIST_ACCEPTED_SUFFIX_ORDER_MUTANT' >&2
@@ -424,7 +424,7 @@ cmp -s "$scratch/core1-compose-flip-law.expected" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-compose-flip-laws.lisp \
   > "$scratch/core1-compose-flip-laws.out"
-printf '%s\n' '(так так так так так так так так так так так так)' \
+printf '%s\n' '(1 1 1 1 1 1 1 1 1 1 1 1)' \
   > "$scratch/core1-compose-flip-laws.expected"
 cmp -s "$scratch/core1-compose-flip-laws.expected" \
   "$scratch/core1-compose-flip-laws.out" || {
@@ -436,7 +436,7 @@ cmp -s "$scratch/core1-compose-flip-laws.expected" \
 "$sens" --t5m-files lib/core1.lisp \
   tests/semantic/d6-compose-flip-mutant.lisp \
   > "$scratch/core1-compose-mutant.out"
-printf '%s\n' 'ні' > "$scratch/core1-compose-mutant.expected"
+printf '%s\n' '0' > "$scratch/core1-compose-mutant.expected"
 cmp -s "$scratch/core1-compose-mutant.expected" \
   "$scratch/core1-compose-mutant.out" || {
   echo 'CORE1_COMPOSE_ACCEPTED_REVERSED_ORDER_MUTANT' >&2
@@ -445,29 +445,29 @@ cmp -s "$scratch/core1-compose-mutant.expected" \
   exit 1
 }
 check_core1_semantic_witness d4-second-selector-law \
-  tests/semantic/d4-second-selector-law.lisp так
+  tests/semantic/d4-second-selector-law.lisp 1
 check_core1_semantic_witness d4-second-selector-mutant \
-  tests/semantic/d4-second-selector-mutant.lisp ні
+  tests/semantic/d4-second-selector-mutant.lisp 0
 check_core1_semantic_witness d4-nested-selectors-law \
-  tests/semantic/d4-nested-pair-selectors-law.lisp так
+  tests/semantic/d4-nested-pair-selectors-law.lisp 1
 check_core1_semantic_witness d4-nested-selectors-mutant \
-  tests/semantic/d4-nested-pair-selectors-mutant.lisp ні
+  tests/semantic/d4-nested-pair-selectors-mutant.lisp 0
 check_core1_semantic_witness d4-selector-composition-law \
-  tests/semantic/d4-selector-composition-law.lisp так
+  tests/semantic/d4-selector-composition-law.lisp 1
 check_core1_semantic_witness d4-selector-composition-mutant \
-  tests/semantic/d4-selector-composition-mutant.lisp ні
+  tests/semantic/d4-selector-composition-mutant.lisp 0
 check_core1_semantic_witness d4-selector-domain-law \
-  tests/semantic/d4-selector-domain-law.lisp так
+  tests/semantic/d4-selector-domain-law.lisp 1
 check_core1_semantic_witness d4-selector-domain-mutant \
-  tests/semantic/d4-selector-domain-mutant.lisp ні
+  tests/semantic/d4-selector-domain-mutant.lisp 0
 check_core1_semantic_witness d5-selector-derived-law \
-  tests/semantic/d5-selector-derived-law.lisp так
+  tests/semantic/d5-selector-derived-law.lisp 1
 check_core1_semantic_witness d5-selector-derived-mutant \
-  tests/semantic/d5-selector-derived-mutant.lisp ні
+  tests/semantic/d5-selector-derived-mutant.lisp 0
 check_core1_semantic_witness d5-assoc-core1-law \
-  tests/semantic/d5-assoc-total-list-law.lisp так
+  tests/semantic/d5-assoc-total-list-law.lisp 1
 check_core1_semantic_witness d5-member-core1-law \
-  tests/semantic/d5-member-total-list-law.lisp так
+  tests/semantic/d5-member-total-list-law.lisp 1
 for source in \
   tests/semantic/d5-assoc-hidden-tail-negative.lisp \
   tests/semantic/d5-assoc-late-record-negative.lisp \
@@ -486,21 +486,21 @@ for source in \
   }
 done
 check_core1_semantic_witness d9-core1-fifth-law \
-  tests/semantic/d9-core1-fifth-law.lisp так
+  tests/semantic/d9-core1-fifth-law.lisp 1
 check_core1_semantic_witness d9-core1-fifth-mutant \
-  tests/semantic/d9-core1-fifth-mutant.lisp ні
+  tests/semantic/d9-core1-fifth-mutant.lisp 0
 check_core1_semantic_witness d9-core1-identity-law \
-  tests/semantic/d9-core1-identity-law.lisp так
+  tests/semantic/d9-core1-identity-law.lisp 1
 check_core1_semantic_witness d9-core1-identity-mutant \
-  tests/semantic/d9-core1-identity-mutant.lisp ні
+  tests/semantic/d9-core1-identity-mutant.lisp 0
 check_core1_semantic_witness d8-core1-logic-law \
-  tests/semantic/d8-core1-logic-law.lisp так
+  tests/semantic/d8-core1-logic-law.lisp 1
 check_core1_semantic_witness d8-core1-logic-mutant \
-  tests/semantic/d8-core1-logic-mutant.lisp ні
+  tests/semantic/d8-core1-logic-mutant.lisp 0
 check_core1_semantic_witness d10-core1-if-law \
-  tests/semantic/d10-core1-if-law.lisp так
+  tests/semantic/d10-core1-if-law.lisp 1
 check_core1_semantic_witness d10-core1-if-mutant \
-  tests/semantic/d10-core1-if-mutant.lisp ні
+  tests/semantic/d10-core1-if-mutant.lisp 0
 # Exercise Core1's local D10 definition in a physical carrier with no Core4
 # bootstrap, so the test cannot pass by observing Core4's occupied slot.
 cat lib/core1.lisp tests/semantic/d10-core1-if-law.lisp \
@@ -521,7 +521,7 @@ cmp -s "$scratch/core1-if-profile.expected" "$scratch/core1-if-profile.out" || {
   exit 1
 }
 check_core1_semantic_witness d8-and-or-d9-fifth-laws \
-  tests/semantic/d8-and-or-d9-fifth-laws.lisp '(так так так так так так так так)'
+  tests/semantic/d8-and-or-d9-fifth-laws.lisp '(1 1 1 1 1 1 1 1)'
 printf '%s\n' \
   '(відсіяти-до (функція (елемент) так) (сполучити (як-є а) ні) (як-є ()))' \
   > "$scratch/core1-filter-onto-improper-tail.lisp"
@@ -702,7 +702,7 @@ cmp -s "$scratch/core1-array-boundaries-fixture.sens" \
   "$scratch/core1-array-boundaries.lisp" \
   "$scratch/core1-array-boundaries.sens" \
   > "$scratch/core1-array-boundaries.out"
-printf '%s\n' '(так так так ні () 10 (10 20 99) так так так)' \
+printf '%s\n' '(1 1 1 0 () 10 (10 20 99) 1 1 1)' \
   > "$scratch/core1-array-boundaries.expected"
 cmp -s "$scratch/core1-array-boundaries.expected" \
   "$scratch/core1-array-boundaries.out" || {
