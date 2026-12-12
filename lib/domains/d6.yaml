@@ -19,7 +19,7 @@ rows:
   001010 | підставити-пари | підставити-пари | yugma-ādeśa | sublis | SUBLIS | "/п" | substitute values in a tree using an association list | 
   001011 | скласти-функції | скласти-функції | phalana-saṃyojana | compose | COMPOSE | "оо" | build a function that applies the first function to the result of the second | 
   001100 | знайти-за-значенням | знайти-за-значенням | mūlya-saṃbandha-anveṣaṇa | rassoc | RASSOC | "№з" | find the pair whose value equals the given value in an association list | 
-  001101 | додати-асоціацію | додати-асоціацію | saṃbandha-niveśana | acons | ACONS | "+:" | prepend a key-value pair to an association list | 
+  001101 | додати-асоціацію | додати-асоціацію | saṃbandha-niveśana | acons | ACONS | "+:" | prepend a key-value pair to an association list | (сполучити (сполучити ключ значення) alist)
   001110 | додати-1 | додати-1 | eka-yoga | add1 | ADD1 | "+1" | add one to a number | (додати x 1)
   001111 | відняти-1 | відняти-1 | eka-viyoga | sub1 | SUB1 | "-1" | subtract one from a number | (відняти x 1)
   010000 | парне? | парне? | sama-saṅkhyā | evenp? | EVENP | "2?" | true when the integer is even | 
