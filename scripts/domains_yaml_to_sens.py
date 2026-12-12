@@ -25,6 +25,11 @@ import sys
 import re
 from pathlib import Path
 
+sys_path_added = True
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parent))
+from domain_row import escape_cell, split_row  # noqa: E402
+
 
 def parse_yaml(path: Path) -> tuple[int, list[list[str]]]:
     domain = None
@@ -38,7 +43,7 @@ def parse_yaml(path: Path) -> tuple[int, list[list[str]]]:
             continue
         if stripped.startswith(("width:", "columns:", "rows:")):
             continue
-        fields = [f.strip() for f in stripped.split("|")]
+        fields = [f.strip() for f in split_row(stripped)]
         rows.append(fields)
     if domain is None:
         raise SystemExit(f"{path}: немає рядка `domain:` — формат не той")
@@ -46,7 +51,30 @@ def parse_yaml(path: Path) -> tuple[int, list[list[str]]]:
 
 
 def quote(text: str) -> str:
-    """SENS-рядок: подвійні лапки, екрануємо лише те, що ламає читання."""
+    """SENS-рядок: подвійні лапки, екрануємо лише те, що ламає читання.
+
+    ВАДА, ЯКУ ЦЕ ВИПРАВЛЯЄ — ПОДВІЙНЕ ЛАПКУВАННЯ.
+
+    Таблиця `lib/domains/dN.yaml` зберігає клітинки в ТІЙ САМІЙ формі, що й
+    джерело `.lisp`: рядковий літерал уже має лапки — `" "`, `"\\\""`.
+    Раніше ця функція загортала їх ЩЕ РАЗ, і в `.sx` виходило:
+
+        (ук "\\\" \\\"")      — значення " " із лапками, три символи
+
+    а мусить бути:
+
+        (ук " ")              — значення — один пробіл
+
+    Наслідок: 29 клітинок UK і 95 SAN у d7 не відтворювали Rust-масив.
+    Таблиця зберігала `"` замість ` ` і `"\\\""` замість `"` — тобто SENS
+    не могла прочитати власний Rust-код із власних таблиць.
+
+    Лапки в таблиці НЕ зайві: без них пробіл у форматі з роздільником `|`
+    і `.strip()` на читанні зник би зовсім.
+    """
+    stripped = text.strip()
+    if len(stripped) >= 2 and stripped.startswith('"') and stripped.endswith('"'):
+        return stripped          # уже Лісп-літерал — не загортаємо вдруге
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
