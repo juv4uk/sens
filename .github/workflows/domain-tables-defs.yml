@@ -37,20 +37,26 @@ jobs:
                   # баланс дужок у визначенні рядка
                   depth = 0
                   in_str = False
-                  prev = ""
+                  slashes = 0
                   for ch in body:
                       if in_str:
-                          if ch == '"' and prev != "\\":
-                              in_str = False
+                          if ch == "\\":
+                              slashes += 1
+                          elif ch == '"':
+                              if slashes % 2 == 0:
+                                  in_str = False
+                              slashes = 0
+                          else:
+                              slashes = 0
                       elif ch == '"':
                           in_str = True
+                          slashes = 0
                       elif ch == "(":
                           depth += 1
                       elif ch == ")":
                           depth -= 1
                           if depth < 0:
                               break
-                      prev = ch
                   if depth != 0:
                       print(f"{path}:{key}: незбалансоване визначення")
                       bad_rows += 1
