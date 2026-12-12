@@ -187,7 +187,46 @@ fn render_uk(value: &Value) -> String {
     }
 }
 
+/// Власна проєкція слова: правильний список із двох або більше D7-літер, кожна
+/// з яких має друковану негрошову проєкцію `render_letter`. Так само, як у
+/// `Value::Display`, одинична літера `(а)` лишається списком, щоб не збігатися
+/// з голою D7-тотожністю `а`; прогалини й керівні знаки слова не утворюють.
+fn render_d7_word_with(
+    value: &Value,
+    render_letter: impl Fn(crate::DomainIdentity) -> Option<String>,
+) -> Option<String> {
+    let mut out = String::new();
+    let mut count = 0usize;
+    let mut current = value;
+    loop {
+        match current {
+            Value::Pair(node) => {
+                let Value::DomainIdentity(identity @ crate::DomainIdentity::D7(_)) = node.head
+                else {
+                    return None;
+                };
+                let letter = render_letter(identity)?;
+                if letter.is_empty() || letter.chars().any(|c| c.is_control() || c.is_whitespace())
+                {
+                    return None;
+                }
+                out.push_str(&letter);
+                count += 1;
+                current = &node.tail;
+            }
+            Value::Nil => break,
+            _ => return None,
+        }
+    }
+    (count >= 2).then_some(out)
+}
+
 fn render_pair_uk(value: &Value) -> String {
+    if let Some(word) = render_d7_word_with(value, |identity| {
+        render_d7_identity(identity, crate::d7_keyboard::D7Mode::Uk)
+    }) {
+        return word;
+    }
     let mut output = String::from("(");
     let mut current = value;
     let mut first = true;
@@ -227,6 +266,9 @@ fn render_sa(value: &Value) -> String {
             })
             .unwrap_or_else(|| value.to_string()),
         Value::Pair(_) => {
+            if let Some(word) = render_d7_word_with(value, render_d7_sanskrit_identity) {
+                return word;
+            }
             let mut output = String::from("(");
             let mut current = value;
             let mut first = true;
@@ -258,6 +300,25 @@ fn render_sa(value: &Value) -> String {
             format!("#({})", items.join(" "))
         }
         _ => unchanged_non_domain_presentation(value),
+    }
+}
+
+/// Подає правильний список із двох і більше D7-літер одним словом у проєкції
+/// `language`; для будь-чого іншого (зокрема одиничної літери `(а)`) повертає
+/// `None`. Це єдине місце, де проєкція вирішує, що список літер — слово, тож
+/// REPL і `render_value_for_presentation` не мають розходитись.
+pub fn render_d7_word_for_presentation(
+    value: &Value,
+    language: PresentationLanguage,
+) -> Option<String> {
+    match language {
+        PresentationLanguage::Ukrainian => render_d7_word_with(value, |identity| {
+            render_d7_identity(identity, crate::d7_keyboard::D7Mode::Uk)
+        }),
+        PresentationLanguage::Sanskrit => {
+            render_d7_word_with(value, render_d7_sanskrit_identity)
+        }
+        PresentationLanguage::Canonical | PresentationLanguage::English => None,
     }
 }
 
@@ -735,4 +796,48 @@ pub fn render_ast_node(
         text: format!("{}{}", "  ".repeat(node.depth), ast_label(language, &node)),
         span: node.span,
     }));
+}
+
+#[cfg(test)]
+mod d7_word_presentation_tests {
+    use super::{render_value_for_presentation, PresentationLanguage};
+    use crate::{Bit7, DomainIdentity, Value};
+
+    fn d7(uk: &str) -> Value {
+        let bits = crate::d7_keyboard::encode(uk, crate::d7_keyboard::D7Mode::Uk)
+            .expect("valid D7 uk glyph")[0];
+        Value::DomainIdentity(DomainIdentity::D7(crate::D7DataWord::from_word(
+            Bit7::new(bits).expect("7-bit D7 coordinate"),
+        )))
+    }
+
+    fn uk(value: &Value) -> String {
+        render_value_for_presentation(value, PresentationLanguage::Ukrainian)
+    }
+
+    #[test]
+    fn multi_letter_word_is_not_split_into_letters() {
+        let word = Value::list([d7("к"), d7("і"), d7("т")]);
+        assert_eq!(uk(&word), "кіт");
+    }
+
+    #[test]
+    fn words_inside_a_list_stay_words() {
+        let word = |s: [&str; 3]| Value::list(s.map(d7));
+        let list = Value::list([word(["к", "і", "т"]), word(["п", "е", "с"])]);
+        assert_eq!(uk(&list), "(кіт пес)");
+    }
+
+    #[test]
+    fn singleton_letter_list_keeps_parentheses_in_presentation() {
+        let single = Value::list([d7("а")]);
+        assert_eq!(uk(&single), "(а)");
+        assert_ne!(uk(&single), uk(&d7("а")));
+    }
+
+    #[test]
+    fn improper_or_mixed_lists_are_not_words() {
+        let mixed = Value::list([d7("а"), Value::Nil, d7("б")]);
+        assert_eq!(uk(&mixed), "(а () б)");
+    }
 }
