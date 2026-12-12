@@ -15,7 +15,8 @@ cargo test --locked --profile ci-meta --no-fail-fast -p sens \
   --test contract13_table_conformance \
   --test contract13_trit_accumulator \
   --test contract13_language_contract_reader \
-  --test filesystem_contract13 || status=$?
+  --test filesystem_contract13 \
+  --test utf8_host_parity || status=$?
 
 zig test translator.zig || status=$?
 
