@@ -36,10 +36,21 @@ jobs:
               for key, body in rows:
                   # баланс дужок у визначенні рядка
                   depth = 0
+                  in_str = False
+                  prev = ""
                   for ch in body:
-                      depth += (ch == "(") - (ch == ")")
-                      if depth < 0:
-                          break
+                      if in_str:
+                          if ch == '"' and prev != "\\":
+                              in_str = False
+                      elif ch == '"':
+                          in_str = True
+                      elif ch == "(":
+                          depth += 1
+                      elif ch == ")":
+                          depth -= 1
+                          if depth < 0:
+                              break
+                      prev = ch
                   if depth != 0:
                       print(f"{path}:{key}: незбалансоване визначення")
                       bad_rows += 1
