@@ -228,6 +228,18 @@ fn append_t5m_expression_context(
                     && matches!(
                         items.first().map(|item| &item.kind),
                         Some(ExprKind::Symbol(name)) if name.as_ref() == "як-є"
+                    )
+                // `lib/domains/dN.lisp` — це дані, а не виклик. Їхня голова
+                // `domain-table-<цифри>` не є українською поверхнею, тому
+                // проєктуємо її як цитовані дані, а не як імʼя для виклику.
+                || !quoted_data
+                    && matches!(
+                        items.first().map(|item| &item.kind),
+                        Some(ExprKind::Symbol(name))
+                            if name
+                                .strip_prefix("domain-table-")
+                                .is_some_and(|rest| !rest.is_empty()
+                                    && rest.bytes().all(|b| b.is_ascii_digit()))
                     );
             words.push(control(0b10)?);
             if quoted_head {
