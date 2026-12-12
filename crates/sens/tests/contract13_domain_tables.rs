@@ -57,7 +57,7 @@ fn c13_d4_null_predicate_definition_executes_from_the_table() {
         let program = format!(
             "(визначити таблиця (як-є {table})) {core} (визначити тіло (перше (решта (означення-за-назвою таблиця \"порожнє?\")))) (визначити x {input}) (обчислити тіло)"
         );
-        let mut session = Session::bare();
+        let mut session = Session::default();
         let result = sens::eval_program(&program, &mut session)
             .unwrap_or_else(|error| panic!("SENS did not execute D4 порожнє?: {error:?}"));
         let expected = Value::DomainIdentity(sens::DomainIdentity::D1(
