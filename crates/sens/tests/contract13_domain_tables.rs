@@ -45,6 +45,54 @@ fn c13_all_four_nonempty_d4_definitions_execute_from_the_table() {
 }
 
 #[test]
+fn c13_d5_reverse_definitions_execute_from_the_table() {
+    let (table, core) = domain_table_and_core(5);
+    let setup = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (визначити тіло-зворот-до (перше (решта (означення-за-назвою таблиця \"зворот-до\")))) \
+         (визначити зворот-до (функція (вхід накопичувач) (обчислити тіло-зворот-до))) \
+         (визначити тіло-зворот (перше (решта (означення-за-назвою таблиця \"зворот\")))) \
+         (визначити зворот (функція (вхід) (обчислити тіло-зворот)))"
+    );
+    let values = [
+        (
+            "(зворот-до (сполучити так (сполучити ні (як-є ()))) (сполучити так (сполучити ні (як-є ()))))",
+            "(ні так так ні)",
+            "REVERSE-ONTO must reverse the input and preserve the accumulator",
+        ),
+        (
+            "(зворот-до (як-є ()) (сполучити ні (сполучити так (як-є ()))))",
+            "(ні так)",
+            "REVERSE-ONTO over the empty list must preserve the accumulator",
+        ),
+        (
+            "(зворот (сполучити так (сполучити ні (як-є ()))))",
+            "(ні так)",
+            "REVERSE must delegate to REVERSE-ONTO with empty accumulator",
+        ),
+    ];
+
+    for (expression, expected, message) in values {
+        let program = format!("{setup} {expression}");
+        let mut session = Session::bare();
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("D5 table definition failed: {error:?}"));
+        assert_eq!(result.value.to_string(), expected, "{message}");
+    }
+
+    let malformed = format!(
+        "{setup} (зворот-до (сполучити так ні) (як-є ()))"
+    );
+    let mut session = Session::bare();
+    let error = sens::eval_program(&malformed, &mut session)
+        .expect_err("REVERSE-ONTO must reject an improper D1 tail with Type");
+    assert!(
+        format!("{error:?}").contains("Type"),
+        "improper D5 tail must preserve the exact language Type error: {error:?}"
+    );
+}
+
+#[test]
 fn c13_projection_names_resolve_to_one_coordinate_and_unknown_names_fail_closed() {
     let (table, core) = domain_table_and_core(4);
     for name in ["друге", "ādi-śeṣa", "cadr", "CADR"] {
