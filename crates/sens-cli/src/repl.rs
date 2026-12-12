@@ -1962,6 +1962,11 @@ fn render_repl_reply(value: &Value, surface: ReplSurface) -> String {
 }
 
 fn render_repl_pair(value: &Value, surface: ReplSurface) -> String {
+    // Список із двох і більше D7-літер — це слово, а не рядок літер: `кіт`,
+    // а не `(к і т)`. Одинична літера `(а)` лишається списком.
+    if let Some(word) = sens::render_d7_word_for_presentation(value, surface.presentation()) {
+        return word;
+    }
     let mut output = String::from("(");
     let mut current = value;
     let mut first = true;

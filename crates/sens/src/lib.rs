@@ -320,7 +320,8 @@ pub(crate) use parser::parse_canonical_value_wire;
 pub use parser::{parse, parse_exact_domain_source};
 pub use presentation::{
     ast_nodes, present_system_message, render_ast, render_ast_node, render_error_for_presentation,
-    render_error_summary_for_presentation, render_value_for_presentation, AstLine, AstNode,
+    render_d7_word_for_presentation, render_error_summary_for_presentation,
+    render_value_for_presentation, AstLine, AstNode,
     AstNodeKind, PresentationLanguage,
 };
 pub use program_data::{expr_to_exact_program_data, lowered_program_to_exact_data};
