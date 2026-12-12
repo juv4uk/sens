@@ -49,6 +49,7 @@ fn c13_d4_null_predicate_definition_executes_from_the_table() {
     let (table, core) = domain_table_and_core(4);
     let cases = [
         ("(як-є ())", 1, "empty list must satisfy D4:порожнє?"),
+        ("ні", 0, "D1 false must not be mistaken for empty D3 list"),
         ("(список 7)", 0, "non-empty list must not satisfy D4:порожнє?"),
     ];
 
