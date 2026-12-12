@@ -7,7 +7,7 @@ width: 6
 columns: bits | ук | укр | san | en | lisp | sym | semantics | def
 rows:
   000000 | довжина | довжина | pramāṇa | length | LENGTH | "№д" | number of top-level elements in a list | 
-  000001 | довжина-до | довжина-до | pramāṇa-saṅkalana | length-onto | LENGTH-ONTO | "№д+" | length of a list added to an accumulator | 
+  000001 | довжина-до | довжина-до | pramāṇa-saṅkalana | length-onto | LENGTH-ONTO | "№д+" | length of a list added to an accumulator | (додати (довжина x) y) 
   000010 | найменше-у-списку | найменше-у-списку | śreṇī-alpatara | min-list | MIN-LIST | "-м" | smallest number in a list | 
   000011 | найбільше-у-списку | найбільше-у-списку | śreṇī-brhattara | max-list | MAX-LIST | "+м" | largest number in a list | 
   000100 | елемент-списку | елемент-списку-за-індексом | kramāṅka | nth | NTH | "№" | element at a zero-based index in a list | 
@@ -22,8 +22,8 @@ rows:
   001101 | додати-асоціацію | додати-асоціацію | saṃbandha-niveśana | acons | ACONS | "+:" | prepend a key-value pair to an association list | 
   001110 | додати-1 | додати-1 | eka-yoga | add1 | ADD1 | "+1" | add one to a number | 
   001111 | відняти-1 | відняти-1 | eka-viyoga | sub1 | SUB1 | "-1" | subtract one from a number | 
-  010000 | парне? | парне? | sama-saṅkhyā | evenp? | EVENP | "2?" | true when the integer is even | 
-  010001 | непарне? | непарне? | viṣama-saṅkhyā | oddp? | ODDP | "1?" | true when the integer is odd | 
+  010000 | парне? | парне? | sama-saṅkhyā | evenp? | EVENP | "2?" | true when the integer is even | (нуль? (остача x 2)) 
+  010001 | непарне? | непарне? | viṣama-saṅkhyā | oddp? | ODDP | "1?" | true when the integer is odd | (хибне? (нуль? (остача x 2))) 
   010010 | змінити-знак | змінити-знак | cihna-viparyaya | neg | NEG | "-н" | negate a number | 
   010011 | модуль | модуль | rūpa | abs | ABS | "?а" | absolute value of a number | 
   010100 | остача | остача | avasiṣṭa | remainder | REMAINDER | "%" | remainder left by integer division | 
@@ -48,8 +48,8 @@ rows:
   100111 | пррр | четверте | ādi-śeṣa-śeṣa-śeṣa | cadddr | CADDDR | ":пррр" | head of the tail of the tail of the tail of a cons, i.e. its fourth element | 
   101000 | відобразити | відобразити | āvartana | map | MAP | "№м" | apply a function to every element, collecting the results | 
   101001 | відсіяти | відсіяти | kalpana | filter | FILTER | "№ф" | keep only the elements that satisfy a predicate | 
-  101010 | відобразити-до | відобразити-до | āvartana-saṅkalana | map-onto | MAP-ONTO | "№м+" | map a function over a list and prepend the results to another list | 
-  101011 | відсіяти-до | відсіяти-до | kalpana-saṅkalana | filter-onto | FILTER-ONTO | "№ф+" | filter a list and prepend the kept elements to another list | 
+  101010 | відобразити-до | відобразити-до | āvartana-saṅkalana | map-onto | MAP-ONTO | "№м+" | map a function over a list and prepend the results to another list | (приєднати (відобразити f x) y) 
+  101011 | відсіяти-до | відсіяти-до | kalpana-saṅkalana | filter-onto | FILTER-ONTO | "№ф+" | filter a list and prepend the kept elements to another list | (приєднати (відсіяти p x) y) 
   101100 | частково-застосувати | частково-застосувати | pūrva-bandha | curry | CURRY | "кк" | fix the first argument of a function and return a function of the rest | 
   101101 | поміняти-аргументи | поміняти-аргументи | krama-viparyaya | flip | FLIP | "фл" | return a function that swaps its first two arguments | 
   101110 | згорнути | згорнути | saṅgraha | reduce | REDUCE | "№зг" | fold a list into one value with a binary function | 
@@ -64,9 +64,9 @@ rows:
   110111 | найбільше | найбільше | brhattara | max | MAX | "+" | the larger of two numbers | 
   111000 | спарувати-послідовності | спарувати-послідовності | yugma-saṃyojana | zip | ZIP | "зп" | pair up two lists element-wise into a list of pairs | 
   111001 | розпарувати-пари | розпарувати-пари | yugma-vibhajana | unzip | UNZIP | "рз" | split a list of pairs into a pair of lists | 
-  111010 | перетин | перетин | mithaścheda | intersection | INTERSECTION | "пт" | the elements present in both lists | 
+  111010 | перетин | перетин | mithaścheda | intersection | INTERSECTION | "пт" | the elements present in both lists | (відсіяти (функція (e) (значення-у-списку? e y)) x) 
   111011 | об'єднання | об'єднання | samūha-saṃyoga | union | UNION | "++" | the elements present in either list, without duplicates | 
   111100 | будь-яке? | будь-яке? | kaścit | any? | ANY | "??" | true when at least one element satisfies the predicate | 
   111101 | усі? | усі? | sarva | all? | ALL | "!!" | true when every element satisfies the predicate | 
-  111110 | ціле? | ціле? | pūrṇāṅka | integerp? | INTEGERP | "ц?" | true when the number is an integer | 
+  111110 | ціле? | ціле? | pūrṇāṅka | integerp? | INTEGERP | "ц?" | true when the number is an integer | (нуль? (остача x 1)) 
   111111 | раціональне? | раціональне? | parimeya-saṅkhyā | rationalp? | RATIONALP | "д?" | true when the number is rational | 
