@@ -168,26 +168,36 @@ fn c13_translates_small_real_programs_to_the_words_of_their_binary_views() {
     assert!(refused <= 13, "відмов стало більше: {refused}");
 }
 
+/// Текст програми — як він пишеться: адреса голими бітами, без лапок.
+fn run_text(source_text: &str) -> String {
+    let program = format!(
+        "(визначити д1 (як-є {})) (визначити д2 (як-є {})) (визначити д3 (як-є {})) \
+         (визначити д4 (як-є {})) (визначити д6 (як-є {})) (визначити д7 (як-є {})) {} \
+         (трити-текст (список д1 д2 д3 д4 д6) д7 \"{source_text}\")",
+        table(1),
+        table(2),
+        table(3),
+        table(4),
+        table(6),
+        table(7),
+        read("lib/domains/core.sx"),
+    );
+    let mut session = Session::bare();
+    load_sens_text_io(&mut session);
+    sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("translator: {error:?}"))
+        .value
+        .to_string()
+}
+
 #[test]
 fn c13_row_address_is_read_as_exact_bits_not_a_number() {
-    // Рядок таблиці: адреса 0110 — слово 0110 ширини 4 (нулі зліва живуть), далі проєкція.
-    assert_eq!(
-        run(r#"(як-є ("0110" "друге"))"#),
-        trits(&["10", "0110", "00", "1001", "01"])
-    );
-    assert_eq!(
-        run(r#"(як-є ("0000" "друге"))"#),
-        trits(&["10", "0000", "00", "1001", "01"])
-    );
+    // Адреса рядка — голі біти без лапок: 0110 дає слово 0110 ширини 4, нулі зліва живуть.
+    assert_eq!(run_text("(0110 друге)"), trits(&["10", "0110", "00", "1001", "01"]));
+    assert_eq!(run_text("(0000 друге)"), trits(&["10", "0000", "00", "1001", "01"]));
     // Мутанти: без нуля зліва чи інша адреса — інший потік.
-    assert_ne!(
-        run(r#"(як-є ("0110" "друге"))"#),
-        run(r#"(як-є ("110" "друге"))"#)
-    );
-    assert_ne!(
-        run(r#"(як-є ("0110" "друге"))"#),
-        run(r#"(як-є ("1001" "друге"))"#)
-    );
+    assert_ne!(run_text("(0110 друге)"), run_text("(110 друге)"));
+    assert_ne!(run_text("(0110 друге)"), run_text("(1001 друге)"));
     // Негативне: адреса з не-бітом — не адреса, програма відхиляється.
-    assert_eq!(run(r#"(як-є ("01x0" "друге"))"#), "(\"error\" ())");
+    assert_eq!(run_text("(01x0 друге)"), "(\"error\" ())");
 }
