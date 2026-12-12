@@ -441,7 +441,7 @@
   ("110110011" (ук "протокол-передавання-записати") (укр "протокол-передавання-записати") (san "tcp-lekhana") (en "tcp-write") (lisp "TCP-WRITE") (sym "") (semantics "") (def ()))
   ("110110100" (ук "відповідь-і") (укр "відповідь-і") (san "uttara-ca") (en "answer-and") (lisp "ANSWER-AND") (sym "") (semantics "") (def ()))
   ("110110101" (ук "п'ятий") (укр "п'ятий") (san "pañcama") (en "fifth") (lisp "FIFTH") (sym "") (semantics "") (def ()))
-  ("110110110" (ук "двійковий") (укр "двійковий") (san "dvimāna") (en "binary") (lisp "BINARY") (sym "") (semantics "") (def ()))
+  ("110110110" (ук "двійковий") (укр "двійковий") (san "dvimāna") (en "binary") (lisp "BINARY") (sym "") (semantics "") (def (за-умовою ((порожнє? x) x) ((тотожне? (перше x) так) (сполучити так (двійковий (решта x)))) ((тотожне? (перше x) ні) (сполучити ні (двійковий (решта x)))) (так (перше x)))))
   ("110110111" (ук "читати-файл") (укр "читати-файл") (san "paṭhana-sañcikā") (en "read-file") (lisp "READ-FILE") (sym "") (semantics "") (def ()))
   ("110111000" (ук "створити-символ") (укр "створити-символ") (san "gensym") (en "gensym") (lisp "GENSYM") (sym "") (semantics "") (def ()))
   ("110111001" (ук "число-рядок") (укр "число-рядок") (san "saṅkhyā-śabda") (en "number->string") (lisp "NUMBER->STRING") (sym "") (semantics "") (def ()))
