@@ -19,7 +19,7 @@ rows:
   001010 | підставити-пари | підставити-пари | yugma-ādeśa | sublis | SUBLIS | "/п" | substitute values in a tree using an association list | 
   001011 | скласти-функції | скласти-функції | phalana-saṃyojana | compose | COMPOSE | "оо" | build a function that applies the first function to the result of the second | 
   001100 | знайти-за-значенням | знайти-за-значенням | mūlya-saṃbandha-anveṣaṇa | rassoc | RASSOC | "№з" | find the pair whose value equals the given value in an association list | 
-  001101 | додати-асоціацію | додати-асоціацію | saṃbandha-niveśana | acons | ACONS | "+:" | prepend a key-value pair to an association list | (сполучити (сполучити ключ значення) alist)
+  001101 | додати-асоціацію | додати-асоціацію | saṃbandha-niveśana | acons | ACONS | "+:" | prepend a key-value pair to an association list | ()
   001110 | додати-1 | додати-1 | eka-yoga | add1 | ADD1 | "+1" | add one to a number | (додати x 1)
   001111 | відняти-1 | відняти-1 | eka-viyoga | sub1 | SUB1 | "-1" | subtract one from a number | (відняти x 1)
   010000 | парне? | парне? | sama-saṅkhyā | evenp? | EVENP | "2?" | true when the integer is even | 
@@ -58,10 +58,10 @@ rows:
   110001 | відкинути | відкинути | tyāga | drop | DROP | "вд" | the list without its first n elements | 
   110010 | робити | робити | kriyā-punarāvṛtti | do | DO | "дл" | run a loop body repeatedly until the termination test holds | 
   110011 | поки | поки | yāvat-punarāvṛtti | while | WHILE | "пк" | repeat a loop body while the test stays true | 
-  110100 | не-більше? | не-більше? | na-adhika | leq? | LEQ | "не-більше?" | true when the first number is not greater than the second | (хибне? (більше? x y))
-  110101 | найменше | найменше | alpatara | min | MIN | "-" | the smaller of two numbers | (за-умовою ((менше? a b) a) (так b))
-  110110 | не-менше? | не-менше? | na-hīna | geq? | GEQ | "не-менше?" | true when the first number is not less than the second | (хибне? (менше? x y))
-  110111 | найбільше | найбільше | brhattara | max | MAX | "+" | the larger of two numbers | (за-умовою ((більше? a b) a) (так b))
+  110100 | не-більше? | не-більше? | na-adhika | leq? | LEQ | "не-більше?" | true when the first number is not greater than the second | ()
+  110101 | найменше | найменше | alpatara | min | MIN | "-" | the smaller of two numbers | ()
+  110110 | не-менше? | не-менше? | na-hīna | geq? | GEQ | "не-менше?" | true when the first number is not less than the second | ()
+  110111 | найбільше | найбільше | brhattara | max | MAX | "+" | the larger of two numbers | ()
   111000 | спарувати-послідовності | спарувати-послідовності | yugma-saṃyojana | zip | ZIP | "зп" | pair up two lists element-wise into a list of pairs | 
   111001 | розпарувати-пари | розпарувати-пари | yugma-vibhajana | unzip | UNZIP | "рз" | split a list of pairs into a pair of lists | 
   111010 | перетин | перетин | mithaścheda | intersection | INTERSECTION | "пт" | the elements present in both lists | 
