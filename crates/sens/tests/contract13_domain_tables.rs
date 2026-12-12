@@ -68,7 +68,7 @@ fn c13_compact_d4_definitions_execute_from_the_table() {
     // LIST's table definition is a variadic closure. APPLY it to an already
     // evaluated list and require the same ordered proper list back.
     let list_program = format!(
-        "(визначити таблиця (як-є {table})) {core} (визначити тіло (перше (решта (означення-за-назвою таблиця \"список\")))) (застосувати (обчислити тіло) (список так ні))"
+        "(визначити таблиця (як-є {table})) {core} (визначити тіло (перше (решта (означення-за-назвою таблиця \"список\")))) (визначити побудувати (обчислити тіло)) (побудувати так ні)"
     );
     let mut session = Session::bare();
     let result = sens::eval_program(&list_program, &mut session)
