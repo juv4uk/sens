@@ -45,6 +45,60 @@ fn c13_all_four_nonempty_d4_definitions_execute_from_the_table() {
 }
 
 #[test]
+fn c13_d4_lookup_and_append_definitions_execute_from_the_table() {
+    let (table, core) = domain_table_and_core(4);
+    let setup = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (визначити тіло-порожнеча (перше (решта (означення-за-назвою таблиця \"порожнє?\")))) \
+         (визначити порожнє? (функція (x) (обчислити тіло-порожнеча)))"
+    );
+
+    let lookup_program = format!(
+        "{setup} \
+         (визначити тіло-знайти (перше (решта (означення-за-назвою таблиця \"знайти\")))) \
+         (визначити знайти (функція (ключ список) (обчислити тіло-знайти))) \
+         (знайти (як-є б) (список (як-є (а перший)) (як-є (б другий))))"
+    );
+    let mut session = Session::bare();
+    let found = sens::eval_program(&lookup_program, &mut session)
+        .unwrap_or_else(|error| panic!("D4 LOOKUP definition from table failed: {error:?}"));
+    assert_eq!(found.value.to_string(), "(б другий)", "LOOKUP must return the first matching pair");
+
+    let missing_program = format!(
+        "{setup} \
+         (визначити тіло-знайти (перше (решта (означення-за-назвою таблиця \"знайти\")))) \
+         (визначити знайти (функція (ключ список) (обчислити тіло-знайти))) \
+         (знайти (як-є в) (список (як-є (а перший)) (як-є (б другий))))"
+    );
+    let mut session = Session::bare();
+    let missing = sens::eval_program(&missing_program, &mut session)
+        .unwrap_or_else(|error| panic!("D4 LOOKUP miss from table failed: {error:?}"));
+    assert_eq!(missing.value.to_string(), "()", "LOOKUP miss must be the empty list");
+
+    let append_program = format!(
+        "{setup} \
+         (визначити тіло-приєднати (перше (решта (означення-за-назвою таблиця \"приєднати\")))) \
+         (визначити приєднати (функція (a b) (обчислити тіло-приєднати))) \
+         (приєднати (як-є (а б)) (як-є (в)))"
+    );
+    let mut session = Session::bare();
+    let appended = sens::eval_program(&append_program, &mut session)
+        .unwrap_or_else(|error| panic!("D4 APPEND definition from table failed: {error:?}"));
+    assert_eq!(appended.value.to_string(), "(а б в)", "APPEND must preserve order");
+
+    let append_empty_program = format!(
+        "{setup} \
+         (визначити тіло-приєднати (перше (решта (означення-за-назвою таблиця \"приєднати\")))) \
+         (визначити приєднати (функція (a b) (обчислити тіло-приєднати))) \
+         (приєднати (як-є ()) (як-є (в)))"
+    );
+    let mut session = Session::bare();
+    let appended_empty = sens::eval_program(&append_empty_program, &mut session)
+        .unwrap_or_else(|error| panic!("D4 APPEND empty-left from table failed: {error:?}"));
+    assert_eq!(appended_empty.value.to_string(), "(в)", "APPEND empty-left must return right list");
+}
+
+#[test]
 fn c13_projection_names_resolve_to_one_coordinate_and_unknown_names_fail_closed() {
     let (table, core) = domain_table_and_core(4);
     for name in ["друге", "ādi-śeṣa", "cadr", "CADR"] {
