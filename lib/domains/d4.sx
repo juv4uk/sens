@@ -8,7 +8,7 @@
   ("0010" (ук "функція") (укр "функція") (san "phalana") (en "lambda") (lisp "LAMBDA") (sym "") (semantics "build a function from a parameter list and a body") (def ()))
   ("0011" (ук "визначити") (укр "визначити") (san "nirvacana") (en "define") (lisp "DEFINE") (sym "\":=\"") (semantics "bind a name to a value in the current environment") (def ()))
   ("0100" (ук "хибне?") (укр "хибне?") (san "niṣedha") (en "not?") (lisp "NOT") (sym "\":?\"") (semantics "true when the argument is NIL") (def ()))
-  ("0101" (ук "порожнє?") (укр "порожній?") (san "śūnya-parīkṣā") (en "null?") (lisp "NULL") (sym "\"0?\"") (semantics "true when the argument is the empty list") (def (порожній? x)))
+  ("0101" (ук "порожнє?") (укр "порожній?") (san "śūnya-parīkṣā") (en "null?") (lisp "NULL") (sym "\"0?\"") (semantics "true when the argument is the empty list") (def (за-умовою ((атом? x) (тотожне? x (як-є ()))) (так ні))))
   ("0110" (ук "решта-першого") (укр "решта-першого") (san "śeṣa-ādi") (en "cdar") (lisp "CDAR") (sym "\":рп\"") (semantics "tail of the head of a cons") (def (решта (перше x))))
   ("0111" (ук "решта-решти") (укр "решта-решти") (san "śeṣa-śeṣa") (en "cddr") (lisp "CDDR") (sym "\":рр\"") (semantics "tail of the tail of a cons") (def (решта (решта x))))
   ("1000" (ук "перше-першого") (укр "перше-першого") (san "ādi-ādi") (en "caar") (lisp "CAAR") (sym "\":пп\"") (semantics "head of the head of a cons") (def (перше (перше x))))
