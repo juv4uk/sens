@@ -24,7 +24,7 @@ rows:
   001111 | відняти-1 | відняти-1 | eka-viyoga | sub1 | SUB1 | "-1" | subtract one from a number | (відняти x 1)
   010000 | парне? | парне? | sama-saṅkhyā | evenp? | EVENP | "2?" | true when the integer is even | 
   010001 | непарне? | непарне? | viṣama-saṅkhyā | oddp? | ODDP | "1?" | true when the integer is odd | 
-  010010 | змінити-знак | змінити-знак | cihna-viparyaya | neg | NEG | "-н" | negate a number | 
+  010010 | змінити-знак | змінити-знак | cihna-viparyaya | neg | NEG | "-н" | negate a number | (відняти 0 x)
   010011 | модуль | модуль | rūpa | abs | ABS | "?а" | absolute value of a number | 
   010100 | остача | остача | avasiṣṭa | remainder | REMAINDER | "%" | remainder left by integer division | 
   010101 | нсд | найбільший-спільний-дільник | mahattama-samāpavartaka | gcd | GCD | "%н" | greatest common divisor of two integers | 

@@ -21,7 +21,7 @@
   ("001111" (ук "відняти-1") (укр "відняти-1") (san "eka-viyoga") (en "sub1") (lisp "SUB1") (sym "\"-1\"") (semantics "subtract one from a number") (def (відняти x 1)))
   ("010000" (ук "парне?") (укр "парне?") (san "sama-saṅkhyā") (en "evenp?") (lisp "EVENP") (sym "\"2?\"") (semantics "true when the integer is even") (def ()))
   ("010001" (ук "непарне?") (укр "непарне?") (san "viṣama-saṅkhyā") (en "oddp?") (lisp "ODDP") (sym "\"1?\"") (semantics "true when the integer is odd") (def ()))
-  ("010010" (ук "змінити-знак") (укр "змінити-знак") (san "cihna-viparyaya") (en "neg") (lisp "NEG") (sym "\"-н\"") (semantics "negate a number") (def ()))
+  ("010010" (ук "змінити-знак") (укр "змінити-знак") (san "cihna-viparyaya") (en "neg") (lisp "NEG") (sym "\"-н\"") (semantics "negate a number") (def (відняти 0 x)))
   ("010011" (ук "модуль") (укр "модуль") (san "rūpa") (en "abs") (lisp "ABS") (sym "\"?а\"") (semantics "absolute value of a number") (def ()))
   ("010100" (ук "остача") (укр "остача") (san "avasiṣṭa") (en "remainder") (lisp "REMAINDER") (sym "\"%\"") (semantics "remainder left by integer division") (def ()))
   ("010101" (ук "нсд") (укр "найбільший-спільний-дільник") (san "mahattama-samāpavartaka") (en "gcd") (lisp "GCD") (sym "\"%н\"") (semantics "greatest common divisor of two integers") (def ()))
