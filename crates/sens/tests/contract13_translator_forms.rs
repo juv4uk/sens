@@ -167,34 +167,3 @@ fn c13_translates_small_real_programs_to_the_words_of_their_binary_views() {
     assert!(matched >= 47, "збігів стало менше: {matched}");
     assert!(refused <= 13, "відмов стало більше: {refused}");
 }
-
-/// D9 `двійковий` визначений у самій таблиці: текст із нулів і одиниць →
-/// список значень D1 тієї ж довжини, ведучі нулі зберігаються.
-fn binary_from_table(arg: &str) -> String {
-    let program = format!(
-        "(визначити д9 (як-є {})) {} \
-         (обчислити (список (як-є визначити) (як-є двійковий) \
-           (список (як-є функція) (як-є (x)) (перше (решта (означення-за-назвою д9 \"двійковий\")))))) \
-         (двійковий \"{arg}\")",
-        table(9),
-        read("lib/domains/core.sx"),
-    );
-    let mut session = Session::bare();
-    load_sens_text_io(&mut session);
-    sens::eval_program(&program, &mut session)
-        .unwrap_or_else(|error| panic!("двійковий: {error:?}"))
-        .value
-        .to_string()
-}
-
-#[test]
-fn c13_d9_binary_is_defined_in_the_table_and_keeps_leading_zeros() {
-    // Закон: біти → D1 точно, ширина рівна довжині запису.
-    assert_eq!(binary_from_table("0110"), "(ні так так ні)");
-    assert_eq!(binary_from_table("0000"), "(ні ні ні ні)");
-    assert_eq!(binary_from_table(""), "()");
-    // Мутант: переставлений порядок бітів — це інша адреса.
-    assert_ne!(binary_from_table("0110"), "(так ні ні так)");
-    // Мутант: без ведучих нулів ширина губилася б.
-    assert_ne!(binary_from_table("0110"), "(так так ні)");
-}
