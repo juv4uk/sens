@@ -685,3 +685,160 @@ fn the_library_source_works_where_the_stale_image_does_not() {
         ),)),
         "рядок? для source-loaded читати-файл має повернути точний D1:1"    );
 }
+
+
+fn domain_table_definition_bodies(source: &str) -> std::collections::HashMap<String, String> {
+    let mut result = std::collections::HashMap::new();
+    for line in source.lines() {
+        let Some((prefix, suffix)) = line.rsplit_once(" (def ") else {
+            continue;
+        };
+        let Some(body) = suffix.strip_suffix("))") else {
+            continue;
+        };
+        let Some(key_start) = prefix.find("(\"").map(|index| index + 2) else {
+            continue;
+        };
+        let Some(key_len) = prefix[key_start..].find('"') else {
+            continue;
+        };
+        result.insert(
+            prefix[key_start..key_start + key_len].to_string(),
+            body.to_string(),
+        );
+    }
+    result
+}
+
+fn d10_yaml_definition_bodies(source: &str) -> std::collections::HashMap<String, String> {
+    let mut result = std::collections::HashMap::new();
+    for line in source.lines() {
+        let fields: Vec<_> = line.split('|').map(str::trim).collect();
+        if fields.len() != 9
+            || fields[0].len() != 10
+            || !fields[0].bytes().all(|byte| byte == b'0' || byte == b'1')
+        {
+            continue;
+        }
+        result.insert(fields[0].to_string(), fields[8].to_string());
+    }
+    result
+}
+
+#[test]
+fn c13_first_30_d10_selector_definitions_are_explicit_in_yaml_and_match_sx() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
+    let yaml = std::fs::read_to_string(root.join("d10.yaml"))
+        .expect("D10 YAML source must be present");
+    let table = std::fs::read_to_string(root.join("d10.sx"))
+        .expect("D10 generated SENS image must be present");
+
+    let selectors = selector_rows(&table);
+    assert_eq!(selectors.len(), 256, "D10 selector image must contain 256 paths");
+
+    let yaml_definitions = d10_yaml_definition_bodies(&yaml);
+    let image_definitions = domain_table_definition_bodies(&table);
+    let mut verified = 0usize;
+
+    for (key, name) in selectors.iter().take(30) {
+        let source_definition = yaml_definitions
+            .get(key)
+            .unwrap_or_else(|| panic!("D10:{key} {name}: YAML row is missing"));
+        assert!(
+            !source_definition.is_empty() && source_definition != "()",
+            "D10:{key} {name}: source YAML must own the definition"
+        );
+        let image_definition = image_definitions
+            .get(key)
+            .unwrap_or_else(|| panic!("D10:{key} {name}: generated definition is missing"));
+        assert_eq!(
+            source_definition, image_definition,
+            "D10:{key} {name}: YAML source and generated SENS image must agree"
+        );
+        verified += 1;
+    }
+
+    assert_eq!(verified, 30, "the first D10 source batch must be explicit");
+}
+
+fn d10_yaml_definition_bodies(source: &str) -> std::collections::HashMap<String, String> {
+    let mut result = std::collections::HashMap::new();
+    for line in source.lines() {
+        let fields: Vec<_> = line.split('|').map(str::trim).collect();
+        if fields.len() != 9
+            || fields[0].len() != 10
+            || !fields[0].bytes().all(|byte| byte == b'0' || byte == b'1')
+        {
+            continue;
+        }
+        result.insert(fields[0].to_string(), fields[8].to_string());
+    }
+    result
+}
+
+fn d10_image_definition_bodies(source: &str) -> std::collections::HashMap<String, String> {
+    let mut result = std::collections::HashMap::new();
+    for line in source.lines() {
+        let Some((prefix, suffix)) = line.rsplit_once(" (def ") else {
+            continue;
+        };
+        let Some(body) = suffix.strip_suffix("))") else {
+            continue;
+        };
+        let Some(key_start) = prefix.find("(\"").map(|index| index + 2) else {
+            continue;
+        };
+        let Some(key_len) = prefix[key_start..].find('"') else {
+            continue;
+        };
+        result.insert(prefix[key_start..key_start + key_len].to_string(), body.to_string());
+    }
+    result
+}
+
+fn d10_d1(value: u8) -> Value {
+    Value::DomainIdentity(sens::DomainIdentity::D1(
+        sens::PredicateBit::from_word(
+            sens::Bit1::new(value).expect("canonical D1 bit"),
+        ),
+    ))
+}
+
+#[test]
+fn c13_all_256_d10_selector_definitions_are_explicit_in_yaml_and_match_sx() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
+    let yaml = std::fs::read_to_string(root.join("d10.yaml"))
+        .expect("D10 YAML source must be present");
+    let table = std::fs::read_to_string(root.join("d10.sx"))
+        .expect("D10 generated SENS image must be present");
+    let selectors = selector_rows(&table);
+    assert_eq!(selectors.len(), 256, "D10 selector image must contain 256 paths");
+
+    let source = d10_yaml_definition_bodies(&yaml);
+    let image = d10_image_definition_bodies(&table);
+    for (key, name) in selectors {
+        let expected = source.get(&key)
+            .unwrap_or_else(|| panic!("D10:{key} {name}: YAML selector missing"));
+        assert!(!expected.is_empty() && expected != "()",
+            "D10:{key} {name}: YAML selector definition must be explicit");
+        let actual = image.get(&key)
+            .unwrap_or_else(|| panic!("D10:{key} {name}: image selector missing"));
+        assert_eq!(expected, actual, "D10:{key} {name}: YAML/SX drift");
+    }
+}
+
+#[test]
+fn c13_d10_selector_composition_law_and_mutant_are_opposite_d1_values() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/semantic");
+    for (file, expected) in [
+        ("d10-selector-composition-law.lisp", d10_d1(1)),
+        ("d10-selector-composition-mutant.lisp", d10_d1(0)),
+    ] {
+        let source = std::fs::read_to_string(root.join(file))
+            .unwrap_or_else(|error| panic!("cannot read {file}: {error}"));
+        let mut session = Session::bare();
+        let result = sens::eval_program(&source, &mut session)
+            .unwrap_or_else(|error| panic!("{file} did not execute as SENS: {error:?}"));
+        assert_eq!(result.value, expected, "{file} returned the wrong D1 verdict");
+    }
+}
