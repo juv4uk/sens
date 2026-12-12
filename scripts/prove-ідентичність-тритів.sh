@@ -11,8 +11,8 @@ if [[ ! -x "$cli" ]]; then
   printf 'REGRESSION test_id=%s actual=executor-missing\n' "$id" >&2; exit 1
 fi
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-printf '1\n' > "$tmp/expected-positive"
-printf '0\n' > "$tmp/expected-negative"
+printf 'так\n' > "$tmp/expected-positive"
+printf 'ні\n' > "$tmp/expected-negative"
 if ! timeout 45s "$cli" --t5m-files lib/твердження.lisp "$law" > "$tmp/actual" 2>"$tmp/err"; then
   printf 'REGRESSION id=%s layer=positive actual=execution-error\n' "$id" >&2
   cat "$tmp/err" >&2

@@ -22,8 +22,8 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 cat "$lib" "$positive" > "$tmp/positive.lisp"
 cat "$lib" "$mutant" > "$tmp/mutant.lisp"
-printf '1\n' > "$tmp/expected"
-printf '0\n' > "$tmp/expected-mutant"
+printf 'так\n' > "$tmp/expected"
+printf 'ні\n' > "$tmp/expected-mutant"
 printf 'NATIVE_SENS_EXECUTOR id=%s\n' "$id"
 if ! "$cli" "$tmp/positive.lisp" > "$tmp/actual" 2> "$tmp/err"; then
   printf 'REGRESSION id=%s actual=execution-error\n' "$id" >&2
