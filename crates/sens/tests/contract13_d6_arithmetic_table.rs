@@ -26,6 +26,8 @@ fn c13_d6_four_short_arithmetic_definitions_execute_from_the_table() {
         ("відняти-1", "4", "3"),
         ("змінити-знак", "4", "-4"),
         ("модуль", "(відняти 0 4)", "4"),
+        ("модуль", "4", "4"),
+        ("модуль", "0", "0"),
     ];
 
     for (name, input, expected) in cases {
