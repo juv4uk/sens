@@ -6,14 +6,14 @@ cli="${1:-target/debug/sens}"
 id=d8-products-main
 law=tests/semantic/d8-products-main-laws.lisp
 mutant=tests/semantic/d8-products-main-mutant.lisp
-expected_verdict=1
+expected_verdict=так
 if [[ ! -f "$law" ]]; then
   law=tests/semantic/d8-acons-swapped-main-laws.lisp
   # The fallback is a three-case positive/negative witness, not the older
   # one-bit products law: empty, non-empty, and swapped-order rejection.
   # Compare the full SENS result so the negative witness cannot be dropped.
   if [[ -f "$law" ]]; then
-    expected_verdict='(1 1 0)'
+    expected_verdict='(так так ні)'
   fi
 fi
 if [[ ! -x "$cli" ]]; then
