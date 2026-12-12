@@ -107,6 +107,8 @@ run_case d2-laziness-positive ТАК tests/semantic/d2-cond-laziness-law.lisp
 run_case d2-laziness-negative НІ tests/semantic/d2-cond-laziness-mutant.lisp
 run_case d4-lambda-positive ТАК tests/semantic/d4-lambda-application-law.lisp
 run_case d4-lambda-negative НІ tests/semantic/d4-lambda-application-mutant.lisp
+run_case d4-null-predicate-positive ТАК tests/semantic/d4-null-predicate-law.lisp
+run_case d4-null-predicate-negative НІ tests/semantic/d4-null-predicate-mutant.lisp
 run_case d5-arithmetic-positive ТАК tests/semantic/d5-arithmetic-native-t5m-law.lisp
 run_case d5-arithmetic-negative НІ tests/semantic/d5-arithmetic-native-t5m-mutant.lisp
 # Fundamental D1/D2/D3 truth is decided inside executable SENS programs.
