@@ -159,6 +159,30 @@ pub enum CoreProfile {
 /// переросте.
 const ARENA_HANDLES_HWM_FLOOR: usize = 2048;
 
+/// Типова межа нехвостової рекурсії оцінювача: помітно нижча за глибину, на якій
+/// 8-МіБ стек Rust переповнюється. Читач обмежує структуру 768.
+const DEFAULT_MAX_EVAL_DEPTH: usize = 1024;
+
+/// Процесна типова межа, яку може підняти виконуваний файл, що сам запустив
+/// оцінювач на потоці з великим стеком. `0` — не задано, діє `DEFAULT_MAX_EVAL_DEPTH`.
+static PROCESS_MAX_EVAL_DEPTH: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
+
+/// Задає типову межу глибини нехвостової рекурсії для всіх сесій процесу, яким
+/// не задано `with_max_eval_depth`. **Викликати лише після того, як оцінювач
+/// працюватиме на потоці зі стеком, достатнім для цієї глибини** (у debug-збірці
+/// один рівень коштує до ~5 КіБ стека, у release менше).
+pub fn set_process_max_eval_depth(depth: usize) {
+    PROCESS_MAX_EVAL_DEPTH.store(depth, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn process_max_eval_depth() -> usize {
+    match PROCESS_MAX_EVAL_DEPTH.load(std::sync::atomic::Ordering::Relaxed) {
+        0 => DEFAULT_MAX_EVAL_DEPTH,
+        depth => depth,
+    }
+}
+
 /// Shared session state: the opt-in resource/capability limits plus the print
 /// transcript, allocated once per session and shared by every lexical child.
 #[derive(Debug)]
@@ -175,6 +199,8 @@ struct SessionState {
     /// накопичує кадри. Без межі це дає abort переповнення стеку — не
     /// `LanguageError`, а вбитий процес, ще до вичерпання бюджету кроків.
     eval_depth: usize,
+    /// Межа глибини нехвостової рекурсії; `None` — типова `DEFAULT_MAX_EVAL_DEPTH`.
+    max_eval_depth: Option<usize>,
     /// Опт-ін перемикач арени для `cons`. Коли ввімкнено, єдина точка
     /// алокації `cons_values` виділяє комірку в `arena` і читає значення
     /// назад крізь арену. Вимкнено — подання `Value::Pair(Rc<PairNode>)`
@@ -235,6 +261,7 @@ impl Default for SessionState {
             cons_count: 0,
             eval_steps_remaining: None,
             eval_depth: 0,
+            max_eval_depth: None,
             // Арена — ТИПОВЕ подання `cons`: кожна сесія народжується з
             // увімкненим швом арени. `Rc`-подання `Value` лишається
             // незмінним; арена стоїть поверх нього.
@@ -321,6 +348,17 @@ impl Environment {
             .monotonic_clock
             .as_ref()
             .map(|clock| clock.monotonic_nanoseconds())
+    }
+
+    /// Піднімає межу глибини нехвостової рекурсії оцінювача (типово 1024).
+    ///
+    /// **Викликач відповідає за стек.** Межа 1024 підібрана під 8-МіБ стек Rust;
+    /// більшу межу можна ставити лише тоді, коли оцінювач справді працює на
+    /// потоці з відповідно більшим стеком, інакше замість названої помилки
+    /// процес буде вбито переповненням стеку.
+    pub fn with_max_eval_depth(self, depth: usize) -> Self {
+        self.2.borrow_mut().max_eval_depth = Some(depth);
+        self
     }
 
     /// Opts this session into a maximum `cons` allocation count — past it,
@@ -537,9 +575,9 @@ impl Environment {
         // 1024 — компроміс: достатньо для реальних нехвостових програм, і
         // помітно нижче за глибину, на якій 8-МіБ стек Rust переповнюється.
         // Читач обмежує структуру 768, тож ця межа не має ламати наявні дані.
-        const MAX_EVAL_DEPTH: usize = 1024;
         let mut state = self.2.borrow_mut();
-        if state.eval_depth >= MAX_EVAL_DEPTH {
+        let max_depth = state.max_eval_depth.unwrap_or_else(process_max_eval_depth);
+        if state.eval_depth >= max_depth {
             return Err(());
         }
         state.eval_depth += 1;
