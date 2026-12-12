@@ -523,7 +523,37 @@ fn explicit_repl_surface_flag(args: &[String]) -> bool {
         .any(|arg| arg == "--surface" || arg.starts_with("--surface="))
 }
 
+/// Стек потоку оцінювача CLI. Головний потік ОС має лише 1–8 МіБ (на Windows 1 МіБ):
+/// нехвостова рекурсія глибини ~900 переповнювала його й убивала процес замість
+/// названої помилки. 256 МіБ — віртуальна пам'ять, фізично займається лише за потреби.
+const CLI_EVALUATOR_STACK_BYTES: usize = 256 * 1024 * 1024;
+
+/// Межа глибини нехвостової рекурсії для CLI. Поки ~5 КіБ стека на рівень у debug
+/// (виміряно), 8192 рівні займають ~40 МіБ із 256 МіБ — із запасом на складніші форми.
+const CLI_MAX_EVAL_DEPTH: usize = 8192;
+
 fn main() {
+    let worker = std::thread::Builder::new()
+        .name("sens-cli".into())
+        .stack_size(CLI_EVALUATOR_STACK_BYTES)
+        .spawn(|| {
+            sens::set_process_max_eval_depth(CLI_MAX_EVAL_DEPTH);
+            run_cli();
+        });
+    match worker {
+        Ok(handle) => {
+            if handle.join().is_err() {
+                process::exit(101);
+            }
+        }
+        Err(error) => {
+            eprintln!("не вдалося запустити потік оцінювача з великим стеком: {error}");
+            process::exit(1);
+        }
+    }
+}
+
+fn run_cli() {
     // Physical .sens is the exact binary entrypoint and needs no legacy
     // bootstrap or ambient host capabilities. Reject extra flags instead of
     // silently interpreting its bytes as textual Lisp.
