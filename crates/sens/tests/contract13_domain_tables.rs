@@ -45,6 +45,30 @@ fn c13_all_four_nonempty_d4_definitions_execute_from_the_table() {
 }
 
 #[test]
+fn c13_d4_null_predicate_definition_executes_from_the_table() {
+    let (table, core) = domain_table_and_core(4);
+    let cases = [
+        ("(як-є ())", 1, "empty list must satisfy D4:порожнє?"),
+        ("(список 7)", 0, "non-empty list must not satisfy D4:порожнє?"),
+    ];
+
+    for (input, expected_bit, message) in cases {
+        let program = format!(
+            "(визначити таблиця (як-є {table})) {core} (визначити тіло (перше (решта (означення-за-назвою таблиця \"порожнє?\")))) (визначити x {input}) (обчислити тіло)"
+        );
+        let mut session = Session::bare();
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("SENS did not execute D4 порожнє?: {error:?}"));
+        let expected = Value::DomainIdentity(sens::DomainIdentity::D1(
+            sens::PredicateBit::from_word(
+                sens::Bit1::new(expected_bit).expect("canonical D1 predicate bit"),
+            ),
+        ));
+        assert_eq!(result.value, expected, "{message}");
+    }
+}
+
+#[test]
 fn c13_projection_names_resolve_to_one_coordinate_and_unknown_names_fail_closed() {
     let (table, core) = domain_table_and_core(4);
     for name in ["друге", "ādi-śeṣa", "cadr", "CADR"] {
