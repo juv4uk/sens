@@ -1,4 +1,71 @@
-# Contract 13 · досьє готовності до переходу
+# Contract 13 · поточний реєстр готовності до cutover
+
+Дата оновлення: 12 грудня 2026 · база `main@f4d02afdbe5cb49fa2308d6b43f53eeca4a7b3d3`.
+
+**Статус:** Contract 13 нормативно ратифіковано власником 2026-12-12. Перехід production на C13 **НЕ ВИКОНАНО**. Ратифікація — не доказ готовності Translator, Compiler, schema чи runtime. Активний виконуваний маршрут лишається C12/T5M, доки окремий cutover не пройде всі потрібні acceptance-свідки.
+
+## 1. Поточний стан
+
+| Область | Стан | Фактична межа |
+|---|---|---|
+| Нормативний Contract 13 | РАТИФІКОВАНО | `contracts/language-contract-13-proposal.lisp`: `ratified-by-owner`, дата 2026-12-12 |
+| Доменні таблиці | ЧАСТКОВО | 2 558 координат; D4–D6/D8–D10 мають 477 непорожніх із 1 904 функціональних `def`; 1 427 порожніх |
+| Domain Table 2 / trust root | НЕ ВИКОНАНО | повна схема, канонічна серіалізація, manifest/root validation та довірена межа не доведені |
+| Law/proof/dependencies/admission | НЕ ВИКОНАНО | наявність `def` не доводить закон, proof closure, точні залежності або admission |
+| SENS public reader | ЧАСТКОВО | читає поточні `.sx` і виконує деякі визначення; повна перевірка v2/closure/resource bounds не доведена |
+| Whole-program Translator | ЧАСТКОВО | є SENS route/forms prototype та Zig reference; повний C13 atomic ProgramTritStream і parity не доведені |
+| Compiler K13.5 | НЕ ВИКОНАНО | немає доведеного standalone executable, фактичного запуску та незалежного SENS result/error parity |
+| C0–C1–C2 fixed point | НЕ ВИКОНАНО | залежить від Translator та Compiler |
+| Capability/resource/ByteSequence ABI | НЕ ВИКОНАНО | є host byte-I/O bootstrap; тип ByteSequence, chunking, bounds і target adapters не завершені |
+| UTF-8 ownership | BOOTSTRAP | Rust host ще декодує текст на частині file-reader шляху; повний SENS/host parity і зняття BOOTSTRAP не доведені |
+| Physical Language Image / ESP32 | NOT_VERIFIED | layout, desktop/device image parity, resource budget і фізичне board proof не завершені |
+| C12 test-history migration | НЕ ВИКОНАНО | inventory/classification/replacement/archival map і replacement witnesses мають бути завершені до retirement відповідних старих gates |
+| Exact-head CI | НЕ ПІДТВЕРДЖЕНО | main ratification SHA має запущені CI/Archive Scanner; на момент оновлення обов'язкові runs ще не завершені |
+
+## 2. Точний облік визначень
+
+Стан main за доменними `.sx`:
+
+| Домен | Рядків | Непорожній `def` | Порожній `def` | Примітка |
+|---|---:|---:|---:|---|
+| D1–D3 | 14 | 0 | 14 | базові координати; це не прогалини похідних функцій |
+| D4 | 16 | 5 | 11 | чотири селектори та одне додаткове тіло; тіла ще потребують перевірки |
+| D5 | 32 | 8 | 24 | похідні селектори |
+| D6 | 64 | 16 | 48 | похідні селектори |
+| D7 | 128 | 0 | 128 | текст/дані, не функціональні записи |
+| D8 | 256 | 64 | 192 | похідні селектори |
+| D9 | 512 | 128 | 384 | похідні селектори |
+| D10 | 1 024 | 256 | 768 | похідні селектори |
+| D11 | 512 | 512 | 0 | наявне вікно селекторів 512/512 |
+| **Разом** | **2 558** | **989** | **1 569** | 477 непорожніх функціональних тіл у D4–D6/D8–D10; 1 427 функціональних прогалин |
+
+Лічильник відображає фізичну наявність `def`, а не коректність, виконуваність чи admission. Коротку композицію записувати лише за наявної поверхні та підтвердженого закону; те, що потребує нового примітива, лишати `(def ())` з причиною. Не прирівнювати всі порожні клітинки D1–D3/D7 до відсутніх функцій.
+
+## 3. Порядок завершення
+
+1. **Завершити визначення D4–D10 малими незалежними порціями.** Для кожного тіла — перевірка source→generated `.sx`, один SENS law + mutant на групу й table-driven виконання з фактичної таблиці. Відхиляти довгі, непідтверджені або примітивозалежні тіла.
+2. **Завершити Domain Table 2 та public reader.** Узгодити просте визначення в рядку з обов'язковими полями Contract 13; SENS повинен сам перевіряти ширини/координати, дублікати, неоднозначні поверхні, кореневу ідентичність, закони, proof/dependency/admission closure і ресурсні обмеження.
+3. **Закрити canonical serialization і trust root.** Жоден digest не є ідентичністю SENS-коду; механізм цілісності образу має бути відокремлений від exact-domain identity.
+4. **Довести SENS-native whole-program Translator.** Один повний людський SENS-program → один логічний ProgramTritStream або одна структурована помилка; трит 2 — word separator, EOF після останнього separator; без часткового output і без зміни семантичного порядку.
+5. **Довести Compiler K13.5.** З українського SENS-source через SENS reader, canonical image, Translator і verifier до standalone executable; виконати його та порівняти результат і помилки з незалежним SENS oracle.
+6. **Довести C0–C1–C2 fixed point** на однаковому Language Image та точному бітовому результаті.
+7. **Завершити capability/resource та файловий ABI.** ByteSequence, bounded/chunked I/O, помилки, permissions та host/ESP32 adapters; знімати Rust UTF-8 BOOTSTRAP лише після парних мовних свідків.
+8. **Завершити migration map і фізичну переносимість.** Зберегти provenance старих тестів, створити replacement witnesses, довести однаковий Language Image і ресурси на desktop/ESP32.
+9. **Cutover production окремим PR.** Тільки після exact-head CI PASS, фактичного standalone executable proof, усіх активних consumers, rollback plan і перевірки release gates. До того C12/T5M не прибирати.
+
+## 4. Правила статусу
+
+- `queued`, `in_progress`, `skipped`, відсутній job або CI на іншому SHA — не PASS.
+- Немає доказу — `NOT_VERIFIED`; не вигадувати primitive, law, proof, capability, resource bound або board support.
+- Ратифікація Contract 13 уже завершена; наступна власницька дія не потрібна для реалізації. Cutover — інша інженерна подія й не відбувається автоматично.
+- Цей документ замінює pre-ratification оцінку нижче в попередній версії; датовані checkpoints лишаються provenance, а не чинний лічильник.
+
+---
+
+## Архівований pre-ratification зріз
+
+Нижченаведений текст збережено як історичне досьє до ратифікації 2026-12-12. Його числа, запити до власника та формулювання «до ратифікації» не є чинним станом. Актуальний реєстр — розділи 1–4 вище.
+
 
 Дата: 12 грудня 2026 · база `main@572caeca23`.
 Статус: **підготовка до рішення власника**. Цей файл не ратифікує Contract 13,
