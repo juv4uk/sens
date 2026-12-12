@@ -24,6 +24,14 @@ fn sens_byte_list(bytes: &[u8]) -> String {
     }
 }
 
+fn matches_expected_verdict(result: &Result<String, String>, valid: bool) -> bool {
+    match result {
+        Ok(value) if valid => value.starts_with("(decoded "),
+        Ok(value) => value == "(rejected invalid-utf8)",
+        Err(_) => false,
+    }
+}
+
 #[test]
 fn utf8_host_reader_matches_sens_source_decoder_for_valid_and_invalid_corpus() {
     // One file per byte vector exercises the actual host capability. The same
@@ -38,24 +46,24 @@ fn utf8_host_reader_matches_sens_source_decoder_for_valid_and_invalid_corpus() {
     }
     std::fs::create_dir_all(&root).expect("UTF-8 parity directory must be created");
 
-    let corpus: &[(&str, &[u8])] = &[
-        ("empty", &[]),
-        ("ascii", b"SENS ASCII\0\n"),
-        ("two-byte", &[0xC2, 0xA2]),
-        ("three-byte", &[0xE2, 0x82, 0xAC]),
-        ("four-byte", &[0xF0, 0x9F, 0x8C, 0x8D]),
-        ("truncated-two-byte", &[0xC2]),
-        ("truncated-three-byte", &[0xE2, 0x82]),
-        ("truncated-four-byte", &[0xF0, 0x9F, 0x8C]),
+    let corpus: &[(&str, &[u8], bool)] = &[
+        ("empty", &[], true),
+        ("ascii", b"SENS ASCII\\0\\n", true),
+        ("two-byte", &[0xC2, 0xA2], true),
+        ("three-byte", &[0xE2, 0x82, 0xAC], true),
+        ("four-byte", &[0xF0, 0x9F, 0x8C, 0x8D], true),
+        ("truncated-two-byte", &[0xC2], false),
+        ("truncated-three-byte", &[0xE2, 0x82], false),
+        ("truncated-four-byte", &[0xF0, 0x9F, 0x8C], false),
         // A new lead byte appears where the previous sequence requires a
         // continuation byte; this must not be silently resynchronized.
-        ("overlapped-sequence", &[0xE2, 0x82, 0xC2, 0xA2]),
-        ("bad-continuation", &[0xE2, 0x28, 0xA1]),
-        ("overlong-two-byte", &[0xC0, 0xAF]),
-        ("overlong-three-byte", &[0xE0, 0x80, 0xAF]),
-        ("surrogate", &[0xED, 0xA0, 0x80]),
-        ("above-unicode-maximum", &[0xF4, 0x90, 0x80, 0x80]),
-        ("isolated-continuation", &[0x80]),
+        ("overlapped-sequence", &[0xE2, 0x82, 0xC2, 0xA2], false),
+        ("bad-continuation", &[0xE2, 0x28, 0xA1], false),
+        ("overlong-two-byte", &[0xC0, 0xAF], false),
+        ("overlong-three-byte", &[0xE0, 0x80, 0xAF], false),
+        ("surrogate", &[0xED, 0xA0, 0x80], false),
+        ("above-unicode-maximum", &[0xF4, 0x90, 0x80, 0x80], false),
+        ("isolated-continuation", &[0x80], false),
     ];
 
     let mut session = Session::bare();
@@ -63,13 +71,13 @@ fn utf8_host_reader_matches_sens_source_decoder_for_valid_and_invalid_corpus() {
 
     let mut mismatches = Vec::new();
 
-    for (index, (name, bytes)) in corpus.iter().enumerate() {
+    for (index, (name, bytes, valid)) in corpus.iter().enumerate() {
         let file_path = root.join(format!("{index:02}-{name}.bin"));
         std::fs::write(&file_path, bytes)
             .unwrap_or_else(|error| panic!("fixture {name} must be written: {error}"));
 
         let host_program = format!(
-            "(читати-сирий-текст-файла \"{}\")",
+            "(читати-сирий-текст-файла \\"{}\\")",
             source_path(&file_path)
         );
         let byte_expression = sens_byte_list(bytes);
@@ -82,11 +90,19 @@ fn utf8_host_reader_matches_sens_source_decoder_for_valid_and_invalid_corpus() {
         let sens_result = sens::eval_program(&sens_program, &mut session)
             .map(|result| result.value.to_string());
 
-        if host_result != sens_result {
+        let expected = if *valid {
+            "decoded text"
+        } else {
+            "(rejected invalid-utf8)"
+        };
+        if host_result != sens_result
+            || !matches_expected_verdict(&host_result, *valid)
+            || !matches_expected_verdict(&sens_result, *valid)
+        {
             // Keep every mismatch in the test log instead of stopping at the
             // first one. This makes differences visible for the whole corpus.
             let mismatch = format!(
-                "{name} bytes={bytes:02x?}: host={host_result:?}, SENS={sens_result:?}"
+                "{name} bytes={bytes:02x?}, expected={expected}: host={host_result:?}, SENS={sens_result:?}"
             );
             eprintln!("UTF8_PARITY_MISMATCH {mismatch}");
             mismatches.push(mismatch);
@@ -98,8 +114,8 @@ fn utf8_host_reader_matches_sens_source_decoder_for_valid_and_invalid_corpus() {
 
     assert!(
         mismatches.is_empty(),
-        "UTF-8 host/SENS parity mismatches ({}):\n{}",
+        "UTF-8 host/SENS parity mismatches ({}):\\n{}",
         mismatches.len(),
-        mismatches.join("\n")
+        mismatches.join("\\n")
     );
 }
