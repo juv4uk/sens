@@ -45,6 +45,50 @@ fn c13_all_four_nonempty_d4_definitions_execute_from_the_table() {
 }
 
 #[test]
+fn c13_d9_vector_count_definition_executes_from_the_table() {
+    let (table, core) = domain_table_and_core(9);
+    let vector = "(сполучити 3 (список 1 (як-є б) 2 (список 0 (як-є а) 1 (як-є ()) (як-є ())) (список 2 (як-є в) 1 (як-є ()) (як-є ()))))";
+    let program = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (визначити x {vector}) \
+         (визначити тіло (перше (решта (означення-за-назвою таблиця \"вектор-кількість\")))) \
+         (обчислити тіло)"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("D9:101010111 table body did not execute: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "3",
+        "D9:101010111 must return the vector count, not the root node index"
+    );
+}
+
+#[test]
+fn c13_d9_vector_count_sens_law_and_mutant_are_opposite_d1_values() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/semantic");
+    let yes = Value::DomainIdentity(sens::DomainIdentity::D1(
+        sens::PredicateBit::from_word(sens::Bit1::new(1).expect("canonical D1 yes bit")),
+    ));
+    let no = Value::DomainIdentity(sens::DomainIdentity::D1(
+        sens::PredicateBit::from_word(sens::Bit1::new(0).expect("canonical D1 no bit")),
+    ));
+
+    for (file, expected) in [
+        ("d9-vector-count-table-law.lisp", yes),
+        ("d9-vector-count-table-mutant.lisp", no),
+    ] {
+        let path = root.join(file);
+        let source = std::fs::read_to_string(&path)
+            .unwrap_or_else(|error| panic!("cannot read {file}: {error}"));
+        let mut session = Session::bare();
+        let result = sens::eval_program(&source, &mut session)
+            .unwrap_or_else(|error| panic!("{file} did not execute as SENS: {error:?}"));
+        assert_eq!(result.value, expected, "{file} returned the wrong D1 verdict");
+    }
+}
+
+#[test]
 fn c13_projection_names_resolve_to_one_coordinate_and_unknown_names_fail_closed() {
     let (table, core) = domain_table_and_core(4);
     for name in ["друге", "ādi-śeṣa", "cadr", "CADR"] {
