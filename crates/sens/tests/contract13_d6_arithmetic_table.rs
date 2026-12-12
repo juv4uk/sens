@@ -47,6 +47,37 @@ fn c13_d6_four_short_arithmetic_definitions_execute_from_the_table() {
 }
 
 #[test]
+fn c13_d6_acons_definition_executes_from_the_table() {
+    let (table, core, core4) = d6_table_core_and_core4();
+    let bootstrap = format!(
+        "(визначити таблиця (як-є {table})) {core} {core4} \
+         (визначити x (як-є ((старий дані)))) \
+         (визначити ключ (як-є новий)) \
+         (визначити значення (як-є значення)) \
+         (визначити тіло (перше (решта (означення-за-назвою таблиця \"додати-асоціацію\"))))"
+    );
+    let mut session = Session::bare();
+    sens::eval_program(&bootstrap, &mut session)
+        .unwrap_or_else(|error| panic!("D6 ACONS bootstrap failed: {error:?}"));
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/semantic");
+    for (file, expected) in [
+        ("d6-acons-law.lisp", d1(1)),
+        ("d6-acons-mutant.lisp", d1(0)),
+    ] {
+        let source = std::fs::read_to_string(root.join(file))
+            .unwrap_or_else(|error| panic!("cannot read {file}: {error}"));
+        let result = sens::eval_program(&source, &mut session)
+            .unwrap_or_else(|error| panic!("{file} did not execute as SENS: {error:?}"));
+        assert_eq!(result.value, expected, "{file} returned the wrong D1 verdict");
+    }
+
+    let result = sens::eval_program("(обчислити тіло)", &mut session)
+        .unwrap_or_else(|error| panic!("D6 table ACONS body did not execute: {error:?}"));
+    assert_eq!(result.value.to_string(), "((новий значення) (старий дані))");
+}
+
+#[test]
 fn c13_d6_arithmetic_sens_law_and_mutant_return_opposite_d1_values() {
     let lib = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib");
     let core = std::fs::read_to_string(lib.join("domains/core.sx"))
