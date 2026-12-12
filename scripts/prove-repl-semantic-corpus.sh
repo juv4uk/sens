@@ -161,8 +161,10 @@ run_case tail-recursion-negative НІ tests/semantic/d4-proper-list-recursion-mu
 # виклики, а не лише структурний обхід списку.
 run_case tail-state-recursion-positive ТАК tests/semantic/d6-scan-tail-state-law.lisp lib/core4.lisp
 run_case tail-state-recursion-negative НІ tests/semantic/d6-scan-tail-state-mutant.lisp lib/core4.lisp
+run_case d10-selector-positive ТАК tests/semantic/d10-selector-composition-law.lisp
+run_case d10-selector-negative НІ tests/semantic/d10-selector-composition-mutant.lisp
 
-[[ "$verified" -eq 51 ]] || { echo "SENS_REPL_CORPUS_FAIL incomplete=$verified" >&2; exit 1; }
+[[ "$verified" -eq 53 ]] || { echo "SENS_REPL_CORPUS_FAIL incomplete=$verified" >&2; exit 1; }
 run_type_error_case time-mono-ms-negative-input 'перше очікує непорожній список' \
   tests/semantic/time-mono-ms-negative-input.lisp lib/core4.lisp
 echo "SENS_REPL_CORPUS=PASS witnesses=$verified families=25 scope=explicit-current-only extended-semantic-coverage=NOT_VERIFIED"
