@@ -45,6 +45,38 @@ fn c13_all_four_nonempty_d4_definitions_execute_from_the_table() {
 }
 
 #[test]
+fn c13_compact_d4_definitions_execute_from_the_table() {
+    let (table, core) = domain_table_and_core(4);
+    let cases = [
+        ("хибне?", "ні", "так"),
+        ("хибне?", "так", "ні"),
+        ("порожній?", "(як-є ())", "так"),
+        ("порожній?", "ні", "ні"),
+        ("порожній?", "(сполучити так (як-є ()))", "ні"),
+    ];
+
+    for (name, input, expected) in cases {
+        let program = format!(
+            "(визначити таблиця (як-є {table})) {core} (визначити тіло (перше (решта (означення-за-назвою таблиця \"{name}\")))) (визначити x {input}) (обчислити тіло)"
+        );
+        let mut session = Session::bare();
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("SENS did not execute D4 projection {name}: {error:?}"));
+        assert_eq!(result.value.to_string(), expected, "wrong result for {name} / {input}");
+    }
+
+    // LIST's table definition is a variadic closure. APPLY it to an already
+    // evaluated list and require the same ordered proper list back.
+    let list_program = format!(
+        "(визначити таблиця (як-є {table})) {core} (визначити тіло (перше (решта (означення-за-назвою таблиця \"список\")))) (застосувати (обчислити тіло) (список так ні))"
+    );
+    let mut session = Session::bare();
+    let result = sens::eval_program(&list_program, &mut session)
+        .unwrap_or_else(|error| panic!("SENS did not execute D4 LIST definition: {error:?}"));
+    assert_eq!(result.value.to_string(), "(так ні)");
+}
+
+#[test]
 fn c13_projection_names_resolve_to_one_coordinate_and_unknown_names_fail_closed() {
     let (table, core) = domain_table_and_core(4);
     for name in ["друге", "ādi-śeṣa", "cadr", "CADR"] {
