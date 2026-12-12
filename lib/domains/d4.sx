@@ -15,7 +15,7 @@
   ("1001" (ук "друге") (укр "друге") (san "ādi-śeṣa") (en "cadr") (lisp "CADR") (sym "\":пр\"") (semantics "head of the tail of a cons, i.e. its second element") (def (перше (решта x))))
   ("1010" (ук "знайти") (укр "знайти") (san "anveṣaṇa") (en "lookup") (lisp "LOOKUP") (sym "\":;\"") (semantics "find the value bound to a name in an association list") (def (за-умовою ((порожнє? список) (як-є ())) ((тотожне? (перше (перше список)) ключ) (перше список)) (так (знайти ключ (решта список))))))
   ("1011" (ук "зв'язати") (укр "зв'язати") (san "bandha") (en "bind") (lisp "BIND") (sym "\"::\"") (semantics "add or replace a name-value binding in an association list") (def ()))
-  ("1100" (ук "обчислити-умови") (укр "обчислити-умови") (san "krama-vicāraṇa") (en "evcon") (lisp "EVCON") (sym "\"??\"") (semantics "evaluate a conditional: the first clause whose test holds") (def ()))
+  ("1100" (ук "обчислити-умови") (укр "обчислити-умови") (san "krama-vicāraṇa") (en "evcon") (lisp "EVCON") (sym "\"??\"") (semantics "evaluate a conditional: the first clause whose test holds") (def (обчислити (сполучити (як-є за-умовою) x))))
   ("1101" (ук "обчислити-список") (укр "обчислити-список") (san "śreṇī-vicāraṇa") (en "evlis") (lisp "EVLIS") (sym "\"!!\"") (semantics "evaluate every element of a list, left to right") (def ()))
   ("1110" (ук "список") (укр "список") (san "śreṇī") (en "list") (lisp "LIST") (sym "\",\"") (semantics "build a proper list from evaluated arguments") (def ()))
   ("1111" (ук "приєднати") (укр "приєднати") (san "saṅkalana") (en "append") (lisp "APPEND") (sym "\"++\"") (semantics "concatenate lists into one proper list") (def (за-умовою ((порожнє? a) b) (так (сполучити (перше a) (приєднати (решта a) b))))))
