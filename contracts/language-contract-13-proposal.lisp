@@ -161,8 +161,8 @@
        (T5M-as-logical-input . forbidden)
        (semantic-optimization . forbidden)
        (evaluation-order-change . forbidden)
-       (trit-2-meaning . pending-owner-ratification)
-       (EOF-and-framing . pending-owner-ratification)
+       (trit-2-meaning . word-separator-closes-every-word)
+       (EOF-and-framing . stream-ends-after-last-separator)
        (physical-storage . separate-from-logical-stream)))
 
   ; K13.5 — компілятор мусить створити й запустити виконуваний файл.
