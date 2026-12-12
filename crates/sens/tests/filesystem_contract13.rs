@@ -11,7 +11,7 @@ fn source_path(path: &Path) -> String {
         .replace('"', "\\\"")
 }
 #[test]
-fn c13_file_text_io_uses_sens_utf8_decoder_and_preserves_rejections() {
+fn c13_file_text_io_uses_host_utf8_decoder_and_preserves_rejections() {
     let root = std::env::temp_dir().join(format!("sens-c13-file-utf8-{}", std::process::id()));
     std::fs::create_dir_all(&root).expect("temporary directory must be created");
 
