@@ -20,6 +20,9 @@
 
 use sens::Session;
 
+#[path = "contract13_d6_arithmetic_table.rs"]
+mod contract13_d6_arithmetic_table;
+
 #[path = "support/text_io.rs"]
 mod text_io;
 use text_io::load_sens_text_io;
@@ -29,7 +32,7 @@ fn full_rows(n: u32) -> usize {
     1usize << n
 }
 
-/// Нижня межа непорожніх `def` за доменом на 12.12.2026 (сума — 988).
+/// Нижня межа непорожніх `def` за доменом на 12.12.2026 після D6-порції (сума — 992).
 /// Може лише зростати: зменшення — регресія, а не міграція (так
 /// втрачалися чотири D4-тіла в комітах 9 грудня).
 const DEF_FLOOR: [(u32, usize); 11] = [
@@ -38,7 +41,7 @@ const DEF_FLOOR: [(u32, usize); 11] = [
     (3, 0),
     (4, 4),
     (5, 8),
-    (6, 16),
+    (6, 20),
     (7, 0),
     (8, 64),
     (9, 128),
@@ -250,7 +253,7 @@ fn c13_d11_is_an_explicitly_incomplete_working_domain() {
 
 #[test]
 fn c13_definition_counts_never_drop_below_the_recorded_floor() {
-    // ХРАПОВИК. 988 непорожніх `def`: 4 (D4) + 984 похідні селектори c[ad]+r.
+    // ХРАПОВИК. 992 непорожні `def`: 4 (D4), 8 (D5), 20 (D6), інші похідні селектори.
     // Падіння = регресія (генерація вже раз губила D4-тіла).
     let censuses = all_censuses();
     let mut total = 0usize;
@@ -263,7 +266,7 @@ fn c13_definition_counts_never_drop_below_the_recorded_floor() {
         );
         total += c.nonempty_defs;
     }
-    assert!(total >= 988, "усього def {total} < 988");
+    assert!(total >= 992, "усього def {total} < 992");
 }
 
 #[test]
