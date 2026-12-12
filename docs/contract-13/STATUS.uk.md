@@ -1,12 +1,12 @@
 # Contract 13 — стан, координація, наступні кроки
 
-*9 грудня 2026 р. · **РАТИФІКОВАНО ВЛАСНИКОМ 13 грудня 2026 р.** · Contract 12.0 лишається чинною production-владою до окремого cutover*
+*12 грудня 2026 р. · **CONTRACT 13 РАТИФІКОВАНО ВЛАСНИКОМ** · виконуваний маршрут C12/T5M лишається до окремого C13 cutover*
 
-> **Що означає ратифікація, а що ні.** Ратифіковано *контракт як нормативний текст*.
-> Це не означає, що мова вже реалізована. Стан доказів на момент ратифікації:
-> схема рядка v2 — проєкт (PR #6728); домени мають **1424** порожніх означення в `.sx`;
-> Translator і Compiler не доведені; UTF-8 належить Rust-хосту (BOOTSTRAP).
-> Production не перемикається: для цього потрібен окремий cutover PR із доказами й планом відкату.
+> **Межа ратифікації.** Ратифіковано нормативний текст `contracts/language-contract-13-proposal.lisp` (status `ratified-by-owner`, ratified-date `2026-12-12`). Це не означає, що Translator, Compiler або runtime вже завершені. C12/T5M залишається поточним виконуваним маршрутом до окремого, доведеного cutover; автоматично не перемикаємо production, `COMPILER_CONTRACT_VERSION` чи release gates.
+>
+> **Фактичний стан таблиць на `main@f4d02afdbe5cb49fa2308d6b43f53eeca4a7b3d3`:** 2 558 координат; 989 рядків із непорожнім `def`, 1 569 порожніх `def`. Із них 1 427 — функціональні порожні рядки D4–D6/D8–D10 (D4 11, D5 24, D6 48, D8 192, D9 384, D10 768). Ще 142 порожні `def` належать D1–D3 та D7, де `def` не є відсутнім функціональним тілом; D11 має 512/512 наявних селекторних тіл. Наявність тіла не доводить його закон, виконання чи admission.
+>
+> **Не завершено:** Domain Table 2/schema + SENS validation; повна law/proof/dependency/admission closure; capability/resource/ByteSequence і bounded/chunked file ABI; повний SENS-native whole-program Translator; standalone Compiler і C0–C1–C2 fixed-point; повна історизація C12-свідків; фізичний Language Image/ESP32 proof. UTF-8 читання тексту ще має Rust BOOTSTRAP-роль. Exact-head CI для ратифікаційного `main` на момент запису не завершився.
 
 ## 1. Ціль
 
