@@ -760,3 +760,7 @@ fn c13_first_30_d10_selector_definitions_are_explicit_in_yaml_and_match_sx() {
 
     assert_eq!(verified, 30, "the first D10 source batch must be explicit");
 }
+
+
+#[path = "contract13_d9_table_definition.rs"]
+mod contract13_d9_table_definition;
