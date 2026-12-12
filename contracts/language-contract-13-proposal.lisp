@@ -1,7 +1,10 @@
-; SENS LANGUAGE CONTRACT 13 — PROPOSAL ONLY.
-; Дата проєкту: 2026-12-09.
-; Цей файл НЕ ратифікований і не змінює production authority.
-; До прямого рішення власника чинним залишається contracts/language-contract-12.lisp.
+; SENS LANGUAGE CONTRACT 13 — РАТИФІКОВАНО ВЛАСНИКОМ 2026-12-12.
+; Дата проєкту: 2026-12-09. Явне рішення власника: «ратифікуй контракт 13».
+; Це нормативний текст Контракту 13. Ім'я файлу «proposal» лишено, щоб не ламати
+; читачі й тести; перейменування — окремий крок.
+; Чинний виконуваний маршрут (contracts/language-contract-12.lisp, T5M) лишається,
+; доки транслятор і компілятор C13 не перейдуть на нього; сумісності зі старим
+; власник вимагатиме лише з релізу 1.0.0.
 ;
 ; Мета: самодостатня SENS-readable драбина доменів + найменше bootstrap-ядро
 ; + цілісний Translator + компілятор, який реально компілює SENS-програми.
@@ -13,14 +16,15 @@
 
 (
   (schema . "sens-language-contract-13/1")
-  (version . "13-proposal")
+  (version . "13")
   (date . "2026-12-09")
-  (status . proposed-awaiting-explicit-owner-ratification)
+  (ratified-date . "2026-12-12")
+  (status . ratified-by-owner)
   (artifact-kind . inert-contract-data)
   (executable-program . no)
   (source-role . SENS-readable-metadata)
-  (owner-decision-requested . yes)
-  (owner-ratification . pending)
+  (owner-decision-requested . no-decided-2026-12-12)
+  (owner-ratification . granted-2026-12-12)
   (production-authority-before-ratification . "contracts/language-contract-12.lisp")
   (supersedes-on-ratification . ("contracts/language-contract-12.lisp"))
   (scope . (
@@ -245,7 +249,9 @@
 
   ; K13.10 — жодного передчасного відключення чинного маршруту.
   (migration-and-cutover
-    . ((contract-12-production-route . keep-until-owner-ratification)
+    . ((contract-12-production-route . keep-until-C13-translator-cutover)
+       (C13-ratified . 2026-12-12)
+       (compatibility-with-C12-and-T5M . owner-requires-only-from-release-1.0.0)
        (T5M . historical-only-after-complete-cutover)
        (all-active-consumers-migrated . required)
        (translator-parity . required)
@@ -253,7 +259,7 @@
        (C0-C1-C2-proof . required)
        (C12-test-history-preserved . required)
        (exact-head-required-ci . pass)
-       (owner-ratification . mandatory)
+       (owner-ratification . granted-2026-12-12)
        (automatic-fallback-to-T5M . forbidden-after-cutover)))
 
   ; K13.11 — порядок роботи та координація.
@@ -270,11 +276,11 @@
        (handoff-requires . (changed-paths candidate-sha checks unresolved-gaps))
        (fake-agent-claims . forbidden)))
 
-  ; Рішення, без яких цей draft не стає нормативним:
-  ; точна схема Domain Table 2, canonical serializer і digest/signature,
-  ; формальна система law/proof, source roles/signatures/capabilities,
-  ; framing/EOF/Trit-2 та фізичне представлення потоку.
-  (open-ratification-items
+  ; Рішення власника 2026-12-12: проста таблиця з визначеннями в рядках;
+  ; трит 2 — розділювач слова, потік закінчується після останнього розділювача.
+  ; Решта пунктів — не умови ратифікації, а робота реалізації; їх закривають
+  ; тестами й кодом під час переходу.
+  (implementation-open-items
     . (domain-table-2-schema
        canonical-serialization-and-trust-root
        law-and-proof-system
@@ -286,5 +292,7 @@
        physical-language-image-layout))
 
   (ratification-gate
-    . (direct-owner-decision required-replacement-witnesses exact-head-ci-pass))
+    . ((direct-owner-decision . granted-2026-12-12)
+       (replacement-witnesses . tracked-at-cutover)
+       (exact-head-ci-pass . tracked-at-cutover)))
 )
