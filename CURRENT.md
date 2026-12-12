@@ -2,7 +2,7 @@
 
 SENS є кінцевою самостійною мовою програмування та цільовою платформою власного компілятора, runtime й екосистеми. Зовнішні мови дозволені як тимчасові bootstrap/reference/research/migration/interop засоби, але не визначають семантику чи кінцеву архітектуру SENS. Самохостинг розвивається поступово; зовнішні компоненти переводяться в historical legacy лише після доведеної SENS-native заміни.
 
-Повна чинна стратегічна директива: [docs/OWNER-DIRECTIVE-SENS-SELFHOSTING.md](docs/OWNER-DIRECTIVE-SENS-SELFHOSTING.md). Вона не змінює Contract 12.0 або інші джерела семантичної влади. Канонічна ідентичність лишається `exact bits + exact domain + admitted/proved law`.
+Повна чинна стратегічна директива: [docs/OWNER-DIRECTIVE-SENS-SELFHOSTING.md](docs/OWNER-DIRECTIVE-SENS-SELFHOSTING.md). Додаткове рішення власника 12.12.2026: Contract 13 ратифіковано; його нормативний текст — [contracts/language-contract-13-proposal.lisp](contracts/language-contract-13-proposal.lisp) (ім'я файлу збережено для сумісності читачів). `language-contract.lisp` та C12/T5M залишаються перехідним production entrypoint до окремого доведеного cutover, а не вищою нормативною владою. Канонічна ідентичність: `exact bits + exact domain + admitted/proved law`.
 
 # CURRENT — where the truth actually lives
 
@@ -37,8 +37,9 @@ This file exists per [`DOC-AUTHORITY-ARCHIVE`](https://github.com/juv4uk/ecosyst
 ## Authority order (highest wins)
 
 1. **Machine-readable language authority**
-   - [`language-contract.lisp`](language-contract.lisp) — compatibility entrypoint; current authority is [`contracts/language-contract-12.lisp`](contracts/language-contract-12.lisp), Contract 12.0, ratified 2026-10-25. Dated statements below that describe Contract 11.9 are historical snapshots.
-   - [`lib/domains/d1.lisp`](lib/domains/d1.lisp) … [`lib/domains/d11.lisp`](lib/domains/d11.lisp) — human-readable domain projections. The active semantic authority is Contract 12.0, not the historical Contract 11.9 summaries retained below. Domain identity, admission to call, and physical execution are distinct; exact domain laws come from the ratified sources, not spelling or width alone. D7 keyboard v2 and D1–D11 inventory details remain in their ratified tables. No aggregate cross-domain table overrides them.
+   - [`contracts/language-contract-13-proposal.lisp`](contracts/language-contract-13-proposal.lisp) — нормативний Contract 13, ратифікований власником 2026-12-12 (`ratified-by-owner`). Ім'я `proposal` збережено для сумісності читачів; статус більше не PROPOSAL.
+   - [`language-contract.lisp`](language-contract.lisp) — compatibility/production entrypoint, який ще несе C12/T5M виконуваний шлях. До окремого доведеного cutover це перехідний маршрут, а не вища нормативна влада над Contract 13.
+   - `lib/domains/dN.yaml` — джерело авторства поточних таблиць і стовпця `def`; `lib/domains/dN.sx` — згенерований SENS-readable образ, який оновлюється штатним генератором. Людиночитаний `lib/domains/dN.lisp` лишається окремою проєкцією/provenance. Domain identity, call admission і physical execution — різні стани; невідоме — `NOT_VERIFIED`.
    - [`lib/surface/semantic-registry.lisp`](lib/surface/semantic-registry.lisp) — migration input only. Existing exact-eight-bit rows are historical crosswalk evidence, not an executable registry or a source of current identity. All live consumers are to move to generated exact-domain ownership; spelling never owns meaning.
    - [`tests/fixtures/conformance.lisp`](tests/fixtures/conformance.lisp) and other admitted executable conformance fixtures — behavior evidence independent of one host implementation.
    - SENS has no universal 256-slot function ontology. Canonical identity is `exact bits + exact domain + admitted/proved law`. Contract 12.0 preserves D1–D11 resident identities, D10 whole-domain authority, and the D12-first numeric decision. It does not claim implementation completeness; legacy SID8/Sens8 runtime removal remains to be verified.
