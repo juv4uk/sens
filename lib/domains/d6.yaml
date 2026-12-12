@@ -54,8 +54,8 @@ rows:
   101101 | поміняти-аргументи | поміняти-аргументи | krama-viparyaya | flip | FLIP | "фл" | return a function that swaps its first two arguments | 
   101110 | згорнути | згорнути | saṅgraha | reduce | REDUCE | "№зг" | fold a list into one value with a binary function | 
   101111 | накопичувати | накопичувати | krama-saṅgraha | scan | SCAN | "№н" | the list of successive accumulator values of a fold | 
-  110000 | взяти | взяти | grahaṇa | take | TAKE | "вз" | the first n elements of a list | 
-  110001 | відкинути | відкинути | tyāga | drop | DROP | "вд" | the list without its first n elements | 
+  110000 | взяти | взяти | grahaṇa | take | TAKE | "вз" | the first n elements of a list |(за-умовою ((нуль? x) (як-є ())) (так (сполучити (перше y) (взяти (зменшити-на-один x) (решта y)))))
+  110001 | відкинути | відкинути | tyāga | drop | DROP | "вд" | the list without its first n elements |(за-умовою ((нуль? x) y) (так (відкинути (зменшити-на-один x) (решта y))))
   110010 | робити | робити | kriyā-punarāvṛtti | do | DO | "дл" | run a loop body repeatedly until the termination test holds | 
   110011 | поки | поки | yāvat-punarāvṛtti | while | WHILE | "пк" | repeat a loop body while the test stays true | 
   110100 | не-більше? | не-більше? | na-adhika | leq? | LEQ | "не-більше?" | true when the first number is not greater than the second |(хибне? (більше? x y))
