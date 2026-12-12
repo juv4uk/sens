@@ -15,7 +15,7 @@
   ("00001001" (ук "підмножина?") (укр "підмножина?") (san "upasamūha") (en "subsetp?") (lisp "SUBSETP") (sym "") (semantics "") (def ()))
   ("00001010" (ук "повторити") (укр "повторити") (san "punarāvṛtti") (en "repeat") (lisp "REPEAT") (sym "") (semantics "") (def ()))
   ("00001011" (ук "залишки+порожнє") (укр "відобразити-залишки-з-порожнім") (san "śeṣa-āvartana-śūnya") (en "maplist*") (lisp "MAPLIST*") (sym "") (semantics "") (def ()))
-  ("00001100" (ук "зменшити-на-1") (укр "зменшити-на-1") (san "eka-hrāsa") (en "1-") (lisp "1-") (sym "") (semantics "") (def ()))
+  ("00001100" (ук "зменшити-на-1") (укр "зменшити-на-1") (san "eka-hrāsa") (en "1-") (lisp "1-") (sym "") (semantics "") (def (відняти x 1)))
   ("00001101" (ук "копіювати-масив") (укр "копіювати-масив") (san "āvalī-pratilipi") (en "copy-array") (lisp "COPY-ARRAY") (sym "") (semantics "") (def ()))
   ("00001110" (ук "корінь") (укр "корінь") (san "mūla") (en "sqrt") (lisp "SQRT") (sym "") (semantics "") (def ()))
   ("00001111" (ук "обертати!") (укр "обертати-на-місці!") (san "parivartana") (en "rotate!") (lisp "ROTATE") (sym "") (semantics "") (def ()))
