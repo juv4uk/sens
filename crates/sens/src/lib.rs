@@ -1135,7 +1135,7 @@ pub fn sha256_source(input: &[u8]) -> [u8; 32] {
     eval::digest_sha256(input)
 }
 pub use syntax::{Exactness, Expr, ExprKind, Span};
-pub use value::{set_human_projection, Closure, NumericBuffer, PairNode, Rational, Value};
+pub use value::{Closure, NumericBuffer, PairNode, Rational, Value};
 
 /// Return a half-open, Unicode-scalar-indexed substring with clamped bounds.
 ///

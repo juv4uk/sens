@@ -6,19 +6,6 @@ use crate::DomainIdentity;
 use crate::{CoreDomainIdentity, Environment, Exactness, Expr, Text7};
 use std::{any::Any, cmp::Ordering, fmt, ops::Neg, rc::Rc, str::FromStr};
 
-thread_local! {
-    // Людська проєкція D1 (`так`/`ні`) діє для REPL і Display; машинний вивід
-    // файлових режимів CLI друкує точне двійкове слово (рішення власника: проєкція
-    // належить REPL, машинний вивід двійковий).
-    static HUMAN_PROJECTION: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
-}
-
-/// Вмикає/вимикає людську проєкцію D1 у `Display` для поточного потоку;
-/// повертає попереднє значення.
-pub fn set_human_projection(enabled: bool) -> bool {
-    HUMAN_PROJECTION.with(|flag| flag.replace(enabled))
-}
-
 #[doc(hidden)]
 #[derive(Clone)]
 pub struct OpaqueHostResource(Rc<dyn Any>);
@@ -948,12 +935,8 @@ fn render_at(value: &Value, quote_strings: bool, depth: usize) -> String {
         // identity, equality or callability. The trit route reads packed bits
         // numerically and is untouched.
         Value::DomainIdentity(identity) => {
-            if HUMAN_PROJECTION.with(|flag| flag.get()) {
-                crate::semantic_registry::surface_for_domain_identity(*identity, "uk")
-                    .map_or_else(|| identity.to_string(), |name| name.to_owned())
-            } else {
-                identity.to_string()
-            }
+            crate::semantic_registry::surface_for_domain_identity(*identity, "uk")
+                .map_or_else(|| identity.to_string(), |name| name.to_owned())
         }
         Value::String(text) => {
             if quote_strings {
