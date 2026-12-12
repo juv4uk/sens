@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -23,6 +24,24 @@ WINAPI = ROOT / "lib" / "winapi"
 AUDIT = ROOT / "translator-audit.zig"
 
 
+def find_zig() -> str | None:
+    env_zig = os.environ.get("ZIG")
+    if env_zig and Path(env_zig).is_file():
+        return env_zig
+    in_path = shutil.which("zig")
+    if in_path:
+        return in_path
+    if os.name == "nt":
+        local_app_data = os.environ.get("LOCALAPPDATA")
+        pin_file = ROOT / ".zig-version"
+        if local_app_data and pin_file.is_file():
+            pinned = pin_file.read_text(encoding="utf-8").strip()
+            cached = Path(local_app_data) / "SENS" / "zig" / f"zig-x86_64-windows-{pinned}" / "zig.exe"
+            if cached.is_file():
+                return str(cached)
+    return None
+
+
 def main() -> int:
     sources = sorted(WINAPI.glob("*.sx"))
     sources += sorted((ROOT / "examples" / "windows-host").glob("*.sens"))
@@ -30,7 +49,7 @@ def main() -> int:
         print("немає .sx або .sens — нічого перевіряти")
         return 2
 
-    zig = shutil.which("zig")
+    zig = find_zig()
     if zig is None:
         print("WINAPI-SENS-PARSE-NOT-VERIFIED: немає zig — файли не прогнано")
         return 2

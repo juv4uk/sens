@@ -384,12 +384,13 @@ def self_test(root: Path = ROOT) -> None:
         "      - name: Upload",
         "        uses: actions/upload-artifact@v4",
         "    uses: ./.github/workflows/reusable.yml",
-        "        uses: ./ .github/actions/local",
+        "        uses: ./.github/actions/local",
         "        uses: dtolnay/rust-toolchain@nightly",
     ])
     refs = _uses_refs(sample)
     assert refs[0] == {"line": 1, "ref": "actions/checkout@v4", "kind": "external-action"}
     assert refs[2] == {"line": 4, "ref": "./.github/workflows/reusable.yml", "kind": "reusable-workflow"}
+    assert refs[3] == {"line": 5, "ref": "./.github/actions/local", "kind": "local-action"}
     assert refs[4]["kind"] == "toolchain"
     assert _pin_state(refs[0]) == "floating-ref"
     assert _pin_state(refs[4]) == "mutable-toolchain-ref"

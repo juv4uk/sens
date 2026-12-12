@@ -194,7 +194,7 @@ def scan_file(path: Path, root: Path) -> list[Site]:
             text = source[start : end if end != -1 else len(source)].strip()
             sites.append(
                 Site(
-                    path=str(path.relative_to(root)),
+                    path=path.relative_to(root).as_posix(),
                     line=line,
                     kind=kind,
                     risk=RISK[kind],
