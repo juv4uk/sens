@@ -71,7 +71,7 @@ fn utf8_host_reader_matches_sens_source_decoder_for_valid_and_invalid_corpus() {
 
     let mut mismatches = Vec::new();
 
-    for (index, (name, bytes, valid)) in corpus.iter().enumerate() {
+    for (index, &(name, bytes, valid)) in corpus.iter().enumerate() {
         let file_path = root.join(format!("{index:02}-{name}.bin"));
         std::fs::write(&file_path, bytes)
             .unwrap_or_else(|error| panic!("fixture {name} must be written: {error}"));
@@ -86,18 +86,20 @@ fn utf8_host_reader_matches_sens_source_decoder_for_valid_and_invalid_corpus() {
         );
 
         let host_result = sens::eval_program(&host_program, &mut session)
-            .map(|result| result.value.to_string());
+            .map(|result| result.value.to_string())
+            .map_err(|error| format!("{error:?}"));
         let sens_result = sens::eval_program(&sens_program, &mut session)
-            .map(|result| result.value.to_string());
+            .map(|result| result.value.to_string())
+            .map_err(|error| format!("{error:?}"));
 
-        let expected = if *valid {
+        let expected = if valid {
             "decoded text"
         } else {
             "(rejected invalid-utf8)"
         };
         if host_result != sens_result
-            || !matches_expected_verdict(&host_result, *valid)
-            || !matches_expected_verdict(&sens_result, *valid)
+            || !matches_expected_verdict(&host_result, valid)
+            || !matches_expected_verdict(&sens_result, valid)
         {
             // Keep every mismatch in the test log instead of stopping at the
             // first one. This makes differences visible for the whole corpus.
