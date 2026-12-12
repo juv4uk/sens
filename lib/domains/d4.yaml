@@ -11,7 +11,7 @@ rows:
   0010 | функція | функція | phalana | lambda | LAMBDA |  | build a function from a parameter list and a body | 
   0011 | визначити | визначити | nirvacana | define | DEFINE | ":=" | bind a name to a value in the current environment | 
   0100 | хибне? | хибне? | niṣedha | not? | NOT | ":?" | true when the argument is NIL | 
-  0101 | порожнє? | порожній? | śūnya-parīkṣā | null? | NULL | "0?" | true when the argument is the empty list | (тотожне? x (як-є ()))
+  0101 | порожнє? | порожній? | śūnya-parīkṣā | null? | NULL | "0?" | true when the argument is the empty list | (за-умовою ((атом? x) (тотожне? x (як-є ()))) (так ні))
   0110 | решта-першого | решта-першого | śeṣa-ādi | cdar | CDAR | ":рп" | tail of the head of a cons | (решта (перше x))
   0111 | решта-решти | решта-решти | śeṣa-śeṣa | cddr | CDDR | ":рр" | tail of the tail of a cons | (решта (решта x))
   1000 | перше-першого | перше-першого | ādi-ādi | caar | CAAR | ":пп" | head of the head of a cons | (перше (перше x))
