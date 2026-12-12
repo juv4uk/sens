@@ -425,9 +425,17 @@ fn quoted_with_macro_syntax(
 pub(crate) fn car_ref(value: &Value, span: Span) -> Result<&Value, LanguageError> {
     match value {
         Value::Pair(node) => Ok(&node.head),
-        _ => Err(LanguageError::new(
+        // Порожній список і НЕ-список — різні причини. Раніше обидві давали
+        // «non-empty list», тому (довжина 1) скаржилося на порожнечу замість
+        // того, щоб сказати, що аргумент не список.
+        Value::Nil => Err(LanguageError::new(
             ErrorKind::Type,
             "car expects a non-empty list · car ochikuie neporozhnii spysok · car erwartet eine nicht leere Liste",
+            span,
+        )),
+        _ => Err(LanguageError::new(
+            ErrorKind::Type,
+            "car expects a list · car ochikuie spysok · car erwartet eine Liste",
             span,
         )),
     }
@@ -436,9 +444,17 @@ pub(crate) fn car_ref(value: &Value, span: Span) -> Result<&Value, LanguageError
 pub(crate) fn cdr_ref(value: &Value, span: Span) -> Result<&Value, LanguageError> {
     match value {
         Value::Pair(node) => Ok(&node.tail),
-        _ => Err(LanguageError::new(
+        // Порожній список і НЕ-список — різні причини. Раніше обидві давали
+        // «non-empty list», тому (довжина 1) скаржилося на порожнечу замість
+        // того, щоб сказати, що аргумент не список.
+        Value::Nil => Err(LanguageError::new(
             ErrorKind::Type,
             "cdr expects a non-empty list · cdr ochikuie neporozhnii spysok · cdr erwartet eine nicht leere Liste",
+            span,
+        )),
+        _ => Err(LanguageError::new(
+            ErrorKind::Type,
+            "cdr expects a list · cdr ochikuie spysok · cdr erwartet eine Liste",
             span,
         )),
     }

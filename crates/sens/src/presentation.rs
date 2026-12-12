@@ -355,6 +355,7 @@ fn translate_expectation(text: &str) -> String {
 
     match text {
         "a non-empty list" => "непорожній список".to_string(),
+        "a list" => "список".to_string(),
         "two atoms" => "два атоми".to_string(),
         "a callable function" => "функцію, яку можна викликати".to_string(),
         "a symbol name" => "ім'я-символ".to_string(),
