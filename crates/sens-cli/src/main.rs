@@ -596,7 +596,7 @@ fn run_cli() {
                 for output in result.output {
                     println!("{output}");
                 }
-                println!("{}", result.value);
+                print_machine_value(&result.value);
             }
             Err(error) => {
                 eprintln!("sens: T5M multi-file execution failed: {error}");
@@ -627,7 +627,7 @@ fn run_cli() {
                 for output in result.output {
                     println!("{output}");
                 }
-                println!("{}", result.value);
+                print_machine_value(&result.value);
             }
             Err(error) => {
                 eprintln!("sens: T5M file execution failed: {error}");
@@ -726,7 +726,7 @@ fn run_cli() {
                 for output in result.output {
                     println!("{output}");
                 }
-                println!("{}", result.value);
+                print_machine_value(&result.value);
             }
             Err(error) => {
                 eprintln!("sens: T5M physical pair execution failed: {error}");
@@ -755,7 +755,7 @@ fn run_cli() {
                 for output in result.output {
                     println!("{output}");
                 }
-                println!("{}", result.value);
+                print_machine_value(&result.value);
                 eprintln!(
                     "SENS_BINARY_BENCH AST_NODES={ast_nodes} EVAL_VISITS={eval_visits} RESULT={}",
                     result.value
@@ -780,7 +780,7 @@ fn run_cli() {
                 for output in result.output {
                     println!("{output}");
                 }
-                println!("{}", result.value);
+                print_machine_value(&result.value);
             }
             Err(err) => {
                 eprintln!("sens: {err}");
@@ -1134,7 +1134,7 @@ fn run_cli() {
                         for out in result.output {
                             println!("{}", out);
                         }
-                        println!("{}", result.value);
+                        print_machine_value(&result.value);
                     }
                     Err(error) => {
                         // Вивід до SENS-помилки не губиться.
@@ -1155,4 +1155,12 @@ fn run_cli() {
         // REPL mode
         repl::run_repl(session, repl_surface, sens_loop);
     }
+}
+
+/// Машинний вивід файлових режимів: точне двійкове слово D1 (`1`/`0`), без
+/// людської проєкції REPL (`так`/`ні`).
+fn print_machine_value(value: &sens::Value) {
+    let previous = sens::set_human_projection(false);
+    println!("{value}");
+    sens::set_human_projection(previous);
 }
