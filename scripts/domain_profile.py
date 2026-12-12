@@ -105,7 +105,7 @@ def tokenize(source: str) -> list[str]:
             tokens.append(source[start:index])
             continue
         start = index
-        while index < length and not source[index].isspace() and source[index] not in "();'":
+        while index < length and not source[index].isspace() and source[index] not in "();":
             index += 1
         tokens.append(source[start:index])
     return tokens
@@ -120,7 +120,8 @@ class Profile:
 def profile_tokens(tokens: list[str], surfaces: dict[str, int]) -> Profile:
     profile = Profile()
     depth = 0
-    quote_depth: int | None = None
+    quote_pending = False
+    quoted_depths: list[int] = []
     binder_depth: int | None = None
     pending_binder = False
     scope_stack: list[set[str]] = [set()]
@@ -131,18 +132,25 @@ def profile_tokens(tokens: list[str], surfaces: dict[str, int]) -> Profile:
         index += 1
 
         if token == '(':
-            # `()` — це точний D3:000, а не D2-структура: транслятор видає
-            # єдине слово `000` без дужкових слів.
+            # `()` — це точний D3:000, а не D2-структура.
             if index < len(tokens) and tokens[index] == ')':
                 profile.domains.add(EMPTY_LIST_DOMAIN)
                 index += 1
+                if quote_pending:
+                    quote_pending = False
                 continue
-            profile.domains.add(STRUCTURE_DOMAIN)
+
             depth += 1
             scope_stack.append(set())
             if pending_binder:
                 binder_depth = depth
                 pending_binder = False
+            if quote_pending:
+                # Quote prefixes exactly one datum. For a list, remember its
+                # opening depth and leave quote mode at its matching close.
+                quoted_depths.append(depth)
+                quote_pending = False
+            profile.domains.add(STRUCTURE_DOMAIN)
             continue
 
         if token == ')':
@@ -153,31 +161,37 @@ def profile_tokens(tokens: list[str], surfaces: dict[str, int]) -> Profile:
                     scope_stack[-1] |= names
             elif scope_stack:
                 scope_stack.pop()
-            if quote_depth is not None and depth < quote_depth:
-                quote_depth = None
+
+            while quoted_depths and depth < quoted_depths[-1]:
+                quoted_depths.pop()
             if binder_depth is not None and depth < binder_depth:
                 binder_depth = None
+            continue
+
+        if token == "'":
+            profile.domains.update({EMPTY_LIST_DOMAIN, STRUCTURE_DOMAIN})
+            quote_pending = True
+            continue
+
+        # A quoted list makes every contained atom data, including numeric
+        # spellings. Consume a nested quote prefix's next datum without
+        # leaking that pending state beyond the current datum.
+        if quoted_depths:
+            profile.domains.add(TEXT_DOMAIN)
+            if quote_pending:
+                quote_pending = False
+            continue
+
+        if quote_pending:
+            # The quoted datum is one atom: it is Text7 even when it looks
+            # numeric or collides with a resident surface.
+            profile.domains.add(TEXT_DOMAIN)
+            quote_pending = False
             continue
 
         if binder_depth is not None:
             if not token.startswith('"'):
                 scope_stack[-1].add(token)
-            continue
-
-        # `'форма` — дані: D3 (як-є) + D2-структура + D7-клітинки для атома.
-        if token == "'":
-            profile.domains.update({EMPTY_LIST_DOMAIN, STRUCTURE_DOMAIN})
-            quote_depth = depth
-            continue
-        if token.startswith("'") and len(token) > 1:
-            profile.domains.update({EMPTY_LIST_DOMAIN, STRUCTURE_DOMAIN, TEXT_DOMAIN})
-            continue
-
-        if quote_depth is not None:
-            if token.startswith('"') or not NUMERIC.fullmatch(token):
-                profile.domains.add(TEXT_DOMAIN)
-            else:
-                profile.domains.add(NUMERIC_DOMAIN)
             continue
 
         if token.startswith('"'):
@@ -186,7 +200,7 @@ def profile_tokens(tokens: list[str], surfaces: dict[str, int]) -> Profile:
 
         if token in QUOTE_HEADS:
             profile.domains.add(surfaces.get(token, EMPTY_LIST_DOMAIN))
-            quote_depth = depth
+            quote_pending = True
             continue
 
         if token in DEFINE_HEADS:
@@ -216,7 +230,6 @@ def profile_tokens(tokens: list[str], surfaces: dict[str, int]) -> Profile:
 
     return profile
 
-
 def domain_bytes(domains: set[int]) -> int:
     return sum(DOMAIN_FILES[d].stat().st_size for d in domains if d in DOMAIN_FILES)
 
@@ -231,8 +244,23 @@ FIXTURES = [
 ]
 
 
+
+# Internal profiler regressions: a quote prefix must consume one datum only.
+# These are profile invariants, not independent SENS semantic witnesses.
+PROFILE_REGRESSIONS = [
+    ("'так так", {1, 2, 3, 7}),
+    ("'(так ні) так", {1, 2, 3, 7}),
+    ("'1 1", {2, 3, 7, 12}),
+]
+
+TOKEN_REGRESSIONS = [
+    ("п'ять", ["п'ять"]),
+    ("'так", ["'", "так"]),
+]
+
 def self_check(surfaces: dict[str, int]) -> int:
     failures = 0
+
     for source, expected in FIXTURES:
         actual = profile_tokens(tokenize(source), surfaces).domains
         status = 'OK ' if actual == expected else 'FAIL'
@@ -240,8 +268,28 @@ def self_check(surfaces: dict[str, int]) -> int:
             failures += 1
         print(f'{status} {source!r:14} очікувано {sorted(expected)}, отримано {sorted(actual)}')
     print(f'\n{len(FIXTURES) - failures} з {len(FIXTURES)} фікстур збігаються')
-    return 1 if failures else 0
 
+    quote_failures = 0
+    for source, expected in PROFILE_REGRESSIONS:
+        actual = profile_tokens(tokenize(source), surfaces).domains
+        status = 'OK ' if actual == expected else 'FAIL'
+        if actual != expected:
+            quote_failures += 1
+        print(f'{status} quote {source!r:14} очікувано {sorted(expected)}, отримано {sorted(actual)}')
+    failures += quote_failures
+    print(f'{len(PROFILE_REGRESSIONS) - quote_failures} з {len(PROFILE_REGRESSIONS)} quote-регресій збігаються')
+
+    token_failures = 0
+    for source, expected in TOKEN_REGRESSIONS:
+        actual = tokenize(source)
+        status = 'OK ' if actual == expected else 'FAIL'
+        if actual != expected:
+            token_failures += 1
+        print(f'{status} tokenize {source!r:14} очікувано {expected!r}, отримано {actual!r}')
+    failures += token_failures
+    print(f'{len(TOKEN_REGRESSIONS) - token_failures} з {len(TOKEN_REGRESSIONS)} tokenizer-регресій збігаються')
+
+    return 1 if failures else 0
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
