@@ -418,42 +418,66 @@ fn c13_proposal_row_fields_are_a_known_gap_against_the_real_tables() {
 }
 
 #[test]
+fn c13_sens_projection_resolver_law_and_mutant() {
+    // Сама властивість і мутант написані SENS-ом. Rust лише запускає їх
+    // у сесії з тим самим SENS core, не обчислює очікувану адресу.
+    let mut session = session_with_core();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/semantic");
+    let law = std::fs::read_to_string(
+        root.join("contract13-unique-ukr-projections-law.lisp"),
+    )
+    .expect("SENS-закон однозначної проєкції");
+    let law_result = sens::eval_program(&law, &mut session)
+        .unwrap_or_else(|error| panic!("SENS-закон проєкції не виконався: {error:?}"));
+    assert_eq!(
+        law_result.value.to_string(),
+        "так",
+        "позитивний SENS-закон має підтвердити точну адресу, not-found і ambiguous"
+    );
+
+    let mutant = std::fs::read_to_string(
+        root.join("contract13-unique-ukr-projections-mutant.lisp"),
+    )
+    .expect("SENS-мутант неоднозначної проєкції");
+    let mutant_result = sens::eval_program(&mutant, &mut session)
+        .unwrap_or_else(|error| panic!("SENS-мутант проєкції не виконався: {error:?}"));
+    assert_eq!(
+        mutant_result.value.to_string(),
+        "ні",
+        "SENS мусить відхилити мутанта, який вибирає перший із двох доменних збігів"
+    );
+}
+
+#[test]
 fn c13_no_projection_is_ambiguous_across_functional_domains() {
-    // K13.2: ambiguous-projection → reject. Українська проєкція має вести до
-    // однієї координати у функціональних доменах (D1–D6, D8–D11). D7 — текстові
-    // дані: 33 рядки керівних кодів мають порожню поверхню, це не неоднозначність.
-    let mut seen: std::collections::HashMap<String, (u32, String)> =
-        std::collections::HashMap::new();
-    for n in [1u32, 2, 3, 4, 5, 6, 8, 9, 10, 11] {
-        let source = std::fs::read_to_string(
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join(format!("../../lib/domains/d{n}.sx")),
-        )
-        .unwrap_or_else(|error| panic!("D{n}: {error}"));
-        // Тут Rust лише збирає ПОВЕРХНІ як рядки для перевірки унікальності.
-        // Це перевірка даних, а не парсинг мови.
-        for line in source.lines().filter(|l| l.trim_start().starts_with("(\"")) {
-            let key = line.split('"').nth(1).expect("ключ рядка").to_string();
-            let surface = line
-                .split("(укр \"")
-                .nth(1)
-                .and_then(|rest| rest.split('"').next())
-                .unwrap_or("")
-                .to_string();
-            if surface.is_empty() {
-                continue;
-            }
-            if let Some((other_n, other_key)) = seen.insert(surface.clone(), (n, key.clone())) {
-                panic!(
-                    "поверхня {surface:?} неоднозначна: D{other_n}:{other_key} і D{n}:{key}"
-                );
-            }
-        }
+    // Тепер усі 10 функціональних .sx-образів читає SENS через публічний
+    // host byte capability + читач SENS. SENS збирає укр-проєкції та для
+    // кожної перевіряє рівно одну адресу (table root + точні bits).
+    // Rust тут лише надає шляхи файлів і перевіряє фінальну D1-відповідь.
+    let domains = [1u32, 2, 3, 4, 5, 6, 8, 9, 10, 11];
+    let mut program = String::new();
+    let mut table_names = Vec::new();
+    let mut session = session_with_core();
+
+    for n in domains {
+        let path = lib_path(&format!("lib/domains/d{n}.sx"));
+        program.push_str(&format!(
+            "(визначити сирий{n} (читати-сирий-текст-файла \"{path}\"))\n             (визначити таблиця{n} (перше (читати-всі (перше (решта сирий{n})))))\n"
+        ));
+        table_names.push(format!("таблиця{n}"));
     }
-    assert!(
-        seen.len() > 2000,
-        "у функціональних доменах знайдено лише {} поверхонь — розбір не спрацював",
-        seen.len()
+
+    program.push_str(&format!(
+        "(укр-проєкції-однозначні-в-таблицях? (список {}))",
+        table_names.join(" ")
+    ));
+    let result = sens::eval_program(&program, &mut session)
+        .unwrap_or_else(|error| panic!("SENS не перевірив глобальні укр-проєкції: {error:?}"));
+    assert_eq!(
+        result.value.to_string(),
+        "так",
+        "кожна непорожня укр-проєкція має вести рівно до одного (domain-table-N, exact bits)"
     );
 }
 
