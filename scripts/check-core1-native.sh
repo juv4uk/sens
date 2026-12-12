@@ -227,7 +227,7 @@ if "$sens" --t5m-files lib/core1.lisp \
   echo 'CORE1_LENGTH_ONTO_ACCEPTED_D1_ROOT' >&2
   exit 1
 fi
-grep -Fq 'решта очікує непорожній список' \
+grep -Fq 'решта очікує список' \
   "$scratch/core1-length-onto-negative.err" || {
   echo 'CORE1_LENGTH_ONTO_NEGATIVE_DIAGNOSTIC_MISMATCH' >&2
   cat "$scratch/core1-length-onto-negative.err" >&2
