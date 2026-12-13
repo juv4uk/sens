@@ -77,6 +77,11 @@ fn machine_byte(value: &Value) -> Option<u8> {
             }
             Some(byte)
         }
+        // Точне слово домену D8: вісім бітів — це вісім бітів D8, ширина є
+        // частиною тотожності. Слова інших ширин не стають байтом.
+        Value::DomainIdentity(identity) if identity.width() == 8 => {
+            Some(identity.packed_bits() as u8)
+        }
         _ => None,
     }
 }
