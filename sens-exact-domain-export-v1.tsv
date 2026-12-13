@@ -947,7 +947,7 @@ D9	110110010	9	відповідь-або	відповідь-або	uttara-vā	an
 D9	110110011	9	протокол-передавання-записати	протокол-передавання-записати	tcp-lekhana	tcp-write	TCP-WRITE		owner-ratified	contracts/d9-ratification.lisp	#4008	2026-10-07	lib/domains/d9.lisp:446
 D9	110110100	9	відповідь-і	відповідь-і	uttara-ca	answer-and	ANSWER-AND		owner-ratified	contracts/d9-ratification.lisp	#4008	2026-10-07	lib/domains/d9.lisp:447
 D9	110110101	9	п'ятий	п'ятий	pañcama	fifth	FIFTH		owner-ratified	contracts/d9-ratification.lisp	#4008	2026-10-07	lib/domains/d9.lisp:448
-D9	110110110	9	двійковий	двійковий	dvimāna	binary	BINARY		owner-ratified	contracts/d9-ratification.lisp	#4008	2026-10-07	lib/domains/d9.lisp:449
+D9	110110110	9	двійкове	двійкове	dvimāna	binary	BINARY		owner-ratified	contracts/d9-ratification.lisp	#4008	2026-10-07	lib/domains/d9.lisp:449
 D9	110110111	9	читати-файл	читати-файл	paṭhana-sañcikā	read-file	READ-FILE		owner-ratified	contracts/d9-ratification.lisp	#4008	2026-10-07	lib/domains/d9.lisp:450
 D9	110111000	9	створити-символ	створити-символ	gensym	gensym	GENSYM		owner-ratified	contracts/d9-ratification.lisp	#4008	2026-10-07	lib/domains/d9.lisp:451
 D9	110111001	9	число-рядок	число-рядок	saṅkhyā-śabda	number->string	NUMBER->STRING		owner-ratified	contracts/d9-ratification.lisp	#4008	2026-10-07	lib/domains/d9.lisp:452
