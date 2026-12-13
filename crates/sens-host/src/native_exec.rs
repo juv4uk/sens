@@ -121,22 +121,36 @@ fn expect_machine_bytes(
     }
 }
 
+/// Кількість байтів арени: точне ціле старого носія або невід'ємне число D12+.
+/// Від'ємне число D12+ (старший біт знаку) відхиляється як вихід за межі.
+fn arena_length_as_f64(value: &Value) -> Option<f64> {
+    match value {
+        Value::Number(number, Exactness::Exact) => Some(*number),
+        // Десятковий вигляд точного числа D12+ — лише проєкція для межі хоста;
+        // від'ємне значення далі відхиляє перевірка діапазону.
+        Value::BinaryNumber(number) if number.numeric_domain_width().is_some() => {
+            value.to_string().parse::<f64>().ok()
+        }
+        _ => None,
+    }
+}
+
 fn expect_arena_length(value: &Value, span: Span) -> Result<usize, LanguageError> {
-    let Value::Number(number, Exactness::Exact) = value else {
+    let Some(number) = arena_length_as_f64(value) else {
         return Err(LanguageError::new(
             ErrorKind::Type,
             "native-call-u64-raw expects an exact positive arena byte count",
             span,
         ));
     };
-    if number.fract() != 0.0 || *number < 1.0 || *number > MAX_NATIVE_ARENA_BYTES as f64 {
+    if number.fract() != 0.0 || number < 1.0 || number > MAX_NATIVE_ARENA_BYTES as f64 {
         return Err(LanguageError::new(
             ErrorKind::InvalidForm,
             format!("native-call-u64-raw arena byte count must be 1..={MAX_NATIVE_ARENA_BYTES}"),
             span,
         ));
     }
-    Ok(*number as usize)
+    Ok(number as usize)
 }
 
 fn prepare_executable(
