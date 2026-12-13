@@ -946,4 +946,4 @@ The project is designed so that the same semantic identity can be executed by di
 
 ВОЛЬНІСТЬ підкреслює свободу користування, вивчення, зміни й творення нового, взаємність волі, відмову від панування над наступниками та прагнення залишати більше можливостей і менше залежності. Її переваги — людяність, стислість, зрозумілість і цей етичний орієнтир; не приписувати їй окремих умов про патенти, copyleft, гарантії, відповідальність, termination чи сумісність з іншими ліцензіями, якщо їх немає в чинному тексті.
 
-Повний опис принципів, переваг, меж, змішаних матеріалів і правил для агентів: [VOLNOST-POLICY.md](https://github.com/juv4uk/pravda/blob/master/VOLNOST-POLICY.md).
+Повний опис принципів, переваг, меж, змішаних матеріалів і правил для агентів: [VOLNOST-AND-AUTHORSHIP.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md).
