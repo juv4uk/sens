@@ -15,7 +15,7 @@
 
 **Правило власника:** наш підтверджений оригінальний авторський внесок — під ВОЛЬНІСТЮ; чужі роботи, upstream, форки, vendor, submodule, бібліотеки, дані, моделі, книжки й медіа — під їхніми власними ліцензіями та notices. Кореневий `LICENSE` не перелицензовує автоматично всі файли репозиторію.
 
-Обов'язково прочитай [єдину міжрепозиторну політику ВОЛЬНОСТІ](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md) і реєстр provenance [REPOSITORIES-LICENSE-AUDIT.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/REPOSITORIES-LICENSE-AUDIT.md).
+Обов'язково прочитай [єдину міжрепозиторну політику ВОЛЬНОСТІ](https://github.com/juv4uk/pravda/blob/master/VOLNOST-POLICY.md) і реєстр provenance [REPOSITORIES-LICENSE-AUDIT.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/REPOSITORIES-LICENSE-AUDIT.md).
 
 ## Що означає ВОЛЬНІСТЬ і в чому її переваги
 - П'ять незмінних речень прямо називають вільне користування, вивчення, зміну й творення нового.
@@ -44,7 +44,7 @@
 - Перед копіюванням, перенесенням, vendoring або релізом перевіряй походження кожного матеріалу. Якщо право чи авторство не доведене — `NOT_VERIFIED` / `BLOCKED`; не вгадуй і не замінюй чужі повідомлення.
 - `LicenseRef-Volnist` — локальний custom SPDX LicenseRef для тексту, якого немає у SPDX License List; він не є стандартним SPDX short ID, схваленням SPDX/OSI або еквівалентом MIT/GPL/Apache.
 - Не домислюй окремі умови щодо комерційного продажу/розповсюдження, закритих похідних, субліцензування, attribution, патентів, гарантій, відповідальності, строку, припинення чи сумісності з іншими ліцензіями. П'ять речень не деталізують ці механізми. Не перенось положення з нератифікованих VEPL/HFL чернеток у чинний текст.
-- Перед роботою звіряй [повне пояснення та переваги ВОЛЬНОСТІ](https://github.com/juv4uk/pravda/blob/master/VOLNOST-POLICY.md) і [міжрепозиторну політику авторства](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md).
+- Перед роботою звіряй [повне пояснення та переваги ВОЛЬНОСТІ](https://github.com/juv4uk/pravda/blob/master/VOLNOST-POLICY.md) і [міжрепозиторну політику авторства](https://github.com/juv4uk/pravda/blob/master/VOLNOST-POLICY.md).
 
 **Правило агента:** не питай власника ще раз про загальне правило «наше — ВОЛЬНІСТЬ, чуже — його ліцензія». Ескалюй лише конкретний невідомий файл, походження, дозвіл або правову колізію.
 
