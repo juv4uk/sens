@@ -1,8 +1,8 @@
 //! Інструкції процесора на справжньому кремнії.
 //!
 //! Це перевірка ПРОЦЕСОРА і межі хоста, а не семантики SENS. Очікувані
-//! значення рахує окремий Rust-оракул (u64, перенос, множення без переносу)
-//! та компілятор-інтринсики; байти інструкцій взято з еталонного корпусу
+//! значення рахує окремий Rust-оракул (u64, перенос, множення без переносу,
+//! раунд AES за FIPS-197) без unsafe; байти інструкцій взято з еталонного корпусу
 //! GAS/NASM (`crates/sens/tests/fixtures/machine-asm-corpus.json`), а не з
 //! Lisp-кодувальника. Результат повертається двома половинами по 32 біти,
 //! бо `native-call-u64-raw` повертає лише точні цілі до 2^53.
@@ -158,15 +158,72 @@ fn pclmulqdq_matches_carryless_multiplication() {
     }
 }
 
-#[target_feature(enable = "aes")]
-unsafe fn aesenc_low64(state: u64, key: u64) -> u64 {
-    use std::arch::x86_64::{_mm_aesenc_si128, _mm_cvtsi128_si64, _mm_set_epi64x};
-    let result = _mm_aesenc_si128(_mm_set_epi64x(0, state as i64), _mm_set_epi64x(0, key as i64));
-    _mm_cvtsi128_si64(result) as u64
+/// Множення в полі GF(2^8) з поліномом AES (x^8+x^4+x^3+x+1).
+fn gf_mul(mut a: u8, mut b: u8) -> u8 {
+    let mut product = 0u8;
+    while b != 0 {
+        if b & 1 == 1 {
+            product ^= a;
+        }
+        let carry = a & 0x80;
+        a <<= 1;
+        if carry != 0 {
+            a ^= 0x1B;
+        }
+        b >>= 1;
+    }
+    product
+}
+
+/// S-блок AES: обернений елемент у GF(2^8) і афінне перетворення.
+fn sbox(value: u8) -> u8 {
+    let inverse = if value == 0 {
+        0
+    } else {
+        (1..=255u8).find(|candidate| gf_mul(value, *candidate) == 1).unwrap()
+    };
+    inverse
+        ^ inverse.rotate_left(1)
+        ^ inverse.rotate_left(2)
+        ^ inverse.rotate_left(3)
+        ^ inverse.rotate_left(4)
+        ^ 0x63
+}
+
+/// Один раунд AES (AESENC): ShiftRows, SubBytes, MixColumns, AddRoundKey.
+/// Стан — 16 байтів, колонка за колонкою; незалежний оракул без unsafe.
+fn aes_round(state: [u8; 16], key: [u8; 16]) -> [u8; 16] {
+    let mut shifted = [0u8; 16];
+    for column in 0..4 {
+        for row in 0..4 {
+            shifted[column * 4 + row] = sbox(state[((column + row) % 4) * 4 + row]);
+        }
+    }
+    let mut mixed = [0u8; 16];
+    for column in 0..4 {
+        let c = &shifted[column * 4..column * 4 + 4];
+        mixed[column * 4] = gf_mul(c[0], 2) ^ gf_mul(c[1], 3) ^ c[2] ^ c[3];
+        mixed[column * 4 + 1] = c[0] ^ gf_mul(c[1], 2) ^ gf_mul(c[2], 3) ^ c[3];
+        mixed[column * 4 + 2] = c[0] ^ c[1] ^ gf_mul(c[2], 2) ^ gf_mul(c[3], 3);
+        mixed[column * 4 + 3] = gf_mul(c[0], 3) ^ c[1] ^ c[2] ^ gf_mul(c[3], 2);
+    }
+    for (byte, key_byte) in mixed.iter_mut().zip(key) {
+        *byte ^= key_byte;
+    }
+    mixed
+}
+
+fn aesenc_low64(state: u64, key: u64) -> u64 {
+    let mut state_bytes = [0u8; 16];
+    state_bytes[..8].copy_from_slice(&state.to_le_bytes());
+    let mut key_bytes = [0u8; 16];
+    key_bytes[..8].copy_from_slice(&key.to_le_bytes());
+    let result = aes_round(state_bytes, key_bytes);
+    u64::from_le_bytes(result[..8].try_into().unwrap())
 }
 
 #[test]
-fn aesenc_bytes_agree_with_the_compiler_intrinsic() {
+fn aesenc_bytes_agree_with_the_independent_aes_round() {
     assert!(is_x86_feature_detected!("aes"), "цей процесор має підтримувати AES-NI");
     let _serial = test_lock();
     let mut session = session();
@@ -177,8 +234,6 @@ fn aesenc_bytes_agree_with_the_compiler_intrinsic() {
         code.extend_from_slice(&[0x66, 0x48, 0x0F, 0x6E, 0xC9]); // movq xmm1, rcx
         code.extend_from_slice(&[0x66, 0x0F, 0x38, 0xDC, 0xC1]); // aesenc xmm0, xmm1 (GAS 660f38dcc1)
         code.extend_from_slice(&[0x66, 0x48, 0x0F, 0x7E, 0xC0]); // movq rax, xmm0
-        // SAFETY: функцію викликаємо лише після перевірки is_x86_feature_detected!("aes").
-        let expected = unsafe { aesenc_low64(state, key) };
-        assert_eq!(run_rax(&mut session, &code, None), expected);
+        assert_eq!(run_rax(&mut session, &code, None), aesenc_low64(state, key));
     }
 }
