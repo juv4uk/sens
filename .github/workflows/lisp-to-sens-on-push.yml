@@ -137,7 +137,7 @@ jobs:
                 # These laws call SENS-defined unification functions; keep the
                 # same explicit binding source as the canonical remint lane.
                 binding_args=(--binding-source lib/unify.lisp);;
-              lib/lisp-fs.lisp|lib/unify.lisp|tests/semantic/d6-derived-research-batch-01.lisp|tests/semantic/d8-rassq-until-batch.lisp|scripts/check-domain-logic-laws.lisp) profile_args=(--core4-runtime);;
+              lib/lisp-fs.lisp|lib/unify.lisp|tests/semantic/d6-derived-research-batch-01.lisp|tests/semantic/d8-rassq-until-batch.lisp|scripts/check-domain-logic-laws.lisp|lib/machine/encoding/x86-64.lisp) profile_args=(--core4-runtime);;
             esac
             if [[ -n "$expected_error" ]]; then
               profile_args+=(--expect-error "$expected_error")
@@ -262,7 +262,7 @@ jobs:
                   profile_args=(--core4-runtime);;
                 tests/semantic/unification-occurs-check-law.lisp|tests/semantic/unification-occurs-check-mutant.lisp)
                   binding_args=(--binding-source lib/unify.lisp);;
-                lib/lisp-fs.lisp|lib/unify.lisp|tests/semantic/d6-derived-research-batch-01.lisp|tests/semantic/d8-rassq-until-batch.lisp|scripts/check-domain-logic-laws.lisp)
+                lib/lisp-fs.lisp|lib/unify.lisp|tests/semantic/d6-derived-research-batch-01.lisp|tests/semantic/d8-rassq-until-batch.lisp|scripts/check-domain-logic-laws.lisp|lib/machine/encoding/x86-64.lisp)
                   profile_args=(--core4-runtime);;
               esac
               if [[ -n "$expected_error" ]]; then
