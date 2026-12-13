@@ -67,7 +67,7 @@ fn assert_bounded_x86_field_encoders_cover_every_admitted_tuple(session: &mut Se
         for r in 0i32..=1 {
             for x in 0i32..=1 {
                 for b in 0i32..=1 {
-                    let source = format!("(x86-encode-rex {w} {r} {x} {b})");
+                    let source = format!("(машина-кодувати-поле-рекс {w} {r} {x} {b})");
                     let result = eval_program(&source, session)
                         .unwrap_or_else(|error| panic!("{source} must evaluate: {error}"));
                     assert_eq!(
@@ -84,7 +84,7 @@ fn assert_bounded_x86_field_encoders_cover_every_admitted_tuple(session: &mut Se
     for mode in 0i32..=3 {
         for reg in 0i32..=7 {
             for rm in 0i32..=7 {
-                let source = format!("(x86-encode-modrm {mode} {reg} {rm})");
+                let source = format!("(машина-кодувати-модрм {mode} {reg} {rm})");
                 let result = eval_program(&source, session)
                     .unwrap_or_else(|error| panic!("{source} must evaluate: {error}"));
                 assert_eq!(
@@ -100,7 +100,7 @@ fn assert_bounded_x86_field_encoders_cover_every_admitted_tuple(session: &mut Se
     for scale in 0i32..=3 {
         for index in 0i32..=7 {
             for base in 0i32..=7 {
-                let source = format!("(x86-encode-sib {scale} {index} {base})");
+                let source = format!("(машина-кодувати-сіб {scale} {index} {base})");
                 let result = eval_program(&source, session)
                     .unwrap_or_else(|error| panic!("{source} must evaluate: {error}"));
                 assert_eq!(
@@ -115,7 +115,7 @@ fn assert_bounded_x86_field_encoders_cover_every_admitted_tuple(session: &mut Se
     // Signed disp8 spans exactly [-128,127]; negative values are mapped to their
     // two's-complement byte by the finite table, without invoking Core math.
     for displacement in -128i32..=127 {
-        let source = format!("(x86-disp8-byte {displacement})");
+        let source = format!("(машина-байт-восьмибітного-зсуву {displacement})");
         let result = eval_program(&source, session)
             .unwrap_or_else(|error| panic!("{source} must evaluate: {error}"));
         let expected = if displacement < 0 {
@@ -128,16 +128,16 @@ fn assert_bounded_x86_field_encoders_cover_every_admitted_tuple(session: &mut Se
 
     // Out-of-domain tuples are not normalized, truncated, or auto-promoted.
     for source in [
-        "(x86-encode-rex 2 0 0 0)",
-        "(x86-encode-rex 0 0 0 -1)",
-        "(x86-encode-modrm 4 0 0)",
-        "(x86-encode-modrm 0 8 0)",
-        "(x86-encode-modrm 0 0 8)",
-        "(x86-encode-sib 4 0 0)",
-        "(x86-encode-sib 0 8 0)",
-        "(x86-encode-sib 0 0 8)",
-        "(x86-disp8-byte -129)",
-        "(x86-disp8-byte 128)",
+        "(машина-кодувати-поле-рекс 2 0 0 0)",
+        "(машина-кодувати-поле-рекс 0 0 0 -1)",
+        "(машина-кодувати-модрм 4 0 0)",
+        "(машина-кодувати-модрм 0 8 0)",
+        "(машина-кодувати-модрм 0 0 8)",
+        "(машина-кодувати-сіб 4 0 0)",
+        "(машина-кодувати-сіб 0 8 0)",
+        "(машина-кодувати-сіб 0 0 8)",
+        "(машина-байт-восьмибітного-зсуву -129)",
+        "(машина-байт-восьмибітного-зсуву 128)",
     ] {
         let result = eval_program(source, session)
             .unwrap_or_else(|error| panic!("{source} should return a fail-closed value: {error}"));
@@ -187,9 +187,9 @@ fn unadmitted_ud2_form_is_rejected_before_host_executor() {
 /// #176 continued (found while generalizing MOV r64,imm64's admission to all
 /// 16 GPRs, not a new bug introduced by that change -- rax/rcx already had
 /// the same gap): the `immediate` admission wildcard has no range check, so
-/// `(mov-r64-imm64 rax -1)` is admitted as valid Lisp data. But `x86-u64-bytes`
+/// `(mov-r64-imm64 rax -1)` is admitted as valid Lisp data. But `машина-байти-64`
 /// uses a plain `mod` per byte, which does not wrap negative whole values the
-/// way `x86-disp8-byte` was fixed to for disp8 (#199) -- so encoding produces
+/// way `машина-байт-восьмибітного-зсуву` was fixed to for disp8 (#199) -- so encoding produces
 /// an out-of-range byte, caught fail-closed at the real host boundary
 /// (`native-call-u64-raw` rejects non-0..255 bytes) as a language error
 /// rather than a clean `(rejected unadmitted-machine-form ...)` value. Never
@@ -354,17 +354,17 @@ fn lisp_owned_pair_memory_addressing_has_exact_rdi_disp8_bytes() {
     load_lisp_file("lib/machine/encoding/x86-64.lisp", &mut session);
 
     let car_load = eval_program(
-        "(x86-encode-mov-r64-mem-disp8 (quote rax) (quote rdi) машинна-пара-зсув-першого)",
+        "(машина-кодувати-зчитування-памяті-зі-зсувом-8 (quote rax) (quote rdi) машинна-пара-зсув-першого)",
         &mut session,
     )
     .expect("Lisp encoder must encode CAR's [rdi+0] load");
     let cdr_load = eval_program(
-        "(x86-encode-mov-r64-mem-disp8 (quote rax) (quote rdi) машинна-пара-зсув-решти)",
+        "(машина-кодувати-зчитування-памяті-зі-зсувом-8 (quote rax) (quote rdi) машинна-пара-зсув-решти)",
         &mut session,
     )
     .expect("Lisp encoder must encode CDR's [rdi+8] load");
     let car_store = eval_program(
-        "(x86-encode-mov-mem-disp8-r64 (quote rdi) машинна-пара-зсув-першого (quote rax))",
+        "(машина-кодувати-запис-у-память-зі-зсувом-8 (quote rdi) машинна-пара-зсув-першого (quote rax))",
         &mut session,
     )
     .expect("Lisp encoder must encode CONS's [rdi+0] store");
