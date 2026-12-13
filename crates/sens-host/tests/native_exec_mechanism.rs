@@ -146,3 +146,42 @@ fn raw_native_invocation_is_host_mechanism_not_a_semantic_identity() {
         "сире нативне виконання — механізм хоста, не тотожність мови"
     );
 }
+
+#[test]
+fn lisp_encoded_add_runs_on_the_cpu_with_full_64_bit_constants() {
+    let _serial = test_lock();
+    let mut session = session();
+    for path in [
+        "lib/machine/encoding/x86-64.lisp",
+        "lib/machine/admission/x86-64.lisp",
+        "lib/machine/lowering/semantic-x86-64.lisp",
+    ] {
+        let source = fs::read_to_string(repo_root().join(path)).expect("машинне джерело");
+        let expressions = sens::parse_mixed_exact_domain_machine_source(path, &source)
+            .expect("машинне джерело має читатися");
+        eval_parsed_expressions(&expressions, &mut session).expect("машинне джерело має завантажитись");
+    }
+    // Очікування рахує Rust-арифметика, а не Lisp-кодувальник.
+    for (a, b) in [(2u64, 3u64), (0, 0), (300, 700), (100_000, 23), (4_294_967_296, 1)] {
+        let source = format!(
+            "(native-call-u64-raw (машина-кодувати-допущену-програму (машина-знизити-додавання-беззнакових-64-до-форм {a} {b})))"
+        );
+        assert_eq!(
+            eval_program(&source, &mut session)
+                .expect("процесор має виконати закодований ADD")
+                .value
+                .to_string(),
+            (a + b).to_string(),
+            "{a} + {b}"
+        );
+    }
+    // Мутант: інший доданок дає інший результат — константи справді потрапляють у байти.
+    let wrong = eval_program(
+        "(native-call-u64-raw (машина-кодувати-допущену-програму (машина-знизити-додавання-беззнакових-64-до-форм 2 3)))",
+        &mut session,
+    )
+    .unwrap()
+    .value
+    .to_string();
+    assert_ne!(wrong, "6");
+}
