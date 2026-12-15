@@ -243,3 +243,94 @@ pub(crate) fn dispatch_sens_capability(
         ))),
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static TCP_CONNECT_CALLS: AtomicUsize = AtomicUsize::new(0);
+    static TCP_WRITE_CALLS: AtomicUsize = AtomicUsize::new(0);
+
+    fn probe_tcp_connect(
+        _arguments: &[Expr],
+        _environment: &Environment,
+        _span: Span,
+    ) -> Result<Value, LanguageError> {
+        TCP_CONNECT_CALLS.fetch_add(1, Ordering::SeqCst);
+        Ok(Value::Nil)
+    }
+
+    fn probe_tcp_write_raw(
+        _arguments: &[Expr],
+        _environment: &Environment,
+        _span: Span,
+    ) -> Result<Value, LanguageError> {
+        TCP_WRITE_CALLS.fetch_add(1, Ordering::SeqCst);
+        Ok(Value::Nil)
+    }
+
+    #[test]
+    fn session_policy_can_grant_and_revoke_tcp_write_independently() {
+        TCP_CONNECT_CALLS.store(0, Ordering::SeqCst);
+        TCP_WRITE_CALLS.store(0, Ordering::SeqCst);
+
+        // Exercise the real capability dispatcher with stand-in handlers:
+        // this test covers session admission, not OS socket behavior.
+        let mut handlers = BTreeMap::new();
+        handlers.insert(
+            "tcp-connect".to_owned(),
+            HostHandler::Raw(probe_tcp_connect),
+        );
+        handlers.insert(
+            "tcp-write-raw".to_owned(),
+            HostHandler::Raw(probe_tcp_write_raw),
+        );
+        let source = RwLock::new(handlers);
+        let span = Span::default();
+
+        // A session may connect while its independent send capability is absent.
+        let environment = Environment::root()
+            .with_host_capability_allowlist(vec!["tcp-connect".to_owned()]);
+
+        assert!(matches!(
+            dispatch_capability_from(&source, "tcp-connect", &[], &environment, span),
+            Some(Ok(EvalStep::Value(Value::Nil)))
+        ));
+        assert!(matches!(
+            dispatch_capability_from(&source, "tcp-write-raw", &[], &environment, span),
+            Some(Err(error)) if error.kind == ErrorKind::MechanismUnavailable
+        ));
+        assert_eq!(TCP_CONNECT_CALLS.load(Ordering::SeqCst), 1);
+        assert_eq!(TCP_WRITE_CALLS.load(Ordering::SeqCst), 0);
+
+        // The embedding host grants send rights once for this session;
+        // no per-write confirmation or new SENS primitive is involved.
+        let environment = environment.clone().with_host_capability_allowlist(vec![
+            "tcp-connect".to_owned(),
+            "tcp-write-raw".to_owned(),
+        ]);
+        assert!(matches!(
+            dispatch_capability_from(&source, "tcp-write-raw", &[], &environment, span),
+            Some(Ok(EvalStep::Value(Value::Nil)))
+        ));
+        assert_eq!(TCP_WRITE_CALLS.load(Ordering::SeqCst), 1);
+
+        // Replacing the session policy revokes send rights immediately,
+        // while the unrelated connect right remains available.
+        let environment = environment
+            .clone()
+            .with_host_capability_allowlist(vec!["tcp-connect".to_owned()]);
+        assert!(matches!(
+            dispatch_capability_from(&source, "tcp-connect", &[], &environment, span),
+            Some(Ok(EvalStep::Value(Value::Nil)))
+        ));
+        assert!(matches!(
+            dispatch_capability_from(&source, "tcp-write-raw", &[], &environment, span),
+            Some(Err(error)) if error.kind == ErrorKind::MechanismUnavailable
+        ));
+        assert_eq!(TCP_CONNECT_CALLS.load(Ordering::SeqCst), 2);
+        assert_eq!(TCP_WRITE_CALLS.load(Ordering::SeqCst), 1);
+    }
+}
