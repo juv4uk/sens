@@ -244,7 +244,6 @@ pub(crate) fn dispatch_sens_capability(
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -276,8 +275,8 @@ mod tests {
         TCP_CONNECT_CALLS.store(0, Ordering::SeqCst);
         TCP_WRITE_CALLS.store(0, Ordering::SeqCst);
 
-        // Exercise the real capability dispatcher with stand-in handlers:
-        // this test covers session admission, not OS socket behavior.
+        // Exercise the real dispatcher with stand-in handlers. This isolates
+        // the generic session gate; sens-host checks endpoint policy separately.
         let mut handlers = BTreeMap::new();
         handlers.insert(
             "tcp-connect".to_owned(),
@@ -290,7 +289,8 @@ mod tests {
         let source = RwLock::new(handlers);
         let span = Span::default();
 
-        // A session may connect while its independent send capability is absent.
+        // The generic gate admits connect while withholding send; this does not
+        // bypass or test the separate TCP destination allowlist.
         let environment = Environment::root()
             .with_host_capability_allowlist(vec!["tcp-connect".to_owned()]);
 
