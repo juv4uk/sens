@@ -263,7 +263,7 @@ pub use text7_projection::{encode_text7, render_text7, Text7Layout, Text7Project
 pub use binary_execution::{ExactDomainWord, PhysicalT5Program};
 pub use clock::MonotonicClock;
 
-pub use eval::lower::lower_program;
+pub use eval::lower::{lower_exact_domain_program, lower_program};
 pub use eval::parse_json;
 pub use eval::{
     capability_installed, installed_capabilities, register_capability,
