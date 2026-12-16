@@ -482,3 +482,90 @@ fn c13_d7_has_exactly_the_documented_reserved_cells_without_a_surface() {
         );
     }
 }
+
+
+#[test]
+fn c13_domain_coordinate_round_trip_preserves_domain_width_and_leading_zeroes() {
+    use sens::domain_ladder::DomainCoordinate;
+    use sens::DomainIdentity;
+
+    // Перевіряємо кожне точне слово D1–D10, а не вибрані приклади:
+    // 2 + 4 + ... + 1024 = 2046 координат. Результат не залежить від
+    // байтового порядку хоста: identity зберігає саме пару (width, bits).
+    for width in 1u8..=10 {
+        for bits in 0..(1u16 << width) {
+            let coordinate = DomainCoordinate::new(width, bits)
+                .unwrap_or_else(|| panic!("D{width}:{bits} мусить бути точною координатою"));
+            let identity = DomainIdentity::from_coordinate(coordinate);
+
+            assert_eq!(identity.width(), usize::from(width), "ширина D{width}:{bits}");
+            assert_eq!(identity.packed_bits(), bits, "payload D{width}:{bits}");
+            assert_eq!(identity.coordinate(), coordinate, "зворотна координата D{width}:{bits}");
+
+            // Видимий запис є exact-width: жоден провідний нуль не зникає.
+            let visible = coordinate.видимі_біти();
+            assert_eq!(visible.len(), usize::from(width), "довжина D{width}:{bits}");
+            assert!(
+                visible.bytes().all(|byte| matches!(byte, b'0' | b'1')),
+                "не двійковий видимий запис {visible:?}"
+            );
+            assert_eq!(
+                DomainCoordinate::з_видимих_бітів(&visible),
+                Some(coordinate),
+                "видимий round-trip D{width}:{bits} → {visible}"
+            );
+
+            if width < 10 {
+                let source_word = coordinate
+                    .source_word()
+                    .unwrap_or_else(|| panic!("D{width}:{bits} має D1–D9 source word"));
+                assert_eq!(source_word.width(), usize::from(width));
+                assert_eq!(source_word.packed_bits(), bits);
+                assert_eq!(source_word.to_string(), visible);
+                assert_eq!(DomainIdentity::from_source_word(source_word), identity);
+            } else {
+                // D10 навмисно не згортається у bounded D1–D9 enum.
+                assert!(coordinate.source_word().is_none());
+            }
+        }
+    }
+}
+
+#[test]
+fn c13_equal_payloads_in_different_domains_remain_distinct_identities() {
+    use sens::domain_ladder::DomainCoordinate;
+    use sens::DomainIdentity;
+
+    // Один і той самий нульовий payload у D1…D10 — десять різних адрес.
+    let zero_identities: std::collections::HashSet<_> = (1u8..=10)
+        .map(|width| {
+            let coordinate = DomainCoordinate::new(width, 0).expect("нуль у кожній ширині");
+            DomainIdentity::from_coordinate(coordinate)
+        })
+        .collect();
+
+    assert_eq!(
+        zero_identities.len(),
+        10,
+        "однаковий payload не має зливати різні домени"
+    );
+}
+
+#[test]
+fn c13_domain_coordinate_rejects_wrong_width_and_truncated_payloads() {
+    use sens::domain_ladder::DomainCoordinate;
+
+    assert!(DomainCoordinate::new(0, 0).is_none());
+    assert!(DomainCoordinate::new(11, 0).is_none());
+    for width in 1u8..=10 {
+        assert!(
+            DomainCoordinate::new(width, 1u16 << width).is_none(),
+            "D{width} мусить відхилити payload поза точною шириною"
+        );
+    }
+
+    assert_eq!(DomainCoordinate::з_видимих_бітів(""), None);
+    assert_eq!(DomainCoordinate::з_видимих_бітів("2"), None);
+    assert_eq!(DomainCoordinate::з_видимих_бітів("001x"), None);
+    assert_eq!(DomainCoordinate::з_видимих_бітів("00000000000"), None);
+}
