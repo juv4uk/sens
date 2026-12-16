@@ -286,6 +286,10 @@ jobs:
       - name: Перевірити політику незалежних push-запусків
         run: python3 scripts/check_push_workflow_retention.py
       - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Кеш cargo для Contract 13
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: contract13-language
       - uses: ./.github/actions/install-zig
       - name: D10 concrete bindings include UTF-8 helper definitions
         run: python3 scripts/check-d10-definition-bindings.py
