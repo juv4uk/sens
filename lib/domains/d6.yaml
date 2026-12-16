@@ -20,12 +20,12 @@ rows:
   001011 | скласти-функції | скласти-функції | phalana-saṃyojana | compose | COMPOSE | "оо" | build a function that applies the first function to the result of the second | 
   001100 | знайти-за-значенням | знайти-за-значенням | mūlya-saṃbandha-anveṣaṇa | rassoc | RASSOC | "№з" | find the pair whose value equals the given value in an association list | 
   001101 | додати-асоціацію | додати-асоціацію | saṃbandha-niveśana | acons | ACONS | "+:" | prepend a key-value pair to an association list | 
-  001110 | додати-1 | додати-1 | eka-yoga | add1 | ADD1 | "+1" | add one to a number | 
-  001111 | відняти-1 | відняти-1 | eka-viyoga | sub1 | SUB1 | "-1" | subtract one from a number | 
-  010000 | парне? | парне? | sama-saṅkhyā | evenp? | EVENP | "2?" | true when the integer is even | 
+  001110 | додати-1 | додати-1 | eka-yoga | add1 | ADD1 | "+1" | add one to a number |(додати x число-один)
+  001111 | відняти-1 | відняти-1 | eka-viyoga | sub1 | SUB1 | "-1" | subtract one from a number |(відняти x число-один)
+  010000 | парне? | парне? | sama-saṅkhyā | evenp? | EVENP | "2?" | true when the integer is even |(нуль? (остача x число-два))
   010001 | непарне? | непарне? | viṣama-saṅkhyā | oddp? | ODDP | "1?" | true when the integer is odd | 
-  010010 | змінити-знак | змінити-знак | cihna-viparyaya | neg | NEG | "-н" | negate a number | 
-  010011 | модуль | модуль | rūpa | abs | ABS | "?а" | absolute value of a number | 
+  010010 | змінити-знак | змінити-знак | cihna-viparyaya | neg | NEG | "-н" | negate a number |(відняти число-нуль x)
+  010011 | модуль | модуль | rūpa | abs | ABS | "?а" | absolute value of a number |(за-умовою ((менше? x число-нуль) (відняти число-нуль x)) (так x))
   010100 | остача | остача | avasiṣṭa | remainder | REMAINDER | "%" | remainder left by integer division | 
   010101 | нсд | найбільший-спільний-дільник | mahattama-samāpavartaka | gcd | GCD | "%н" | greatest common divisor of two integers | 
   010110 | обернене | обернене | vyutkrama | recip | RECIP | "/1" | reciprocal: one divided by the number | 
@@ -46,22 +46,22 @@ rows:
   100101 | прпр | перше-решта-перше-решта | ādi-śeṣa-ādi-śeṣa | cadadr | CADADR | ":прпр" | head of the tail of the head of the tail of a cons | 
   100110 | пррп | перше-решта-решта-перше | ādi-śeṣa-śeṣa-ādi | caddar | CADDAR | ":пррп" | head of the tail of the tail of the head of a cons | 
   100111 | пррр | четверте | ādi-śeṣa-śeṣa-śeṣa | cadddr | CADDDR | ":пррр" | head of the tail of the tail of the tail of a cons, i.e. its fourth element | 
-  101000 | відобразити | відобразити | āvartana | map | MAP | "№м" | apply a function to every element, collecting the results | 
-  101001 | відсіяти | відсіяти | kalpana | filter | FILTER | "№ф" | keep only the elements that satisfy a predicate | 
+  101000 | відобразити | відобразити | āvartana | map | MAP | "№м" | apply a function to every element, collecting the results |(за-умовою ((порожнє? y) (як-є ())) (так (сполучити (застосувати x (список (перше y))) (відобразити x (решта y)))))
+  101001 | відсіяти | відсіяти | kalpana | filter | FILTER | "№ф" | keep only the elements that satisfy a predicate |(за-умовою ((порожнє? y) (як-є ())) ((застосувати x (список (перше y))) (сполучити (перше y) (відсіяти x (решта y)))) (так (відсіяти x (решта y))))
   101010 | відобразити-до | відобразити-до | āvartana-saṅkalana | map-onto | MAP-ONTO | "№м+" | map a function over a list and prepend the results to another list | 
   101011 | відсіяти-до | відсіяти-до | kalpana-saṅkalana | filter-onto | FILTER-ONTO | "№ф+" | filter a list and prepend the kept elements to another list | 
   101100 | частково-застосувати | частково-застосувати | pūrva-bandha | curry | CURRY | "кк" | fix the first argument of a function and return a function of the rest | 
   101101 | поміняти-аргументи | поміняти-аргументи | krama-viparyaya | flip | FLIP | "фл" | return a function that swaps its first two arguments | 
-  101110 | згорнути | згорнути | saṅgraha | reduce | REDUCE | "№зг" | fold a list into one value with a binary function | 
+  101110 | згорнути | згорнути | saṅgraha | reduce | REDUCE | "№зг" | fold a list into one value with a binary function |(за-умовою ((порожнє? z) y) (так (згорнути x (застосувати x (список y (перше z))) (решта z))))
   101111 | накопичувати | накопичувати | krama-saṅgraha | scan | SCAN | "№н" | the list of successive accumulator values of a fold | 
-  110000 | взяти | взяти | grahaṇa | take | TAKE | "вз" | the first n elements of a list | 
-  110001 | відкинути | відкинути | tyāga | drop | DROP | "вд" | the list without its first n elements | 
+  110000 | взяти | взяти | grahaṇa | take | TAKE | "вз" | the first n elements of a list |(за-умовою ((нуль? x) (як-є ())) (так (сполучити (перше y) (взяти (зменшити-на-один x) (решта y)))))
+  110001 | відкинути | відкинути | tyāga | drop | DROP | "вд" | the list without its first n elements |(за-умовою ((нуль? x) y) (так (відкинути (зменшити-на-один x) (решта y))))
   110010 | робити | робити | kriyā-punarāvṛtti | do | DO | "дл" | run a loop body repeatedly until the termination test holds | 
   110011 | поки | поки | yāvat-punarāvṛtti | while | WHILE | "пк" | repeat a loop body while the test stays true | 
-  110100 | не-більше? | не-більше? | na-adhika | leq? | LEQ | "не-більше?" | true when the first number is not greater than the second | 
-  110101 | найменше | найменше | alpatara | min | MIN | "-" | the smaller of two numbers | 
-  110110 | не-менше? | не-менше? | na-hīna | geq? | GEQ | "не-менше?" | true when the first number is not less than the second | 
-  110111 | найбільше | найбільше | brhattara | max | MAX | "+" | the larger of two numbers | 
+  110100 | не-більше? | не-більше? | na-adhika | leq? | LEQ | "не-більше?" | true when the first number is not greater than the second |(хибне? (більше? x y))
+  110101 | найменше | найменше | alpatara | min | MIN | "-" | the smaller of two numbers |(за-умовою ((менше? x y) x) (так y))
+  110110 | не-менше? | не-менше? | na-hīna | geq? | GEQ | "не-менше?" | true when the first number is not less than the second |(хибне? (менше? x y))
+  110111 | найбільше | найбільше | brhattara | max | MAX | "+" | the larger of two numbers |(за-умовою ((більше? x y) x) (так y))
   111000 | спарувати-послідовності | спарувати-послідовності | yugma-saṃyojana | zip | ZIP | "зп" | pair up two lists element-wise into a list of pairs | 
   111001 | розпарувати-пари | розпарувати-пари | yugma-vibhajana | unzip | UNZIP | "рз" | split a list of pairs into a pair of lists | 
   111010 | перетин | перетин | mithaścheda | intersection | INTERSECTION | "пт" | the elements present in both lists | 
