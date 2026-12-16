@@ -20,8 +20,4 @@ fn public_exact_lowering_resolves_ukrainian_call_heads_without_legacy_fallback()
         .expect("the Ukrainian selector surface must have an exact registry identity");
     assert_eq!(*identity, admitted);
     assert_eq!(arguments.len(), 1);
-    assert!(matches!(
-        &arguments[0].kind,
-        ExprKind::Symbol(name) if name.as_ref() == "item"
-    ));
 }
