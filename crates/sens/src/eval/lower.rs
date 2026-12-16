@@ -34,7 +34,12 @@ pub fn lower_program(expressions: &[Expr]) -> Vec<Expr> {
 }
 
 /// Exact D1–D9 source: no W8 fallback from bytes or historical surfaces.
-pub(crate) fn lower_exact_domain_program(expressions: &[Expr]) -> Vec<Expr> {
+///
+/// Unlike [`lower_program`], this entry point never consults historical W8
+/// call-head compatibility. Embedders compiling current exact-domain source
+/// must use this function so source projections become proof-carrying
+/// `DomainCall` nodes instead of legacy `Call`/unresolved identity nodes.
+pub fn lower_exact_domain_program(expressions: &[Expr]) -> Vec<Expr> {
     expressions
         .iter()
         .map(|expression| lower(expression, 0, LowerMode::ExactDomain))
