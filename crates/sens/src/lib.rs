@@ -1153,3 +1153,6 @@ mod d10_core4_if_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod windows_host_profile_parity_tests;

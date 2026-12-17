@@ -17,11 +17,12 @@ import sys
 from pathlib import Path
 
 DIRECTIVES = {"capability", "write-root", "write-limit"}
+MAX_WRITE_LIMIT = (1 << 64) - 1
 
 
 def _is_absolute_windows(path: str) -> bool:
     """Абсолютний або кореневий шлях Windows — незалежно від ОС, де запущено чекер."""
-    if len(path) >= 2 and path[1] == ":" and path[0].isalpha():
+    if len(path) >= 2 and path[1] == ":" and path[0].isascii() and path[0].isalpha():
         return True          # C:\..., D:...
     if path.startswith("\\") or path.startswith("/"):
         return True          # UNC \\server\share, drive-root \Windows, POSIX /...
@@ -71,13 +72,18 @@ def parse(text: str) -> tuple[dict, list[str]]:
             data["write_roots"].append(argument)
 
         elif directive == "write-limit":
-            if not argument.isdigit():
+            # Match Rust's u64::from_str: ASCII decimal digits only, bounded to u64.
+            if not argument.isascii() or not argument.isdigit():
                 errors.append(f"рядок {number}: write-limit «{argument}» не число")
                 continue
-            if int(argument) == 0:
+            limit = int(argument)
+            if limit == 0:
                 errors.append(f"рядок {number}: write-limit не може бути 0")
                 continue
-            data["write_limit"] = int(argument)
+            if limit > MAX_WRITE_LIMIT:
+                errors.append(f"рядок {number}: write-limit «{argument}» поза межами u64")
+                continue
+            data["write_limit"] = limit
 
     return data, errors
 
