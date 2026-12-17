@@ -49,6 +49,12 @@ class HumanProjectionTest {
         assertEquals(1, absent.unresolvedWords)
     }
 
+    @Test fun symbolsMatchCanonicalD1ToD6SurfaceRegistry() {
+        assertEquals("()", HumanProjection.render(words("000"), HumanSurface.SYM).text)
+        assertEquals("::", HumanProjection.render(words("1011"), HumanSurface.SYM).text)
+        assertEquals(0, HumanProjection.render(words("000", "1011"), HumanSurface.SYM).unresolvedWords)
+    }
+
     @Test fun semicolonSymbolsArePreservedAcrossCanonicalTables() {
         assertEquals(":;", HumanProjection.render(words("1010"), HumanSurface.SYM).text)
         assertEquals(";", HumanProjection.render(words("0100100"), HumanSurface.SYM).text)
