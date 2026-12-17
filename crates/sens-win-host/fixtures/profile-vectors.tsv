@@ -1,0 +1,22 @@
+# name<TAB>ok|reject<TAB>capabilities<TAB>write-roots<TAB>write-limit<TAB>escaped profile
+empty	ok	-	-	-	
+simple-valid	ok	cpu.read	cache	1024	capability cpu.read\nwrite-root cache\nwrite-limit 1024
+multiple-valid	ok	cpu.read,fs.write	cache,workspace/data	17	capability cpu.read\ncapability fs.write\nwrite-root cache\nwrite-root workspace/data\nwrite-limit 17
+root-only-valid	ok	-	workspace/cache	1	write-root workspace/cache\nwrite-limit 1
+unicode-drive-prefix-is-not-a-drive	ok	-	é:folder	-	write-root é:folder
+max-u64-valid	ok	-	-	18446744073709551615	write-limit 18446744073709551615
+unknown-directive	reject	-	-	-	unknown something
+missing-capability-value	reject	-	-	-	capability
+duplicate-capability	reject	-	-	-	capability cpu.read\ncapability cpu.read
+parent-forward-slash	reject	-	-	-	write-root cache/../outside
+parent-backslash	reject	-	-	-	write-root cache\\..\\outside
+absolute-drive	reject	-	-	-	write-root C:\\Windows
+relative-drive-qualified	reject	-	-	-	write-root C:Windows
+unc-root	reject	-	-	-	write-root \\\\server\\share
+rooted-backslash	reject	-	-	-	write-root \\Windows
+rooted-forward-slash	reject	-	-	-	write-root /Windows
+zero-limit	reject	-	-	-	write-limit 0
+signed-limit	reject	-	-	-	write-limit +1
+u64-overflow	reject	-	-	-	write-limit 18446744073709551616
+unicode-decimal-digit	reject	-	-	-	write-limit ١
+unicode-superscript-digit	reject	-	-	-	write-limit ²
