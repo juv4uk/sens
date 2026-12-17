@@ -1,0 +1,31 @@
+name: SENS Ornament tests
+
+on:
+  push:
+    branches: [feat/sens-ornament-v0.1]
+    paths:
+      - "scripts/sens-ornament*.py"
+      - "tests/test_sens_ornament*.py"
+      - ".github/workflows/sens-ornament-rosette.yml"
+  pull_request:
+    paths:
+      - "scripts/sens-ornament*.py"
+      - "tests/test_sens_ornament*.py"
+      - ".github/workflows/sens-ornament-rosette.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ornament-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run UA Tricolor 0.1 tests
+        run: python -m unittest discover -s tests -p "test_sens_ornament.py" -v
+      - name: Run Rosette 0.2 tests
+        run: python -m unittest discover -s tests -p "test_sens_ornament_rosette.py" -v
