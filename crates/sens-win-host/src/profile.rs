@@ -82,16 +82,27 @@ impl HostProfile {
                     }
                     profile.write_roots.push(argument.to_owned());
                 }
-                "write-limit" => match argument.parse::<u64>() {
-                    Ok(0) => errors.push(ProfileError {
-                        line,
-                        message: "write-limit не може бути 0".to_owned(),
-                    }),
-                    Ok(limit) => profile.write_limit = Some(limit),
-                    Err(_) => errors.push(ProfileError {
-                        line,
-                        message: format!("write-limit «{argument}» не число"),
-                    }),
+                "write-limit" => {
+                    // The profile grammar is unsigned ASCII decimal, not the
+                    // broader Rust integer parser grammar (which accepts +1).
+                    if !argument.bytes().all(|byte| byte.is_ascii_digit()) {
+                        errors.push(ProfileError {
+                            line,
+                            message: format!("write-limit «{argument}» не число"),
+                        });
+                        continue;
+                    }
+                    match argument.parse::<u64>() {
+                        Ok(0) => errors.push(ProfileError {
+                            line,
+                            message: "write-limit не може бути 0".to_owned(),
+                        }),
+                        Ok(limit) => profile.write_limit = Some(limit),
+                        Err(_) => errors.push(ProfileError {
+                            line,
+                            message: format!("write-limit «{argument}» поза межами u64"),
+                        }),
+                    }
                 },
                 other => errors.push(ProfileError {
                     line,
