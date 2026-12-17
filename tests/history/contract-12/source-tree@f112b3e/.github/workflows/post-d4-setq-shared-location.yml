@@ -1,0 +1,24 @@
+name: Post-D4 SETQ shared-location lower bound
+
+on:
+  workflow_dispatch:
+jobs:
+  focused:
+    name: SETQ shared-location lower bound
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run focused lower-bound witness
+        run: cargo test -p sens --test post_d4_setq_shared_location -- --nocapture
+      - name: Publish summary
+        if: always()
+        run: |
+          {
+            echo "## SETQ shared-location lower bound"
+            echo
+            echo "- Live D4 child DEFINE shadows inherited bindings"
+            echo "- Countermodel updates the nearest already-existing location"
+            echo "- Pre-existing observers distinguish the two models"
+            echo "- Research-only: no address or production mutation operator"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,15 @@
+name: Migration non-program expr fixture records
+
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify pinned Lisp test-record envelopes and executable negative controls
+        run: python3 tests/test_migration_nonprogram_expr_records.py -v

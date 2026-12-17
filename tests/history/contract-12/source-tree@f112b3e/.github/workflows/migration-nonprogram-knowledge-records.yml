@@ -1,0 +1,13 @@
+name: Migration nonprogram knowledge records
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify all 14 SHA-pinned knowledge DATA records, exclusions and canonical queue
+        run: python3 -m unittest discover -s tests -p 'test_migration_nonprogram_knowledge_records.py' -v
