@@ -14,7 +14,7 @@ rows:
   00101 | програма | програма | kāryakrama | prog | PROG |  | run a body of statements with local labels and GO/RETURN | 
   00110 | встановити | встановити | sthāpana | set | SET |  | assign a value to the variable named by an evaluated symbol | 
   00111 | встановити-ім'я | встановити-ім'я | nāma-sthāpana | setq | SETQ |  | assign a value to a variable named literally in the form | 
-  01000 | нуль? | нуль? | saṅkhyā-śūnya | zerop? | ZEROP |  | true when the number is zero | 
+  01000 | нуль? | нуль? | saṅkhyā-śūnya | zerop? | ZEROP |  | true when the number is zero | (тотожне? x (відняти x x))
   01001 | число? | число? | saṅkhyā | numberp? | NUMBERP |  | true when the value is a number | 
   01010 | додати | додати | yoga | plus | PLUS | + | sum of the numeric arguments | 
   01011 | відняти | відняти | viyoga | difference | DIFFERENCE | - | subtract the second number from the first | 
