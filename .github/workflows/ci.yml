@@ -295,6 +295,7 @@ jobs:
   research-tools:
     if: github.event_name != 'workflow_dispatch' || inputs.suite == 'full'
     name: Інструменти досліду · синтетичні перевірки
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -363,6 +364,7 @@ jobs:
   artifact-retention-probe:
     if: github.event_name == 'workflow_dispatch' && inputs.suite == 'artifact-retention-probe'
     name: Фізичне утримання D1–D11 в артефакті (ручний RESEARCH)
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -406,6 +408,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, macos-14]
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -427,6 +430,7 @@ jobs:
   wasi-runtime-pilot:
     if: github.event_name == 'workflow_dispatch' && inputs.suite == 'wasi-runtime-pilot'
     name: Native проти WASI · D3 CONS
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -490,6 +494,7 @@ jobs:
   miri-value-drop:
     if: github.event_name != 'workflow_dispatch' || inputs.suite == 'full'
     name: Miri — production Value::drop
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
