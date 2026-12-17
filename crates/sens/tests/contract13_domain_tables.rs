@@ -583,58 +583,70 @@ fn tail_recursion_walks_the_whole_library_without_growing_the_stack() {
     assert_eq!(result.value.to_string(), "так");
 }
 
-// ВИМКНЕНО: завантаження власної бібліотеки впирається в запобіжник
-// канонічних імен. `lib/core4.lisp:663` визначає `однакові?`, а це
-// канонічна D8-ідентичність (`semantic_registry.rs:271` → 11110111), яку
-// C12-бутстрап уже зв'язав. Тест вантажить core4 ДВІЧІ: спершу через
-// `load_sens_text_io` → `load_core_library`, потім цим виразом. Друге
-// завантаження намагається перевизначити канонічне ім'я, і
-// `canon.rs:120` (immutable_domain_binding_error) відхиляє це.
+// Повний Core4 треба завантажувати в СВІЖУ сесію. Попередній тест спершу
+// викликав load_sens_text_io(), який уже встановлює Core4 через bootstrap,
+// а потім намагався вдруге виконати lib/core4.lisp у тій самій сесії.
+// Це правильно відхиляється запобіжником незмінних канонічних D8-імен;
+// послаблювати DEFINE або пропускати рядки джерела не можна.
 //
-// Це не дефект D4:1101: `utf8.lisp` і `fs.lisp` тим самим шляхом
-// вантажаться успішно, бо не визначають D8-імен.
-//
-// Відстежується як відкрита P0: #6641 «Isolate full Core4 source-load
-// failure». Розв'язок — або ідемпотентне завантаження, або інший дизайн
-// тесту; обидва зачіпають семантику мови, тому вирішує власник.
-//
-// Увімкнути назад: прибрати `#[ignore]`, коли #6641 закриють.
-#[ignore = "core4 визначає канонічне D8-ім'я `однакові?`; повторне завантаження заборонене — #6641"]
+// Тут відокремлено два докази:
+// 1. точний path-bound Core4 reader розбирає повний чинний source;
+// 2. SENS runtime виконує ВСІ форми один раз у свіжій Session::bare()
+//    після лише macro bootstrap, без попереднього Core4/FASL завантаження.
+// SENS-native читання файлів перевіряють окремі c13_sens_read_all_* свідки;
+// цей тест чесно не називає Rust file-read/parser bootstrap холодним самохостингом.
 #[test]
-fn sens_loads_its_whole_library_with_one_sequencing_form() {
-    // **Завантажувач бібліотеки — один вираз, і він належить самій мові.**
-    //
-    // D4:1101 `обчислити-список` — «обчислити кожен елемент списку, зліва
-    // направо». Це і є форма послідовності, якої бракувало: читаємо ВЕСЬ
-    // `core4.lisp` як дані й обчислюємо кожну форму по черзі.
-    //
-    // Жодного Rust-циклу, жодного Zig, жодного T5M-образу в цьому шляху.
-    static INSTALL_HOST: std::sync::Once = std::sync::Once::new();
-    INSTALL_HOST.call_once(sens_host::install);
-
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+fn sens_loads_its_whole_library_from_exact_source_in_a_fresh_session() {
+    let source_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../lib/core4.lisp")
         .canonicalize()
-        .expect("Core4 source path must exist")
-        .to_string_lossy()
-        .replace('\\', "/")
-        .replace('"', "\\\"");
+        .expect("Core4 source path must exist");
+    let source = std::fs::read_to_string(&source_path)
+        .expect("Core4 source must be readable as UTF-8");
 
-    let program = format!(
-        r#"(обчислити-список (читати-всі (читати-файл "{}"))) (тотожність 42)"#,
-        path
+    let expressions = sens::parse_mixed_exact_domain_core_source("lib/core4.lisp", &source)
+        .unwrap_or_else(|error| panic!("exact Core4 source reader rejected current source: {error:?}"));
+    assert!(
+        expressions.len() > 1000,
+        "the source reader must retain the complete Core4 form sequence; found {}",
+        expressions.len()
     );
 
-    let mut session = Session::bare();
-    load_sens_text_io(&mut session);
+    // Macro bootstrap is the only preinstalled language library. In
+    // particular, do not call load_core_library or load_sens_text_io here:
+    // either would pre-bind Core4 canonical names before evaluating the source.
+    let mut source_session = Session::bare();
+    sens::load_macro_library(&mut source_session)
+        .expect("the minimal macro bootstrap must load");
+    sens::eval_parsed_expressions(&expressions, &mut source_session)
+        .unwrap_or_else(|error| panic!("SENS runtime rejected full Core4 source: {error:?}"));
 
-    let result = sens::eval_program(&program, &mut session).unwrap_or_else(|error| {
-        panic!("мова не завантажила власну бібліотеку одним виразом: {error:?}")
-    });
+    // Compare representative source-defined values, a function and a macro
+    // with the independently loaded canonical binary bootstrap.
+    let mut reference_session = Session::bare();
+    sens::load_core_library(&mut reference_session)
+        .expect("canonical Core4 bootstrap must load");
+
+    for probe in ["(тотожність 42)", "число-нуль", "(якщо так 7 9)"] {
+        let source_result = sens::eval_program(probe, &mut source_session)
+            .unwrap_or_else(|error| panic!("source-loaded Core4 rejected {probe}: {error:?}"));
+        let reference_result = sens::eval_program(probe, &mut reference_session)
+            .unwrap_or_else(|error| panic!("binary Core4 rejected {probe}: {error:?}"));
+        assert_eq!(
+            format!("{:?}", source_result.value),
+            format!("{:?}", reference_result.value),
+            "source and canonical Core4 results differ for {probe}"
+        );
+    }
+
+    let source_error = sens::eval_program("(тотожність)", &mut source_session)
+        .expect_err("source-loaded тотожність must reject a missing argument");
+    let reference_error = sens::eval_program("(тотожність)", &mut reference_session)
+        .expect_err("canonical тотожність must reject a missing argument");
     assert_eq!(
-        result.value.to_string(),
-        "42",
-        "після завантаження власної бібліотеки «тотожність» мусить працювати"
+        format!("{source_error:?}"),
+        format!("{reference_error:?}"),
+        "source and canonical Core4 rejection witnesses must be identical"
     );
 }
 
