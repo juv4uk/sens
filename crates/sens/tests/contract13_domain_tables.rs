@@ -599,6 +599,7 @@ fn tail_recursion_walks_the_whole_library_without_growing_the_stack() {
 // доки #6641 не визначить і не доведе owner-approved одноразове завантаження
 // канонічного імені із source без обходу чинного bind-once контракту.
 #[ignore = "NOT_VERIFIED: canonical D8:11110111 cannot be initially bound by ordinary source DEFINE; see #6641"]
+#[test]
 fn sens_loads_its_whole_library_from_exact_source_in_a_fresh_session() {
     let source_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../lib/core4.lisp")
