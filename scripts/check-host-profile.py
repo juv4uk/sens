@@ -72,7 +72,7 @@ def parse(text: str) -> tuple[dict, list[str]]:
             data["write_roots"].append(argument)
 
         elif directive == "write-limit":
-            # Match Rust's u64::from_str: ASCII decimal digits only, bounded to u64.
+            # Match HostProfile's grammar: unsigned ASCII decimal digits, bounded to u64.
             if not argument.isascii() or not argument.isdigit():
                 errors.append(f"рядок {number}: write-limit «{argument}» не число")
                 continue
