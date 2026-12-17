@@ -61,6 +61,16 @@ CI #933 is the first full green workspace run after the physical host removal an
 
 The allowlist remains a host capability/security boundary. Moving UTF-8 and result semantics to Lisp does not imply that language code should be able to bypass embedding restrictions.
 
+### Security scope: program selection, not command confinement
+
+The current per-session process allowlist is deliberately narrow: `Environment::is_process_allowed(program)` compares only the exact requested program-name string with the configured entries. After that check, `process-run-raw` forwards the supplied argument vector to `Command::new(program).args(args)`. It does **not** inspect or constrain arguments, subcommands, script names, interpreter flags, executable contents, or the child process's OS permissions.
+
+Consequently, this allowlist is a **program-selection filter, not a command sandbox or process sandbox**. Allowing an interpreter or shell permits its normal argument interface; it must not be represented as preventing execution of code supplied through arguments. The child process runs with the operating-system authority available to the SENS host process unless a separate OS-level sandbox constrains it.
+
+For untrusted source, deny the `process-run-raw` host capability unless process execution is explicitly intended. When a child must run under adversarial input, enforce confinement independently at the OS boundary; do not rely on this name allowlist. This is a statement of current behavior, not a new restriction or a change to runtime policy.
+
+Implementation references: [`Environment::is_process_allowed`](../crates/sens/src/environment.rs) and [`process-run-raw`](../crates/sens-host/src/process_raw.rs).
+
 TCP is a separate audit. `tcp-read` still interprets network bytes as UTF-8 in Rust; this process reduction does not claim that network boundary has already been minimized.
 
 ## Українська
@@ -119,5 +129,15 @@ clippy -D warnings                                     ✓
 CI #933 — перший повний зелений workspace-run після фізичного видалення host-дубліката та міграції Yantra/host-тестів. Black-box CLI-тест додатково відрізняє нову архітектуру від старої: процес, який видає байт `255`, дає Lisp-відхилення, а не символ заміни від lossy-декодування.
 
 Allowlist лишається host-межею capability/security. Те, що семантика UTF-8 і форми результату повернулася Lisp-у, не означає обходу embedding-обмежень.
+
+### Межа безпеки: вибір програми, а не ізоляція команд
+
+Поточний session process allowlist має вузьку дію: `Environment::is_process_allowed(program)` порівнює лише точний рядок запитаної назви програми з налаштованими записами. Після цієї перевірки `process-run-raw` передає наданий список аргументів у `Command::new(program).args(args)`. Він **не** перевіряє й не обмежує аргументи, підкоманди, назви сценаріїв, прапорці інтерпретатора, вміст виконуваного файла або права дочірнього процесу в ОС.
+
+Отже, цей allowlist — **фільтр вибору програми, а не sandbox команд чи процесів**. Дозвіл інтерпретатора або shell дозволяє використовувати його звичайний інтерфейс аргументів; не можна подавати цей список як захист від виконання коду, переданого через аргументи. Дочірній процес працює з правами ОС, доступними процесу-хосту SENS, якщо окремий механізм ОС не обмежує його.
+
+Для недовіреного source потрібно забороняти host-capability `process-run-raw`, якщо запуск процесів не дозволений явно. Коли дочірній процес мусить працювати з ворожим вводом, ізоляцію треба незалежно забезпечувати на рівні ОС; покладатися на цей allowlist назв не можна. Це опис поточної поведінки, а не нове обмеження чи зміна runtime-політики.
+
+Реалізація: [`Environment::is_process_allowed`](../crates/sens/src/environment.rs) і [`process-run-raw`](../crates/sens-host/src/process_raw.rs).
 
 TCP — окремий аудит. `tcp-read` досі інтерпретує мережеві байти як UTF-8 у Rust; це зменшення Process HSS не оголошує мережеву межу вже мінімізованою.
