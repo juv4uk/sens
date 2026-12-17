@@ -349,7 +349,7 @@ rows:
   101010100 | намір-ціль | намір-ціль | abhiprāya-lakṣya | intent-goal | INTENT-GOAL |  |  | 
   101010101 | минуло-нс | минуло-нс | gata-ns | elapsed-ns | ELAPSED-NS |  |  | 
   101010110 | доказ? | доказ? | pramāṇa-lekha | evidence? | EVIDENCE? |  |  | 
-  101010111 | вектор-кількість | вектор-кількість | samūha-saṅkhyā | vec-count | VEC-COUNT |  |  | 
+  101010111 | вектор-кількість | вектор-кількість | samūha-saṅkhyā | vec-count | VEC-COUNT |  |  | (перше x)
   101011000 | вектор-список | вектор-список | samūha-śreṇī | vec->list | VEC->LIST |  |  | 
   101011001 | зібрати-факти-про | зібрати-факти-про | saṅgraha-tathyāni-viṣaye | collect-facts-about | COLLECT-FACTS-ABOUT |  |  | 
   101011010 | спостереження? | спостереження? | nirīkṣaṇa | observation? | OBSERVATION? |  |  | 
