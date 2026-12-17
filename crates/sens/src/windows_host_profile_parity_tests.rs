@@ -21,6 +21,7 @@ struct Vector {
     profile: String,
 }
 
+#[cfg(test)]
 fn decode_profile(input: &str) -> String {
     let mut decoded = String::with_capacity(input.len());
     let mut chars = input.chars();
@@ -39,6 +40,7 @@ fn decode_profile(input: &str) -> String {
     decoded
 }
 
+#[cfg(test)]
 fn parse_list(field: &str) -> Vec<String> {
     if field == "-" {
         Vec::new()
@@ -47,6 +49,7 @@ fn parse_list(field: &str) -> Vec<String> {
     }
 }
 
+#[cfg(test)]
 fn vectors() -> Vec<Vector> {
     let parsed = VECTORS
         .lines()
@@ -77,6 +80,7 @@ fn vectors() -> Vec<Vector> {
     parsed
 }
 
+#[cfg(test)]
 #[test]
 fn rust_windows_host_profile_parser_matches_shared_vectors() {
     for vector in vectors() {
@@ -98,6 +102,7 @@ fn rust_windows_host_profile_parser_matches_shared_vectors() {
     }
 }
 
+#[cfg(test)]
 #[test]
 fn python_windows_host_profile_checker_matches_the_same_vectors() {
     let repository_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
