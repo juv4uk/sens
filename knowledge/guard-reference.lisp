@@ -11,6 +11,15 @@
 (визначити *довідник-гвардії*
   (як-є
     ((reference
+       (topic default-branch-first-authored-repositories)
+       (summary "Для всіх авторських репозиторіїв власника звичайний режим — пряма робота в фактичній default branch, назва якої перевіряється на хостингу (main/master/dev тощо). Нові робочі гілки та окремі worktree не створюються для звичайних задач, зручності, паралельності агентів або PR за звичкою. Виняток допустимий лише за конкретної об'єктивної технічної чи обов'язкової процесної вимоги, наприклад коли branch protection забороняє прямий запис. Виняткова гілка однозадачна, короткоживуча, після перевірок одразу інтегрується в основну гілку й видаляється. Не обходити protection, review або CI, не робити force-push і не переписувати історію.")
+       (authority (AGENTS.md))
+       (how-to (check-actual-default-branch inspect-git-status-and-head preserve-uncommitted-user-changes work-directly-on-default-branch do-not-create-routine-feature-or-agent-branches do-not-create-worktree-for-routine-task require-objective-technical-or-process-necessity-record-exception integrate-after-required-checks delete-temporary-branch verify-result-on-default-branch))
+       (verify (current-worktree-is-on-default-branch routine-task-created-no-branch or-if-exception-is-required-exact-reason-is-recorded exception-is-short-lived-result-is-integrated-and-branch-deleted no-branch-protection-or-ci-bypass no-force-push-or-history-rewrite))
+       (lifecycle owner-directive-current)
+       (provenance "Пряме уточнення власника 2026-12-20; ecosystem/docs/policy/BRANCH-WORKFLOW.md; 35 GitHub AGENTS.md та juv4uk/source AGENTS.md")
+       (unknown-route ask-owner))
+    ((reference
        (topic sens-lisp-t5m-stage-profile-interpretation)
        (summary "Фазові бенчмарки CI не можна ототожнювати з гарячим EVAL чи release CLI. На run 40040241581, SHA 95b521cc, 141 різний Lisp-свідок давав по одній повнопроцесній пробі на етап: p50 direct 571153 мкс, codec-mint 402612 мкс, sens-paired 400594 мкс, sens-standalone 272950 мкс, Zig open 7973 мкс, Zig verify 8238 мкс. Ці p50 отримані між РІЗНИМИ свідками, не є однією сумовною трасою. CI використовує target/debug/sens та target/debug/sens-trit із benchmark-ast-visits, тому порівняння з release CLI p50 близько 1.3 мс для простої D3-форми на іншому SHA не доводить регресію чи прискорення. Нативні фази включають старт процесу, завантаження Core та виконання; відносну ціну цих складників ще треба виміряти. Час не визначає семантичну істину.")
        (authority (.github/workflows/ci.yml scripts/prove-lisp-semantic-t5m.sh scripts/report-sens-law-hotspots.sh benchmarks/physical-sens-runtime/first-hot-baseline-2026-10-09.md docs/research/2026-10-09-benchmark-first-reality-baseline.uk.md))
