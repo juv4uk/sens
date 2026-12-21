@@ -8,7 +8,7 @@
 
 (agent-discoveries
   (schema . 3)
-  (updated . "2026-12-07")
+  (updated . "2026-12-21")
   (board-issue . 1599)
   (gpu-witness-journal . 1598)
   (related . (1590 1413 1485 1454))
@@ -179,5 +179,22 @@
          (impact . "Свідка для mod з очікуваним значенням немає ніде: у crates/*/tests/ нуль викликів остача/remainder/00010011, у tests/ немає жодного (остача …). Написати свідок не можна, поки не визначено, котрий примітив є mod — інакше свідок закріпить довільний вибір.")
          (blockers . "Рішення власника семантики: D6 010100 чи D8 00101100 є mod. Додатково: lib/machine/intel-core-i5-6400.lisp:45 називає (модульна-остача fast-path IDIV-remainder), хоч на 11.8 там був 00010011, а docs/ukrainian-api.md:393 каже 00010011 = остача — тобто місцями ці два імені вже вживані як взаємозамінні.")
          (not-done . "Жодного рядка корпусу не додано й не змінено: вибір між D6 і D8 — семантика, не аудит.")))
+
+    (wsm-desktop-pin-20261221
+      . ((agent . "sarvam-general-assistant")
+         (lane . "sens-wsm-desktop-pin")
+         (kind . pin)
+         (claim . "SENS pins juv4uk/wsm-desktop at e923acf76de49effbf9d2b9f19a2f79ca12c82c4 (2026-12-21). The pin closes the loop with wsm-desktop's own docs/ECOSYSTEM-PINS.md, which already pins SENS at afc3bb96dbd65b175b176f41924f21fdbbbf362d (main, 2026-12-19) for the domain table. SENS takes no executable code from wsm-desktop: there is no SENS runtime there and .lisp is not executed, so the pin fixes a semantic source and a structural acceptance witness, not a runtime dependency.")
+         (evidence . ("juv4uk/wsm-desktop e923acf76de49effbf9d2b9f19a2f79ca12c82c4, author date 2026-12-21T03:41:22Z, subject docs(ecosystem): виміряти, чи приймає FPC-завантажувач таблиці доменів SENS (read through the GitHub API)"
+                      "wsm-desktop docs/ECOSYSTEM-PINS.md at e923acf carries two rows: juv4uk/sens main afc3bb96dbd65b175b176f41924f21fdbbbf362d 2026-12-19 - таблицю доменів; juv4uk/wsm-lazarus main d254d62bfe4e8c3c8f225ae91a76d5bcccc5fff5 2026-12-19 - напрацювання по FPC"
+                      "the SENS revision named by that reverse pin equals this repository's main afc3bb96dbd65b175b176f41924f21fdbbbf362d, so both directions now name exact SHAs"
+                      "wsm-desktop scripts/check-domain-tables.py at e923acf, run against this clone at afc3bb96: OK d1..d10 (2,4,8,16,32,64,128,256,512,1024 rows), SKIP d11 (Width 11 outside the loader's 1..10); lib/domains/d11.lisp holds 512 rows against 2048 required for width 11"
+                      "wsm-desktop docs/ECOSYSTEM-PINS.md states that this script is a Python transcription of ValidateWholeDomainSyntax/LoadDomainTable, not FPC itself, and that no FPC run happened"
+                      "SENS scripts/check-domain-tables.py is a separate SENS-owned check of the canonical tables: PASS, files=9, total=1022 rows"))
+         (status . confirmed)
+         (action . "Quote e923acf as the exact supported-pin of wsm-desktop and re-measure it before repeating the domain-table acceptance claim. Do not read this pin as SENS runtime availability inside wsm-desktop.")
+         (impact . "e923acf is the head of branch i18n/utf8-everywhere, not of main: compare main...e923acf reports status=diverged, ahead_by 40, behind_by 3, and wsm-desktop main is d422582a317d070765f75cb8a72594a8f972f017 (2026-12-21T03:32:03Z). supported-pin and observed-current therefore differ; closing that gap is a wsm-desktop merge decision, not a SENS edit.")
+         (scope . "knowledge/agent-discoveries.lisp and ecosystem-status.md only; no language-contract.lisp, no domain table, no workflow, and no write to juv4uk/wsm-desktop")
+         (not-done . "FPC itself was never run on d1..d11: no Free Pascal compiler in this session, and wsm-desktop's own CI cannot bootstrap one. The result stays structurally acceptable, not FPC-read.")))
 
 )
