@@ -64,6 +64,21 @@ CML свідомо зламана**, доки міграція `Sid8` → `CoreD
 - Escalated the ISA representational gap (no-inexact/no-rationals/no-canonical-strings) to fpga-lisp directly (2026-08-11), reframed per this repo's assessment: not "what are your plans," but "this blocks my-lisp's stated core purpose."
 - Next after current work: `defmacro`, then watch the first CI run for `equal?` verification.
 
+## wsm-desktop — пін зафіксовано 2026-12-21
+
+Це **запис піна**, а не виміряний знімок стану: у `wsm-desktop` немає SENS-рантайму, тому вимірювати там нема чого, крім самого піна і структурної перевірки таблиці доменів. Зворотний пін уже існує — `wsm-desktop/docs/ECOSYSTEM-PINS.md` пінить SENS; цей запис замикає зв'язок з іншого боку.
+
+| Що | Значення | Як виміряно |
+| :--- | :--- | :--- |
+| `supported-pin` | `e923acf7` (`juv4uk/wsm-desktop`, 2026-12-21) | об'єкт коміта `e923acf76de49effbf9d2b9f19a2f79ca12c82c4`, 2026-12-21T03:41:22Z, через GitHub API |
+| `observed-current` | `d422582a` — голова `main`; пін стоїть на гілці `i18n/utf8-everywhere` | `compare main...e923acf` → `diverged`, ahead 40, behind 3 |
+| `build-source` | немає — SENS не збирає з `wsm-desktop` жодного артефакта | жодного входження `wsm-desktop` у цьому репозиторії до цього запису |
+| Зворотний пін | `sens@afc3bb96` (2026-12-19) — **таблиця доменів** | `wsm-desktop/docs/ECOSYSTEM-PINS.md` на `e923acf`; `afc3bb96` = `main` цього репозиторію |
+| Що береться з `wsm-desktop` | не код, а **структурний свідок** придатності таблиці доменів і точна ревізія зворотного піна | `scripts/check-domain-tables.py` з `e923acf`, прогнаний проти цього клона на `afc3bb96`: D1–D10 `OK`, D11 `SKIP` |
+| Межа свідка | перевірка — переказ правил FPC-завантажувача на Python, не сам FPC; D11 поза межами з двох причин: `Width` 1..10 і 512 рядків проти 2048 | `wsm-desktop/docs/ECOSYSTEM-PINS.md`, розділ про межу виміру |
+| SENS-рантайм у `wsm-desktop` | **немає**: `command -v sens` — НЕМАЄ, `.lisp` не виконується | за `wsm-desktop/docs/ECOSYSTEM-PINS.md`; сам не запускав |
+
+
 ## Open ecosystem-wide blockers
 
 1. `letrec`/self-referential recursion in fpga-lisp closures — blocks `cml`'s Tier-3-adjacent fixtures indirectly and fpga-lisp's own `core.lisp` bootstrap directly.
