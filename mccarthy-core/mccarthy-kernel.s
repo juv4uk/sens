@@ -3893,6 +3893,24 @@ main:
 
     movq    $NIL_SYM, global_env(%rip)
 
+    /* Файл без розширення -- двійкові слова (вид T5M): режим ядра Д3.
+     * startup.lisp тут не читається. */
+    cmpq    $2, argc_saved(%rip)
+    jl      .d3_not_words
+    mov     8(%rbx), %rdi
+    mov     $'/', %esi
+    call    strrchr
+    test    %rax, %rax
+    jnz     .d3_have_base
+    mov     8(%rbx), %rax
+.d3_have_base:
+    mov     %rax, %rdi
+    mov     $'.', %esi
+    call    strchr
+    test    %rax, %rax
+    jz      .d3_file
+.d3_not_words:
+
     /* Auto-load startup.lisp, silently, if it exists in the current
      * directory -- before anything else, so its DEFINEs are already
      * in global_env for both file mode and the REPL. fopen returning
@@ -3994,6 +4012,425 @@ main:
 .main_exit:
     pop     %rbx
     xor     %eax, %eax
+    ret
+
+.d3_file:
+    mov     8(%rbx), %rdi
+    lea     fmt_mode_r(%rip), %rsi
+    call    fopen
+    test    %rax, %rax
+    jz      .d3_noopen
+    mov     %rax, %r12
+    lea     filebuf(%rip), %rdi
+    mov     $1, %rsi
+    mov     $FILEBUF_SIZE-1, %rdx
+    mov     %r12, %rcx
+    call    fread
+    cmp     $FILEBUF_SIZE-1, %rax
+    jae     source_too_large
+    lea     filebuf(%rip), %rdi
+    movb    $0, (%rdi,%rax,1)
+    mov     %r12, %rdi
+    call    fclose
+    lea     filebuf(%rip), %rax
+    mov     %rax, input_ptr(%rip)
+    call    d3_run
+    jmp     .main_done
+.d3_noopen:
+    lea     d3_m_open(%rip), %rdi
+    jmp     fatal_condition
+
+/* =================================================================
+ * Ядро Д3 (SENS). Крок 1: читати двійкові слова й відповідати так само,
+ * як нинішній sens. Структура -- Д2: 10 відкрити, 00 пропуск,
+ * 01 закрити, 11 крапка (ще не читається, fail closed).
+ * Операції -- Д3: 001 як-є, 010 атом?, 011 решта, 100 перше,
+ * 101 тотожне?, 110 за-умовою, 111 сполучити. 000 -- порожній список.
+ * Відповідь атом? і тотожне? -- біт Д1, а не T/NIL.
+ * cons і reclaim -- ті самі, що й у ядрі Маккарті.
+ * ================================================================= */
+.equ D2_PAD,   0x200
+.equ D2_CLOSE, 0x201
+.equ D2_OPEN,  0x202
+.equ D1_NO,    (0x100 << 2) | 2
+.equ D1_YES,   (0x101 << 2) | 2
+.equ D3_BASE,  0x300
+
+    .section .rodata
+d3_fmt_s:       .asciz "%s"
+d3_fmt_bits:    .asciz "%d%d%d"
+d3_s_open:      .asciz "("
+d3_s_close:     .asciz ")"
+d3_s_space:     .asciz " "
+d3_s_dot:       .asciz " . "
+d3_s_nil:       .asciz "()"
+d3_s_yes:       .asciz "так"
+d3_s_no:        .asciz "ні"
+d3_s_nl:        .asciz "\n"
+d3_m_open:      .asciz "Д3: файл не відкривається\n"
+d3_m_word:      .asciz "Д3: невідоме слово\n"
+d3_m_form:      .asciz "Д3: зламана будова форми\n"
+d3_m_head:      .asciz "Д3: голова форми не є операцією Д3\n"
+d3_m_arity:     .asciz "Д3: хибна кількість аргументів\n"
+d3_m_pair:      .asciz "Помилка типу: перше і решта очікують непорожній список\n"
+d3_m_atom:      .asciz "Помилка типу: тотожне? очікує два атоми\n"
+d3_m_test:      .asciz "Помилка типу: за-умовою очікує біт Д1\n"
+    .section .text
+
+.macro D3_FAIL msg
+    lea     \msg(%rip), %rdi
+    jmp     fatal_condition
+.endm
+
+/* d3_token -> rax = довжина<<8 | значення; 0 на кінці джерела. */
+d3_token:
+.d3_t_ws:
+    call    skip_ws
+    mov     input_ptr(%rip), %rsi
+    cmpb    $'\r', (%rsi)
+    jne     .d3_t_start
+    incq    input_ptr(%rip)
+    jmp     .d3_t_ws
+.d3_t_start:
+    xor     %eax, %eax
+    xor     %ecx, %ecx              /* довжина */
+.d3_t_loop:
+    movzbl  (%rsi), %edx
+    cmp     $'0', %dl
+    je      .d3_t_bit
+    cmp     $'1', %dl
+    je      .d3_t_bit
+    test    %dl, %dl
+    jz      .d3_t_end
+    cmp     $' ', %dl
+    je      .d3_t_end
+    cmp     $'\n', %dl
+    je      .d3_t_end
+    cmp     $'\t', %dl
+    je      .d3_t_end
+    cmp     $'\r', %dl
+    je      .d3_t_end
+    D3_FAIL d3_m_word
+.d3_t_bit:
+    cmp     $3, %ecx
+    jae     .d3_t_long
+    shl     $1, %eax
+    and     $1, %edx
+    or      %edx, %eax
+    inc     %ecx
+    inc     %rsi
+    jmp     .d3_t_loop
+.d3_t_long:
+    D3_FAIL d3_m_word
+.d3_t_end:
+    mov     %rsi, input_ptr(%rip)
+    shl     $8, %ecx
+    or      %ecx, %eax
+    ret
+
+/* d3_form(rdi=перше слово форми) -> rax = значення-дане. */
+d3_form:
+    cmp     stack_limit(%rip), %rsp
+    jb      stack_exhausted
+    cmp     $D2_OPEN, %rdi
+    je      .d3_f_list
+    mov     %rdi, %rax
+    shr     $8, %rax
+    cmp     $3, %rax
+    jne     .d3_f_bad
+    mov     %rdi, %rax
+    and     $7, %rax
+    jz      .d3_f_nil
+    add     $D3_BASE, %rax
+    shl     $2, %rax
+    or      $2, %rax
+    ret
+.d3_f_nil:
+    mov     $NIL_SYM, %rax
+    ret
+.d3_f_list:
+    call    d3_token
+    mov     %rax, %rdi
+    jmp     d3_tail
+.d3_f_bad:
+    D3_FAIL d3_m_form
+
+/* d3_tail(rdi=слово) -> rax = список до закриття. */
+d3_tail:
+    cmp     $D2_CLOSE, %rdi
+    jne     .d3_l_elem
+    mov     $NIL_SYM, %rax
+    ret
+.d3_l_elem:
+    push    %r12
+    call    d3_form
+    mov     %rax, %r12
+    call    d3_token
+    cmp     $D2_CLOSE, %rax
+    je      .d3_l_last
+    cmp     $D2_PAD, %rax
+    jne     .d3_l_bad
+    call    d3_token
+    cmp     $D2_CLOSE, %rax
+    je      .d3_l_bad
+    mov     %rax, %rdi
+    call    d3_tail
+    mov     %rax, %rsi
+    jmp     .d3_l_cons
+.d3_l_last:
+    mov     $NIL_SYM, %rsi
+.d3_l_cons:
+    mov     %r12, %rdi
+    call    cons
+    pop     %r12
+    ret
+.d3_l_bad:
+    D3_FAIL d3_m_form
+
+/* d3_one(rdi=аргументи) -> rax = єдиний аргумент. */
+d3_one:
+    test    $3, %rdi
+    jnz     .d3_ar_bad
+    cmpq    $NIL_SYM, 8(%rdi)
+    jne     .d3_ar_bad
+    mov     (%rdi), %rax
+    ret
+/* d3_two(rdi=аргументи) -> rax, rdx. */
+d3_two:
+    test    $3, %rdi
+    jnz     .d3_ar_bad
+    mov     8(%rdi), %rcx
+    test    $3, %rcx
+    jnz     .d3_ar_bad
+    cmpq    $NIL_SYM, 8(%rcx)
+    jne     .d3_ar_bad
+    mov     (%rdi), %rax
+    mov     (%rcx), %rdx
+    ret
+.d3_ar_bad:
+    D3_FAIL d3_m_arity
+
+/* d3_eval(rdi=e) -> rax. */
+d3_eval:
+    cmp     stack_limit(%rip), %rsp
+    jb      stack_exhausted
+    test    $3, %rdi
+    jz      .d3_e_pair
+    mov     %rdi, %rax             /* атом є своїм значенням */
+    ret
+.d3_e_pair:
+    push    %r12
+    push    %r13
+    mov     (%rdi), %rax           /* голова */
+    mov     8(%rdi), %r12          /* аргументи */
+    cmp     $((D3_BASE + 1) << 2) | 2, %rax
+    je      .d3_quote
+    cmp     $((D3_BASE + 2) << 2) | 2, %rax
+    je      .d3_atom
+    cmp     $((D3_BASE + 3) << 2) | 2, %rax
+    je      .d3_cdr
+    cmp     $((D3_BASE + 4) << 2) | 2, %rax
+    je      .d3_car
+    cmp     $((D3_BASE + 5) << 2) | 2, %rax
+    je      .d3_eq
+    cmp     $((D3_BASE + 6) << 2) | 2, %rax
+    je      .d3_cond
+    cmp     $((D3_BASE + 7) << 2) | 2, %rax
+    je      .d3_cons
+    D3_FAIL d3_m_head
+.d3_quote:
+    mov     %r12, %rdi
+    call    d3_one
+    jmp     .d3_done
+.d3_atom:
+    mov     %r12, %rdi
+    call    d3_one
+    mov     %rax, %rdi
+    call    d3_eval
+    test    $3, %rax
+    jz      .d3_no
+    jmp     .d3_yes
+.d3_cdr:
+    mov     %r12, %rdi
+    call    d3_one
+    mov     %rax, %rdi
+    call    d3_eval
+    test    $3, %rax
+    jnz     .d3_notpair
+    mov     8(%rax), %rax
+    jmp     .d3_done
+.d3_car:
+    mov     %r12, %rdi
+    call    d3_one
+    mov     %rax, %rdi
+    call    d3_eval
+    test    $3, %rax
+    jnz     .d3_notpair
+    mov     (%rax), %rax
+    jmp     .d3_done
+.d3_notpair:
+    D3_FAIL d3_m_pair
+.d3_eq:
+    mov     %r12, %rdi
+    call    d3_two
+    mov     %rdx, %r13
+    mov     %rax, %rdi
+    call    d3_eval
+    mov     %rax, %r12
+    mov     %r13, %rdi
+    call    d3_eval
+    test    $3, %rax
+    jz      .d3_notatom
+    test    $3, %r12
+    jz      .d3_notatom
+    cmp     %r12, %rax
+    jne     .d3_no
+    jmp     .d3_yes
+.d3_notatom:
+    D3_FAIL d3_m_atom
+.d3_cond:
+    cmp     $NIL_SYM, %r12
+    je      .d3_cond_none
+    test    $3, %r12
+    jnz     .d3_cond_bad
+    mov     (%r12), %rdi           /* гілка (умова вираз) */
+    call    d3_two
+    mov     %rdx, %r13
+    mov     %rax, %rdi
+    call    d3_eval
+    cmp     $D1_YES, %rax
+    je      .d3_cond_take
+    cmp     $D1_NO, %rax
+    jne     .d3_cond_bad
+    mov     8(%r12), %r12
+    jmp     .d3_cond
+.d3_cond_take:
+    mov     %r13, %rdi
+    call    d3_eval
+    jmp     .d3_done
+.d3_cond_none:
+    mov     $NIL_SYM, %rax
+    jmp     .d3_done
+.d3_cond_bad:
+    D3_FAIL d3_m_test
+.d3_cons:
+    mov     %r12, %rdi
+    call    d3_two
+    mov     %rdx, %r13
+    mov     %rax, %rdi
+    call    d3_eval
+    mov     %rax, %r12
+    mov     %r13, %rdi
+    call    d3_eval
+    mov     %rax, %rsi
+    mov     %r12, %rdi
+    call    cons
+    jmp     .d3_done
+.d3_yes:
+    mov     $D1_YES, %rax
+    jmp     .d3_done
+.d3_no:
+    mov     $D1_NO, %rax
+.d3_done:
+    pop     %r13
+    pop     %r12
+    ret
+
+/* d3_emit(rdi=формат, rsi,rdx,rcx) -- printf з вирівняним стеком. */
+d3_emit:
+    push    %rbp
+    mov     %rsp, %rbp
+    and     $-16, %rsp
+    xor     %eax, %eax
+    call    printf
+    mov     %rbp, %rsp
+    pop     %rbp
+    ret
+.macro D3_SAY str
+    lea     d3_fmt_s(%rip), %rdi
+    lea     \str(%rip), %rsi
+    call    d3_emit
+.endm
+
+/* d3_print(rdi=значення). */
+d3_print:
+    cmp     stack_limit(%rip), %rsp
+    jb      stack_exhausted
+    push    %r12
+    mov     %rdi, %r12
+    test    $3, %r12
+    jz      .d3_p_list
+    cmp     $NIL_SYM, %r12
+    je      .d3_p_nil
+    cmp     $D1_YES, %r12
+    je      .d3_p_yes
+    cmp     $D1_NO, %r12
+    je      .d3_p_no
+    mov     %r12, %rax             /* слово Д3 як дане: друкуються біти */
+    shr     $2, %rax
+    and     $7, %eax
+    mov     %eax, %esi
+    shr     $2, %esi
+    mov     %eax, %edx
+    shr     $1, %edx
+    and     $1, %edx
+    mov     %eax, %ecx
+    and     $1, %ecx
+    lea     d3_fmt_bits(%rip), %rdi
+    call    d3_emit
+    jmp     .d3_p_end
+.d3_p_nil:
+    D3_SAY  d3_s_nil
+    jmp     .d3_p_end
+.d3_p_yes:
+    D3_SAY  d3_s_yes
+    jmp     .d3_p_end
+.d3_p_no:
+    D3_SAY  d3_s_no
+    jmp     .d3_p_end
+.d3_p_list:
+    D3_SAY  d3_s_open
+.d3_p_elem:
+    mov     (%r12), %rdi
+    call    d3_print
+    mov     8(%r12), %r12
+    cmp     $NIL_SYM, %r12
+    je      .d3_p_close
+    test    $3, %r12
+    jnz     .d3_p_dot
+    D3_SAY  d3_s_space
+    jmp     .d3_p_elem
+.d3_p_dot:
+    D3_SAY  d3_s_dot
+    mov     %r12, %rdi
+    call    d3_print
+.d3_p_close:
+    D3_SAY  d3_s_close
+.d3_p_end:
+    pop     %r12
+    ret
+
+/* d3_run -- усі форми по черзі; друкується значення останньої, як у sens. */
+d3_run:
+    push    %rbx
+    mov     $NIL_SYM, %rbx
+.d3_r_loop:
+    call    d3_token
+    test    %rax, %rax
+    jz      .d3_r_end
+    cmp     $D2_PAD, %rax
+    je      .d3_r_loop
+    mov     %rax, %rdi
+    call    d3_form
+    mov     %rax, %rdi
+    call    d3_eval
+    mov     %rax, %rbx
+    jmp     .d3_r_loop
+.d3_r_end:
+    mov     %rbx, %rdi
+    call    d3_print
+    D3_SAY  d3_s_nl
+    pop     %rbx
     ret
 
 /* process_buffer() -- reads and evaluates every top-level form from
