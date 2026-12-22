@@ -64,6 +64,71 @@ pub(super) fn monotonic_nanoseconds(
     Ok(Value::BinaryNumber(Box::new(numeric)))
 }
 
+/// Виконавець точного D10-механізму `юнікс-час-зараз`: лише сире
+/// спостереження `(час-юнікс секунди наносекунди)`.
+pub(super) fn unix_time_now(
+    args: &[Value],
+    environment: &Environment,
+    span: Span,
+) -> Result<Value, crate::LanguageError> {
+    exact_args(args, 0, span)?;
+    let observed = environment.unix_time().ok_or_else(|| {
+        crate::LanguageError::new(
+            crate::ErrorKind::MechanismUnavailable,
+            "годинник Unix недоступний: host capability не надано",
+            span,
+        )
+    })?;
+    Ok(Value::list([
+        quoted_word("час-юнікс", span)?,
+        natural_value(u128::from(observed.as_secs()), span)?,
+        natural_value(u128::from(observed.subsec_nanos()), span)?,
+    ]))
+}
+
+/// Слово в тій самій формі, яку дає `(як-є слово)` після T5M: список літер D7.
+/// Порівнюється структурно (`однакові?`).
+fn quoted_word(word: &str, span: Span) -> Result<Value, crate::LanguageError> {
+    let text = crate::encode_text7(word, crate::Text7Layout::Uk).map_err(|_| {
+        crate::LanguageError::new(
+            crate::ErrorKind::Type,
+            "тег спостереження часу не кодується у D7",
+            span,
+        )
+    })?;
+    let letters = text
+        .to_source_words()
+        .into_iter()
+        .map(|cell| Value::DomainIdentity(crate::DomainIdentity::from_source_word(cell)));
+    Ok(Value::list(letters))
+}
+
+/// Невід'ємне ціле хоста у числовому домені D12+.
+fn natural_value(value: u128, span: Span) -> Result<Value, crate::LanguageError> {
+    let overflow = || {
+        crate::LanguageError::new(
+            crate::ErrorKind::NumericOverflow,
+            "не вдалося подати час у числовому домені D12+",
+            span,
+        )
+    };
+    let mut bits = Vec::new();
+    let mut remaining = value;
+    while remaining != 0 {
+        bits.push((remaining & 1) as u8);
+        remaining >>= 1;
+    }
+    if bits.is_empty() {
+        bits.push(0);
+    } else {
+        bits.reverse();
+    }
+    let magnitude = BinaryNumber::from_bits(bits).map_err(|_| overflow())?;
+    let numeric = BinaryNumber::from_signed_magnitude_growing(12, false, &magnitude)
+        .ok_or_else(overflow)?;
+    Ok(Value::BinaryNumber(Box::new(numeric)))
+}
+
 #[cfg(test)]
 mod monotonic_clock_tests {
     use super::*;

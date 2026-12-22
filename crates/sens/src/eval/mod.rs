@@ -40,6 +40,13 @@ pub(crate) fn d10_monotonic_nanoseconds_builtin() -> Value {
     }))
 }
 
+/// Явна runtime-реалізація D10-слова `юнікс-час-зараз`.
+pub(crate) fn d10_unix_time_now_builtin() -> Value {
+    Value::host_function(std::rc::Rc::new(|args, environment, span| {
+        builtins::unix_time_now(args, environment, span)
+    }))
+}
+
 /// D10 ENV exposes the same current lexical snapshot used by D8 ENV-REFLECTION.
 /// The exact domain identity remains separate from the shared mechanism.
 pub(crate) fn d10_environment_builtin() -> Value {

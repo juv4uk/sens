@@ -342,6 +342,14 @@ impl Environment {
         self
     }
 
+    pub(crate) fn unix_time(&self) -> Option<std::time::Duration> {
+        self.2
+            .borrow()
+            .monotonic_clock
+            .as_ref()
+            .and_then(|clock| clock.unix_time())
+    }
+
     pub(crate) fn monotonic_nanoseconds(&self) -> Option<u128> {
         self.2
             .borrow()
