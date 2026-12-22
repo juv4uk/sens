@@ -947,7 +947,7 @@
         (unknown-route ask-owner))
       (reference
        (topic sens-language-functions)
-       (summary "ПОКАЖЧИК МОВИ SENS, читай першим. Основи: теми sens-language-basics, sens-numbers, sens-program-forms, sens-control-and-data, sens-owner-code-rules; історія: sens-history; приклади з результатами: sens-examples; пов'язані репо: sens-related-repositories. Функція = точне слово домену (біти + ширина), назви ук/укр/san/en/LISP/знак це проєкції. Функції по доменах: теми sens-functions-d3, -d4, -d5, -d6, -d7, -d8, -d9-1..-d9-4, -d10-1..-d10-8, -d11. Позначка [означення] = є програма в lib/domains/programs; назва без позначки ще не гарантує виконання. Як писати: бери тільки функції з драбини; нема означення — означ; нема функції — пропонуй у наступні домени. Форми файлів лише .lisp, .sens, без розширення. Пастки, перевірені 22.12.2026: латиниця в коді (в т.ч. шляхи) перекручується за розкладкою, а в прочитаних даних ціла; знака / в Д7 нема; назва функції під як-є стає словом домену, а не символом, тому для порівняння з назвою з таблиці бери (перше (читати-всі \"назва\")); 100 у коді це число сто; читати-файл поки не викликається з .sens.")
+       (summary "ПОКАЖЧИК МОВИ SENS, читай першим. Основи: теми sens-language-basics, sens-numbers, sens-program-forms, sens-control-and-data, sens-owner-code-rules; історія: sens-history; приклади з результатами: sens-examples; пов'язані репо: sens-related-repositories, sens-mccarthy-eval. Функція = точне слово домену (біти + ширина), назви ук/укр/san/en/LISP/знак це проєкції. Функції по доменах: теми sens-functions-d3, -d4, -d5, -d6, -d7, -d8, -d9-1..-d9-4, -d10-1..-d10-8, -d11. Позначка [означення] = є програма в lib/domains/programs; назва без позначки ще не гарантує виконання. Як писати: бери тільки функції з драбини; нема означення — означ; нема функції — пропонуй у наступні домени. Форми файлів лише .lisp, .sens, без розширення. Пастки, перевірені 22.12.2026: латиниця в коді (в т.ч. шляхи) перекручується за розкладкою, а в прочитаних даних ціла; знака / в Д7 нема; назва функції під як-є стає словом домену, а не символом, тому для порівняння з назвою з таблиці бери (перше (читати-всі \"назва\")); 100 у коді це число сто; читати-файл поки не викликається з .sens.")
        (authority (AGENTS.md lib/domains))
        (how-to (find-the-name-in-sens-functions-topics use-ladder-functions-only check-definition-in-lib-domains-programs run-the-program-to-confirm))
        (verify (program-runs-from-lisp program-mints-and-runs-from-sens))
@@ -1205,6 +1205,15 @@
        (verify (git-rev-list-from-pin-to-sens-main))
        (lifecycle verified-snapshot-2026-12-22)
        (provenance "локальні копії репо, gh repo list; 22.12.2026, agent:claude-sonnet-5-6")
+       (unknown-route ask-owner))
+      (reference
+       (topic sens-mccarthy-eval)
+       (summary "РЕПО mccarthy-eval: реконструкція eval/apply/evcon/evlis Маккарті 1960 на x86-64 асемблері під Intel Core i5-6400. mccarthy-eval.s перший крок із двома трасами статті; mccarthy-kernel.s читач, друкар, eval, REPL. Кожна мовна функція мусить мати історичне джерело (ENV через це прибрано). SENS там не є джерелом історичної істини. Станом на 22.12.2026 ядро й тести sid8-only ще на 8-бітних SID8, які контракт 12 у SENS зняв. Репо не збирали й не запускали під час цього огляду. ЗІСТАВЛЕННЯ (висновок агента за контрактом SENS): QUOTE ATOM CDR CAR EQ COND CONS = Д3 001-111; apply=Д4 0000, eval=Д4 0001, LAMBDA=Д4 0010, evcon=1100, evlis=1101, append=1111; LABEL=Д5 00100 мітка. Відмінність: у Маккарті T і NIL, у SENS відповідь це біт Д1, а порожній список не є ні.")
+       (authority (contracts/language-contract-12.lisp ../mccarthy-eval/docs/CURRENT.md ../mccarthy-eval/docs/HISTORICAL-BOUNDARY.md))
+       (how-to (read-the-historical-boundary-first do-not-copy-sid8-into-current-sens))
+       (verify (compare-with-the-d3-and-d4-tables))
+       (lifecycle verified-snapshot-2026-12-22)
+       (provenance "читання локального репо mccarthy-eval; 22.12.2026, agent:claude-sonnet-5-6")
        (unknown-route ask-owner)))))
 
 ; Дібрані часто вживані інструменти. Запис — це навігація, не дозвіл виконувати
