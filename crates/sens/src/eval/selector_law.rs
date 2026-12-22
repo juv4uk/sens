@@ -103,8 +103,8 @@ pub(super) fn connect_by_name(
 }
 
 /// Функції Д4, які не є селекторами, але означені в таблиці. Решта Д4
-/// (застосувати, обчислити, функція, визначити, форми обчислювача та
-/// `приєднати`) лишаються механізмами ядра.
+/// (застосувати, обчислити, функція, визначити та форми обчислювача)
+/// лишаються механізмами ядра.
 pub(super) fn invoke_table_function(
     identity: DomainIdentity,
     args: &[Value],
@@ -120,7 +120,7 @@ pub(super) fn invoke_table_function(
 /// Чи означена ця функція Д4 у таблиці (а не механізмом ядра).
 pub(super) fn is_table_function(identity: DomainIdentity) -> bool {
     identity.width() == 4
-        && matches!(identity.packed_bits(), 0b0100 | 0b0101 | 0b1010 | 0b1011 | 0b1110)
+        && matches!(identity.packed_bits(), 0b0100 | 0b0101 | 0b1010 | 0b1011 | 0b1110 | 0b1111)
 }
 
 fn call_from_table(

@@ -42,25 +42,6 @@ pub(crate) fn routed_sid_for_surface(surface: &str) -> Option<CoreDomainIdentity
     Some(sid)
 }
 
-/// Admit immutable source surfaces from the ratified exact-domain route first.
-/// D5 definitions without admitted mechanisms remain bindable by the language;
-/// mere residency is never sufficient to freeze a binding or grant callability.
-/// Зарахувати `n` cons-комірок або відмовити з названою помилкою.
-///
-/// Спільний помічник для шляхів, які будують **багато** пар за один виклик
-/// (`список`, `приєднати`). Доти ліміт бачив лише примітив `cons`, тож ці
-/// поверхні були безоплатним обходом ліміту — див. `limit-bypass-audit`.
-fn charge_cons(environment: &Environment, n: usize, span: Span) -> Result<(), LanguageError> {
-    if environment.try_alloc_cons_n(n).is_err() {
-        return Err(LanguageError::new(
-            ErrorKind::OutOfMemory,
-            "list/append: resource limit reached · dosiahnuto mezhi resursu · Ressourcenlimit erreicht",
-            span,
-        ));
-    }
-    Ok(())
-}
-
 fn immutable_exact_surface_identity(surface: &str) -> Option<CoreDomainIdentity> {
     let identity = super::lower::immutable_surface_domain_identity(surface)?;
     (matches!(identity, CoreDomainIdentity::D3(_))
@@ -599,49 +580,6 @@ fn apply_callable_value(
     }
 }
 
-fn invoke_compact_derived_d4(
-    identity: CoreDomainIdentity,
-    args: &[Value],
-    environment: &Environment,
-    span: Span,
-) -> Option<Result<Value, LanguageError>> {
-    let CoreDomainIdentity::D4(word) = identity else {
-        return None;
-    };
-    match word.word().packed_bits() {
-        // Ratified D4 APPEND: combine only proper lists, left to right.
-        // Never coerce a D1 predicate, Text7 datum, symbol, or dotted tail
-        // into a proper-list carrier. Each pair is observed, not mutated.
-        0b1111 => Some((|| {
-            let mut items = Vec::new();
-            for value in args {
-                let mut cursor = value;
-                loop {
-                    match cursor {
-                        Value::Nil => break,
-                        Value::Pair(node) => {
-                            items.push(node.head.clone());
-                            cursor = &node.tail;
-                        }
-                        _ => {
-                            return Err(LanguageError::new(
-                                ErrorKind::Type,
-                                "D4:1111 APPEND requires proper lists; no implicit tail or D1 coercion",
-                                span,
-                            ));
-                        }
-                    }
-                }
-            }
-            // `приєднати` КОПІЮЄ входи, тож `x ← (приєднати x x)` подвоює
-            // кількість пар за кілька диспетчерів. Зараховуємо все до побудування.
-            charge_cons(environment, items.len(), span)?;
-            Ok(Value::list(items))
-        })()),
-        _ => None,
-    }
-}
-
 pub(crate) fn invoke_domain_identity(
     identity: CoreDomainIdentity,
     args: &[Value],
@@ -698,10 +636,6 @@ pub(crate) fn invoke_domain_identity(
         super::selector_law::invoke_table_function(identity.into(), args, environment, span)
     {
         return canonicalize_domain_result(identity, result?, span);
-    }
-
-    if let Some(result) = invoke_compact_derived_d4(identity, args, environment, span) {
-        return result;
     }
 
     if let Some(result) = super::d5_arithmetic::invoke(identity, args, environment, span) {
