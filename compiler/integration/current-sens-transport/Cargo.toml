@@ -8,4 +8,4 @@ publish = false
 # Deliberately independent of the historical CML crate (which still uses
 # removed Sid8 symbols). NOT a production dependency or alternate language law.
 [dependencies]
-sens = { path = "../../external/sens/crates/sens" }
+sens = { path = "../../../crates/sens" }

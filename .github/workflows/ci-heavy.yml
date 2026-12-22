@@ -166,7 +166,7 @@ jobs:
           from report_ukr_projection_progress import tokenize_lisp, _contains_source_definitions
 
           raw, output, binary_output = map(Path, sys.argv[1:])
-          data_paths = ("lib/domains/", "knowledge/", "docs/", "research/", "contracts/", "mccarthy-core/")
+          data_paths = ("lib/domains/", "knowledge/", "docs/", "research/", "contracts/", "mccarthy-core/", "compiler/")
           selected = []
           for name in raw.read_text(encoding="utf-8").splitlines():
               # Новий/змінений фізичний T5M — теж зміна виконуваного

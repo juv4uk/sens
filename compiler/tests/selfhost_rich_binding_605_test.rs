@@ -4,7 +4,7 @@ use cml::compiler_mechanism::{RichCompilerMechanismRef, select_rich_compiler_mec
 use sens::syntax::{Expr, ExprKind};
 use sens::{CompilerLoweringRole, compiler_lowering_role_from_sens, lower_program, parse};
 
-const NUCLEUS: &str = include_str!("../external/sens/lib/compiler-nucleus.lisp");
+const NUCLEUS: &str = include_str!("../../lib/compiler-nucleus.lisp");
 
 fn collect_verified_bindings(
     expr: &Expr,

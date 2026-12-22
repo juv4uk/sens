@@ -53,7 +53,7 @@ fn pinned_compiler_export() -> &'static str {
     EXPORT
         .get_or_init(|| {
             let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-            let manifest = root.join("external/sens/Cargo.toml");
+            let manifest = root.join("../Cargo.toml");
             let nonce = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .expect("clock after epoch")
@@ -64,7 +64,7 @@ fn pinned_compiler_export() -> &'static str {
             ));
             let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
             let output = Command::new(cargo)
-                .current_dir(root.join("external/sens"))
+                .current_dir(root.join(".."))
                 .env("CARGO_TARGET_DIR", &target)
                 .args([
                     "run",

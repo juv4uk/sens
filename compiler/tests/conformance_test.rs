@@ -344,7 +344,7 @@ fn canonical_decoder_renders_proper_and_dotted_heap_structures() {
 
 #[test]
 fn test_conformance() {
-    let fixture_path = "external/sens/tests/fixtures/conformance.lisp";
+    let fixture_path = "../tests/fixtures/conformance.lisp";
     let fixture_content =
         fs::read_to_string(fixture_path).expect("Failed to read conformance fixture");
 

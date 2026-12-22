@@ -29,7 +29,7 @@ use crate::parser::parse;
 /// fails the *build*, not silently at runtime with stale data: this repo's
 /// own architecture explicitly forbids a silent fallback for CPU profiles.
 pub const CANONICAL_I5_6400_PROFILE_LISP: &str =
-    include_str!("../external/sens/lib/machine/cpu/intel-core-i5-6400.lisp");
+    include_str!("../../lib/machine/cpu/intel-core-i5-6400.lisp");
 
 /// Structured model of a CPU capability profile.
 #[derive(Debug, Clone, PartialEq, Eq)]

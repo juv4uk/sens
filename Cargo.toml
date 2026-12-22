@@ -33,6 +33,9 @@ members = [
 default-members = ["crates/sens", "crates/sens-cli"]
 resolver = "2"
 
+# compiler/ має власний воркспейс і власну перевірку (sens#6801).
+exclude = ["compiler"]
+
 # Release profile for wasm-pack: optimize for binary size.
 # Профіль release для wasm-pack: оптимізація на розмір бінарника.
 # Release-Profil für wasm-pack: Größenoptimierung.

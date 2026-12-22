@@ -9,7 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 fn run_pinned_sens_export() -> String {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let manifest = root.join("external/sens/Cargo.toml");
+    let manifest = root.join("../Cargo.toml");
     let nonce = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .expect("clock after epoch")
@@ -20,7 +20,7 @@ fn run_pinned_sens_export() -> String {
     ));
 
     let output = Command::new("cargo")
-        .current_dir(root.join("external/sens"))
+        .current_dir(root.join(".."))
         .env("CARGO_TARGET_DIR", &target)
         .args([
             "run",

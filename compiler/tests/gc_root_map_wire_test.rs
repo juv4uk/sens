@@ -248,9 +248,9 @@ fn pinned_compiler_export() -> &'static str {
     EXPORT
         .get_or_init(|| {
             let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-            let manifest = root.join("external/sens/Cargo.toml");
+            let manifest = root.join("../Cargo.toml");
             let output = Command::new("cargo")
-                .current_dir(root.join("external/sens"))
+                .current_dir(root.join(".."))
                 .args([
                     "run",
                     "--quiet",

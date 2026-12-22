@@ -84,7 +84,7 @@ fn upstream_revision_channels_are_explicit_and_checkout_aligned() {
         "#310 the retired repository URL must not remain active in .gitmodules"
     );
 
-    let supported_checkout = Path::new(env!("CARGO_MANIFEST_DIR")).join("external/sens");
+    let supported_checkout = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     assert_eq!(
         head(&supported_checkout),
         supported,

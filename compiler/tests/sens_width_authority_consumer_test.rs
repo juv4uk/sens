@@ -1,7 +1,7 @@
 use sens::{DomainIdentity, parse_binary_source_words, semantic_source_bits};
 
 const WIDTH_CERTIFICATE: &str =
-    include_str!("../external/sens/knowledge/domain-width-authority.generated.json");
+    include_str!("../../knowledge/domain-width-authority.generated.json");
 
 #[test]
 fn cml_consumes_upstream_width_authority_and_program_measure() {

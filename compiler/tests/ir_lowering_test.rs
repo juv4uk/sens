@@ -25,7 +25,7 @@ fn parse_error_line(line: &str) -> bool {
 
 #[test]
 fn lowers_every_tier1_conformance_fixture() {
-    let fixture_path = "external/sens/tests/fixtures/conformance.lisp";
+    let fixture_path = "../tests/fixtures/conformance.lisp";
     let fixture_content =
         fs::read_to_string(fixture_path).expect("Failed to read conformance fixture");
 

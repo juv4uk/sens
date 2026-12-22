@@ -24,7 +24,7 @@ fn current_sens_compiler_export() -> &'static str {
     EXPORT
         .get_or_init(|| {
             let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-            let sens_root = root.join("external/sens");
+            let sens_root = root.join("..");
             let manifest = sens_root.join("Cargo.toml");
             let target = unique_path(root.join("target"), "current-sens-car-cdr-export");
             fs::create_dir(&target).expect("create isolated SENS export target directory");

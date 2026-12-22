@@ -196,7 +196,7 @@ pub fn verified_role(identity: CoreDomainIdentity) -> Result<VerifiedRole, Moder
         return Err(ModernLowerError::InvalidCompilerAuthority);
     }
     let pinned_authority =
-        sens::sha256_source(include_bytes!("../external/sens/language-contract.lisp"))
+        sens::sha256_source(include_bytes!("../../language-contract.lisp"))
             .iter()
             .map(|b| format!("{b:02x}"))
             .collect::<String>();

@@ -10,10 +10,10 @@ use crate::ir::Ir;
 use std::fmt;
 
 const UPSTREAM_REVISIONS: &str = include_str!("../upstream-revisions.lisp");
-const LANGUAGE_CONTRACT: &str = include_str!("../external/sens/language-contract.lisp");
+const LANGUAGE_CONTRACT: &str = include_str!("../../language-contract.lisp");
 const COMPILER_INPUT_CONTRACT: &str =
-    include_str!("../external/sens/contracts/compiler-semantic-input-v1.lisp");
-const D3_PROOF: &str = include_str!("../external/sens/contracts/bija3-l1-l5-ratification.lisp");
+    include_str!("../../contracts/compiler-semantic-input-v1.lisp");
+const D3_PROOF: &str = include_str!("../../contracts/bija3-l1-l5-ratification.lisp");
 
 const SENS_REPOSITORY: &str = "juv4uk/sens";
 const AUTHORITY_PATH: &str = "language-contract.lisp";
@@ -469,7 +469,7 @@ mod tests {
     #[test]
     fn pinned_authority_revision_matches_checked_out_sens_gitlink() {
         let authority = pinned_authority().expect("pinned authority must parse");
-        let sens_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("external/sens");
+        let sens_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let output = std::process::Command::new("git")
             .arg("-c")
             .arg(format!("safe.directory={}", sens_dir.display()))

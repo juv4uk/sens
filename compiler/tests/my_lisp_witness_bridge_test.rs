@@ -20,7 +20,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 fn upstream_path(relative: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("external/sens")
+        .join("..")
         .join(relative)
 }
 
@@ -66,7 +66,7 @@ fn compiler_witness_row<'a>(corpus: &'a str, expr: &str) -> &'a str {
 /// submodule. CML never derives a mechanism from a surface spelling or SID.
 fn pinned_current_compiler_export() -> String {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let manifest = root.join("external/sens/Cargo.toml");
+    let manifest = root.join("../Cargo.toml");
     let nonce = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .expect("clock after epoch")
@@ -76,7 +76,7 @@ fn pinned_current_compiler_export() -> String {
         std::process::id()
     ));
     let output = Command::new("cargo")
-        .current_dir(root.join("external/sens"))
+        .current_dir(root.join(".."))
         .env("CARGO_TARGET_DIR", &target)
         .args([
             "run",

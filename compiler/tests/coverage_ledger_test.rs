@@ -83,7 +83,7 @@ fn the_executable_law_authority_sha_is_not_the_legacy_fnv_registry_digest() {
     );
     assert_eq!(
         ledger.authority_sha256,
-        sens::sha256_source(include_bytes!("../external/sens/language-contract.lisp"))
+        sens::sha256_source(include_bytes!("../../language-contract.lisp"))
             .iter()
             .map(|b| format!("{b:02x}"))
             .collect::<String>()

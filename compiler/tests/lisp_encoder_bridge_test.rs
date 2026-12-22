@@ -27,8 +27,7 @@ fn test_prov() -> Provenance {
 /// observed-current sibling is not an encoder compatibility denominator.
 fn submodule_repo(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("external")
-        .join(name)
+        .join("..")
 }
 
 fn create_lisp_encoder_session() -> Session {
