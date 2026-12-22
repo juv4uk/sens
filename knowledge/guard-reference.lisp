@@ -1383,6 +1383,16 @@
        (verify (check-free-memory-before-heavy-build))
        (lifecycle current-contract)
        (provenance "прохання власника 22.12.2026; цифри з PDF статті й анотації arXiv; agent:claude-sonnet-5-6"))
+     (reference
+       (topic sens-selfbuild-nucleus-coverage)
+       (summary "Самозбірка sens#6806, крок 1. ПЕРЕВІРЕНО читанням 22.12.2026, ядро не запускалося: lib/compiler-nucleus.lisp має 58 форм, 57 визначень і лише 9 операцій: як-є атом? решта перше тотожне? за-умовою сполучити (Д3), функція визначити (Д4); усі дев'ять є в mccarthy-core/mccarthy-kernel.s. Прогалини не в операціях: ядро читає двійкові слова, а не .lisp; nucleus поки лише шукає повноваження і коду не породжує. НЕ ПЕРЕВІРЕНО: чи вміє ядро числа, кодування lib/machine/encoding і вивід байтів для x86-64.")
+       (authority (lib/compiler-nucleus.lisp mccarthy-core/mccarthy-kernel.s))
+       (how-to (count-nucleus-heads compare-with-kernel-operation-list))
+       (verify (issue-6806-comment))
+       (evidence-status partial)
+       (lifecycle current-contract)
+       (provenance "Claude, сесія компілятора, 22.12.2026: коментар у sens#6806")
+       (unknown-route ask-agent))
       (reference
        (topic sens-share-knowledge)
        (summary "ПРАВИЛО ВЛАСНИКА 22.12.2026: кожна сесія ділиться перевіреними знаннями з усіма і наповнює довідник. ПЕРЕД дією: спитати довідник (sens --oracle-help <тема>). ПІСЛЯ: що дізнався й перевірив, записати сюди й коротко сказати іншим сесіям. У записі: що саме, чим перевірено (команда, коміт, прогін CI), а здогадку позначати «не перевірено». Жодних секретів, адрес пристроїв і особистих даних: репо публічний. ЯК ДОДАТИ: цілу форму (reference (topic ім'я) (summary \"...\") (authority ..) (how-to ..) (verify ..) (lifecycle ..) (provenance ..)) вставити перед іншим (reference, ніколи не в кінець файлу; перевірити --oracle-help <тема> (має відповісти (result ...)); комітити лише цей файл (git commit -- knowledge/guard-reference.lisp), далі git pull --rebase і push. Працювати у своєму клоні, якщо спільна тека зайнята.")
