@@ -56,6 +56,6 @@ jobs:
         run: |
           curl -fsSL -o "$RUNNER_TEMP/tcc.zip" https://download.savannah.gnu.org/releases/tinycc/tcc-0.9.27-win64-bin.zip
           echo "34a721949a2583fdff725312da092fa0f5f1f284b702e6f811c6954714faabb2  $RUNNER_TEMP/tcc.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/tcc.zip" -d "$RUNNER_TEMP/tcc"
+          7z x "$RUNNER_TEMP/tcc.zip" -o"$RUNNER_TEMP/tcc" > /dev/null
           TCC="$RUNNER_TEMP/tcc/tcc/tcc.exe" bash mccarthy-core/windows/build-tcc.sh "$RUNNER_TEMP/sens-core-tcc.exe"
           KERNEL="$RUNNER_TEMP/sens-core-tcc.exe" bash mccarthy-core/tests/sens-ladder/run.sh
