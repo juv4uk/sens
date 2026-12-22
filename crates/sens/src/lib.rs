@@ -224,7 +224,8 @@ pub use compiler_language::{
     compiler_execution_role_from_sens, compiler_lowering_role_from_sens,
     compiler_program_artifact_from_sens, compiler_program_bootstrap_bundle,
     compiler_program_requests_from_sens, compiler_semantic_input_from_sens,
-    compiler_semantic_input_from_sens_with_sources, verify_compiler_program_artifact_from_sens,
+    compiler_semantic_input_from_sens_with_sources, compiler_surface_text,
+    verify_compiler_program_artifact_from_sens,
     CompilerLanguageSources, CompilerProgramBootstrapBundle, CompilerSemanticInput,
     VerifiedCompilerProgramArtifact, VerifiedCompilerProgramRequest,
 };
