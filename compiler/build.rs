@@ -744,7 +744,7 @@ fn collect_surfaces(root: &[Sexp], ids: &[&str]) -> (Vec<String>, Vec<String>) {
 /// must reject it, never guess a mapping from the historical table.
 fn generate_exact_domain_candidates(manifest_dir: &std::path::Path, out_dir: &std::path::Path) {
     let corpus =
-        manifest_dir.join("external/sens/contracts/compiler-nucleus-identity-corpus-v1.tsv");
+        manifest_dir.join("../contracts/compiler-nucleus-identity-corpus-v1.tsv");
     println!("cargo:rerun-if-changed={}", corpus.display());
     let output = out_dir.join("sens_current_compiler_candidates.rs");
     let Some(source) = std::fs::read_to_string(&corpus)
@@ -903,8 +903,7 @@ fn main() {
     // row table. Prefer that projection when present; keep the two historical
     // formats as fallbacks for older exact gitlink pins.
     let registry_root = PathBuf::from(&manifest_dir)
-        .join("external")
-        .join("sens")
+        .join("..")
         .join("lib")
         .join("surface");
     println!("cargo:rerun-if-changed={}", registry_root.display());

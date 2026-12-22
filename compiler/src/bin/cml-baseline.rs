@@ -24,7 +24,7 @@ fn get_head_commit() -> String {
 /// never a hardcoded constant (SUBMODULE-DEPENDENCY-MODEL-2026-09-16).
 fn get_mylisp_pin() -> String {
     let output = Command::new("git")
-        .args(["-C", "external/sens", "rev-parse", "HEAD"])
+        .args(["-C", "..", "rev-parse", "HEAD"])
         .output();
     if let Ok(out) = output {
         if out.status.success() {

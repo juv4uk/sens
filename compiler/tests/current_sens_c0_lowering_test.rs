@@ -6,14 +6,14 @@ use std::process::Command;
 use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const NUCLEUS: &str = include_str!("../external/sens/lib/compiler-nucleus.lisp");
+const NUCLEUS: &str = include_str!("../../lib/compiler-nucleus.lisp");
 
 fn pinned_compiler_export() -> &'static str {
     static EXPORT: OnceLock<String> = OnceLock::new();
     EXPORT
         .get_or_init(|| {
             let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-            let manifest = root.join("external/sens/Cargo.toml");
+            let manifest = root.join("../Cargo.toml");
             let nonce = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .expect("clock after epoch")
@@ -24,7 +24,7 @@ fn pinned_compiler_export() -> &'static str {
             ));
 
             let output = Command::new("cargo")
-                .current_dir(root.join("external/sens"))
+                .current_dir(root.join(".."))
                 .env("CARGO_TARGET_DIR", &target)
                 .args([
                     "run",

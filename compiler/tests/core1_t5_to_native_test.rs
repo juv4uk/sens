@@ -29,7 +29,7 @@ fn hex_digest(bytes: &[u8]) -> String {
 
 fn candidate_file() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("external/sens/tests/fixtures/core1-domain-canary/second.sens")
+        .join("../tests/fixtures/core1-domain-canary/second.sens")
 }
 
 fn candidate_words() -> String {

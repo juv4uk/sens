@@ -18,7 +18,7 @@ fn candidate_export() -> String {
 
 fn candidate_fixture() -> Vec<u8> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("external/sens/tests/fixtures/migration-quote-cohort-main/quote-legacy.sens");
+        .join("../tests/fixtures/migration-quote-cohort-main/quote-legacy.sens");
     let physical = fs::read(path).expect("BLOCK: missing physical SENS fixture");
     assert_eq!(
         physical.as_slice(),

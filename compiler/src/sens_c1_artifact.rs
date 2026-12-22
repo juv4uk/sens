@@ -13,7 +13,7 @@ use crate::sens_domain_bridge::AuthorityProvenance;
 use std::fmt;
 
 const MAGIC: &[u8; 8] = b"CMLSENS1";
-const PINNED_NUCLEUS: &str = include_str!("../external/sens/lib/compiler-nucleus.lisp");
+const PINNED_NUCLEUS: &str = include_str!("../../lib/compiler-nucleus.lisp");
 const MAX_FIELD_LEN: usize = 16 * 1024 * 1024;
 
 pub const C1_BACKEND_ID: &str = "cml.c/current-domain";
@@ -470,7 +470,7 @@ mod tests {
     use std::sync::OnceLock;
     use std::time::{SystemTime, UNIX_EPOCH};
 
-    const SOURCE: &str = include_str!("../external/sens/lib/compiler-nucleus.lisp");
+    const SOURCE: &str = include_str!("../../lib/compiler-nucleus.lisp");
     const FALLBACK_CML_REVISION: &str = "3fda3cdb087a24b3e124c811abff90803028518c";
 
     fn producer_cml_revision() -> String {
@@ -485,7 +485,7 @@ mod tests {
         EXPORT
             .get_or_init(|| {
                 let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-                let manifest = root.join("external/sens/Cargo.toml");
+                let manifest = root.join("../Cargo.toml");
                 let nonce = SystemTime::now()
                     .duration_since(UNIX_EPOCH)
                     .expect("clock after epoch")
@@ -496,7 +496,7 @@ mod tests {
                 ));
 
                 let output = Command::new("cargo")
-                    .current_dir(root.join("external/sens"))
+                    .current_dir(root.join(".."))
                     .env("CARGO_TARGET_DIR", &target)
                     .args([
                         "run",

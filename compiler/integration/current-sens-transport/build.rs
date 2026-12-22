@@ -6,7 +6,7 @@ use std::{collections::BTreeSet, env, fs, path::PathBuf};
 
 fn main() {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("manifest path"));
-    let authority = manifest.join("../../external/sens/contracts/compiler-nucleus-identity-corpus-v1.tsv");
+    let authority = manifest.join("../../../contracts/compiler-nucleus-identity-corpus-v1.tsv");
     println!("cargo:rerun-if-changed={}", authority.display());
     let source = fs::read_to_string(&authority)
         .expect("BLOCK: verified exact SENS compiler identity corpus missing");

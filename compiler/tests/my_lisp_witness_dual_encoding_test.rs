@@ -22,7 +22,7 @@ use sens::{Session, eval_program, load_core_library};
 
 fn upstream_path(relative: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("external/sens")
+        .join("..")
         .join(relative)
 }
 

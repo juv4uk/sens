@@ -8,8 +8,8 @@
 use sens::{Bija3, Bit3, Bit4, CompilerLoweringRole, CoreD4, CoreDomainIdentity};
 
 const SOURCE_CORPUS: &str =
-    include_str!("../external/sens/contracts/compiler-nucleus-identity-corpus-v1.tsv");
-const LANGUAGE_CONTRACT: &[u8] = include_bytes!("../external/sens/language-contract.lisp");
+    include_str!("../../contracts/compiler-nucleus-identity-corpus-v1.tsv");
+const LANGUAGE_CONTRACT: &[u8] = include_bytes!("../../language-contract.lisp");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AdmissionState {
