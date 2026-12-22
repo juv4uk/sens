@@ -35,7 +35,7 @@ check 07-symtab-full "$(run "$TMP/syms.lisp")" "$(printf 'CONDITION kind=SYMTAB-
 # звичайній збірці і на збірці з крихітною областю (4096 комірок), де
 # reclamation cycle мусить відбутися багато разів.
 check 08-stress-normal "$("$REPO_ROOT/mccarthy-kernel" stress-300-programs.lisp 2>&1)" "$(cat stress-300-programs.expected)"
-sed 's/^\.equ HEAP_CELLS,.*/.equ HEAP_CELLS,   4096/' "$REPO_ROOT/mccarthy-kernel.s" > "$TMP/small.s"
+sed 's/^\.set HEAP_CELLS,.*/.set HEAP_CELLS,   4096/' "$REPO_ROOT/mccarthy-kernel.s" > "$TMP/small.s"
 gcc -no-pie -O0 -s -o "$TMP/small" "$TMP/small.s"
 small_out="$(MCCARTHY_GC_STATS=1 "$TMP/small" stress-300-programs.lisp 2>"$TMP/stats")"
 check 08-stress-tiny-area "$small_out" "$(cat stress-300-programs.expected)"

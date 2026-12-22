@@ -62,11 +62,11 @@ sym_T:      .asciz "T"
  * займає HEAP_CELLS/8 Б = 256 КіБ — рівно L2 одного ядра Skylake, тож
  * фаза позначення працює з кешу. Для порівняння: IBM 704 у статті
  * McCarthy 1960 мав ~15 000 вільних регістрів. */
-.equ HEAP_CELLS,   2097152
-.equ SYMTAB_CAP,   65536
-.equ STRHEAP_SIZE, 1048576
-.equ TOKBUF_SIZE,  256
-.equ FILEBUF_SIZE, 16777216
+.set HEAP_CELLS,   2097152
+.set SYMTAB_CAP,   65536
+.set STRHEAP_SIZE, 1048576
+.set TOKBUF_SIZE,  256
+.set FILEBUF_SIZE, 16777216
 
     .align 16
 strheap:                    /* permanent storage for interned symbol names */
@@ -119,8 +119,8 @@ argc_saved:
 
 global_env:
     .skip 8
-d3_global:  .zero 8
-d3_names:   .zero 8
+d3_global:  .skip 8
+d3_names:   .skip 8
 gc_roots_end:
 
 /* ── free storage (McCarthy 1960, с. 26, розділ 4c) ── */
@@ -164,8 +164,8 @@ gc_markstack:               /* explicit marking stack: each cell pushed at most 
  * SID8 is a transport/dispatch carrier, not a second historical name.
  * Historical source spellings remain ordinary symbols until the evaluator's
  * explicit function-resolution boundary. */
-.equ NIL_SYM, 1              /* guaranteed by interning "NIL" first, at startup */
-.equ T_SYM,   5               /* guaranteed by interning "T" second */
+.set NIL_SYM, 1              /* guaranteed by interning "NIL" first, at startup */
+.set T_SYM,   5               /* guaranteed by interning "T" second */
 
 /* =================================================================
  * Primitives (unchanged in spirit from mccarthy-eval.s)
@@ -406,8 +406,8 @@ stack_exhausted:
  * м'яка межа стеку піднімається до PUSHDOWN_BYTES (1 ГіБ), якщо жорстка
  * межа дозволяє; stack_limit = stack_base - межа + запас 256 КіБ, щоб
  * eval встиг назвати умову до справжнього переповнення. */
-.equ PUSHDOWN_BYTES, 1073741824
-.equ RLIMIT_STACK,   3
+.set PUSHDOWN_BYTES, 1073741824
+.set RLIMIT_STACK,   3
 setup_pushdown_list:
     sub     $24, %rsp                /* rlimit {cur,max} + alignment */
     mov     $RLIMIT_STACK, %edi
@@ -475,7 +475,7 @@ atomp:
     mov     %rdi, %rax
     and     $3, %rax
     setne   %al
-    movzx   %al, %eax
+    movzbl   %al, %eax
     ret
 
 sidp:
@@ -483,7 +483,7 @@ sidp:
     and     $3, %rax
     cmp     $2, %rax
     sete    %al
-    movzx   %al, %eax
+    movzbl   %al, %eax
     ret
 
 mksid:
@@ -562,7 +562,7 @@ fixnump:
     and     $3, %rax
     cmp     $3, %rax
     sete    %al
-    movzx   %al, %eax
+    movzbl   %al, %eax
     ret
 
 /* mkfix(rdi=n) -> rax = tagged fixnum */
@@ -3453,7 +3453,7 @@ parse_int:
     test    %al, %al
     jz      .pi_done
     sub     $'0', %al
-    movzx   %al, %rax
+    movzbq   %al, %rax
     imul    $10, %rsi, %rsi
     add     %rax, %rsi
     inc     %rdi
@@ -3683,79 +3683,79 @@ print_sexpr:
  * cons+pair mechanism LAMBDA application already uses internally,
  * exposed as an explicit top-level operation, not new magic.
  * ================================================================= */
-.equ SID_QUOTE,  6             /* 00000001 payload, tag 10 */
-.equ SID_ATOM,   10             /* 00000010 */
-.equ SID_EQ,     14             /* 00000011 */
-.equ SID_CONS,   18             /* 00000100 */
-.equ SID_CAR,    22             /* 00000101 */
-.equ SID_CDR,    26             /* 00000110 */
-.equ SID_COND,   30             /* 00000111 */
-.equ SID_LAMBDA, 34             /* 00001000 */
-.equ SID_DEFINE, 38             /* 00001001 */
-.equ SID_LABEL,  682            /* 10101010 — LABEL, sens function table */
+.set SID_QUOTE,  6             /* 00000001 payload, tag 10 */
+.set SID_ATOM,   10             /* 00000010 */
+.set SID_EQ,     14             /* 00000011 */
+.set SID_CONS,   18             /* 00000100 */
+.set SID_CAR,    22             /* 00000101 */
+.set SID_CDR,    26             /* 00000110 */
+.set SID_COND,   30             /* 00000111 */
+.set SID_LAMBDA, 34             /* 00001000 */
+.set SID_DEFINE, 38             /* 00001001 */
+.set SID_LABEL,  682            /* 10101010 — LABEL, sens function table */
 
-.equ QUOTE_SYM,  9
-.equ ATOM_SYM,   13
-.equ EQ_SYM,     17
-.equ COND_SYM,   21
-.equ CAR_SYM,    25
-.equ CDR_SYM,    29
-.equ CONS_SYM,   33
-.equ LABEL_SYM,  37
-.equ LAMBDA_SYM, 41
-.equ DEFINE_SYM, 45
-.equ ZEROP_SYM,      49
-.equ TIMES_SYM,      53
-.equ DIFFERENCE_SYM, 57
-.equ PLUS_SYM,       61
+.set QUOTE_SYM,  9
+.set ATOM_SYM,   13
+.set EQ_SYM,     17
+.set COND_SYM,   21
+.set CAR_SYM,    25
+.set CDR_SYM,    29
+.set CONS_SYM,   33
+.set LABEL_SYM,  37
+.set LAMBDA_SYM, 41
+.set DEFINE_SYM, 45
+.set ZEROP_SYM,      49
+.set TIMES_SYM,      53
+.set DIFFERENCE_SYM, 57
+.set PLUS_SYM,       61
 /* LISP 1.5 Programmer's Manual (1962), Appendix A, "Functions and
  * Constants in the LISP System... as of August 1962" -- real,
  * physical x86-64 primitives (not LABEL/LAMBDA library functions;
  * those belong in a .lisp library file, not here). Exact page
  * citations in tests/historical-facility-extensions/PROVENANCE.md. */
-.equ NULL_SYM,      65
-.equ EQUAL_SYM,      69
-.equ LIST_SYM,       73
-.equ AND_SYM,        77
-.equ OR_SYM,         81
-.equ NOT_SYM,        85
-.equ RPLACA_SYM,     89
-.equ RPLACD_SYM,     93
-.equ MINUS_SYM,      97
-.equ ADD1_SYM,       101
-.equ SUB1_SYM,       105
-.equ MAX_SYM,        109
-.equ MIN_SYM,        113
-.equ RECIP_SYM,      117
-.equ QUOTIENT_SYM,   121
-.equ REMAINDER_SYM,  125
-.equ DIVIDE_SYM,     129
-.equ EXPT_SYM,       133
-.equ LESSP_SYM,      137
-.equ GREATERP_SYM,   141
-.equ ONEP_SYM,       145
-.equ MINUSP_SYM,     149
-.equ NUMBERP_SYM,    153
-.equ FIXP_SYM,       157
-.equ FLOATP_SYM,     161
-.equ LOGOR_SYM,      165
-.equ LOGAND_SYM,     169
-.equ LOGXOR_SYM,     173
-.equ LEFTSHIFT_SYM,  177
-.equ FUNCTION_SYM,   181
-.equ FUNARG_SYM,     185
-.equ PROG_SYM,       189
-.equ GO_SYM,         193
-.equ RETURN_SYM,     197
-.equ SETQ_SYM,       201
-.equ SET_SYM,        205
-.equ GET_SYM,        209
-.equ DEFLIST_SYM,    213
-.equ REMPROP_SYM,    217
-.equ FLAG_SYM,       221
-.equ REMFLAG_SYM,    225
-.equ ARRAY_SYM,      229
-.equ ARRAYOBJ_SYM,   233
+.set NULL_SYM,      65
+.set EQUAL_SYM,      69
+.set LIST_SYM,       73
+.set AND_SYM,        77
+.set OR_SYM,         81
+.set NOT_SYM,        85
+.set RPLACA_SYM,     89
+.set RPLACD_SYM,     93
+.set MINUS_SYM,      97
+.set ADD1_SYM,       101
+.set SUB1_SYM,       105
+.set MAX_SYM,        109
+.set MIN_SYM,        113
+.set RECIP_SYM,      117
+.set QUOTIENT_SYM,   121
+.set REMAINDER_SYM,  125
+.set DIVIDE_SYM,     129
+.set EXPT_SYM,       133
+.set LESSP_SYM,      137
+.set GREATERP_SYM,   141
+.set ONEP_SYM,       145
+.set MINUSP_SYM,     149
+.set NUMBERP_SYM,    153
+.set FIXP_SYM,       157
+.set FLOATP_SYM,     161
+.set LOGOR_SYM,      165
+.set LOGAND_SYM,     169
+.set LOGXOR_SYM,     173
+.set LEFTSHIFT_SYM,  177
+.set FUNCTION_SYM,   181
+.set FUNARG_SYM,     185
+.set PROG_SYM,       189
+.set GO_SYM,         193
+.set RETURN_SYM,     197
+.set SETQ_SYM,       201
+.set SET_SYM,        205
+.set GET_SYM,        209
+.set DEFLIST_SYM,    213
+.set REMPROP_SYM,    217
+.set FLAG_SYM,       221
+.set REMFLAG_SYM,    225
+.set ARRAY_SYM,      229
+.set ARRAYOBJ_SYM,   233
 
     .text
 
@@ -4055,30 +4055,30 @@ main:
  * Ім'я -- список літер Д7. cons і reclaim -- ті самі, що в Маккарті.
  * Слово = ((ширина<<8 | біти) << 2) | 2.
  * ================================================================= */
-.equ D2_PAD,    0x200
-.equ D2_CLOSE,  0x201
-.equ D2_OPEN,   0x202
-.equ D1_NO,     (0x100 << 2) | 2
-.equ D1_YES,    (0x101 << 2) | 2
-.equ D3_QUOTE,  (0x301 << 2) | 2
-.equ D3_ATOM,   (0x302 << 2) | 2
-.equ D3_CDR,    (0x303 << 2) | 2
-.equ D3_CAR,    (0x304 << 2) | 2
-.equ D3_EQ,     (0x305 << 2) | 2
-.equ D3_COND,   (0x306 << 2) | 2
-.equ D3_CONS,   (0x307 << 2) | 2
-.equ D4_EVAL,   (0x401 << 2) | 2
-.equ D4_LAMBDA, (0x402 << 2) | 2
-.equ D4_DEFINE, (0x403 << 2) | 2
-.equ D3_CLOSURE, (0x900 << 2) | 2
-.equ D3_TBUF_SIZE, 1048576
+.set D2_PAD,    0x200
+.set D2_CLOSE,  0x201
+.set D2_OPEN,   0x202
+.set D1_NO,     (0x100 << 2) | 2
+.set D1_YES,    (0x101 << 2) | 2
+.set D3_QUOTE,  (0x301 << 2) | 2
+.set D3_ATOM,   (0x302 << 2) | 2
+.set D3_CDR,    (0x303 << 2) | 2
+.set D3_CAR,    (0x304 << 2) | 2
+.set D3_EQ,     (0x305 << 2) | 2
+.set D3_COND,   (0x306 << 2) | 2
+.set D3_CONS,   (0x307 << 2) | 2
+.set D4_EVAL,   (0x401 << 2) | 2
+.set D4_LAMBDA, (0x402 << 2) | 2
+.set D4_DEFINE, (0x403 << 2) | 2
+.set D3_CLOSURE, (0x900 << 2) | 2
+.set D3_TBUF_SIZE, 1048576
 
     .section .bss
-d3_tbuf:        .zero D3_TBUF_SIZE
-d3_path:        .zero 4096
-d3_argv0:       .zero 8
-d3_cur:         .zero 8
-d3_loaded:      .zero 8          /* біт ширини = таблиця вже прочитана */
+d3_tbuf:        .skip D3_TBUF_SIZE
+d3_path:        .skip 4096
+d3_argv0:       .skip 8
+d3_cur:         .skip 8
+d3_loaded:      .skip 8          /* біт ширини = таблиця вже прочитана */
 
     .section .rodata
 d3_fmt_s:       .asciz "%s"
@@ -4852,11 +4852,6 @@ d3_emit:
     mov     %rbp, %rsp
     pop     %rbp
     ret
-.macro D3_SAY str
-    lea     d3_fmt_s(%rip), %rdi
-    lea     \str(%rip), %rsi
-    call    d3_emit
-.endm
 
 /* d3_print(rdi=значення). */
 d3_print:
@@ -4889,21 +4884,31 @@ d3_print:
     call    d3_emit
     jmp     .d3_p_bit
 .d3_p_nil:
-    D3_SAY  d3_s_nil
+    lea     d3_fmt_s(%rip), %rdi
+    lea     d3_s_nil(%rip), %rsi
+    call    d3_emit
     jmp     .d3_p_end
 .d3_p_yes:
-    D3_SAY  d3_s_yes
+    lea     d3_fmt_s(%rip), %rdi
+    lea     d3_s_yes(%rip), %rsi
+    call    d3_emit
     jmp     .d3_p_end
 .d3_p_no:
-    D3_SAY  d3_s_no
+    lea     d3_fmt_s(%rip), %rdi
+    lea     d3_s_no(%rip), %rsi
+    call    d3_emit
     jmp     .d3_p_end
 .d3_p_list:
     cmpq    $D3_CLOSURE, (%r12)
     jne     .d3_p_open
-    D3_SAY  d3_s_fn
+    lea     d3_fmt_s(%rip), %rdi
+    lea     d3_s_fn(%rip), %rsi
+    call    d3_emit
     jmp     .d3_p_end
 .d3_p_open:
-    D3_SAY  d3_s_open
+    lea     d3_fmt_s(%rip), %rdi
+    lea     d3_s_open(%rip), %rsi
+    call    d3_emit
 .d3_p_elem:
     mov     (%r12), %rdi
     call    d3_print
@@ -4912,14 +4917,20 @@ d3_print:
     je      .d3_p_close
     test    $3, %r12
     jnz     .d3_p_dot
-    D3_SAY  d3_s_space
+    lea     d3_fmt_s(%rip), %rdi
+    lea     d3_s_space(%rip), %rsi
+    call    d3_emit
     jmp     .d3_p_elem
 .d3_p_dot:
-    D3_SAY  d3_s_dot
+    lea     d3_fmt_s(%rip), %rdi
+    lea     d3_s_dot(%rip), %rsi
+    call    d3_emit
     mov     %r12, %rdi
     call    d3_print
 .d3_p_close:
-    D3_SAY  d3_s_close
+    lea     d3_fmt_s(%rip), %rdi
+    lea     d3_s_close(%rip), %rsi
+    call    d3_emit
 .d3_p_end:
     pop     %r13
     pop     %r12
@@ -4947,7 +4958,9 @@ d3_run:
 .d3_r_end:
     mov     %rbx, %rdi
     call    d3_print
-    D3_SAY  d3_s_nl
+    lea     d3_fmt_s(%rip), %rdi
+    lea     d3_s_nl(%rip), %rsi
+    call    d3_emit
     pop     %rbx
     ret
 

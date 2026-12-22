@@ -9,18 +9,42 @@
  * в UTF-16, інакше файли з кирилицею в назві не відкриваються.
  */
 #include <windows.h>
+#ifndef __TINYC__
 #include <shellapi.h>
+#endif
 #include <fcntl.h>
 #include <io.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef __TINYC__
+/* TCC не знає sysv_abi: переклад виклику роблять перехідники thunks.S. */
+#define SYSV
+#define K(name) w_##name
+__declspec(dllimport) int __wgetmainargs(int *, wchar_t ***, wchar_t ***, int, int *);
+/* Заголовки TCC неповні: бракує кількох оголошень Win32. */
+#ifndef CP_UTF8
+#define CP_UTF8 65001
+__declspec(dllimport) int __stdcall MultiByteToWideChar(unsigned, unsigned long, const char *, int, wchar_t *, int);
+__declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned, unsigned long, const wchar_t *, int, char *, int, const char *, int *);
+#endif
+#ifndef STACK_SIZE_PARAM_IS_A_RESERVATION
+#define STACK_SIZE_PARAM_IS_A_RESERVATION 0x00010000
+#endif
+#else
 #define SYSV __attribute__((sysv_abi, force_align_arg_pointer))
+#define K(name) k_##name
+#endif
 typedef long long i64;
 
 FILE *k_stderr, *k_stdin;
+#ifdef __TINYC__
+extern i64 call_kernel(i64 argc, char **argv);
+#else
 extern SYSV i64 kernel_main(i64 argc, char **argv);
+#define call_kernel kernel_main
+#endif
 
 static wchar_t *wide(const char *s) {
     int n = MultiByteToWideChar(CP_UTF8, 0, s, -1, NULL, 0);
@@ -52,22 +76,22 @@ static const char *fix_format(const char *f, char *out, size_t size) {
     return out;
 }
 
-SYSV int k_printf(const char *f, i64 a, i64 b, i64 c, i64 d, i64 e) {
+SYSV int K(printf)(const char *f, i64 a, i64 b, i64 c, i64 d, i64 e) {
     char g[512];
     return printf(fix_format(f, g, sizeof g), a, b, c, d, e);
 }
 
-SYSV int k_fprintf(FILE *s, const char *f, i64 a, i64 b, i64 c, i64 d) {
+SYSV int K(fprintf)(FILE *s, const char *f, i64 a, i64 b, i64 c, i64 d) {
     char g[512];
     return fprintf(s, fix_format(f, g, sizeof g), a, b, c, d);
 }
 
-SYSV int k_snprintf(char *buf, size_t n, const char *f, i64 a, i64 b, i64 c) {
+SYSV int K(snprintf)(char *buf, size_t n, const char *f, i64 a, i64 b, i64 c) {
     char g[512];
     return snprintf(buf, n, fix_format(f, g, sizeof g), a, b, c);
 }
 
-SYSV FILE *k_fopen(const char *path, const char *mode) {
+SYSV FILE *K(fopen)(const char *path, const char *mode) {
     wchar_t *p = wide(path), *m = wide(mode);
     FILE *f = _wfopen(p, m);
     free(p);
@@ -75,15 +99,15 @@ SYSV FILE *k_fopen(const char *path, const char *mode) {
     return f;
 }
 
-SYSV size_t k_fread(void *b, size_t size, size_t n, FILE *f) { return fread(b, size, n, f); }
-SYSV int k_fclose(FILE *f) { return fclose(f); }
-SYSV int k_fflush(FILE *f) { return fflush(f); }
-SYSV char *k_fgets(char *b, int n, FILE *f) { return fgets(b, n, f); }
-SYSV void k_exit(int code) { exit(code); }
-SYSV char *k_strchr(const char *s, int c) { return strchr(s, c); }
+SYSV size_t K(fread)(void *b, size_t size, size_t n, FILE *f) { return fread(b, size, n, f); }
+SYSV int K(fclose)(FILE *f) { return fclose(f); }
+SYSV int K(fflush)(FILE *f) { return fflush(f); }
+SYSV char *K(fgets)(char *b, int n, FILE *f) { return fgets(b, n, f); }
+SYSV void K(exit)(int code) { exit(code); }
+SYSV char *K(strchr)(const char *s, int c) { return strchr(s, c); }
 
 /* Ядро шукає теку програми за останньою '/'; у Windows буває й '\'. */
-SYSV char *k_strrchr(const char *s, int c) {
+SYSV char *K(strrchr)(const char *s, int c) {
     char *a = strrchr(s, c);
     if (c == '/') {
         char *b = strrchr(s, '\\');
@@ -92,7 +116,7 @@ SYSV char *k_strrchr(const char *s, int c) {
     return a;
 }
 
-SYSV char *k_getenv(const char *name) {
+SYSV char *K(getenv)(const char *name) {
     wchar_t *n = wide(name);
     const wchar_t *v = _wgetenv(n);
     free(n);
@@ -105,23 +129,31 @@ SYSV char *k_getenv(const char *name) {
 
 /* Стек задає компонувальник (--stack), тож ядру лише повідомляється його
  * розмір: від нього рахується межа глибини рекурсії. */
-SYSV int k_getrlimit(int resource, unsigned long long *limit) {
+SYSV int K(getrlimit)(int resource, unsigned long long *limit) {
     (void)resource;
     limit[0] = limit[1] = STACK_BYTES;
     return 0;
 }
 
-SYSV int k_setrlimit(int resource, const void *limit) {
+SYSV int K(setrlimit)(int resource, const void *limit) {
     (void)resource;
     (void)limit;
     return -1;
 }
 
-int main(void) {
+static int run(void) {
     int argc = 0, i;
-    wchar_t **wargv = CommandLineToArgvW(GetCommandLineW(), &argc);
-    char **argv = calloc((size_t)argc + 1, sizeof *argv);
-    wchar_t self[32768];
+    wchar_t **wargv;
+    static char *argv[64];
+    static wchar_t self[32768];
+#ifdef __TINYC__
+    wchar_t **wenv;
+    int newmode = 0;
+    __wgetmainargs(&argc, &wargv, &wenv, 0, &newmode);
+#else
+    wargv = CommandLineToArgvW(GetCommandLineW(), &argc);
+#endif
+    if (argc > 63) argc = 63;
 
     for (i = 0; i < argc; i++) argv[i] = utf8(wargv[i]);
     if (argc > 0 && GetModuleFileNameW(NULL, self, 32768)) argv[0] = utf8(self);
@@ -131,5 +163,20 @@ int main(void) {
     _setmode(_fileno(stdout), _O_BINARY);
     _setmode(_fileno(stderr), _O_BINARY);
     SetConsoleOutputCP(CP_UTF8);
-    return (int)kernel_main(argc, argv);
+    return (int)call_kernel(argc, argv);
+}
+
+/* Глибока рекурсія ядра йде власним стеком, тому воно працює в окремому
+ * потоці з великим стеком: це не залежить від ключів компонувальника. */
+static DWORD WINAPI kernel_thread(LPVOID unused) {
+    (void)unused;
+    exit(run());
+}
+
+int main(void) {
+    HANDLE t = CreateThread(NULL, (SIZE_T)STACK_BYTES, kernel_thread, NULL,
+                            STACK_SIZE_PARAM_IS_A_RESERVATION, NULL);
+    if (!t) return 2;
+    WaitForSingleObject(t, INFINITE);
+    return 2;
 }
