@@ -4090,11 +4090,13 @@ d3_dot_dir:     .asciz "."
 d3_f_n4: .asciz "d4-слова"
 d3_f_n5: .asciz "d5-слова"
 d3_f_n6: .asciz "d6-слова"
+d3_f_n8: .asciz "d8-слова"
 d3_f_t4: .asciz "d4"
 d3_f_t5: .asciz "d5"
 d3_f_t6: .asciz "d6"
+d3_f_t8: .asciz "d8"
     .align 8
-d3_files: .quad d3_f_n4, d3_f_t4, d3_f_n5, d3_f_t5, d3_f_n6, d3_f_t6
+d3_files: .quad d3_f_n4, d3_f_t4, d3_f_n5, d3_f_t5, d3_f_n6, d3_f_t6, 0, 0, d3_f_n8, d3_f_t8
 d3_s_open:      .asciz "("
 d3_s_close:     .asciz ")"
 d3_s_space:     .asciz " "
@@ -4291,8 +4293,10 @@ d3_word_value:
     shr     $10, %rax
     cmp     $4, %rax
     jb      .d3_wv_self
-    cmp     $6, %rax
+    cmp     $8, %rax
     ja      .d3_wv_self
+    cmp     $7, %rax               /* Д7 -- літери, таблиці нема */
+    je      .d3_wv_self
     push    %r12
     push    %r13
     mov     %rdi, %r12
@@ -4329,7 +4333,11 @@ d3_load_next:
     bt      %r12, d3_loaded(%rip)
     jnc     .d3_ln_load
     inc     %r12
-    cmp     $6, %r12
+    cmp     $7, %r12
+    je      1f
+    jmp     2f
+1:  inc     %r12
+2:  cmp     $8, %r12
     jbe     .d3_ln_loop
     xor     %eax, %eax
     pop     %r12
