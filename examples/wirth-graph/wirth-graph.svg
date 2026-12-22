@@ -1,0 +1,192 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='742' height='520' font-family='sans-serif' font-size='12' fill='#33332f'>
+<rect width='100%' height='100%' fill='#fcfcfb'/>
+<text x='8' y='20' font-size='15'>складність вірта: рядки паскаля по днях</text>
+<rect x='8' y='36' width='12' height='12' fill='#2a78d6'/><text x='8' dx='18' y='47'>вікна</text>
+<rect x='90' y='36' width='12' height='12' fill='#eb6834'/><text x='90' dx='18' y='47'>інструменти</text>
+<rect x='212' y='36' width='12' height='12' fill='#1baf7a'/><text x='212' dx='18' y='47'>ядро</text>
+<rect x='280' y='36' width='12' height='12' fill='#8a8a86'/><text x='280' dx='18' y='47'>інше</text>
+<line x1='62' x2='742' y1='310' y2='310' stroke='#d8d8d4'/><text x='8' y='310'>50 000</text>
+<line x1='62' x2='742' y1='200' y2='200' stroke='#d8d8d4'/><text x='8' y='200'>100 000</text>
+<line x1='62' x2='742' y1='90' y2='90' stroke='#d8d8d4'/><text x='8' y='90'>150 000</text>
+<line x1='62' x2='742' y1='420' y2='420' stroke='#d8d8d4'/><text x='8' y='420'>0</text>
+<g transform='translate(70,420) scale(1,-0.0022)'>
+<rect width='22' height='0' fill='#2a78d6'><title>2026-11-25 вікна 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#eb6834'><title>2026-11-25 інструменти 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#1baf7a'><title>2026-11-25 ядро 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-11-25 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(70,436) rotate(45)'>2026-11-25</text>
+<g transform='translate(104,420) scale(1,-0.0022)'>
+<rect width='22' height='0' fill='#2a78d6'><title>2026-11-26 вікна 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#eb6834'><title>2026-11-26 інструменти 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#1baf7a'><title>2026-11-26 ядро 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-11-26 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(104,436) rotate(45)'>2026-11-26</text>
+<g transform='translate(138,420) scale(1,-0.0022)'>
+<rect width='22' height='0' fill='#2a78d6'><title>2026-11-27 вікна 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#eb6834'><title>2026-11-27 інструменти 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#1baf7a'><title>2026-11-27 ядро 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-11-27 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(138,436) rotate(45)'>2026-11-27</text>
+<g transform='translate(172,420) scale(1,-0.0022)'>
+<rect width='22' height='0' fill='#2a78d6'><title>2026-11-28 вікна 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='1582' fill='#eb6834'><title>2026-11-28 інструменти 1582</title></rect>
+<g transform='translate(0,1582)'>
+<rect width='22' height='0' fill='#1baf7a'><title>2026-11-28 ядро 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-11-28 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(172,436) rotate(45)'>2026-11-28</text>
+<g transform='translate(206,420) scale(1,-0.0022)'>
+<rect width='22' height='0' fill='#2a78d6'><title>2026-11-29 вікна 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='2055' fill='#eb6834'><title>2026-11-29 інструменти 2055</title></rect>
+<g transform='translate(0,2055)'>
+<rect width='22' height='0' fill='#1baf7a'><title>2026-11-29 ядро 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-11-29 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(206,436) rotate(45)'>2026-11-29</text>
+<g transform='translate(240,420) scale(1,-0.0022)'>
+<rect width='22' height='0' fill='#2a78d6'><title>2026-11-30 вікна 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='3148' fill='#eb6834'><title>2026-11-30 інструменти 3148</title></rect>
+<g transform='translate(0,3148)'>
+<rect width='22' height='0' fill='#1baf7a'><title>2026-11-30 ядро 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-11-30 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(240,436) rotate(45)'>2026-11-30</text>
+<g transform='translate(274,420) scale(1,-0.0022)'>
+<rect width='22' height='0' fill='#2a78d6'><title>2026-12-02 вікна 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='3148' fill='#eb6834'><title>2026-12-02 інструменти 3148</title></rect>
+<g transform='translate(0,3148)'>
+<rect width='22' height='0' fill='#1baf7a'><title>2026-12-02 ядро 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-12-02 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(274,436) rotate(45)'>2026-12-02</text>
+<g transform='translate(308,420) scale(1,-0.0022)'>
+<rect width='22' height='0' fill='#2a78d6'><title>2026-12-12 вікна 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='3148' fill='#eb6834'><title>2026-12-12 інструменти 3148</title></rect>
+<g transform='translate(0,3148)'>
+<rect width='22' height='0' fill='#1baf7a'><title>2026-12-12 ядро 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-12-12 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(308,436) rotate(45)'>2026-12-12</text>
+<g transform='translate(342,420) scale(1,-0.0022)'>
+<rect width='22' height='4261' fill='#2a78d6'><title>2026-12-13 вікна 4261</title></rect>
+<g transform='translate(0,4261)'>
+<rect width='22' height='3148' fill='#eb6834'><title>2026-12-13 інструменти 3148</title></rect>
+<g transform='translate(0,3148)'>
+<rect width='22' height='0' fill='#1baf7a'><title>2026-12-13 ядро 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-12-13 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(342,436) rotate(45)'>2026-12-13</text>
+<g transform='translate(376,420) scale(1,-0.0022)'>
+<rect width='22' height='21926' fill='#2a78d6'><title>2026-12-14 вікна 21926</title></rect>
+<g transform='translate(0,21926)'>
+<rect width='22' height='3148' fill='#eb6834'><title>2026-12-14 інструменти 3148</title></rect>
+<g transform='translate(0,3148)'>
+<rect width='22' height='0' fill='#1baf7a'><title>2026-12-14 ядро 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-12-14 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(376,436) rotate(45)'>2026-12-14</text>
+<g transform='translate(410,420) scale(1,-0.0022)'>
+<rect width='22' height='38304' fill='#2a78d6'><title>2026-12-15 вікна 38304</title></rect>
+<g transform='translate(0,38304)'>
+<rect width='22' height='5240' fill='#eb6834'><title>2026-12-15 інструменти 5240</title></rect>
+<g transform='translate(0,5240)'>
+<rect width='22' height='0' fill='#1baf7a'><title>2026-12-15 ядро 0</title></rect>
+<g transform='translate(0,0)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-12-15 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(410,436) rotate(45)'>2026-12-15</text>
+<g transform='translate(444,420) scale(1,-0.0022)'>
+<rect width='22' height='58146' fill='#2a78d6'><title>2026-12-16 вікна 58146</title></rect>
+<g transform='translate(0,58146)'>
+<rect width='22' height='22654' fill='#eb6834'><title>2026-12-16 інструменти 22654</title></rect>
+<g transform='translate(0,22654)'>
+<rect width='22' height='8844' fill='#1baf7a'><title>2026-12-16 ядро 8844</title></rect>
+<g transform='translate(0,8844)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-12-16 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(444,436) rotate(45)'>2026-12-16</text>
+<g transform='translate(478,420) scale(1,-0.0022)'>
+<rect width='22' height='67519' fill='#2a78d6'><title>2026-12-17 вікна 67519</title></rect>
+<g transform='translate(0,67519)'>
+<rect width='22' height='55514' fill='#eb6834'><title>2026-12-17 інструменти 55514</title></rect>
+<g transform='translate(0,55514)'>
+<rect width='22' height='16063' fill='#1baf7a'><title>2026-12-17 ядро 16063</title></rect>
+<g transform='translate(0,16063)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-12-17 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(478,436) rotate(45)'>2026-12-17</text>
+<g transform='translate(512,420) scale(1,-0.0022)'>
+<rect width='22' height='73522' fill='#2a78d6'><title>2026-12-18 вікна 73522</title></rect>
+<g transform='translate(0,73522)'>
+<rect width='22' height='69426' fill='#eb6834'><title>2026-12-18 інструменти 69426</title></rect>
+<g transform='translate(0,69426)'>
+<rect width='22' height='17773' fill='#1baf7a'><title>2026-12-18 ядро 17773</title></rect>
+<g transform='translate(0,17773)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-12-18 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(512,436) rotate(45)'>2026-12-18</text>
+<g transform='translate(546,420) scale(1,-0.0022)'>
+<rect width='22' height='73466' fill='#2a78d6'><title>2026-12-19 вікна 73466</title></rect>
+<g transform='translate(0,73466)'>
+<rect width='22' height='71238' fill='#eb6834'><title>2026-12-19 інструменти 71238</title></rect>
+<g transform='translate(0,71238)'>
+<rect width='22' height='18376' fill='#1baf7a'><title>2026-12-19 ядро 18376</title></rect>
+<g transform='translate(0,18376)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-12-19 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(546,436) rotate(45)'>2026-12-19</text>
+<g transform='translate(580,420) scale(1,-0.0022)'>
+<rect width='22' height='77186' fill='#2a78d6'><title>2026-12-20 вікна 77186</title></rect>
+<g transform='translate(0,77186)'>
+<rect width='22' height='72565' fill='#eb6834'><title>2026-12-20 інструменти 72565</title></rect>
+<g transform='translate(0,72565)'>
+<rect width='22' height='18716' fill='#1baf7a'><title>2026-12-20 ядро 18716</title></rect>
+<g transform='translate(0,18716)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-12-20 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(580,436) rotate(45)'>2026-12-20</text>
+<g transform='translate(614,420) scale(1,-0.0022)'>
+<rect width='22' height='79914' fill='#2a78d6'><title>2026-12-21 вікна 79914</title></rect>
+<g transform='translate(0,79914)'>
+<rect width='22' height='75099' fill='#eb6834'><title>2026-12-21 інструменти 75099</title></rect>
+<g transform='translate(0,75099)'>
+<rect width='22' height='20130' fill='#1baf7a'><title>2026-12-21 ядро 20130</title></rect>
+<g transform='translate(0,20130)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-12-21 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(614,436) rotate(45)'>2026-12-21</text>
+<g transform='translate(648,420) scale(1,-0.0022)'>
+<rect width='22' height='81250' fill='#2a78d6'><title>2026-12-22 вікна 81250</title></rect>
+<g transform='translate(0,81250)'>
+<rect width='22' height='75099' fill='#eb6834'><title>2026-12-22 інструменти 75099</title></rect>
+<g transform='translate(0,75099)'>
+<rect width='22' height='20130' fill='#1baf7a'><title>2026-12-22 ядро 20130</title></rect>
+<g transform='translate(0,20130)'>
+<rect width='22' height='0' fill='#8a8a86'><title>2026-12-22 інше 0</title></rect>
+</g></g></g></g>
+<text transform='translate(648,436) rotate(45)'>2026-12-22</text>
+</svg>
