@@ -947,7 +947,7 @@
         (unknown-route ask-owner))
       (reference
        (topic sens-language-functions)
-       (summary "ПОКАЖЧИК МОВИ SENS, читай першим. Основи: теми sens-language-basics, sens-numbers, sens-program-forms, sens-control-and-data, sens-owner-code-rules; історія: sens-history; приклади з результатами: sens-examples. Функція = точне слово домену (біти + ширина), назви ук/укр/san/en/LISP/знак це проєкції. Функції по доменах: теми sens-functions-d3, -d4, -d5, -d6, -d7, -d8, -d9-1..-d9-4, -d10-1..-d10-8, -d11. Позначка [означення] = є програма в lib/domains/programs; назва без позначки ще не гарантує виконання. Як писати: бери тільки функції з драбини; нема означення — означ; нема функції — пропонуй у наступні домени. Форми файлів лише .lisp, .sens, без розширення. Пастки, перевірені 22.12.2026: латиниця в коді (в т.ч. шляхи) перекручується за розкладкою, а в прочитаних даних ціла; знака / в Д7 нема; назва функції під як-є стає словом домену, а не символом, тому для порівняння з назвою з таблиці бери (перше (читати-всі \"назва\")); 100 у коді це число сто; читати-файл поки не викликається з .sens.")
+       (summary "ПОКАЖЧИК МОВИ SENS, читай першим. Основи: теми sens-language-basics, sens-numbers, sens-program-forms, sens-control-and-data, sens-owner-code-rules; історія: sens-history; приклади з результатами: sens-examples; пов'язані репо: sens-related-repositories. Функція = точне слово домену (біти + ширина), назви ук/укр/san/en/LISP/знак це проєкції. Функції по доменах: теми sens-functions-d3, -d4, -d5, -d6, -d7, -d8, -d9-1..-d9-4, -d10-1..-d10-8, -d11. Позначка [означення] = є програма в lib/domains/programs; назва без позначки ще не гарантує виконання. Як писати: бери тільки функції з драбини; нема означення — означ; нема функції — пропонуй у наступні домени. Форми файлів лише .lisp, .sens, без розширення. Пастки, перевірені 22.12.2026: латиниця в коді (в т.ч. шляхи) перекручується за розкладкою, а в прочитаних даних ціла; знака / в Д7 нема; назва функції під як-є стає словом домену, а не символом, тому для порівняння з назвою з таблиці бери (перше (читати-всі \"назва\")); 100 у коді це число сто; читати-файл поки не викликається з .sens.")
        (authority (AGENTS.md lib/domains))
        (how-to (find-the-name-in-sens-functions-topics use-ladder-functions-only check-definition-in-lib-domains-programs run-the-program-to-confirm))
        (verify (program-runs-from-lisp program-mints-and-runs-from-sens))
@@ -1196,6 +1196,15 @@
        (verify (rerun-the-example-and-compare-the-result))
        (lifecycle verified-snapshot-2026-12-22)
        (provenance "запуски sens.exe на Windows x86-64, 22.12.2026, agent:claude-sonnet-5-6")
+       (unknown-route ask-owner))
+      (reference
+       (topic sens-related-repositories)
+       (summary "РЕПОЗИТОРІЇ, ПОВ'ЯЗАНІ З МОВОЮ (juv4uk), стан локальних копій 22.12.2026. Ядро: sens (мова); cml (компілятор, підмодуль external/sens відставав на 32 коміти, окрема константа SENS_SHA зі старим 5ccbeabf, вплив не перевірено); ecosystem (координація, приватне). Підключають SENS підмодулем або піном: wsm-desktop (Linux на Guix, відстає на 38); з піном на історію до переписування (без спільного предка з теперішнім main, пін треба ставити заново): wsm-lazarus, wsm-graalvm, wsm-os-lisp, wsm-my-lisp, sens-futhark (GPU), my-idea, my-lisp-cyberpunk, swift-learning, ecosystem/components/sens. Пов'язані за змістом, пін не бачив: fpga-lisp, my-lisp-panini, shiva-sutras, radio-log, mccarthy-eval, chess-lisp-zero, wsm-target-contract, ecosystem-observer, wsm-cuda.")
+       (authority (repo.lisp))
+       (how-to (check-the-pin-before-assuming-behaviour fetch-the-repo-first))
+       (verify (git-rev-list-from-pin-to-sens-main))
+       (lifecycle verified-snapshot-2026-12-22)
+       (provenance "локальні копії репо, gh repo list; 22.12.2026, agent:claude-sonnet-5-6")
        (unknown-route ask-owner)))))
 
 ; Дібрані часто вживані інструменти. Запис — це навігація, не дозвіл виконувати
