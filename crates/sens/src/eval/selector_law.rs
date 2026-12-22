@@ -72,6 +72,16 @@ pub(super) fn connect_by_name(
     // Дешевий відсів: інші невідомі назви не змушують читати таблиці.
     let widths: &[usize] = if matches!(wanted, "знайти" | "зв'язати") {
         &[4]
+    } else if matches!(
+        wanted,
+        "зворот" | "зворот-до" | "знайти-за-ключем" | "значення-у-списку?" | "спарувати" | "замінити"
+    ) {
+        &[5]
+    } else if matches!(
+        wanted,
+        "відобразити" | "відсіяти" | "відобразити-до" | "відсіяти-до" | "будь-яке?" | "усі?"
+    ) {
+        &[6]
     } else if wanted.starts_with("перше-") || wanted.starts_with("решта-") {
         &[8, 11]
     } else {
@@ -102,7 +112,7 @@ pub(super) fn connect_by_name(
     Ok(None)
 }
 
-/// Функції Д4, які не є селекторами, але означені в таблиці. Решта Д4
+/// Функції Д4-Д6, які не є селекторами, але означені в таблиці. Решта Д4
 /// (застосувати, обчислити, функція, визначити та форми обчислювача)
 /// лишаються механізмами ядра.
 pub(super) fn invoke_table_function(
@@ -119,8 +129,12 @@ pub(super) fn invoke_table_function(
 
 /// Чи означена ця функція Д4 у таблиці (а не механізмом ядра).
 pub(super) fn is_table_function(identity: DomainIdentity) -> bool {
-    identity.width() == 4
-        && matches!(identity.packed_bits(), 0b0100 | 0b0101 | 0b1010 | 0b1011 | 0b1110 | 0b1111)
+    match identity.width() {
+        4 => matches!(identity.packed_bits(), 0b0100 | 0b0101 | 0b1010 | 0b1011 | 0b1110 | 0b1111),
+        5 => matches!(identity.packed_bits(), 0b10100 | 0b10101 | 0b11100..=0b11111),
+        6 => matches!(identity.packed_bits(), 0b101000..=0b101011 | 0b111100 | 0b111101),
+        _ => false,
+    }
 }
 
 fn call_from_table(
@@ -148,6 +162,11 @@ pub(super) fn invoke(
     environment: &Environment,
     span: Span,
 ) -> Option<Result<Value, LanguageError>> {
+    // Д5 і Д6 не мають окремого механізму: їх виконує означення з таблиці.
+    if identity.width() >= 5 && is_table_function(identity) {
+        return Some(call_from_table(identity, args, environment, span));
+    }
+
     let root = decode(identity)?;
 
     if args.len() != 1 {
