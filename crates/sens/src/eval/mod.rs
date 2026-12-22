@@ -888,7 +888,7 @@ pub(super) fn apply_exact_domain_value(
 ) -> Result<EvalStep, LanguageError> {
     // Точні селектори Д3–Д10 мають однаковий закон і як голова,
     // і як передане значення; особливо Д9 не губиться в Core-маршруті.
-    if selector_law::is_selector(*identity) {
+    if selector_law::is_selector(*identity) || selector_law::is_table_function(*identity) && identity.width() >= 5 {
         let mut values = Vec::with_capacity(arguments.len());
         for argument in arguments {
             values.push(evaluate(argument, environment)?);
