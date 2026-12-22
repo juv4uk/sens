@@ -574,12 +574,12 @@ fn bind_core_runtime_mechanisms(environment: &Environment) {
 
     // D10:0011110001 — `юнікс-час-зараз` (lib/domains/d10.lisp).
     const UNIX_TIME_NOW_D10: u16 = 0b0011110001;
-    let identity = DomainIdentity::D10(
-        DomainD10::new(UNIX_TIME_NOW_D10)
-            .expect("the exact D10 unix-time-now coordinate is ten bits"),
-    );
-    if environment.domain_code_slot(identity).is_none() {
-        let _ = environment.bind_domain_code_slot_once(identity, eval::d10_unix_time_now_builtin());
+    if let Some(word) = DomainD10::new(UNIX_TIME_NOW_D10) {
+        let identity = DomainIdentity::D10(word);
+        if environment.domain_code_slot(identity).is_none() {
+            let _ = environment
+                .bind_domain_code_slot_once(identity, eval::d10_unix_time_now_builtin());
+        }
     }
 
     // D8:11110100 is already an explicitly admitted value-to-text primitive.
