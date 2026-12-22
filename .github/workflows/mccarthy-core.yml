@@ -6,11 +6,13 @@ on:
     paths:
       - "mccarthy-core/**"
       - "lib/domains/programs/**"
+      - "lib/compiler-nucleus*"
       - ".github/workflows/mccarthy-core.yml"
   pull_request:
     paths:
       - "mccarthy-core/**"
       - "lib/domains/programs/**"
+      - "lib/compiler-nucleus*"
       - ".github/workflows/mccarthy-core.yml"
   workflow_dispatch:
 
