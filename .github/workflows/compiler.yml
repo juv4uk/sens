@@ -23,6 +23,10 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      # build.rs крейта sens вимагає zig.
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
       - name: Зібрати компілятор і всі його тести
         working-directory: ${{ runner.temp }}
         run: cargo build --all-targets --manifest-path "$GITHUB_WORKSPACE/compiler/Cargo.toml"
