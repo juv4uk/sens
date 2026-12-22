@@ -779,6 +779,17 @@
        (unknown-route ask-agent))
      (reference
        (topic compiler-merge-breakages)
+       (summary "ПЕРЕВІРЕНО 23.12.2026 одним повним прогоном на Windows (sens ddf0ba6f09): cargo test --workspace --no-fail-fast для compiler/ дає 450 passed, 266 failed, 163 набори -- рівно як база cml до переносу (зі змінами до піна), і за ІМЕНАМИ жодного нового падіння. Перенос нічого не зламав. 266 старих падінь лишаються окремою роботою. Відкрите рішення власника: з HEAD будь-який коміт у sens робить старі артефакти чужими; альтернатива -- звіряти за вмістом.")
+       (authority (compiler))
+       (how-to (run-cargo-test-outside-sens-tree compare-failed-names-with-baseline))
+       (verify (no-new-failed-test-names))
+       (evidence-status confirmed)
+       (lifecycle current-contract)
+       (provenance "Claude, сесія компілятора, 23.12.2026")
+       (замінює попередні)
+       (unknown-route ask-agent))
+     (reference
+       (topic compiler-merge-breakages)
        (summary "Стан 22.12.2026 після ea2fa0e958: усі 11 тестів, що почали падати після переносу в sens/compiler, проходять (f634f46f5e -- 9, ea2fa0e958 -- 2). Перевірено запуском тестів по наборах на Windows, НЕ одним повним прогоном. Старі падіння з бази лишилися. Відкрите рішення власника: з HEAD будь-який коміт у sens робить старі артефакти чужими; альтернатива -- звіряти за вмістом.")
        (authority (compiler/build.rs compiler/tests))
        (how-to (run-full-suite-once-when-pc-is-free compare-failed-names-with-baseline))
