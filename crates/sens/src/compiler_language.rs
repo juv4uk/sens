@@ -313,7 +313,8 @@ fn compiler_artifact_string(value: &Value, field: &str) -> Result<String, Langua
     }
 }
 
-fn compiler_surface_text(value: &Value) -> Option<String> {
+/// Текст тегу артефакта компілятора в будь-якому поданні, яке дає ядро.
+pub fn compiler_surface_text(value: &Value) -> Option<String> {
     match value {
         Value::Symbol(value) => Some(value.to_string()),
         Value::Text7(value) => {

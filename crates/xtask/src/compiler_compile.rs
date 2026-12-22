@@ -11,8 +11,8 @@
 
 use sens::{
     compiler_evidence_canonical_bytes, compiler_evidence_from_canonical_bytes,
-    compiler_program_artifact_from_sens, lower_program, lowered_program_to_exact_data,
-    parse_canonical_binary, parse_mixed_exact_domain, sha256_source,
+    compiler_program_artifact_from_sens, compiler_surface_text, lower_program,
+    lowered_program_to_exact_data, parse_canonical_binary, parse_mixed_exact_domain, sha256_source,
     verify_compiler_program_artifact_from_sens, wire_decode_program, wire_encode_program, Value,
 };
 use sens_cli::zig_transport::{decode_t5m_exact_words, encode_t5m_exact_words};
@@ -79,15 +79,16 @@ fn current_revision(repo_root: &str) -> Result<String, String> {
     Ok(revision)
 }
 
-fn artifact_schema(value: &Value) -> Result<&str, String> {
+fn artifact_schema(value: &Value) -> Result<&'static str, String> {
     let Value::Pair(node) = value else {
         return Err("SENS compiler returned a non-list artifact".into());
     };
-    let Value::Symbol(schema) = &node.head else {
-        return Err("SENS compiler artifact must start with a schema symbol".into());
+    let Some(schema) = compiler_surface_text(&node.head) else {
+        return Err("SENS compiler artifact must start with a schema name".into());
     };
-    match schema.as_ref() {
-        "compiler-compilation-artifact-1" | "compiler-compilation-error-1" => Ok(schema.as_ref()),
+    match schema.as_str() {
+        "compiler-compilation-artifact-1" => Ok("compiler-compilation-artifact-1"),
+        "compiler-compilation-error-1" => Ok("compiler-compilation-error-1"),
         other => Err(format!(
             "SENS compiler returned unknown artifact schema: {other}"
         )),
