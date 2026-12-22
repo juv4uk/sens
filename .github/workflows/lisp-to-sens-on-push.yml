@@ -21,6 +21,7 @@ on:
       # It must be read as language data, not minted through the legacy T5M path.
       - "!contracts/language-contract-13-proposal.lisp"
       - "!examples/wirth-graph/**" # reads files; the pair evaluator has no host effects
+      - "!knowledge/guard-reference.lisp" # reference data read as source; no D7 glyphs to mint it
   # Ручний запуск: без нього карбування неможливо форсувати, коли пуш
   # не спрацював (наприклад, носій відстав, а нового пушу немає).
   # Дефект, знайдений 2026-10-27: core4.sens відстав на 2 години, а
@@ -77,7 +78,7 @@ jobs:
           # generated/surface не є джерелами мови; docs/research — історія;
           # translator-rust — corpus REFERENCE-порівняння; agent-discoveries — координаційний реєстр.
           changed="$(git -c core.quotePath=false diff --name-only "$before" "$GITHUB_SHA" -- '*.lisp' \
-            | grep -vE '^(examples/wirth-graph/|lib/generated/|lib/surface/|docs/|research/|superseded/|target/|benchmarks/translator-rust/|knowledge/agent-discoveries\.lisp$|contracts/language-contract-13-proposal\.lisp$|tasks\.lisp$)' || true)"
+            | grep -vE '^(examples/wirth-graph/|lib/generated/|lib/surface/|docs/|research/|superseded/|target/|benchmarks/translator-rust/|knowledge/agent-discoveries\.lisp$|knowledge/guard-reference\.lisp$|contracts/language-contract-13-proposal\.lisp$|tasks\.lisp$)' || true)"
 
           if [[ -z "$changed" ]]; then
             echo "LISP_TO_SENS_NO_CHANGES"
