@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 REPO_ROOT="$(cd ../.. && pwd)"
-gcc -no-pie -O0 -s -o "$REPO_ROOT/mccarthy-kernel" "$REPO_ROOT/mccarthy-kernel.s"
+bash "$REPO_ROOT/cc-kernel.sh" "$REPO_ROOT/mccarthy-kernel"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 pass=0; fail=0
 check() { # name actual expected
@@ -36,7 +36,7 @@ check 07-symtab-full "$(run "$TMP/syms.lisp")" "$(printf 'CONDITION kind=SYMTAB-
 # reclamation cycle мусить відбутися багато разів.
 check 08-stress-normal "$("$REPO_ROOT/mccarthy-kernel" stress-300-programs.lisp 2>&1)" "$(cat stress-300-programs.expected)"
 sed 's/^\.set HEAP_CELLS,.*/.set HEAP_CELLS,   4096/' "$REPO_ROOT/mccarthy-kernel.s" > "$TMP/small.s"
-gcc -no-pie -O0 -s -o "$TMP/small" "$TMP/small.s"
+bash "$REPO_ROOT/cc-kernel.sh" "$TMP/small" "$TMP/small.s"
 small_out="$(MCCARTHY_GC_STATS=1 "$TMP/small" stress-300-programs.lisp 2>"$TMP/stats")"
 check 08-stress-tiny-area "$small_out" "$(cat stress-300-programs.expected)"
 cycles="$(sed -n 's/^GC-STATS cycles=\([0-9]*\).*/\1/p' "$TMP/stats")"

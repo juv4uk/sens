@@ -69,7 +69,7 @@ run_gate() {
 }
 
 # Round 1
-gcc -no-pie -O0 -s -o mccarthy-kernel mccarthy-kernel.s
+bash cc-kernel.sh mccarthy-kernel
 hash_round1="$(sha256sum mccarthy-kernel | awk '{print $1}')"
 echo "--- Binary hash (round 1 build) ---"
 echo "mccarthy-kernel SHA-256: $hash_round1"
@@ -91,7 +91,7 @@ run_gate "historical-reclamation (#65 free-storage list + reclamation cycle, 196
 
 # Round 2 -- prove determinism, not just single-run success
 echo "--- Determinism check: rebuild and rerun everything a second time ---"
-gcc -no-pie -O0 -s -o mccarthy-kernel mccarthy-kernel.s
+bash cc-kernel.sh mccarthy-kernel
 hash_round2="$(sha256sum mccarthy-kernel | awk '{print $1}')"
 echo "mccarthy-kernel SHA-256 (round 2): $hash_round2"
 if [[ "$hash_round1" == "$hash_round2" ]]; then

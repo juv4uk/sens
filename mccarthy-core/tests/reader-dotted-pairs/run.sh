@@ -13,7 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 REPO_ROOT="$(cd ../.. && pwd)"
 
-gcc -no-pie -O0 -s -o "$REPO_ROOT/mccarthy-kernel" "$REPO_ROOT/mccarthy-kernel.s"
+bash "$REPO_ROOT/cc-kernel.sh" "$REPO_ROOT/mccarthy-kernel"
 
 pass=0
 fail=0
