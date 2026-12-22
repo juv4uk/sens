@@ -947,7 +947,7 @@
         (unknown-route ask-owner))
       (reference
        (topic sens-language-functions)
-       (summary "ПОКАЖЧИК МОВИ SENS, читай першим. Основи: теми sens-language-basics, sens-numbers, sens-program-forms, sens-control-and-data, sens-owner-code-rules; історія: sens-history; приклади з результатами: sens-examples; пов'язані репо: sens-related-repositories, sens-mccarthy-eval. Функція = точне слово домену (біти + ширина), назви ук/укр/san/en/LISP/знак це проєкції. Функції по доменах: теми sens-functions-d3, -d4, -d5, -d6, -d7, -d8, -d9-1..-d9-4, -d10-1..-d10-8, -d11. Позначка [означення] = є програма в lib/domains/programs; назва без позначки ще не гарантує виконання. Як писати: бери тільки функції з драбини; нема означення — означ; нема функції — пропонуй у наступні домени. Форми файлів лише .lisp, .sens, без розширення. Пастки, перевірені 22.12.2026: латиниця в коді (в т.ч. шляхи) перекручується за розкладкою, а в прочитаних даних ціла; знака / в Д7 нема; назва функції під як-є стає словом домену, а не символом, тому для порівняння з назвою з таблиці бери (перше (читати-всі \"назва\")); 100 у коді це число сто; читати-файл поки не викликається з .sens.")
+       (summary "ПОКАЖЧИК МОВИ SENS, читай першим. Основи: теми sens-language-basics, sens-numbers, sens-program-forms, sens-control-and-data, sens-owner-code-rules; історія: sens-history; приклади з результатами: sens-examples; пов'язані репо: sens-related-repositories, sens-mccarthy-eval; місця в драбині: sens-ladder-placement. Функція = точне слово домену (біти + ширина), назви ук/укр/san/en/LISP/знак це проєкції. Функції по доменах: теми sens-functions-d3, -d4, -d5, -d6, -d7, -d8, -d9-1..-d9-4, -d10-1..-d10-8, -d11. Позначка [означення] = є програма в lib/domains/programs; назва без позначки ще не гарантує виконання. Як писати: бери тільки функції з драбини; нема означення — означ; нема функції — пропонуй у наступні домени. Форми файлів лише .lisp, .sens, без розширення. Пастки, перевірені 22.12.2026: латиниця в коді (в т.ч. шляхи) перекручується за розкладкою, а в прочитаних даних ціла; знака / в Д7 нема; назва функції під як-є стає словом домену, а не символом, тому для порівняння з назвою з таблиці бери (перше (читати-всі \"назва\")); 100 у коді це число сто; читати-файл поки не викликається з .sens.")
        (authority (AGENTS.md lib/domains))
        (how-to (find-the-name-in-sens-functions-topics use-ladder-functions-only check-definition-in-lib-domains-programs run-the-program-to-confirm))
        (verify (program-runs-from-lisp program-mints-and-runs-from-sens))
@@ -1214,6 +1214,15 @@
        (verify (compare-with-the-d3-and-d4-tables))
        (lifecycle verified-snapshot-2026-12-22)
        (provenance "читання локального репо mccarthy-eval; 22.12.2026, agent:claude-sonnet-5-6")
+       (unknown-route ask-owner))
+      (reference
+       (topic sens-ladder-placement)
+       (summary "МІСЦЯ ФУНКЦІЙ У ДРАБИНІ. Рішення власника 22.12.2026: усі ратифіковані місця чинні, не умовні; кожна функція стоїть там, де її визначає закон або скрипт, і це відтворюється. Не називати місця умовними й не переставляти. Д1: 0 ні, 1 так. Д2: 00 пропуск, 01 закрити, 10 відкрити, 11 крапка. Д3: закони L1-L5, префікс Д2 плюс біт, двоїсті пари через XOR 111 (#3202). Д4: під кожним словом Д3 двоє (#3272). Д5: 16 пар, п'ятий біт має значення лише в родині (#3305). Вибірки перше/решта: від 100 або 011 кожен дописаний біт 0 додає A, 1 додає D; так у Д3, Д4, Д5, Д6, Д8, Д9 і весь Д11. Д6: 16 вибірок, 16 за законами, 32 канонічним правилом скрипта (#3393). Д7: позиції клавіатури ASCII, текст. Д8: 64 вибірки, 8 добутків, 7 орієнтацій, 177 правилом скрипта (#3959, #3960). Д9: 128 вибірок, 384 правилом скрипта (#4007, #4008). Правило скрипта для Д8 і Д9: сталі ідентифікатори решти функцій сортуються, вільні координати сортуються, з'єднуються один до одного; перевірка на даних ratified: порушень порядку 0. Д10 ратифіковано цілим каталогом 12.10. Метод щільного заповнення записаний у задачах #3951 і #3964 як вказівка власника.")
+       (authority (contracts/bija3-l1-l5-ratification.lisp contracts/d4-bootstrap-ratification.lisp contracts/d5-ratification.lisp contracts/d6-ratification.lisp contracts/d8-ratification.lisp contracts/d9-ratification.lisp scripts/check-d8-v2-gauge-s4.py scripts/check-d9-gauge-s4.py))
+       (how-to (take-coordinates-only-from-ratified-tables do-not-move-or-relabel-ratified-places))
+       (verify (compare-with-knowledge-ratified-json))
+       (lifecycle owner-directive-current)
+       (provenance "ратифікації, скрипти, задачі й пряме уточнення власника 22.12.2026; записав agent:claude-sonnet-5-6")
        (unknown-route ask-owner)))))
 
 ; Дібрані часто вживані інструменти. Запис — це навігація, не дозвіл виконувати
