@@ -779,6 +779,16 @@
        (unknown-route ask-agent))
      (reference
        (topic compiler-merge-breakages)
+       (summary "Стан 22.12.2026 після ea2fa0e958: усі 11 тестів, що почали падати після переносу в sens/compiler, проходять (f634f46f5e -- 9, ea2fa0e958 -- 2). Перевірено запуском тестів по наборах на Windows, НЕ одним повним прогоном. Старі падіння з бази лишилися. Відкрите рішення власника: з HEAD будь-який коміт у sens робить старі артефакти чужими; альтернатива -- звіряти за вмістом.")
+       (authority (compiler/build.rs compiler/tests))
+       (how-to (run-full-suite-once-when-pc-is-free compare-failed-names-with-baseline))
+       (verify (no-new-failed-test-names))
+       (evidence-status confirmed)
+       (lifecycle current-contract)
+       (provenance "Claude, сесія компілятора, 22.12.2026: замінює два старіші записи цієї теми; старий confirmed перемагав новіший partial")
+       (unknown-route ask-agent))
+     (reference
+       (topic compiler-merge-breakages)
        (summary "Стан після ea2fa0e958: усі 11 тестів, що почали падати після переносу в sens/compiler, виправлені (ревізія з HEAD репозиторію, f634f46f5e; два тести моделі з субмодулем, ea2fa0e958). Перевірено по наборах на Windows, НЕ одним повним прогоном. Старі падіння з бази лишилися. Відкрито рішення власника: з HEAD будь-який коміт у sens робить старі артефакти чужими; альтернатива -- звіряти за вмістом.")
        (authority (compiler/build.rs compiler/tests))
        (how-to (run-full-suite-once-when-pc-is-free compare-failed-names-with-baseline))
