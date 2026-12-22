@@ -9,7 +9,7 @@ use crate::compiler_mechanism::{CompilerMechanismRef, select_slot_vm_mechanism};
 use crate::ir::Ir;
 use std::fmt;
 
-const UPSTREAM_REVISIONS: &str = include_str!("../upstream-revisions.lisp");
+const SENS_REVISION: &str = env!("CML_SENS_REVISION");
 const LANGUAGE_CONTRACT: &str = include_str!("../../language-contract.lisp");
 const COMPILER_INPUT_CONTRACT: &str =
     include_str!("../../contracts/compiler-semantic-input-v1.lisp");
@@ -116,7 +116,6 @@ impl VerifiedDomainCall {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BridgeError {
     MissingAuthorityField(&'static str),
-    PinChannelMismatch,
     RepositoryMismatch,
     StaleAuthorityRevision,
     AuthorityPathMismatch,
@@ -140,9 +139,6 @@ impl fmt::Display for BridgeError {
         match self {
             Self::MissingAuthorityField(field) => {
                 write!(formatter, "missing pinned SENS authority field: {field}")
-            }
-            Self::PinChannelMismatch => {
-                write!(formatter, "CML build-source and supported SENS pins differ")
             }
             Self::RepositoryMismatch => write!(formatter, "SENS authority repository mismatch"),
             Self::StaleAuthorityRevision => write!(formatter, "stale SENS authority revision"),
@@ -187,14 +183,6 @@ impl fmt::Display for BridgeError {
 }
 
 impl std::error::Error for BridgeError {}
-
-fn dotted_quoted_field(source: &str, field: &str) -> Option<String> {
-    let needle = format!("({field} . \"");
-    let start = source.find(&needle)? + needle.len();
-    let rest = &source[start..];
-    let end = rest.find('"')?;
-    Some(rest[..end].to_string())
-}
 
 fn dotted_scalar_field(source: &str, field: &str) -> Option<String> {
     let marker = format!("({field} . ");
@@ -242,22 +230,15 @@ fn sha256_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-/// Exact authority bundle corresponding to CML's checked-in SENS gitlink.
+/// Exact authority bundle of the SENS tree this compiler was built from.
 ///
-/// Revision comes from `upstream-revisions.lisp`; digest/version are computed
-/// from the exact files compiled through `external/sens`.
+/// The compiler lives inside the SENS repository, so the revision is that
+/// repository's `HEAD` at build time (the SENS exporter stamps the same value);
+/// digest/version are computed from the exact files compiled into this build.
 pub fn pinned_authority() -> Result<AuthorityProvenance, BridgeError> {
-    let build_source = dotted_quoted_field(UPSTREAM_REVISIONS, "build-source-sha")
-        .ok_or(BridgeError::MissingAuthorityField("build-source-sha"))?;
-    let supported = dotted_quoted_field(UPSTREAM_REVISIONS, "supported-pin-sha")
-        .ok_or(BridgeError::MissingAuthorityField("supported-pin-sha"))?;
-    if build_source != supported {
-        return Err(BridgeError::PinChannelMismatch);
-    }
-
     Ok(AuthorityProvenance {
         repository: SENS_REPOSITORY.to_string(),
-        revision: supported,
+        revision: SENS_REVISION.to_string(),
         authority_path: AUTHORITY_PATH.to_string(),
         authority_sha256: sha256_hex(LANGUAGE_CONTRACT.as_bytes()),
         language_contract_version: contract_version().ok_or(BridgeError::MissingAuthorityField(
@@ -467,7 +448,7 @@ mod tests {
     }
 
     #[test]
-    fn pinned_authority_revision_matches_checked_out_sens_gitlink() {
+    fn pinned_authority_revision_matches_containing_repository_head() {
         let authority = pinned_authority().expect("pinned authority must parse");
         let sens_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let output = std::process::Command::new("git")
@@ -490,7 +471,7 @@ mod tests {
             .to_owned();
         assert_eq!(
             actual, authority.revision,
-            "proof-carrying provenance revision must equal the exact external/sens gitlink checkout"
+            "proof-carrying provenance revision must equal the HEAD of the containing SENS repository"
         );
     }
 

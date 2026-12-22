@@ -896,6 +896,7 @@ fn main() {
     let manifest_dir = env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR must be set");
     let current_out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR must be set"));
     generate_exact_domain_candidates(std::path::Path::new(&manifest_dir), &current_out_dir);
+    stamp_sens_revision(std::path::Path::new(&manifest_dir));
     // #84 build-source channel: semantic build inputs come from the
     // external/sens gitlink, never from the observed-current sibling checkout.
     // Contract 12 publishes a generated flat projection because the canonical
@@ -1259,4 +1260,37 @@ fn main() {
         .join("cml-operations.lisp");
     fs::write(&operations_path, s_expr)
         .unwrap_or_else(|e| panic!("cml#14: could not write {}: {e}", operations_path.display()));
+}
+
+/// The SENS authority revision is the containing repository's `HEAD`.
+fn stamp_sens_revision(manifest_dir: &std::path::Path) {
+    // Archives and containers without .git pass the revision in explicitly.
+    println!("cargo:rerun-if-env-changed=CML_SENS_REVISION");
+    if let Ok(revision) = env::var("CML_SENS_REVISION") {
+        println!("cargo:rustc-env=CML_SENS_REVISION={revision}");
+        return;
+    }
+    let git = |args: &[&str]| {
+        let output = std::process::Command::new("git")
+            .arg("-C")
+            .arg(manifest_dir)
+            .args(args)
+            .output()
+            .expect("git is required to stamp the SENS revision");
+        assert!(output.status.success(), "git {args:?} failed");
+        String::from_utf8(output.stdout)
+            .expect("git output is UTF-8")
+            .trim()
+            .to_owned()
+    };
+    // logs/HEAD grows on every commit, checkout and pull.
+    let reflog = git(&["rev-parse", "--git-path", "logs/HEAD"]);
+    println!(
+        "cargo:rerun-if-changed={}",
+        manifest_dir.join(reflog).display()
+    );
+    println!(
+        "cargo:rustc-env=CML_SENS_REVISION={}",
+        git(&["rev-parse", "HEAD"])
+    );
 }
