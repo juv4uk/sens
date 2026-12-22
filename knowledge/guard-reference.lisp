@@ -1384,6 +1384,22 @@
        (lifecycle current-contract)
        (provenance "прохання власника 22.12.2026; цифри з PDF статті й анотації arXiv; agent:claude-sonnet-5-6"))
       (reference
+       (topic sens-share-knowledge)
+       (summary "ПРАВИЛО ВЛАСНИКА 22.12.2026: кожна сесія ділиться перевіреними знаннями з усіма і наповнює довідник. ПЕРЕД дією: спитати довідник (sens --oracle-help <тема>). ПІСЛЯ: що дізнався й перевірив, записати сюди й коротко сказати іншим сесіям. У записі: що саме, чим перевірено (команда, коміт, прогін CI), а здогадку позначати «не перевірено». Жодних секретів, адрес пристроїв і особистих даних: репо публічний. ЯК ДОДАТИ: цілу форму (reference (topic ім'я) (summary \"...\") (authority ..) (how-to ..) (verify ..) (lifecycle ..) (provenance ..)) вставити перед іншим (reference, ніколи не в кінець файлу; перевірити --oracle-help <тема> (має відповісти (result ...)); комітити лише цей файл (git commit -- knowledge/guard-reference.lisp), далі git pull --rebase і push. Працювати у своєму клоні, якщо спільна тека зайнята.")
+       (authority (knowledge/guard-reference.lisp))
+       (how-to (ask-first write-verified-facts tell-peers))
+       (verify (oracle-help-returns-result))
+       (lifecycle current-contract)
+       (provenance "рішення власника 22.12.2026; agent:claude-sonnet-5-6"))
+      (reference
+       (topic sens-mccarthy-core-tcc-build)
+       (summary "ПЕРЕВІРЕНО 22.12.2026: мале ядро збирається самим TCC 0.9.27 на Windows x86-64: bash mccarthy-core/windows/build-tcc.sh [куди.exe], TCC із PATH або змінної TCC. sens-ladder 147/147 і локально, і в CI (cb5b6836b6, job windows). Асемблер TCC не знає .equ, .zero, .macro і movzx без суфікса: у ядрі тепер .set, .skip, movzbl/movzbq, макрос розгорнуто; gcc і zig це приймають. TCC не знає sysv_abi: переклад викликів System V -> Win64 роблять windows/thunks.S. На Windows-раннері GitHub нема unzip: розпаковувати 7z. НЕ ПЕРЕВІРЕНО: збирання TCC на Linux (там ядро збирає gcc). Ядро ще залежить від системних бібліотек.")
+       (authority (mccarthy-core/windows .github/workflows/mccarthy-core.yml))
+       (how-to (build-with-build-tcc-then-run-sens-ladder))
+       (verify (kernel-env-var-run-sh))
+       (lifecycle current-contract)
+       (provenance "коміти ab3cd21579 і cb5b6836b6; agent:claude-sonnet-5-6"))
+      (reference
        (topic sens-mccarthy-core-copy)
        (summary "ЯДРО НА АСЕМБЛЕРІ. Тека mccarthy-core/ це абсолютна копія репо mccarthy-eval на коміті b9f0104, 386 файлів, зроблена 22.12.2026 за прямим наказом власника: взяти це ядро й додати наші доменні таблиці як розширення. Оригінал mccarthy-eval не чіпати, його історичне правило лишається там. План: у ядрі лише Д1-Д3; відповідь біт Д1 замість T і NIL; SID8 замінити словами доменів; імена брати з таблиць; таблиці доменів це звичайні програми, які ядро читає як startup.lisp і підключає, коли потрібне слово. КРОК 4 ЗРОБЛЕНО 22.12.2026: означення однакові? (Д8 11110111) перенесено з lib/core4.lisp і core4-language у таблицю lib/domains/programs/d8; sens підключає його звідти (selector_law.rs), ядро підключає Д8 з d8-слова. Заміри після цього: Д5-Д6 63 однакові, 85 помилок в обох, різних 0.
 
