@@ -624,6 +624,7 @@ fn evaluate_list(
                         canon::domain_primitive_kind(core_identity).is_some();
                     (has_direct_mechanism
                         || selector_law::is_table_function(identity)
+                        || selector_law::is_selector(identity)
                         || environment.domain_code_slot(identity).is_some())
                         .then_some(core_identity)
                 });
