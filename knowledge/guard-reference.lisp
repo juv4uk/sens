@@ -759,6 +759,16 @@
        (unknown-route ask-agent))
      (reference
        (topic oracle-remote-host)
+       (summary "Приставок у власника дві. Оракул SENS живе на Android-приставці X96 Max Plus2 (не на C-SKY приставці з agentchat). Він слухає лише loopback пристрою на порту 9999; доступ через adb forward. 22.12 ввечері відповів на contract-version: (0 0), як і свіжа локальна збірка; процес sens-a9ceed4-armv7, запускається скриптом Termux boot. Запис про старий контракт (11 9) для цього пристрою вже неактуальний.")
+       (authority (../ecosystem/memory/my-lisp-architect.md knowledge/guard-reference-inbox.mylog))
+       (how-to (adb-connect-owner-permission adb-forward-to-9999 send-contract-version remove-forward))
+       (verify (contract-version-response))
+       (evidence-status confirmed)
+       (lifecycle current-contract)
+       (provenance "Claude, сесія компілятора, 22.12.2026: перевірено запуском через adb; запит часу не виконувався")
+       (unknown-route ask-agent))
+     (reference
+       (topic oracle-remote-host)
        (summary "Віддалений оракул за документом ecosystem живе на окремому хості, не на ТВ-приставці (на приставці процесу й порту оракула 22.12 не було). З робочого ПК власника 22.12 TCP-з'єднання з ним не встановлювалося; ймовірно бракує мережі, якою він доступний. Чи вимкнений хост, невідомо.")
        (authority (../ecosystem/docs/attacks/ORACLE-RELEASE-DEPLOYMENT.md))
        (how-to (read-deployment-doc check-network-before-diagnosing-oracle))

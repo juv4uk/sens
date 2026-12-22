@@ -3188,8 +3188,8 @@ eval:
 /* strcmp_eq(rdi=a, rsi=b) -> rax (1/0), both null-terminated */
 strcmp_eq:
 .strcmp_loop:
-    movzx   (%rdi), %eax
-    movzx   (%rsi), %edx
+    movzbl   (%rdi), %eax
+    movzbl   (%rsi), %edx
     cmp     %eax, %edx
     jne     .strcmp_ne
     test    %al, %al
@@ -3288,7 +3288,7 @@ intern:
 skip_ws:
     mov     input_ptr(%rip), %rdi
 .skip_ws_loop:
-    movzx   (%rdi), %eax
+    movzbl   (%rdi), %eax
     cmp     $' ', %al
     je      .skip_ws_adv
     cmp     $'\t', %al
@@ -3308,7 +3308,7 @@ read_atom:
     mov     input_ptr(%rip), %rsi
     lea     tokbuf(%rip), %rdi
 .read_atom_loop:
-    movzx   (%rsi), %eax
+    movzbl   (%rsi), %eax
     test    %al, %al
     jz      .read_atom_end
     cmp     $' ', %al
@@ -3362,7 +3362,7 @@ looks_sid8_spelling:
 .ls8_loop:
     cmp     $8, %rcx
     je      .ls8_end
-    movzx   (%rdi,%rcx,1), %eax
+    movzbl   (%rdi,%rcx,1), %eax
     cmp     $'0', %al
     je      .ls8_next
     cmp     $'1', %al
@@ -3388,7 +3388,7 @@ parse_sid8:
     cmp     $8, %rcx
     je      .ps8_done
     shl     $1, %r8
-    movzx   (%rdi,%rcx,1), %eax
+    movzbl   (%rdi,%rcx,1), %eax
     cmp     $'1', %al
     jne     .ps8_next
     or      $1, %r8
@@ -3412,14 +3412,14 @@ parse_sid8:
  * A token only counts as numeric if, after an optional leading '-',
  * every remaining character is '0'-'9' and there's at least one. */
 looks_numeric:
-    movzx   (%rdi), %eax
+    movzbl   (%rdi), %eax
     cmp     $'-', %al
     jne     .ln_scan
     inc     %rdi
 .ln_scan:
     xor     %r8, %r8             /* saw at least one digit? */
 .ln_loop:
-    movzx   (%rdi), %eax
+    movzbl   (%rdi), %eax
     test    %al, %al
     jz      .ln_check_end
     cmp     $'0', %al
@@ -3441,7 +3441,7 @@ looks_numeric:
 /* parse_int(rdi=tokbuf) -> rax = tagged fixnum */
 parse_int:
     xor     %r8, %r8             /* negative flag */
-    movzx   (%rdi), %eax
+    movzbl   (%rdi), %eax
     cmp     $'-', %al
     jne     .pi_loop
     mov     $1, %r8
@@ -3449,7 +3449,7 @@ parse_int:
 .pi_loop:
     xor     %rsi, %rsi           /* accumulator */
 .pi_digits:
-    movzx   (%rdi), %eax
+    movzbl   (%rdi), %eax
     test    %al, %al
     jz      .pi_done
     sub     $'0', %al
@@ -3470,7 +3470,7 @@ parse_int:
 read_sexpr:
     call    skip_ws
     mov     input_ptr(%rip), %rdi
-    movzx   (%rdi), %eax
+    movzbl   (%rdi), %eax
     cmp     $')', %al
     je      .read_sexpr_stray_close  /* a ')' where a datum must begin */
     test    %al, %al
@@ -3502,10 +3502,10 @@ read_sexpr:
 peek_dot:
     call    skip_ws
     mov     input_ptr(%rip), %rdi
-    movzx   (%rdi), %eax
+    movzbl   (%rdi), %eax
     cmp     $'.', %al
     jne     .peek_dot_no
-    movzx   1(%rdi), %ecx
+    movzbl   1(%rdi), %ecx
     test    %cl, %cl
     jz      .peek_dot_yes
     cmp     $' ', %cl
@@ -3531,7 +3531,7 @@ peek_dot:
 read_list:
     call    skip_ws
     mov     input_ptr(%rip), %rdi
-    movzx   (%rdi), %eax
+    movzbl   (%rdi), %eax
     cmp     $')', %al
     jne     .read_list_elem
     inc     %rdi
@@ -3553,7 +3553,7 @@ read_list:
     push    %rax
     call    skip_ws
     mov     input_ptr(%rip), %rdi
-    movzx   (%rdi), %eax
+    movzbl   (%rdi), %eax
     cmp     $')', %al
     jne     .read_list_dot_close   /* malformed: no closing paren --
                                      * graceful, don't consume, don't
@@ -4960,7 +4960,7 @@ process_buffer:
 .pb_loop:
     call    skip_ws
     mov     input_ptr(%rip), %rax
-    movzx   (%rax), %eax
+    movzbl   (%rax), %eax
     test    %al, %al
     jz      .pb_done
 
@@ -5094,4 +5094,6 @@ sym_REMFLAG:    .asciz "REMFLAG"
 sym_ARRAY:      .asciz "ARRAY"
 sym_ARRAYOBJ:   .asciz "ARRAYOBJ"
 
+#ifndef _WIN32
     .section .note.GNU-stack,"",@progbits
+#endif
