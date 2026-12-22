@@ -622,7 +622,9 @@ fn evaluate_list(
                     let core_identity = identity.core_operation()?;
                     let has_direct_mechanism =
                         canon::domain_primitive_kind(core_identity).is_some();
-                    (has_direct_mechanism || environment.domain_code_slot(identity).is_some())
+                    (has_direct_mechanism
+                        || selector_law::is_table_function(identity)
+                        || environment.domain_code_slot(identity).is_some())
                         .then_some(core_identity)
                 });
             if let Some(identity) = exact_callable {

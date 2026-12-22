@@ -63,18 +63,22 @@ fn load_width(width: usize, environment: &Environment, span: Span) -> Result<(),
     Ok(())
 }
 
-/// Підключення за назвою: коли ім'я невідоме, а таблиця Д8 чи Д11 його
+/// Підключення за назвою: коли ім'я невідоме, а таблиця Д4, Д8 чи Д11 його
 /// означує, виконується лише це одне означення й зв'язується в корені сесії.
 pub(super) fn connect_by_name(
     wanted: &str,
     environment: &Environment,
 ) -> Result<Option<Value>, LanguageError> {
     // Дешевий відсів: інші невідомі назви не змушують читати таблиці.
-    if !wanted.starts_with("перше-") && !wanted.starts_with("решта-") {
+    let widths: &[usize] = if matches!(wanted, "знайти" | "зв'язати") {
+        &[4]
+    } else if wanted.starts_with("перше-") || wanted.starts_with("решта-") {
+        &[8, 11]
+    } else {
         return Ok(None);
-    }
+    };
     let root = environment.session_root();
-    for width in [8, 11] {
+    for &width in widths {
         let Some(program) = binary_bootstrap::selector_program(width) else {
             continue;
         };
@@ -96,6 +100,46 @@ pub(super) fn connect_by_name(
         }
     }
     Ok(None)
+}
+
+/// Функції Д4, які не є селекторами, але означені в таблиці. Решта Д4
+/// (застосувати, обчислити, функція, визначити, форми обчислювача та
+/// `приєднати`) лишаються механізмами ядра.
+pub(super) fn invoke_table_function(
+    identity: DomainIdentity,
+    args: &[Value],
+    environment: &Environment,
+    span: Span,
+) -> Option<Result<Value, LanguageError>> {
+    if !is_table_function(identity) {
+        return None;
+    }
+    Some(call_from_table(identity, args, environment, span))
+}
+
+/// Чи означена ця функція Д4 у таблиці (а не механізмом ядра).
+pub(super) fn is_table_function(identity: DomainIdentity) -> bool {
+    identity.width() == 4
+        && matches!(identity.packed_bits(), 0b0100 | 0b0101 | 0b1010 | 0b1011 | 0b1110)
+}
+
+fn call_from_table(
+    identity: DomainIdentity,
+    args: &[Value],
+    environment: &Environment,
+    span: Span,
+) -> Result<Value, LanguageError> {
+    if environment.table_selector(identity).is_none() {
+        load_width(identity.width(), environment, span)?;
+    }
+    match &environment.table_selector(identity) {
+        Some(Value::Closure(closure)) => closures::apply_values(closure.clone(), args, span),
+        _ => Err(LanguageError::new(
+            ErrorKind::InvalidForm,
+            format!("{identity}: no definition in its domain table program"),
+            span,
+        )),
+    }
 }
 
 pub(super) fn invoke(
@@ -126,17 +170,5 @@ pub(super) fn invoke(
         return Some(step.cloned());
     }
 
-    if environment.table_selector(identity).is_none() {
-        if let Err(error) = load_width(identity.width(), environment, span) {
-            return Some(Err(error));
-        }
-    }
-    Some(match &environment.table_selector(identity) {
-        Some(Value::Closure(closure)) => closures::apply_values(closure.clone(), args, span),
-        _ => Err(LanguageError::new(
-            ErrorKind::InvalidForm,
-            format!("{identity}: no definition in its domain table program"),
-            span,
-        )),
-    })
+    Some(call_from_table(identity, args, environment, span))
 }
