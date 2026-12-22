@@ -572,6 +572,16 @@ fn bind_core_runtime_mechanisms(environment: &Environment) {
         environment.define(SURFACE, mechanism);
     }
 
+    // D10:0011110001 — `юнікс-час-зараз` (lib/domains/d10.lisp).
+    const UNIX_TIME_NOW_D10: u16 = 0b0011110001;
+    let identity = DomainIdentity::D10(
+        DomainD10::new(UNIX_TIME_NOW_D10)
+            .expect("the exact D10 unix-time-now coordinate is ten bits"),
+    );
+    if environment.domain_code_slot(identity).is_none() {
+        let _ = environment.bind_domain_code_slot_once(identity, eval::d10_unix_time_now_builtin());
+    }
+
     // D8:11110100 is already an explicitly admitted value-to-text primitive.
     // Materialize its Ukrainian and compatibility names as one callable value.
     let write_to_string = eval::d8_write_to_string_builtin();
@@ -813,7 +823,24 @@ pub fn load_time_library(session: &mut Session) -> Result<EvalResult, LanguageEr
             output: Vec::new(),
         });
     }
-    binary_bootstrap::time_program()?.execute(session)
+    let result = binary_bootstrap::time_program()?.execute(session)?;
+    bind_utc_now_surface(&session.environment);
+    Ok(result)
+}
+
+/// Ратифіковане англійське ім'я D9:101011110 (`utc-now`) для тієї самої
+/// функції `узгоджений-час-зараз`. Семантика лишається в lib/time.lisp.
+fn bind_utc_now_surface(environment: &Environment) {
+    let Some(identity) =
+        semantic_registry::d9_binding_identity_for_definition("узгоджений-час-зараз")
+    else {
+        return;
+    };
+    if environment.get("utc-now").is_none() {
+        if let Some(value) = environment.domain_code_slot(identity) {
+            environment.define("utc-now", value);
+        }
+    }
 }
 
 /// Завантажити UTF-8 бібліотеку як точні слова Zig/T5M.

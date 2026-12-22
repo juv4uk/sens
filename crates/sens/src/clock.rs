@@ -7,6 +7,12 @@ use std::{fmt::Debug, rc::Rc};
 /// допущеного механізму годинника.
 pub trait MonotonicClock: Debug {
     fn monotonic_nanoseconds(&self) -> u128;
+
+    /// Сире спостереження часу від початку епохи Unix. Календар і пояси
+    /// визначає мова (lib/time.lisp). Типово можливості немає.
+    fn unix_time(&self) -> Option<std::time::Duration> {
+        None
+    }
 }
 
 #[cfg(not(target_os = "wasi"))]
@@ -21,6 +27,12 @@ impl MonotonicClock for HostMonotonicClock {
             .get_or_init(std::time::Instant::now)
             .elapsed()
             .as_nanos()
+    }
+
+    fn unix_time(&self) -> Option<std::time::Duration> {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .ok()
     }
 }
 
