@@ -947,7 +947,7 @@
         (unknown-route ask-owner))
       (reference
        (topic sens-language-functions)
-       (summary "ПОКАЖЧИК МОВИ SENS, читай першим. Основи: теми sens-language-basics, sens-numbers, sens-program-forms, sens-control-and-data, sens-owner-code-rules; історія: sens-history; приклади з результатами: sens-examples; пов'язані репо: sens-related-repositories, sens-mccarthy-eval; місця в драбині: sens-ladder-placement; проєкції: sens-projections; процесор: sens-native-execution. Функція = точне слово домену (біти + ширина), назви ук/укр/san/en/LISP/знак це проєкції. Функції по доменах: теми sens-functions-d3, -d4, -d5, -d6, -d7, -d8, -d9-1..-d9-4, -d10-1..-d10-8, -d11. Позначка [означення] = є програма в lib/domains/programs; назва без позначки ще не гарантує виконання. Як писати: бери тільки функції з драбини; нема означення — означ; нема функції — пропонуй у наступні домени. Форми файлів лише .lisp, .sens, без розширення. Пастки, перевірені 22.12.2026: латиниця в коді (в т.ч. шляхи) перекручується за розкладкою, а в прочитаних даних ціла; знака / в Д7 нема; назва функції під як-є стає словом домену, а не символом, тому для порівняння з назвою з таблиці бери (перше (читати-всі \"назва\")); 100 у коді це число сто; читати-файл поки не викликається з .sens.")
+       (summary "ПОКАЖЧИК МОВИ SENS, читай першим. Основи: теми sens-language-basics, sens-numbers, sens-program-forms, sens-control-and-data, sens-owner-code-rules; історія: sens-history; приклади з результатами: sens-examples; пов'язані репо: sens-related-repositories, sens-mccarthy-eval; місця в драбині: sens-ladder-placement; проєкції: sens-projections; процесор: sens-native-execution; назад у лісп: sens-reverse-projection. Функція = точне слово домену (біти + ширина), назви ук/укр/san/en/LISP/знак це проєкції. Функції по доменах: теми sens-functions-d3, -d4, -d5, -d6, -d7, -d8, -d9-1..-d9-4, -d10-1..-d10-8, -d11. Позначка [означення] = є програма в lib/domains/programs; назва без позначки ще не гарантує виконання. Як писати: бери тільки функції з драбини; нема означення — означ; нема функції — пропонуй у наступні домени. Форми файлів лише .lisp, .sens, без розширення. Пастки, перевірені 22.12.2026: латиниця в коді (в т.ч. шляхи) перекручується за розкладкою, а в прочитаних даних ціла; знака / в Д7 нема; назва функції під як-є стає словом домену, а не символом, тому для порівняння з назвою з таблиці бери (перше (читати-всі \"назва\")); 100 у коді це число сто; читати-файл поки не викликається з .sens.")
        (authority (AGENTS.md lib/domains))
        (how-to (find-the-name-in-sens-functions-topics use-ladder-functions-only check-definition-in-lib-domains-programs run-the-program-to-confirm))
        (verify (program-runs-from-lisp program-mints-and-runs-from-sens))
@@ -1241,6 +1241,15 @@
        (verify (run-native-lisp-bytes-tests-on-x86-64))
        (lifecycle verified-snapshot-2026-12-22)
        (provenance "git-історія і запуск на i5-6400 власника 22.12.2026, agent:claude-sonnet-5-6")
+       (unknown-route ask-owner))
+      (reference
+       (topic sens-reverse-projection)
+       (summary "НАЗАД У ЛІСП. Зворотний перетворювач є: canonical_uk_from_words у scripts/verify_uk_t5_t5m_triplet.py будує з точних двійкових слів український лісп; біти дає sens-trit view X.sens; ним користується scripts/stage-two-projections.py. Коментарі й відступи не відновлюються, бо не є частиною тотожності програми. Він свідомо обмежений: Д1, Д3 і вибірки Д4 0110, 0111, 1000, 1001. Замір 22.12.2026 на 1607 .sens без research і vendor: 73 повертаються в лісп і перекарбовуються в ті самі байти, 2 дають інші байти, 1528 відхилені, 4 не читаються. Найчастіші невідомі перетворювачу слова: 0011 визначити, 1110, 0010 функція, 0100, 11110111. Щоб читати назад усе, його треба навчити решти драбини; власник хоче зміст мови нашою мовою, тому назви брати з доменних таблиць. Окремо: sens-trit encode відмовляється від частини коректних бітових переглядів з повідомленням exceeds the bounded source fast path, це межа інструмента, а не доказ різних байтів.")
+       (authority (scripts/verify_uk_t5_t5m_triplet.py scripts/stage-two-projections.py docs/STAGE-TWO-PROJECTIONS.uk.md))
+       (how-to (use-the-existing-renderer-before-writing-another extend-it-from-domain-tables))
+       (verify (render-then-remint-and-compare-bytes))
+       (lifecycle verified-snapshot-2026-12-22)
+       (provenance "прочитано код і перевірено запуском 22.12.2026; на існування перетворювача вказав власник; agent:claude-sonnet-5-6")
        (unknown-route ask-owner)))))
 
 ; Дібрані часто вживані інструменти. Запис — це навігація, не дозвіл виконувати
