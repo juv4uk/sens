@@ -1,0 +1,40 @@
+name: compiler
+
+# Компілятор (колишній репо cml) після перенесення в sens/compiler.
+# cargo запускається ПОЗА деревом репо: кореневий .cargo/config.toml вендорить
+# crates.io, а в compiler/ свій Cargo.lock.
+
+on:
+  push:
+    branches: [main]
+    paths: ["compiler/**", "crates/sens/**", ".github/workflows/compiler.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compiler-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Зібрати компілятор і всі його тести
+        working-directory: ${{ runner.temp }}
+        run: cargo build --all-targets --manifest-path "$GITHUB_WORKSPACE/compiler/Cargo.toml"
+      # Тести поки лише звітують: у cml вони падали й до перенесення. Воротами
+      # стануть, коли буде збережений список відомих падінь.
+      - name: Тести (звіт, не ворота)
+        working-directory: ${{ runner.temp }}
+        run: |
+          cargo test --no-fail-fast --manifest-path "$GITHUB_WORKSPACE/compiler/Cargo.toml" > test.log 2>&1 || true
+          awk '/^test result/{p+=$4; f+=$6; n++} END{print "passed="p" failed="f" suites="n}' test.log | tee -a "$GITHUB_STEP_SUMMARY"
+          awk '/^ +Running /{s=$2; if($2=="unittests") s=$3} /^test .* \.\.\. FAILED$/{print s" "$2}' test.log | sort -u | tee failed.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiler-test-failures
+          path: ${{ runner.temp }}/failed.txt
