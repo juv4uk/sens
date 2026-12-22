@@ -779,6 +779,16 @@
        (unknown-route ask-agent))
      (reference
        (topic compiler-merge-breakages)
+       (summary "Після переносу в sens/compiler ревізію SENS компілятор бере з HEAD репозиторію під час збірки (без .git задати CML_SENS_REVISION). Це прибрало 9 з 11 нових падінь. Лишилися два тести старої моделі з субмодулем: upstream_machine_form_bridge_pin (порівнює з піном у маніфесті) і observed_current_exposes_new_math_witness (шукає сусідній checkout). Відкрите рішення власника: з HEAD будь-який коміт у sens робить старі артефакти чужими; альтернатива — звіряти за вмістом. Ще: коміти в спільному дереві під час прогону тестів дають хибний StaleAuthorityRevision; cargo для compiler/ запускати поза деревом sens.")
+       (authority (compiler/build.rs compiler/src/sens_domain_bridge.rs))
+       (how-to (run-cargo-test-outside-sens-tree compare-with-pre-merge-baseline))
+       (verify (no-new-failures-except-two-named))
+       (evidence-status confirmed)
+       (lifecycle current-contract)
+       (provenance "Claude, сесія компілятора, 22.12.2026: коміт f634f46f5e, тести на Windows по наборах, не повним прогоном")
+       (unknown-route ask-agent))
+     (reference
+       (topic compiler-merge-breakages)
        (summary "Після переносу cml у sens/compiler частина тестів компілятора падає вперше: очікування гітлінка external/sens (sens_domain_bridge pinned_authority_revision), експорт і повне замикання C0, проєкція D7-імен і D1-значень від нового SENS. Ще не полагоджено; повний прогін не завершений, тож список неповний.")
        (authority (compiler/src compiler/tests))
        (how-to (compare-failed-test-names-with-pre-merge-baseline fix-in-compiler-only))
