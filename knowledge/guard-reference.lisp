@@ -947,7 +947,7 @@
         (unknown-route ask-owner))
       (reference
        (topic sens-language-functions)
-       (summary "ПОКАЖЧИК МОВИ SENS, читай першим. Основи: теми sens-language-basics, sens-numbers, sens-program-forms, sens-control-and-data, sens-owner-code-rules; історія: sens-history; приклади з результатами: sens-examples; пов'язані репо: sens-related-repositories, sens-mccarthy-eval; місця в драбині: sens-ladder-placement; проєкції: sens-projections. Функція = точне слово домену (біти + ширина), назви ук/укр/san/en/LISP/знак це проєкції. Функції по доменах: теми sens-functions-d3, -d4, -d5, -d6, -d7, -d8, -d9-1..-d9-4, -d10-1..-d10-8, -d11. Позначка [означення] = є програма в lib/domains/programs; назва без позначки ще не гарантує виконання. Як писати: бери тільки функції з драбини; нема означення — означ; нема функції — пропонуй у наступні домени. Форми файлів лише .lisp, .sens, без розширення. Пастки, перевірені 22.12.2026: латиниця в коді (в т.ч. шляхи) перекручується за розкладкою, а в прочитаних даних ціла; знака / в Д7 нема; назва функції під як-є стає словом домену, а не символом, тому для порівняння з назвою з таблиці бери (перше (читати-всі \"назва\")); 100 у коді це число сто; читати-файл поки не викликається з .sens.")
+       (summary "ПОКАЖЧИК МОВИ SENS, читай першим. Основи: теми sens-language-basics, sens-numbers, sens-program-forms, sens-control-and-data, sens-owner-code-rules; історія: sens-history; приклади з результатами: sens-examples; пов'язані репо: sens-related-repositories, sens-mccarthy-eval; місця в драбині: sens-ladder-placement; проєкції: sens-projections; процесор: sens-native-execution. Функція = точне слово домену (біти + ширина), назви ук/укр/san/en/LISP/знак це проєкції. Функції по доменах: теми sens-functions-d3, -d4, -d5, -d6, -d7, -d8, -d9-1..-d9-4, -d10-1..-d10-8, -d11. Позначка [означення] = є програма в lib/domains/programs; назва без позначки ще не гарантує виконання. Як писати: бери тільки функції з драбини; нема означення — означ; нема функції — пропонуй у наступні домени. Форми файлів лише .lisp, .sens, без розширення. Пастки, перевірені 22.12.2026: латиниця в коді (в т.ч. шляхи) перекручується за розкладкою, а в прочитаних даних ціла; знака / в Д7 нема; назва функції під як-є стає словом домену, а не символом, тому для порівняння з назвою з таблиці бери (перше (читати-всі \"назва\")); 100 у коді це число сто; читати-файл поки не викликається з .sens.")
        (authority (AGENTS.md lib/domains))
        (how-to (find-the-name-in-sens-functions-topics use-ladder-functions-only check-definition-in-lib-domains-programs run-the-program-to-confirm))
        (verify (program-runs-from-lisp program-mints-and-runs-from-sens))
@@ -1232,6 +1232,15 @@
        (verify (run-the-form-and-compare-results))
        (lifecycle verified-snapshot-2026-12-22)
        (provenance "прочитано в документах і перевірено запуском 22.12.2026, agent:claude-sonnet-5-6")
+       (unknown-route ask-owner))
+      (reference
+       (topic sens-native-execution)
+       (summary "ВИКОНАННЯ НА ПРОЦЕСОРІ ВЖЕ Є, не писати вдруге. Кодувальник інструкцій нашою мовою: lib/machine/encoding/x86-64.lisp; розклад пари в пам'яті (16 байтів, перше зсув 0, решта зсув 8): lib/machine/layout/pair-x86-64.lisp; допуск: lib/machine/admission/x86-64.lisp; нативна диспетчеризація перше від сполучити: lib/machine/dispatch/native-first.lisp; виклик байтів native-call-u64-raw: crates/sens-host/src/native_exec.rs. Історія: 14.09.2026 каталоги інструкцій i5-6400; 07.10 перевірка на залізі власника (#4086); 10-20.10 українські проєкції пари; 13.12 тести на справжньому залізі. Коміти lib/machine: вересень 88, жовтень 551, грудень 6. Запуск перевірок: cargo test --release -p sens-host --test native_lisp_bytes, 14 з 14 пройшли 22.12; того ж дня перше і решта з пари (42 7) дали 42 і 7 інструкціями 72 139 71 0 і 72 139 71 8. Межі: звичайний sens файл.lisp ці машинні файли не читає (потрібен машинний читач), латинське ім'я native-call-u64-raw з української проєкції не набрати, таблиця Д3 з машинним визначенням ще не з'єднана. ЧАС: відчуття ритму репо дає ecosystem/scripts/repo-time-rhythm.py <шлях до репо>; тема swarm-time-perception.")
+       (authority (lib/machine crates/sens-host/tests/native_lisp_bytes.rs docs/PLAN-COMPILER-INTO-SENS-2026-12-22.uk.md))
+       (how-to (ask-this-directory-before-building read-git-history-of-lib-machine do-not-rewrite-existing-encoder))
+       (verify (run-native-lisp-bytes-tests-on-x86-64))
+       (lifecycle verified-snapshot-2026-12-22)
+       (provenance "git-історія і запуск на i5-6400 власника 22.12.2026, agent:claude-sonnet-5-6")
        (unknown-route ask-owner)))))
 
 ; Дібрані часто вживані інструменти. Запис — це навігація, не дозвіл виконувати
