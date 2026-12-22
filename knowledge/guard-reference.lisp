@@ -1476,6 +1476,14 @@
        (lifecycle current-contract)
        (provenance "коміти ab3cd21579 і cb5b6836b6; agent:claude-sonnet-5-6"))
       (reference
+       (topic sens-mccarthy-core-no-libc)
+       (summary "ПЕРЕВІРЕНО 22.12.2026 (WSL, потім CI): мале ядро на Linux x86-64 збирається без системної бібліотеки: bash mccarthy-core/linux/build.sh [куди]. Свій _start, ввід і вивід системними викликами у mccarthy-core/linux/rt.c. Файл статичний, 31080 байт, дві збірки однакові байт у байт на одній машині; sens-ladder 147/147 і всі набори tests/ (крім closeout, не запускався) проходять, разом із historical-reclamation 05. Залишок довіри: gcc, асемблер, компонувальник, ядро Linux (sens#6803). НЕ ПЕРЕВІРЕНО: однакові байти на різних машинах і версіях gcc; збирання TCC на Linux.")
+       (authority (mccarthy-core/linux sens/issues/6804 sens/issues/6802))
+       (how-to (build-with-linux-build-sh-then-run-sens-ladder))
+       (verify (two-builds-cmp-equal))
+       (lifecycle current-contract)
+       (provenance "рішення власника 22.12.2026: крок самозбірки за принципом Guix; agent:claude-sonnet-5-6"))
+      (reference
        (topic sens-mccarthy-core-copy)
        (summary "ЯДРО НА АСЕМБЛЕРІ. Тека mccarthy-core/ це абсолютна копія репо mccarthy-eval на коміті b9f0104, 386 файлів, зроблена 22.12.2026 за прямим наказом власника: взяти це ядро й додати наші доменні таблиці як розширення. Оригінал mccarthy-eval не чіпати, його історичне правило лишається там. План: у ядрі лише Д1-Д3; відповідь біт Д1 замість T і NIL; SID8 замінити словами доменів; імена брати з таблиць; таблиці доменів це звичайні програми, які ядро читає як startup.lisp і підключає, коли потрібне слово. КРОК 4 ЗРОБЛЕНО 22.12.2026: означення однакові? (Д8 11110111) перенесено з lib/core4.lisp і core4-language у таблицю lib/domains/programs/d8; sens підключає його звідти (selector_law.rs), ядро підключає Д8 з d8-слова. Заміри після цього: Д5-Д6 63 однакові, 85 помилок в обох, різних 0.
 
