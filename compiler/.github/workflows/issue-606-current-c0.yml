@@ -1,0 +1,84 @@
+name: Issue 606 verified current C0 lowering
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # Hosted native Rust semantics; exact Guix-pure reproducibility is NOT certified here.
+      - uses: dtolnay/rust-toolchain@c45f46d541e3dc26a86abfd256b18729ac90892f # 1.99.0
+      - name: Require private dependency read token
+        env:
+          SENS_READ_TOKEN: ${{ secrets.SUBMODULE_READ_TOKEN || secrets.SENS_READ_TOKEN }}
+        run: test -n "$SENS_READ_TOKEN"
+
+      - name: Checkout CML with pinned SENS
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          token: ${{ secrets.SUBMODULE_READ_TOKEN || secrets.SENS_READ_TOKEN }}
+          submodules: true
+
+      - name: Verify canonical producer-owned SENS pin
+        run: |
+          # Пін виводиться з фактичного gitlink, а не пишеться літералом:
+          # f2e77972… був мертвий уже в коміті, що створив цей файл.
+          # -F критичний: у '(build-source-sha . "…")' крапка є regex-метасимволом.
+          set -euo pipefail
+          pin="$(git -C external/sens rev-parse HEAD)"
+          test -n "$pin"
+          grep -Fq "(build-source-sha . \"$pin\")" upstream-revisions.lisp
+          grep -Fq "(supported-pin-sha . \"$pin\")" upstream-revisions.lisp
+          grep -Eq '\(observed-current-sha \. "[0-9a-f]{40}"\)' upstream-revisions.lisp
+          echo "SENS_PIN_VERIFIED=$pin"
+
+      - name: Focused formatting
+        run: >-
+          
+          rustfmt --edition 2024 --check
+          src/ir.rs
+          src/c_backend.rs
+          src/sens_current_lowering.rs
+          tests/current_sens_c0_lowering_test.rs
+
+      - name: Canonical export consumer regression
+        run: >-
+          
+          cargo test -j 1 -p cml --lib sens_compiler_export::tests -- --nocapture --test-threads=1
+
+      - name: Verified current lowering unit tests
+        run: >-
+          
+          cargo test -j 1 -p cml --lib sens_current_lowering::tests -- --nocapture --test-threads=1
+
+      - name: Real-export current C0 executable lowering witness
+        run: >-
+          
+          cargo test -j 1 -p cml --test current_sens_c0_lowering_test -- --nocapture --test-threads=1
+
+      - name: Current exact D1 carrier regression
+        run: >-
+          
+          cargo test -j 1 -p cml --test current_d1_c_backend_test -- --nocapture --test-threads=1
+
+      - name: Current exact D1 COND codegen regression
+        run: >-
+          
+          cargo test -j 1 -p cml --test current_d1_cond_codegen_test -- --nocapture --test-threads=1
+
+      - name: Current exact D1 COND executable regression
+        run: >-
+          
+          cargo test -j 1 -p cml --test current_d1_cond_backend_test -- --nocapture --test-threads=1
+
+      - name: Existing C backend regression
+        run: >-
+          
+          cargo test -j 1 -p cml --test c_backend_test -- --nocapture --test-threads=1

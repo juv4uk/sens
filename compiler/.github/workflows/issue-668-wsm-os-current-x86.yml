@@ -1,0 +1,43 @@
+name: issue 668 current SENS to WSM x86 bridge
+
+on:
+  push:
+    paths:
+      - "src/x86_freestanding.rs"
+      - "tests/wsm_os_current_x86_bridge_test.rs"
+      - ".github/workflows/issue-668-wsm-os-current-x86.yml"
+  pull_request:
+    paths:
+      - "src/x86_freestanding.rs"
+      - "tests/wsm_os_current_x86_bridge_test.rs"
+      - ".github/workflows/issue-668-wsm-os-current-x86.yml"
+  workflow_dispatch:
+
+jobs:
+  structural-current-domain-bridge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: recursive
+      - name: Install repository-pinned Zig 0.16.0 required by SENS build.rs
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/zig-x86_64-linux-0.16.0.tar.xz"
+          curl --fail --location --retry 3 --silent --show-error \
+            https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz \
+            --output "$archive"
+          echo '70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00  '"$archive" | sha256sum --check --status
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          zig_bin="$RUNNER_TEMP/zig-x86_64-linux-0.16.0/zig"
+          test "$("$zig_bin" version)" = "0.16.0"
+          echo "$RUNNER_TEMP/zig-x86_64-linux-0.16.0" >> "$GITHUB_PATH"
+          echo "ZIG=$zig_bin" >> "$GITHUB_ENV"
+      - name: Verify pinned SENS submodule
+        run: |
+          test -f external/sens/Cargo.toml
+          git submodule status external/sens
+      - name: Run focused current-domain x86 bridge tests
+        run: cargo test -j 2 --test wsm_os_current_x86_bridge_test -- --nocapture

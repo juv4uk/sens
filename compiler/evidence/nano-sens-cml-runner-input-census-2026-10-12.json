@@ -1,0 +1,1307 @@
+{
+  "schema": "nano-sens-cml-runner-input-census/1",
+  "status": "PARTIAL_VERIFIED_BUILD_AND_RUNTIME_INPUT_SUBSET_NOT_MINIMUM_SEED_TOTAL",
+  "measured_at": "2026-10-12",
+  "scope": "Inputs checked for the K1 CML unit-test runner built by cargo test -j 2 -p cml --lib at the pinned CML commit. This is not a byte total for the full Nano-SENS seed: the runner ELF is a measured component, while nested SENS cargo run -p xtask -- compiler-export remains a runtime input chain.",
+  "runner_artifact": {
+    "workflow": "https://github.com/juv4uk/cml/actions/runs/38183052531",
+    "cml_source_commit": "3320fe3b00a4a099ecb9ff06e22e0be2b1fee499",
+    "sens_gitlink_commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+    "runner_sha256": "fe5b6912d0cc346c531ef1f96f7d15e894d69fadb21515cdd53dd717215892d9",
+    "on_disk_bytes": 34575192,
+    "measurement_role": "K1 instrumented CML lib-test runner ELF component only; this is not comparable to the frozen K0 runner because the test harness source changed, and it is not the complete seed total.",
+    "k0_reference": {
+      "sha256": "d45e09837a10103879c3d405c54ddf53ee2b1376bce969ccd20316ece4065be4",
+      "on_disk_bytes": 34580696,
+      "role": "separate earlier K0 runner; do not interpret the difference as an optimization"
+    }
+  },
+  "pinned_trees": {
+    "cml": {
+      "commit": "3320fe3b00a4a099ecb9ff06e22e0be2b1fee499",
+      "tree_sha": "3320fe3b00a4a099ecb9ff06e22e0be2b1fee499",
+      "entry_count": 506,
+      "tracked_blob_count": 454,
+      "truncated": false
+    },
+    "sens": {
+      "commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+      "tree_sha": "d0787a40fcea36501747732aa61b6de19fe29c70",
+      "entry_count": 8038,
+      "truncated": false
+    },
+    "wsm_my_lisp": {
+      "commit": "a6bd9747196f2d676ab6883cbb4b84c7fcfc6947",
+      "tree_sha": "a6bd9747196f2d676ab6883cbb4b84c7fcfc6947",
+      "entry_count": 87,
+      "truncated": false
+    }
+  },
+  "cml_build_inputs": {
+    "module_graph_file_count": 62,
+    "module_graph_source_bytes": 1221256,
+    "module_graph_files": [
+      {
+        "path": "src/accelerator.rs",
+        "git_blob_sha1": "356679cbc65b1120e04b257f3042fb85a65d35c6",
+        "size_bytes": 7241,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/ast.rs",
+        "git_blob_sha1": "4c581b21f0c83ef31767e1e8a56cc0f084624552",
+        "size_bytes": 1357,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/build.rs",
+        "git_blob_sha1": "b04d0db165593b4141e6d5e8b85af365a89ea84b",
+        "size_bytes": 7458,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/c_backend.rs",
+        "git_blob_sha1": "03d0d9afeb871a2e73b00d88bfcb3042ec0fdbc1",
+        "size_bytes": 59692,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/c1_driver_runtime.rs",
+        "git_blob_sha1": "176076a77d0e820da1ae557507ea8344d4f45dbe",
+        "size_bytes": 12429,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/canon.rs",
+        "git_blob_sha1": "06b43e112bc2f8901b4acda625b2d0fbc92f722d",
+        "size_bytes": 8013,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/compiler_artifact.rs",
+        "git_blob_sha1": "6ef55a7dc94590eb10ff78cdfcae7ce6a6179f1d",
+        "size_bytes": 12816,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/compiler_mechanism.rs",
+        "git_blob_sha1": "61939cec37e922bf94b1115338725120b08c570e",
+        "size_bytes": 7278,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/compiler_passes.rs",
+        "git_blob_sha1": "f3a2d943dfeab4073c57d6621c697c208d933152",
+        "size_bytes": 4439,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/compiler.rs",
+        "git_blob_sha1": "a8acc4c53693c0bfcf5c96b46c8320da384c471e",
+        "size_bytes": 38701,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/compute.rs",
+        "git_blob_sha1": "a1a572a329bd7d990b01ca526c3d5df62f92069e",
+        "size_bytes": 69540,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/core_profile.rs",
+        "git_blob_sha1": "390a9f45087d7fa7a7b205e59c98f50a949196a2",
+        "size_bytes": 4561,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/coverage.rs",
+        "git_blob_sha1": "24d23ca616ae90f1296137cc5ffef20ff6309566",
+        "size_bytes": 7536,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/cpu_profile.rs",
+        "git_blob_sha1": "85b372235ffa87afd942a0ee870c46502a4e4c81",
+        "size_bytes": 14372,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/elf64.rs",
+        "git_blob_sha1": "975a5268d22a6f6f62c421074fb9ff9ae2a90456",
+        "size_bytes": 7373,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/exact_q_rep.rs",
+        "git_blob_sha1": "9809758ccdc1db78d510bf1a68e2287c7329099f",
+        "size_bytes": 9111,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/execution_scheduler.rs",
+        "git_blob_sha1": "66f25cc77cadc8afcd62cc52c795c9e640086d92",
+        "size_bytes": 5043,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/execution_store.rs",
+        "git_blob_sha1": "414e68e2e4b3c645cec48aa0602b4f8731e8f88c",
+        "size_bytes": 1019,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/execution.rs",
+        "git_blob_sha1": "6a2fed630ede5cb81115b8fd43c50da04cdcb355",
+        "size_bytes": 34329,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/fpga_transport.rs",
+        "git_blob_sha1": "3ff601698826dc0943d12b73d19dfeaf80e5180e",
+        "size_bytes": 11362,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/fs.rs",
+        "git_blob_sha1": "51c90c4998470f0059497fb2dc52bfa4d91498d2",
+        "size_bytes": 3100,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/gpu_admission.rs",
+        "git_blob_sha1": "9fb0e107a8e877f896dc94df3375f798cd211b22",
+        "size_bytes": 6803,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/gpu_cuda.rs",
+        "git_blob_sha1": "57ac5488bee3c11702c3e578741357ad749bfffc",
+        "size_bytes": 25428,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/gpu_host.rs",
+        "git_blob_sha1": "1c47f98fb7e2ee91b3108aa7927601d4ee2515ea",
+        "size_bytes": 10151,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/gpu_wgsl.rs",
+        "git_blob_sha1": "661efd3602a0effecdb42158ce4e8b499e1515bd",
+        "size_bytes": 3822,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/gpu_worker_client.rs",
+        "git_blob_sha1": "3d67ef5d661be2dd92e2cbf072a020d25b4251a7",
+        "size_bytes": 9353,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/ir.rs",
+        "git_blob_sha1": "e1335a65059d64391a2230a2ef718c77a467f978",
+        "size_bytes": 7942,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/lib.rs",
+        "git_blob_sha1": "d83a5d21bca3efc8a8908aa2d6d7a96e441c3177",
+        "size_bytes": 1671,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/lisp_asm_vertical.rs",
+        "git_blob_sha1": "81f5a8cf25535c617732aa498a8c17786b411833",
+        "size_bytes": 11338,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/lisp_encoder_bridge.rs",
+        "git_blob_sha1": "071efd0d451a293d981fc705d22057b468f869d2",
+        "size_bytes": 11708,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/lower.rs",
+        "git_blob_sha1": "9660d7489b0a1f3a30f7fd16c054e3aef2df1061",
+        "size_bytes": 40891,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/machine_boundary.rs",
+        "git_blob_sha1": "1c2a484ab77f896e214d6026ce0818605009527b",
+        "size_bytes": 7616,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/machine_inst.rs",
+        "git_blob_sha1": "e6c1bfee40594c585e1c39638e77981ce342ee8e",
+        "size_bytes": 58077,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/machine_substrate.rs",
+        "git_blob_sha1": "9d4068b483b79496f4150dcee29f2ce744da7aaa",
+        "size_bytes": 19835,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/macros.rs",
+        "git_blob_sha1": "211e0c21559b720513dff5f834e82e26ee80702e",
+        "size_bytes": 8386,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/native_baseline.rs",
+        "git_blob_sha1": "bd85a3cbb5ba1dce744c9b78473bea5820895e6f",
+        "size_bytes": 29542,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/numeric_specialization.rs",
+        "git_blob_sha1": "5ae38106be16970bd7f3fe0a465d8f6f307c0616",
+        "size_bytes": 22111,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/parser.rs",
+        "git_blob_sha1": "f8cc9438018a411477f932db4891add01c262b14",
+        "size_bytes": 20598,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/placement.rs",
+        "git_blob_sha1": "593e3ccedc43c024fab71882eaa820866a465f5c",
+        "size_bytes": 43782,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/pratyahara.rs",
+        "git_blob_sha1": "3aae480aaf4c80cfa08d16159f292a2072f4bb2f",
+        "size_bytes": 8306,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/runtime_abi.rs",
+        "git_blob_sha1": "dc5b55d9d9a81dba7939feceb4f5ec8cc5c1ec6b",
+        "size_bytes": 4217,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/semantic_export.rs",
+        "git_blob_sha1": "504cf49a5048a8c89e9e04a3546ca420d87c53e2",
+        "size_bytes": 9063,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/semantic.rs",
+        "git_blob_sha1": "e65c3ef4038423c58fc42121571508599aaca8c3",
+        "size_bytes": 12227,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/sens_c1_artifact.rs",
+        "git_blob_sha1": "9dea863fdb96b39fa379f75917f3076d33e8d97f",
+        "size_bytes": 47949,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/sens_compiler_export.rs",
+        "git_blob_sha1": "e1bbbbc42141d54f17853716990f39fb5af02477",
+        "size_bytes": 11056,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/sens_current_lowering.rs",
+        "git_blob_sha1": "b986ebed1e8e8d067084a5c908eed8e78f80fc17",
+        "size_bytes": 20867,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/sens_domain_bridge.rs",
+        "git_blob_sha1": "fd91d65ead8d51bcb2bd0676251b8772aaae372d",
+        "size_bytes": 20074,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/sens_rich_bridge.rs",
+        "git_blob_sha1": "03777d72bdf0b411b1c985a01e5a1ec109e8b15f",
+        "size_bytes": 12299,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/sens_slot_bridge.rs",
+        "git_blob_sha1": "1ec1bc6b2771f5c5e77ea4d1fc80edbadad188b1",
+        "size_bytes": 14319,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/slot_vm.rs",
+        "git_blob_sha1": "50ba167d779e0e2713b8ed08a684f2f8f1477709",
+        "size_bytes": 26868,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/substrate_dispatch.rs",
+        "git_blob_sha1": "290da325101da4c76cbd4f28f3cd4209e48ee0c0",
+        "size_bytes": 14353,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/upstream_sid_bridge.rs",
+        "git_blob_sha1": "87ee647ca832af600d1d614c4c2eaf0b749dda7e",
+        "size_bytes": 6692,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/witness_bridge.rs",
+        "git_blob_sha1": "40483ee7cad1a95c90cbdc00ca3ac2eba216257b",
+        "size_bytes": 32174,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/x86_avx2.rs",
+        "git_blob_sha1": "531aeb2e43801a7ee4c700d38bc1647f0084b52d",
+        "size_bytes": 13613,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/x86_elf.rs",
+        "git_blob_sha1": "38e87eae6c4b646525a7f298da8e7f64596d7543",
+        "size_bytes": 1406,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/x86_freestanding_metadata.rs",
+        "git_blob_sha1": "9ad4bf3e63f7ae97e449c27e9f5c9c1c974845bb",
+        "size_bytes": 24123,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/x86_freestanding.rs",
+        "git_blob_sha1": "1ef2b1fbd5167eafd269ab242aa8b5b3f7a0896b",
+        "size_bytes": 159257,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/x86_inline.rs",
+        "git_blob_sha1": "fbc96250abf1bdf5c3221772a701fe81ccdb11ad",
+        "size_bytes": 18655,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/x86_isel.rs",
+        "git_blob_sha1": "3eaab1ce9d0ff28b6b60273be4c31da122915030",
+        "size_bytes": 25739,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/x86_lir.rs",
+        "git_blob_sha1": "0a38dfc9fd8c31fb5e64f56f3bd8799bd44badea",
+        "size_bytes": 23381,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/x86_opt.rs",
+        "git_blob_sha1": "67ab6d8d798b0786838aa690a6d08954eef98174",
+        "size_bytes": 18694,
+        "role": "default cargo test --lib module source"
+      },
+      {
+        "path": "src/x86_regalloc.rs",
+        "git_blob_sha1": "441ae3eb043820e46a1293359a54422ba323013f",
+        "size_bytes": 30100,
+        "role": "default cargo test --lib module source"
+      }
+    ],
+    "build_and_metadata_files": [
+      {
+        "path": "Cargo.toml",
+        "git_blob_sha1": "67d126a495e3662212902d2195d1e7b8c30bdfd1",
+        "size_bytes": 1314
+      },
+      {
+        "path": "Cargo.lock",
+        "git_blob_sha1": "7882c2be6e83b26660a1e855d8ce97211620096e",
+        "size_bytes": 28600
+      },
+      {
+        "path": "build.rs",
+        "git_blob_sha1": "c156ee54253150916d453f3fd110978c63f1f064",
+        "size_bytes": 38256
+      },
+      {
+        "path": "LICENSE",
+        "git_blob_sha1": "a49660652423dcc5352c11456f31bca8806c0d25",
+        "size_bytes": 649
+      },
+      {
+        "path": ".gitmodules",
+        "git_blob_sha1": "2de700a974c032f94e8daa0c4e19f7c7e649ae7b",
+        "size_bytes": 92
+      },
+      {
+        "path": "upstream-revisions.lisp",
+        "git_blob_sha1": "004c9a2f4ace9cbec4f0c14655e0ef4960c540a8",
+        "size_bytes": 2651
+      },
+      {
+        "path": "contracts/mylisp-cml-export.lisp",
+        "git_blob_sha1": "313ab83b0f07422599012b90c8a887823e14c78c",
+        "size_bytes": 26782
+      },
+      {
+        "path": "contracts/machine-lowering-boundary.lisp",
+        "git_blob_sha1": "e3e89721863142ff03689086c0985552eed5cb39",
+        "size_bytes": 1129
+      }
+    ],
+    "build_and_metadata_bytes": 99473,
+    "combined_known_cml_source_subset_file_count": 70,
+    "combined_known_cml_source_subset_bytes": 1320729,
+    "note": "Subset of CML tracked build inputs. It excludes SENS subtree inputs listed separately below, third-party dependency source bytes, generated build outputs, and Git metadata."
+  },
+  "cross_repository_inputs": {
+    "sens_compile_or_runtime_files": [
+      {
+        "repository": "juv4uk/sens",
+        "commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+        "path": "lib/surface/semantic-registry.lisp",
+        "git_blob_sha1": "ed267a5a21de8c59842469b2e8927ff475bae6be",
+        "size_bytes": 26904
+      },
+      {
+        "repository": "juv4uk/sens",
+        "commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+        "path": "contracts/compiler-nucleus-identity-corpus-v1.tsv",
+        "git_blob_sha1": "c57b0df98f467ddcad067158dad1c97a349ad1bf",
+        "size_bytes": 426
+      },
+      {
+        "repository": "juv4uk/sens",
+        "commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+        "path": "language-contract.lisp",
+        "git_blob_sha1": "6649ad418e75dd74a64b4c911a7f140a31979443",
+        "size_bytes": 12648
+      },
+      {
+        "repository": "juv4uk/sens",
+        "commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+        "path": "lib/compiler-nucleus.lisp",
+        "git_blob_sha1": "c81ff7341a3a18c7cb6ff8e77038318bb935b232",
+        "size_bytes": 24506
+      },
+      {
+        "repository": "juv4uk/sens",
+        "commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+        "path": "contracts/compiler-semantic-input-v1.lisp",
+        "git_blob_sha1": "c74cffd50d251d5f1b9ddd9709aeee6b9855b689",
+        "size_bytes": 5727
+      },
+      {
+        "repository": "juv4uk/sens",
+        "commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+        "path": "contracts/bija3-l1-l5-ratification.lisp",
+        "git_blob_sha1": "2dff6997345baad3bedf989b8772ea97c2e7d46a",
+        "size_bytes": 1337
+      },
+      {
+        "repository": "juv4uk/sens",
+        "commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+        "path": "contracts/d4-bootstrap-ratification.lisp",
+        "git_blob_sha1": "9f398d9b5fff4c724603f5339bbb248109ec3c34",
+        "size_bytes": 1566
+      },
+      {
+        "repository": "juv4uk/sens",
+        "commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+        "path": "knowledge/bija3-l1-l5-structure-projection.json",
+        "git_blob_sha1": "05a48b0ce07a611a21e09c8ba274dab5fdeafb46",
+        "size_bytes": 851
+      },
+      {
+        "repository": "juv4uk/sens",
+        "commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+        "path": "knowledge/d4-bootstrap-compiler-structure-projection.json",
+        "git_blob_sha1": "361fc6c6d95a29756758e0879d90b82ec416efcf",
+        "size_bytes": 861
+      },
+      {
+        "repository": "juv4uk/sens",
+        "commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+        "path": "lib/machine/cpu/intel-core-i5-6400.lisp",
+        "git_blob_sha1": "1b4f98e86f8e9fac14dcc74862bf82afd536c8a3",
+        "size_bytes": 2528
+      }
+    ],
+    "sens_source_census": "https://github.com/juv4uk/sens/blob/main/evidence/nano-sens-seed-v0-source-closure-census-2026-10-12.json",
+    "wsm_nucleus": {
+      "repository": "juv4uk/wsm-my-lisp",
+      "commit": "a6bd9747196f2d676ab6883cbb4b84c7fcfc6947",
+      "path": "asm/nucleus.s",
+      "git_blob_sha1": "0fd0787bff2f64f0f9432f4395e9acb177544973",
+      "size_bytes": 11461,
+      "role": "source read by the test-side x86 freestanding witness"
+    }
+  },
+  "observed_input_edges": [
+    {
+      "source": "build.rs",
+      "reads": [
+        "external/sens/lib/surface/semantic-registry.lisp",
+        "external/sens/contracts/compiler-nucleus-identity-corpus-v1.tsv"
+      ],
+      "writes": [
+        "OUT_DIR/canon_spellings.rs",
+        "OUT_DIR/sens_current_compiler_candidates.rs",
+        "contracts/cml-operations.lisp"
+      ]
+    },
+    {
+      "source": "src/coverage.rs",
+      "includes": [
+        "external/sens/contracts/compiler-nucleus-identity-corpus-v1.tsv",
+        "external/sens/language-contract.lisp"
+      ]
+    },
+    {
+      "source": "src/cpu_profile.rs",
+      "includes": [
+        "external/sens/lib/machine/cpu/intel-core-i5-6400.lisp"
+      ]
+    },
+    {
+      "source": "src/semantic_export.rs",
+      "includes": [
+        "contracts/mylisp-cml-export.lisp"
+      ]
+    },
+    {
+      "source": "src/sens_c1_artifact.rs",
+      "includes": [
+        "external/sens/lib/compiler-nucleus.lisp"
+      ],
+      "runtime": [
+        "cargo run --manifest-path external/sens/Cargo.toml -p xtask -- compiler-export",
+        "GCC compilation of generated C1/C2 witnesses"
+      ]
+    },
+    {
+      "source": "src/sens_compiler_export.rs",
+      "includes": [
+        "external/sens/lib/compiler-nucleus.lisp"
+      ]
+    },
+    {
+      "source": "src/sens_domain_bridge.rs",
+      "includes": [
+        "upstream-revisions.lisp",
+        "external/sens/language-contract.lisp",
+        "external/sens/contracts/compiler-semantic-input-v1.lisp",
+        "external/sens/contracts/bija3-l1-l5-ratification.lisp"
+      ],
+      "runtime": [
+        "git -C external/sens rev-parse HEAD"
+      ]
+    },
+    {
+      "source": "src/sens_rich_bridge.rs",
+      "includes": [
+        "external/sens/lib/compiler-nucleus.lisp",
+        "external/sens/contracts/bija3-l1-l5-ratification.lisp",
+        "external/sens/contracts/d4-bootstrap-ratification.lisp"
+      ]
+    },
+    {
+      "source": "src/machine_boundary.rs",
+      "runtime_read": [
+        "contracts/machine-lowering-boundary.lisp"
+      ]
+    },
+    {
+      "source": "src/x86_freestanding.rs",
+      "runtime_read": [
+        "../wsm-my-lisp/asm/nucleus.s"
+      ]
+    }
+  ],
+  "external_dependencies_not_counted": {
+    "toolchain": [
+      "rustc 1.99.0",
+      "Cargo 1.99.0",
+      "GCC 13.3.0",
+      "GNU ld 2.42",
+      "assembler as",
+      "objcopy",
+      "nm",
+      "Git executable",
+      "Ubuntu/Linux and runtime shared libraries"
+    ],
+    "cargo_source_dependencies": [
+      "wsm-os-target Git dependency pinned at d3663026dbcce73e2b8e32238910c3f8f7dea833",
+      "registry crates reachable from the selected CML/SENS build/test graph"
+    ],
+    "git_metadata": [
+      "CML .git metadata for build/test revision provenance",
+      "external/sens .git metadata for runtime revision verification"
+    ],
+    "status": "Version/revision pins recorded; external source checkout/cache bytes and complete dependency closure not measured.",
+    "cml_default_build_graph": {
+      "policy": "CML Cargo.toml declares default-features = [] for this workflow; optional cudarc/pollster/wgpu feature trees in Cargo.lock are not active under `cargo test -p cml --lib` without --all-features. `Cargo.lock` has 121 package records for the full feature space; do not mistake that for the active default dependency graph.",
+      "active_crates_io_packages": [
+        {
+          "name": "serde",
+          "version": "1.0.229",
+          "checksum": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
+        },
+        {
+          "name": "serde_core",
+          "version": "1.0.229",
+          "checksum": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
+        },
+        {
+          "name": "serde_derive",
+          "version": "1.0.229",
+          "checksum": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
+        },
+        {
+          "name": "proc-macro2",
+          "version": "1.0.107",
+          "checksum": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+        },
+        {
+          "name": "quote",
+          "version": "1.0.47",
+          "checksum": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
+        },
+        {
+          "name": "syn",
+          "version": "3.0.4",
+          "checksum": "e6275cddf4610d1775e6d1fe9469b2e77d0f39fd98fb7450901b821e0c53649f"
+        },
+        {
+          "name": "unicode-ident",
+          "version": "1.0.24",
+          "checksum": "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75"
+        }
+      ],
+      "source_bytes": "CML root has no .cargo/config.toml in the pinned tree, so the outer CML `cargo test` resolves these from Cargo's external registry/cache, not from external/sens/.cargo/config.toml. Registry/cache bytes are excluded and not measured here; SENS nested cargo run uses its own vendor-source override separately.",
+      "shared_versions_note": "The active CML outer Cargo graph uses syn 3.0.4; the nested SENS `cargo run -p xtask` graph uses syn 3.0.3 from the SENS-local pinned Cargo.lock and vendored source override. Keep these as two distinct external dependency instances. The CML outer dependency source is the external Cargo registry/cache; it does not consume `external/sens/vendor/`."
+    },
+    "wsm_os_target_git_dependency": {
+      "repository": "juv4uk/wsm-target-contract",
+      "commit": "d3663026dbcce73e2b8e32238910c3f8f7dea833",
+      "tree_sha": "d3663026dbcce73e2b8e32238910c3f8f7dea833",
+      "tree_entries": 29,
+      "tracked_files": 22,
+      "full_repository_tracked_bytes": 48742,
+      "compile_selected_source_subset": {
+        "file_count": 4,
+        "tracked_bytes": 24935,
+        "files": [
+          {
+            "path": "Cargo.toml",
+            "git_blob_sha1": "83c8961c929eede687a8b6525f0bdadb1379c995",
+            "size_bytes": 55,
+            "role": "workspace manifest"
+          },
+          {
+            "path": "LICENSE",
+            "git_blob_sha1": "a49660652423dcc5352c11456f31bca8806c0d25",
+            "size_bytes": 649,
+            "role": "package license metadata"
+          },
+          {
+            "path": "wsm-os-target/Cargo.toml",
+            "git_blob_sha1": "61414cc21fe1c9309c91de4da892cc07ff200639",
+            "size_bytes": 199,
+            "role": "crate manifest"
+          },
+          {
+            "path": "wsm-os-target/src/lib.rs",
+            "git_blob_sha1": "e0684bc354457dd5bb3468be2f2e649201cea0e6",
+            "size_bytes": 24032,
+            "role": "crate source compiled as CML dependency"
+          }
+        ]
+      },
+      "classification": "external Git dependency; both tracked source bytes and full repository byte count excluded from Nano-SENS trusted seed",
+      "full_tree_file_inventory_url": "https://api.github.com/repos/juv4uk/wsm-target-contract/git/trees/d3663026dbcce73e2b8e32238910c3f8f7dea833?recursive=1"
+    }
+  },
+  "closure_gaps": [
+    "The CML-only wsm-os-target Git dependency now has an exact pinned tree census: 22 tracked files / 48,742 bytes total repository tree, with a 4-file / 24,935-byte selected compile-source subset; keep it external and excluded. Confirm the selected default CML registry package graph through a controlled offline build; seven active crate versions/checksums are listed, while Cargo registry/cache bytes remain external and unmeasured.",
+    "Run a fresh controlled build from clean checkouts and instrument actual file reads/commands during the entire CML lib-test runner, beyond the static call-site scan.",
+    "Measure or remove runtime Git metadata requirements; never silently count .git as zero bytes.",
+    "Inventory generated build outputs separately from source inputs and verify clean rebuild reproducibility.",
+    "Do not combine the runner ELF, CML/SENS source-subset totals, and external dependency sizes into a whole-chain seed total until all categories are closed and minimal."
+  ],
+  "git_metadata_measurement": {
+    "schema": "nano-sens-git-checkout-metadata-measurement/1",
+    "policy": "External checkout metadata; reported separately and excluded from trusted seed bytes. Sum of regular-file lengths is a measured checkout snapshot, not the minimal Git metadata required for git rev-parse.",
+    "workflow_run": "https://github.com/juv4uk/cml/actions/runs/38185559594",
+    "workflow_head_commit": "e2f76f63017add8574f6c5224bf3a80857927faf",
+    "clean_runs": [
+      {
+        "run": 1,
+        "artifact_id": 11718759765,
+        "artifact_sha256": "sha256:46d668676781b1751caaf92909aab01037aa90938fe0fba2a13b6bc236187175",
+        "expires_at": "2026-11-10T23:47:52Z",
+        "runner_sha256": "ea865f2911d7322319f96be0d3a25b555c59c62370dd5bdc25d3bde355c7ead3",
+        "runner_on_disk_bytes": 34580920,
+        "git_metadata_regular_file_bytes": {
+          "cml": 33586639,
+          "sens_submodule": 30729145,
+          "wsm_witness": 1810846,
+          "total": 66126630
+        }
+      },
+      {
+        "run": 2,
+        "artifact_id": 11719377856,
+        "artifact_sha256": "sha256:45734899ff5383740f4bc47fd31f5ee094d22020feedfa59438cd449c0cb267a",
+        "expires_at": "2026-11-10T23:47:40Z",
+        "runner_sha256": "ea865f2911d7322319f96be0d3a25b555c59c62370dd5bdc25d3bde355c7ead3",
+        "runner_on_disk_bytes": 34580920,
+        "git_metadata_regular_file_bytes": {
+          "cml": 33584388,
+          "sens_submodule": 30726886,
+          "wsm_witness": 1810848,
+          "total": 66122122
+        }
+      }
+    ],
+    "differences_run1_minus_run2": {
+      "cml": 2251,
+      "sens_submodule": 2259,
+      "wsm_witness": -2,
+      "total": 4508
+    },
+    "two_clean_run_proof_artifact": {
+      "artifact_id": 11718994225,
+      "artifact_sha256": "sha256:c5c93ddf7d73927c6c9e82db03d18e8142552c9e402e22a25490518b076bf2a4",
+      "expires_at": "2026-11-10T23:48:03Z"
+    },
+    "result": "Both clean-run jobs and compare-two-clean-runs job passed. Both reports byte-identical. Git metadata size differs slightly across clean checkouts and is not used as seed bytes.",
+    "latest_verified_snapshot": {
+      "workflow_run": "https://github.com/juv4uk/cml/actions/runs/38186932277",
+      "cml_source_commit": "100f30174f728cf2564ceeb2348f58bd8ac7dd06",
+      "note": "Non-overlapping external checkout Git metadata snapshots: CML excludes nested `.git/modules/external/sens`; SENS and WSM gitdirs are counted once each. Not included in trusted seed and not a minimal Git object/ref set.",
+      "clean_runs": [
+        {
+          "run": 1,
+          "cml_gitdir_excluding_sens_submodule": 2864603,
+          "sens_submodule": 30840152,
+          "wsm_witness": 1810848,
+          "disjoint_total": 35515603,
+          "runner_sha256": "6fbbc819eac32253d9eadb5e1dc8e80295bdb0bde9a285076edd8d7fc9e40eb3",
+          "runner_bytes": 34623904
+        },
+        {
+          "run": 2,
+          "cml_gitdir_excluding_sens_submodule": 2864595,
+          "sens_submodule": 30844377,
+          "wsm_witness": 1810846,
+          "disjoint_total": 35519818,
+          "runner_sha256": "6fbbc819eac32253d9eadb5e1dc8e80295bdb0bde9a285076edd8d7fc9e40eb3",
+          "runner_bytes": 34623904
+        }
+      ],
+      "run1_minus_run2": {
+        "cml_gitdir_excluding_sens_submodule": 8,
+        "sens_submodule_gitdir": -4225,
+        "wsm_witness": 2,
+        "disjoint_total": -4215
+      },
+      "no_overlap": true,
+      "full_checkout_metadata_not_minimal": true
+    },
+    "prior_overlapping_snapshots": [
+      {
+        "workflow_run": "https://github.com/juv4uk/cml/actions/runs/38185559594",
+        "source_commit": "e2f76f63017add8574f6c5224bf3a80857927faf",
+        "note": "Historical raw CML .git value includes .git/modules/external/sens, so do NOT add the SENS submodule value a second time. disjoint_total counts the top-level CML gitdir once plus the separate WSM checkout.",
+        "clean_runs": [
+          {
+            "run": 1,
+            "cml_gitdir_including_nested_sens": 33586639,
+            "cml_gitdir_excluding_sens_submodule": 2857494,
+            "sens_submodule_gitdir": 30729145,
+            "wsm_witness_gitdir": 1810846,
+            "raw_overlapping_sum": 66126630,
+            "disjoint_total": 35397485,
+            "overlap_removed": 30729145
+          },
+          {
+            "run": 2,
+            "cml_gitdir_including_nested_sens": 33584388,
+            "cml_gitdir_excluding_sens_submodule": 2857502,
+            "sens_submodule_gitdir": 30726886,
+            "wsm_witness_gitdir": 1810848,
+            "raw_overlapping_sum": 66122122,
+            "disjoint_total": 35395236,
+            "overlap_removed": 30726886
+          }
+        ],
+        "invalid_overlapping_totals_superseded": true
+      }
+    ],
+    "census_correction": {
+      "discovered_on": "2026-10-12",
+      "cause": "git -C external/sens rev-parse --absolute-git-dir points into CML .git/modules/external/sens; find on CML's absolute gitdir recursively includes the same nested files.",
+      "action": "Workflow changed in commit 100f30174f728cf2564ceeb2348f58bd8ac7dd06 to exclude sens_gitdir when measuring CML root .git and then measure SENS submodule once separately.",
+      "status": "The new disjoint measurement is pending K1 run 38186932277. Historical snapshots have been recalculated into disjoint totals but should not be treated as minimal Git seed."
+    }
+  },
+  "follow_up_checkpoint": {
+    "cml_commit": "e2f76f63017add8574f6c5224bf3a80857927faf",
+    "sens_gitlink_commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+    "runner_sha256": "ea865f2911d7322319f96be0d3a25b555c59c62370dd5bdc25d3bde355c7ead3",
+    "runner_on_disk_bytes": 34580920,
+    "relation_to_k1_checkpoint": "This follow-up is a distinct CML source checkpoint from the earlier K1 source commit 3320fe3b00a4a099ecb9ff06e22e0be2b1fee499 (runner fe5b6912... / 34,575,192 bytes). Do not compare the runner-size difference as an optimization; each checkpoint is independently measured."
+  },
+  "lockfile_resolution_audit": {
+    "schema": "nano-sens-cml-lockfile-resolution-audit/1",
+    "finding": "The original CML Cargo.lock did not record the SENS 0.41.0 path dependency's serde edge. A `cargo tree --locked` capture failed explicitly because Cargo wanted to update the lockfile; the follow-up graph capture recorded the exact deterministic diff, which was then committed.",
+    "pre_fix": {
+      "cml_commit": "dce7a75b61932e41846f36bf1dc5f2d97a8d11ee",
+      "cargo_lock_git_blob": "7882c2be6e83b26660a1e855d8ce97211620096e",
+      "cargo_lock_bytes": 28600,
+      "failed_locked_graph_run": "https://github.com/juv4uk/cml/actions/runs/38186077832"
+    },
+    "resolved_graph_evidence": {
+      "workflow_run": "https://github.com/juv4uk/cml/actions/runs/38186153760",
+      "artifact_id": 11719851914,
+      "artifact_zip_sha256": "1964120459defd1e591ab48c69eeb3996ce2d4ecbfcb51415855943f87f4a38a",
+      "cml_graph_file_bytes": 532,
+      "cml_graph_sha256": "fe4e29d9723e1c31a598d5905024670defad2a4ffce744cd099b84d95c285c29",
+      "sens_xtask_graph_file_bytes": 363,
+      "sens_xtask_graph_sha256": "a11ec08911b104cfb31211d4f82459711d9b5ae8788f043bd8ce60baaff4736a",
+      "lock_resolution_diff_bytes": 1071,
+      "lock_resolution_diff_sha256": "4b975448e568f126da39479453fb3e00575303c369809824ca611a1c13cb3ef8",
+      "observation": "The outer CML graph resolves serde_derive 1.0.229 through syn 3.0.4; nested SENS xtask uses syn 3.0.3."
+    },
+    "corrected_lock": {
+      "commit": "c41704cbbd9e6f0b6c4c12597ab5e50da6ac66a3",
+      "cargo_lock_git_blob": "b9bd778db07efa1a1883665939707612063e2e2c",
+      "cargo_lock_sha256": "95dfac9d0b3db0ce6b1f1ae04be4863c6281fcbc9dca60d53a096c0623908b92",
+      "cargo_lock_bytes": 29360,
+      "additions": [
+        "Add `serde` 1.0.229 with pinned checksum and deps",
+        "Add `serde_core` 1.0.229 with pinned checksum and deps",
+        "Add `serde_derive` 1.0.229 with pinned checksum and deps",
+        "Add the missing `serde` dependency edge to SENS 0.41.0"
+      ]
+    },
+    "follow_up_locked_check": {
+      "cml_commit": "100f30174f728cf2564ceeb2348f58bd8ac7dd06",
+      "workflow_run": "https://github.com/juv4uk/cml/actions/runs/38186932277",
+      "status": "PASS",
+      "clean_runs": 2,
+      "library_test_results": [
+        {
+          "run": 1,
+          "passed": 189,
+          "failed": 0
+        },
+        {
+          "run": 2,
+          "passed": 189,
+          "failed": 0
+        }
+      ],
+      "c1_c2_lineage": "byte-identical; C1 and C2 are both 92,248 bytes and share SHA-256 27b8fbf096cddbb77be2b4bf57cc58bf8b4fac4accc42adbcfbc10d6cd95f375",
+      "size_report_sha256_both_runs": "5e42feee14a65d33e8e909dbb384276b5255591a7233bac09efbe37fc9635c72",
+      "proof_artifact": {
+        "id": 11719573111,
+        "sha256": "sha256:b3c0eb3f5c8114331934b8070da126f9de49ec38eaf84d1aba34a9b91d203302",
+        "expires_at": "2026-11-11T00:10:35Z"
+      },
+      "active_graphs": {
+        "status": "PASS_BYTE_IDENTICAL_ACROSS_TWO_CLEAN_RUNS",
+        "cml_tree_sha256": "fe4e29d9723e1c31a598d5905024670defad2a4ffce744cd099b84d95c285c29",
+        "sens_xtask_tree_sha256": "a11ec08911b104cfb31211d4f82459711d9b5ae8788f043bd8ce60baaff4736a",
+        "graph_digest_manifest_sha256": "3b1d1d6250f969eac2f0c0e2193bafddc3d48fa15ec251646d0859940a76b699",
+        "lockfiles_unchanged": true,
+        "cml_committed_and_resolved_lock_blob": "b9bd778db07efa1a1883665939707612063e2e2c",
+        "sens_committed_and_resolved_lock_blob": "293e933d0fdb78954386243eae431c2826b62a79",
+        "cml_lock_resolution_diff_bytes": 0
+      },
+      "result": "Both runs passed and the compare job passed; the disjoint Git metadata meter is included in both preserved manifests."
+    }
+  },
+  "latest_locked_checkpoint": {
+    "repository": "juv4uk/cml",
+    "source_commit": "100f30174f728cf2564ceeb2348f58bd8ac7dd06",
+    "sens_gitlink_commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+    "wsm_witness_commit": "a6bd9747196f2d676ab6883cbb4b84c7fcfc6947",
+    "workflow_run": "https://github.com/juv4uk/cml/actions/runs/38186932277",
+    "status": "PASS_TWO_CLEAN_RUNS_AND_CARGO_GRAPH_AND_DISJOINT_GIT_METER",
+    "runner": {
+      "path": "seed-v0-c0-runner.bin",
+      "sha256": "6fbbc819eac32253d9eadb5e1dc8e80295bdb0bde9a285076edd8d7fc9e40eb3",
+      "on_disk_bytes": 34623904,
+      "loadable_segment_file_bytes": 6042632,
+      "executable_code_section_bytes": 4147007,
+      "note": "Same ELF bytes and SHA as the immediately preceding checkpoint; only CML source/provenance head changed. Do not treat differing checkpoint metadata as a size optimization."
+    },
+    "report": {
+      "schema": "nano-sens-size-report/1",
+      "sha256_both_clean_runs": "5e42feee14a65d33e8e909dbb384276b5255591a7233bac09efbe37fc9635c72",
+      "status": "MEASURED_WITH_PINNED_SELFHOST_LINEAGE",
+      "lineage_report_sha256": "59ed91c8401d6f2e2a418e77dda40e6470ab03bff965bf417b3e1a3c6a6e1ec5"
+    },
+    "tests": {
+      "clean_run_1": {
+        "passed": 189,
+        "failed": 0
+      },
+      "clean_run_2": {
+        "passed": 189,
+        "failed": 0
+      }
+    },
+    "c1_c2_lineage": {
+      "status": "PASS",
+      "byte_identical_executables": true,
+      "c1_sha256": "27b8fbf096cddbb77be2b4bf57cc58bf8b4fac4accc42adbcfbc10d6cd95f375",
+      "c2_sha256": "27b8fbf096cddbb77be2b4bf57cc58bf8b4fac4accc42adbcfbc10d6cd95f375",
+      "c1_c2_on_disk_bytes": 92248,
+      "static_c1_on_disk_bytes": 792544,
+      "static_c1_output_byte_identical": true,
+      "static_c1_output_sha256": "303d96cd1467fae319fb2dcf2c12e1a73c840bb0a0ecab67f3609ffde411d79a",
+      "conclusion": "K1 correctness witness passes; static-link+strip is not adopted as a size reduction."
+    },
+    "active_cargo_graphs": {
+      "status": "PASS_BYTE_IDENTICAL_ACROSS_TWO_CLEAN_RUNS",
+      "cml_tree_sha256": "fe4e29d9723e1c31a598d5905024670defad2a4ffce744cd099b84d95c285c29",
+      "sens_xtask_tree_sha256": "a11ec08911b104cfb31211d4f82459711d9b5ae8788f043bd8ce60baaff4736a",
+      "graph_digest_manifest_sha256": "3b1d1d6250f969eac2f0c0e2193bafddc3d48fa15ec251646d0859940a76b699",
+      "lockfiles_unchanged": true,
+      "cml_committed_and_resolved_lock_blob": "b9bd778db07efa1a1883665939707612063e2e2c",
+      "sens_committed_and_resolved_lock_blob": "293e933d0fdb78954386243eae431c2826b62a79"
+    },
+    "proof_artifact": {
+      "id": 11719573111,
+      "sha256": "sha256:b3c0eb3f5c8114331934b8070da126f9de49ec38eaf84d1aba34a9b91d203302",
+      "expires_at": "2026-11-11T00:10:35Z"
+    },
+    "run_artifacts": [
+      {
+        "run": 1,
+        "id": 11719922452,
+        "sha256": "sha256:3e124c9832906c9474ab82a9237b9865c2a7e34f44bce1f38e6808158818db92",
+        "expires_at": "2026-11-11T00:10:17Z"
+      },
+      {
+        "run": 2,
+        "id": 11720415915,
+        "sha256": "sha256:109f1d0cfeafc9de7046a726eea1c7296fa2111f4ba64afe3a13d1a4e2ef788b",
+        "expires_at": "2026-11-11T00:10:20Z"
+      }
+    ],
+    "git_metadata": {
+      "schema": "nano-sens-disjoint-git-metadata-snapshot/1",
+      "note": "Disjoint regular-file byte counts; CML root .git excludes nested SENS gitdir. These are full checkout metadata snapshots, not minimal seed refs/objects.",
+      "clean_runs": [
+        {
+          "run": 1,
+          "cml_gitdir_excluding_sens_submodule": 2864603,
+          "sens_submodule_gitdir": 30840152,
+          "wsm_witness_gitdir": 1810848,
+          "disjoint_total": 35515603
+        },
+        {
+          "run": 2,
+          "cml_gitdir_excluding_sens_submodule": 2864595,
+          "sens_submodule_gitdir": 30844377,
+          "wsm_witness_gitdir": 1810846,
+          "disjoint_total": 35519818
+        }
+      ],
+      "run1_minus_run2": {
+        "cml_gitdir_excluding_sens_submodule": 8,
+        "sens_submodule_gitdir": -4225,
+        "wsm_witness": 2,
+        "disjoint_total": -4215
+      }
+    }
+  },
+  "latest_verified_checkpoint": {
+    "repository": "juv4uk/cml",
+    "source_commit": "100f30174f728cf2564ceeb2348f58bd8ac7dd06",
+    "sens_gitlink_commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+    "wsm_witness_commit": "a6bd9747196f2d676ab6883cbb4b84c7fcfc6947",
+    "workflow_run": "https://github.com/juv4uk/cml/actions/runs/38186932277",
+    "status": "PASS_TWO_CLEAN_RUNS_AND_CARGO_GRAPH_AND_DISJOINT_GIT_METER",
+    "runner": {
+      "path": "seed-v0-c0-runner.bin",
+      "sha256": "6fbbc819eac32253d9eadb5e1dc8e80295bdb0bde9a285076edd8d7fc9e40eb3",
+      "on_disk_bytes": 34623904,
+      "loadable_segment_file_bytes": 6042632,
+      "executable_code_section_bytes": 4147007,
+      "note": "Same ELF bytes and SHA as the immediately preceding checkpoint; only CML source/provenance head changed. Do not treat differing checkpoint metadata as a size optimization."
+    },
+    "report": {
+      "schema": "nano-sens-size-report/1",
+      "sha256_both_clean_runs": "5e42feee14a65d33e8e909dbb384276b5255591a7233bac09efbe37fc9635c72",
+      "status": "MEASURED_WITH_PINNED_SELFHOST_LINEAGE",
+      "lineage_report_sha256": "59ed91c8401d6f2e2a418e77dda40e6470ab03bff965bf417b3e1a3c6a6e1ec5"
+    },
+    "tests": {
+      "clean_run_1": {
+        "passed": 189,
+        "failed": 0
+      },
+      "clean_run_2": {
+        "passed": 189,
+        "failed": 0
+      }
+    },
+    "c1_c2_lineage": {
+      "status": "PASS",
+      "byte_identical_executables": true,
+      "c1_sha256": "27b8fbf096cddbb77be2b4bf57cc58bf8b4fac4accc42adbcfbc10d6cd95f375",
+      "c2_sha256": "27b8fbf096cddbb77be2b4bf57cc58bf8b4fac4accc42adbcfbc10d6cd95f375",
+      "c1_c2_on_disk_bytes": 92248,
+      "static_c1_on_disk_bytes": 792544,
+      "static_c1_output_byte_identical": true,
+      "static_c1_output_sha256": "303d96cd1467fae319fb2dcf2c12e1a73c840bb0a0ecab67f3609ffde411d79a",
+      "conclusion": "K1 correctness witness passes; static-link+strip is not adopted as a size reduction."
+    },
+    "active_cargo_graphs": {
+      "status": "PASS_BYTE_IDENTICAL_ACROSS_TWO_CLEAN_RUNS",
+      "cml_tree_sha256": "fe4e29d9723e1c31a598d5905024670defad2a4ffce744cd099b84d95c285c29",
+      "sens_xtask_tree_sha256": "a11ec08911b104cfb31211d4f82459711d9b5ae8788f043bd8ce60baaff4736a",
+      "graph_digest_manifest_sha256": "3b1d1d6250f969eac2f0c0e2193bafddc3d48fa15ec251646d0859940a76b699",
+      "lockfiles_unchanged": true,
+      "cml_committed_and_resolved_lock_blob": "b9bd778db07efa1a1883665939707612063e2e2c",
+      "sens_committed_and_resolved_lock_blob": "293e933d0fdb78954386243eae431c2826b62a79"
+    },
+    "proof_artifact": {
+      "id": 11719573111,
+      "sha256": "sha256:b3c0eb3f5c8114331934b8070da126f9de49ec38eaf84d1aba34a9b91d203302",
+      "expires_at": "2026-11-11T00:10:35Z"
+    },
+    "run_artifacts": [
+      {
+        "run": 1,
+        "id": 11719922452,
+        "sha256": "sha256:3e124c9832906c9474ab82a9237b9865c2a7e34f44bce1f38e6808158818db92",
+        "expires_at": "2026-11-11T00:10:17Z"
+      },
+      {
+        "run": 2,
+        "id": 11720415915,
+        "sha256": "sha256:109f1d0cfeafc9de7046a726eea1c7296fa2111f4ba64afe3a13d1a4e2ef788b",
+        "expires_at": "2026-11-11T00:10:20Z"
+      }
+    ],
+    "git_metadata": {
+      "schema": "nano-sens-disjoint-git-metadata-snapshot/1",
+      "note": "Disjoint regular-file byte counts; CML root .git excludes nested SENS gitdir. These are full checkout metadata snapshots, not minimal seed refs/objects.",
+      "clean_runs": [
+        {
+          "run": 1,
+          "cml_gitdir_excluding_sens_submodule": 2864603,
+          "sens_submodule_gitdir": 30840152,
+          "wsm_witness_gitdir": 1810848,
+          "disjoint_total": 35515603
+        },
+        {
+          "run": 2,
+          "cml_gitdir_excluding_sens_submodule": 2864595,
+          "sens_submodule_gitdir": 30844377,
+          "wsm_witness_gitdir": 1810846,
+          "disjoint_total": 35519818
+        }
+      ],
+      "run1_minus_run2": {
+        "cml_gitdir_excluding_sens_submodule": 8,
+        "sens_submodule_gitdir": -4225,
+        "wsm_witness": 2,
+        "disjoint_total": -4215
+      }
+    },
+    "runtime_trace_run": "https://github.com/juv4uk/cml/actions/runs/38187252311",
+    "runtime_trace_status": "PASS_TWO_TRACES_EACH_WITH_189_TESTS",
+    "runtime_trace_report_sha256": "965701a837f622b7484d20ce3303cda4da9d5b647e4ca3c38535dfe3800e2fe4",
+    "runtime_trace_runner_sha256": "6fbbc819eac32253d9eadb5e1dc8e80295bdb0bde9a285076edd8d7fc9e40eb3"
+  },
+  "previous_locked_checkpoint": {
+    "repository": "juv4uk/cml",
+    "source_commit": "f4f03066993e3fbeb824c9ae6879bc1a1059cbd6",
+    "sens_gitlink_commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+    "wsm_witness_commit": "a6bd9747196f2d676ab6883cbb4b84c7fcfc6947",
+    "workflow_run": "https://github.com/juv4uk/cml/actions/runs/38186651984",
+    "status": "PASS_TWO_CLEAN_RUNS_AND_CARGO_GRAPH",
+    "runner": {
+      "path": "seed-v0-c0-runner.bin",
+      "sha256": "6fbbc819eac32253d9eadb5e1dc8e80295bdb0bde9a285076edd8d7fc9e40eb3",
+      "on_disk_bytes": 34623904,
+      "loadable_segment_file_bytes": 6042632,
+      "executable_code_section_bytes": 4147007,
+      "note": "Distinct pinned CML source checkpoint; same file byte length as preceding checkpoint but a different SHA. Do not compare across source checkpoints as an optimization result."
+    },
+    "report": {
+      "schema": "nano-sens-size-report/1",
+      "sha256_both_clean_runs": "6b9b820232c6da5d832588bfbfcb71529aff13864b75c1e0449b97d32317795c",
+      "status": "MEASURED_WITH_PINNED_SELFHOST_LINEAGE",
+      "lineage_report_sha256": "bfedb7f11d8bb30e15baeae2fb1aaa37b7112dcbee70ae76d8d7595c73a6f756"
+    },
+    "tests": {
+      "clean_run_1": {
+        "passed": 189,
+        "failed": 0
+      },
+      "clean_run_2": {
+        "passed": 189,
+        "failed": 0
+      }
+    },
+    "c1_c2_lineage": {
+      "status": "PASS",
+      "byte_identical_executables": true,
+      "c1_sha256": "27b8fbf096cddbb77be2b4bf57cc58bf8b4fac4accc42adbcfbc10d6cd95f375",
+      "c2_sha256": "27b8fbf096cddbb77be2b4bf57cc58bf8b4fac4accc42adbcfbc10d6cd95f375",
+      "c1_c2_on_disk_bytes": 92248,
+      "static_c1_on_disk_bytes": 792544,
+      "static_c1_output_byte_identical": true,
+      "static_c1_output_sha256": "303d96cd1467fae319fb2dcf2c12e1a73c840bb0a0ecab67f3609ffde411d79a",
+      "conclusion": "K1 correctness witness passes; static-link+strip is not adopted as a size reduction."
+    },
+    "active_cargo_graphs": {
+      "status": "PASS_BYTE_IDENTICAL_ACROSS_TWO_CLEAN_RUNS",
+      "cml_tree_sha256": "fe4e29d9723e1c31a598d5905024670defad2a4ffce744cd099b84d95c285c29",
+      "sens_xtask_tree_sha256": "a11ec08911b104cfb31211d4f82459711d9b5ae8788f043bd8ce60baaff4736a",
+      "graph_digest_manifest_sha256": "3b1d1d6250f969eac2f0c0e2193bafddc3d48fa15ec251646d0859940a76b699",
+      "lockfiles_unchanged": true,
+      "cml_committed_and_resolved_lock_blob": "b9bd778db07efa1a1883665939707612063e2e2c",
+      "sens_committed_and_resolved_lock_blob": "293e933d0fdb78954386243eae431c2826b62a79"
+    },
+    "proof_artifact": {
+      "id": 11719792149,
+      "sha256": "sha256:9a72f4dd3e279291bc6100585bcfb62fff962d86f864315e888aeafb67523e7f",
+      "expires_at": "2026-11-11T00:06:22Z"
+    },
+    "run_artifacts": [
+      {
+        "run": 1,
+        "id": 11719822143,
+        "sha256": "sha256:d6daf3ffc94f90e3c573e7ee4ab062d9431ac819857ca0d27d49262781f7f278",
+        "expires_at": "2026-11-11T00:05:47Z"
+      },
+      {
+        "run": 2,
+        "id": 11720500118,
+        "sha256": "sha256:488344b6f02252fcb5c0bb7770390ad190ce453ed0cdf2d908d31e12be5ccc5c",
+        "expires_at": "2026-11-11T00:06:11Z"
+      }
+    ],
+    "two_clean_run_proof": {
+      "schema": "nano-sens-two-clean-runs-proof/1",
+      "status": "PASS",
+      "clean_runs": 2,
+      "identical_report_sha256": "6b9b820232c6da5d832588bfbfcb71529aff13864b75c1e0449b97d32317795c",
+      "identical_graphs": true,
+      "expires_at": "2026-11-11T00:06:22Z"
+    }
+  },
+  "runtime_trace_checkpoint": {
+    "schema": "nano-sens-runtime-file-process-trace-pair/1",
+    "status": "PASS_TWO_INDEPENDENT_TRACED_RUNS; OBSERVATION_ONLY_NOT_MINIMUM_CLOSURE_PROOF",
+    "cml_source_commit": "e6e0a601c4c2c8398e7ed8f6e460e594b3a02559",
+    "sens_source_commit": "d0787a40fcea36501747732aa61b6de19fe29c70",
+    "wsm_witness_commit": "a6bd9747196f2d676ab6883cbb4b84c7fcfc6947",
+    "workflow_run": "https://github.com/juv4uk/cml/actions/runs/38187252311",
+    "clean_runs": [
+      {
+        "run": 1,
+        "artifact_id": 11719862489,
+        "artifact_sha256": "sha256:88e23e3855c11be3c465c741b26cccfbdca116cd94365fe79e6b263e56bc993a",
+        "expires_at": "2026-11-11T00:16:57Z",
+        "trace_sha256": "ba0da0393566a5bc5096985b3c1f5721a0003cc74c57e3db0f72233e8a8424f1",
+        "trace_bytes": 8914247,
+        "trace_line_count": 58029,
+        "execve_event_count": 1444,
+        "file_event_count": 48447,
+        "repository_path_event_count": 12223,
+        "repository_path_events_sha256": "2f647d109c4f4dbad54db9dbc5fc083cb88503fb8eb405037811928596436d2f",
+        "traced_runner_test_summary": "189 passed; 0 failed",
+        "disjoint_git_metadata_bytes": {
+          "cml_excluding_sens": 2866613,
+          "sens": 30833944,
+          "wsm": 1810846,
+          "total": 35581403
+        }
+      },
+      {
+        "run": 2,
+        "artifact_id": 11719953009,
+        "artifact_sha256": "sha256:a1a2c962cea617b22832b315d66dfefba6fac656cb33f9f4cabd1427d6765846",
+        "expires_at": "2026-11-11T00:16:01Z",
+        "trace_sha256": "a3066530ae2075751af6c1f20060101eeaa88e7b478a066d3f965c2b5403d93d",
+        "trace_bytes": 9014533,
+        "trace_line_count": 58113,
+        "execve_event_count": 1444,
+        "file_event_count": 48915,
+        "repository_path_event_count": 12679,
+        "repository_path_events_sha256": "f7f26e3dbf57e04e6a0dec64b410bb9fbdfbf6fe689eae544447ebcaf7cd9386",
+        "traced_runner_test_summary": "189 passed; 0 failed",
+        "disjoint_git_metadata_bytes": {
+          "cml_excluding_sens": 2866621,
+          "sens": 30846510,
+          "wsm": 1810848,
+          "total": 35583979
+        }
+      }
+    ],
+    "common": {
+      "runner_sha256": "6fbbc819eac32253d9eadb5e1dc8e80295bdb0bde9a285076edd8d7fc9e40eb3",
+      "runner_on_disk_bytes": 34623904,
+      "size_report_sha256_both_runs": "965701a837f622b7484d20ce3303cda4da9d5b647e4ca3c38535dfe3800e2fe4",
+      "lineage_report_sha256": "708ea12e26c9caa2389049236223f96dc640d1b508c2c2096923619fc87d5843",
+      "active_cargo_graphs_byte_identical": true,
+      "tests_per_run": {
+        "passed": 189,
+        "failed": 0
+      }
+    },
+    "trace_comparison_policy": "Raw traces intentionally are not byte-identical; they have differing timing/temp-file/open-event counts. The stable size report, lineage, and Cargo graph fingerprints are byte-identical evidence. Interpret each trace as observed events only.",
+    "artifacts_expire_after_30_days": true,
+    "note": "The two full raw traces, standard reports, and trace indexes are preserved in the per-clean-run ZIP artifacts above. A per-file input path census generator was added in the next workflow commit; this trace checkpoint predates that path-list enhancement."
+  },
+  "rustc_dep_info_input_census_instrumentation": {
+    "schema": "nano-sens-rustc-dep-info-input-census-instrumentation/1",
+    "status": "IMPLEMENTED; LATEST CLEAN-RUN VALIDATION QUEUED; NO CENSUS NUMBERS CLAIMED YET",
+    "script": {
+      "path": "scripts/nano-sens-rustc-dep-info-census.py",
+      "git_blob_sha1": "954dc96a84cd329342c65ab064b67b3f1a43b59c",
+      "commit": "f01ff979b5626379c99a4cd5c5e890ca962b8a28"
+    },
+    "workflow": {
+      "path": ".github/workflows/issue-655-c2-executable.yml",
+      "relevant_commit": "7dfbcaf9306cd96936d29d984d63e746b33e83df",
+      "final_script_label_commit": "f01ff979b5626379c99a4cd5c5e890ca962b8a28",
+      "run": "https://github.com/juv4uk/cml/actions/runs/38191754506",
+      "run_head": "f01ff979b5626379c99a4cd5c5e890ca962b8a28",
+      "status_at_ledger_update": "QUEUED"
+    },
+    "outputs_per_clean_run": [
+      "rustc-dep-info-input-census.json"
+    ],
+    "proof_gate": [
+      "parse errors must be zero",
+      "all discovered tracked repository inputs must match their pinned Git blob",
+      "normalized dep-info census must be byte-identical across the two independent clean runs",
+      "the census is observational compile-input evidence, not a minimum seed closure proof"
+    ],
+    "scope_notes": [
+      "Enumerates existing regular-file paths on the RHS of compiler-generated Rust .d dep-info files under the fresh CML and SENS target trees.",
+      "Separates tracked CML/SENS/WSM files, generated target outputs, isolated Cargo-home dependencies, host/toolchain source paths, and unresolved dep-info tokens.",
+      "Normalizes repository and Cargo-home roots so per-run temporary directory names do not create false differences.",
+      "Does not claim complete host toolchain, dynamic library, Git-ref/object, or runtime-read closure."
+    ],
+    "last_verified_checkpoint_remains": "latest_verified_checkpoint in this file (K1 run 38186932277); do not advance this pointer until run 38191754506 finishes PASS."
+  }
+}

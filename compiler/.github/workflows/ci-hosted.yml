@@ -1,0 +1,145 @@
+name: Hosted CI
+
+# OWNER QUARANTINE 2026-10-13: automatic red CI suspended because test contracts are disputed.
+# Preserve historical evidence and permit deliberate manual diagnostic runs only.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: hosted-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: portable CML gates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CML_PRODUCER_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Checkout CML with pinned SENS build-source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          path: cml
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Resolve SENS revision channels
+        id: revisions
+        working-directory: cml
+        shell: bash
+        run: |
+          set -euo pipefail
+          field() {
+            grep -F "($1 . \"" upstream-revisions.lisp | head -n 1 | cut -d'"' -f2
+          }
+          supported_pin_sha="$(field supported-pin-sha)"
+          observed_current_sha="$(field observed-current-sha)"
+          test "${#supported_pin_sha}" -eq 40
+          test "${#observed_current_sha}" -eq 40
+          echo "supported_pin_sha=$supported_pin_sha" >> "$GITHUB_OUTPUT"
+          echo "observed_current_sha=$observed_current_sha" >> "$GITHUB_OUTPUT"
+          test "$(git -C external/sens rev-parse HEAD)" = "$(field build-source-sha)"
+
+      - name: Checkout observed-current SENS sibling
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: juv4uk/sens
+          ref: ${{ steps.revisions.outputs.observed_current_sha }}
+          path: sens
+          fetch-depth: 1
+
+      - name: Checkout supported-pin SENS sibling
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: juv4uk/sens
+          ref: ${{ steps.revisions.outputs.supported_pin_sha }}
+          path: sens-supported
+          fetch-depth: 1
+
+      - name: Checkout reviewed FPGA sibling
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: juv4uk/fpga-lisp
+          ref: d1cb7eb79f675e8f2cc128c3b12918d6b08b9413
+          path: fpga-lisp
+          fetch-depth: 1
+
+      - name: Checkout reviewed x86 nucleus sibling
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: juv4uk/wsm-my-lisp
+          ref: fbfbcf6adb84f161757ae23eab4abbaa59985ddf
+          path: wsm-my-lisp
+          fetch-depth: 1
+
+      - uses: dtolnay/rust-toolchain@c45f46d541e3dc26a86abfd256b18729ac90892f # 1.99.0
+        with:
+          components: rustfmt
+
+      - name: Install repository-pinned Zig 0.16.0 required by SENS build.rs
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/zig-x86_64-linux-0.16.0.tar.xz"
+          curl --fail --location --retry 3 --silent --show-error \
+            https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz \
+            --output "$archive"
+          echo '70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00  '"$archive" | sha256sum --check --status
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          zig_bin="$RUNNER_TEMP/zig-x86_64-linux-0.16.0/zig"
+          test "$("$zig_bin" version)" = "0.16.0"
+          echo "$RUNNER_TEMP/zig-x86_64-linux-0.16.0" >> "$GITHUB_PATH"
+          echo "ZIG=$zig_bin" >> "$GITHUB_ENV"
+
+      - name: SENS conformance adapter self-test
+        working-directory: cml
+        run: python3 scripts/test-sens-execution-conformance-adapter.py
+
+      - name: Import supported-pin Contract 11.8 oracle rows
+        shell: bash
+        run: |
+          set -euo pipefail
+          (
+            cd sens-supported
+            cargo build --release -p sens --example current_en_vs_d1d8_cpu
+            python3 benchmarks/execution-ladder-conformance/emit_oracle.py \
+              --manifest benchmarks/current-en-vs-d1d8/fixtures/d3-smoke.json \
+              --helper target/release/examples/current_en_vs_d1d8_cpu \
+              --out /tmp/sens-d3-oracle.jsonl
+          )
+          (
+            cd cml
+            python3 scripts/check-sens-execution-conformance.py \
+              /tmp/sens-d3-oracle.jsonl \
+              --sens-dir ../sens-supported \
+              --fpga-handoff-out /tmp/cml-fpga-handoff.lisp \
+              | tee /tmp/cml-sens-oracle-import.txt
+          )
+          test "$(grep -c '^CML-CONFORMANCE-CASE ' /tmp/cml-sens-oracle-import.txt)" -eq 2
+          grep -F "CML-CONFORMANCE-IMPORT-GREEN cases=2" /tmp/cml-sens-oracle-import.txt
+          grep -F "CML-FPGA-HANDOFF-GREEN cases=2" /tmp/cml-sens-oracle-import.txt
+          test "$(grep -c '^(fpga-conformance-handoff/v1 ' /tmp/cml-fpga-handoff.lisp)" -eq 2
+          grep -F '(contract . "11.8")' /tmp/cml-fpga-handoff.lisp
+          grep -F '(oracle-digest . "' /tmp/cml-fpga-handoff.lisp
+          grep -F '(identity-trace-digest . "' /tmp/cml-fpga-handoff.lisp
+
+      - name: SENS CUDA-L3 adapter structural self-test
+        working-directory: cml
+        run: python3 scripts/test-cml-cuda-l3-conformance.py
+
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+
+      - name: Cargo format
+        working-directory: cml
+        run: cargo fmt -p cml -- --check
+
+      - name: Cargo tests
+        working-directory: cml
+        run: cargo test --verbose --no-fail-fast

@@ -1,0 +1,50 @@
+name: issue-670-sens-width-authority
+
+on:
+  pull_request:
+    paths:
+      - "external/sens"
+      - "upstream-revisions.lisp"
+      - "src/sens_compiler_export.rs"
+      - "tests/sens_width_authority_consumer_test.rs"
+      - ".github/scripts/check-sens-width-authority.py"
+      - ".github/workflows/issue-670-sens-width-authority.yml"
+  push:
+    branches: [master]
+    paths:
+      - "external/sens"
+      - "upstream-revisions.lisp"
+      - "src/sens_compiler_export.rs"
+      - "tests/sens_width_authority_consumer_test.rs"
+      - ".github/scripts/check-sens-width-authority.py"
+      - ".github/workflows/issue-670-sens-width-authority.yml"
+
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          submodules: recursive
+      - uses: dtolnay/rust-toolchain@c45f46d541e3dc26a86abfd256b18729ac90892f # 1.99.0
+        with:
+          components: rustfmt
+      - name: Install repository-pinned Zig 0.16.0 required by SENS build.rs
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/zig-x86_64-linux-0.16.0.tar.xz"
+          curl --fail --location --retry 3 --silent --show-error \
+            https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz \
+            --output "$archive"
+          echo '70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00  '"$archive" | sha256sum --check --status
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          zig_bin="$RUNNER_TEMP/zig-x86_64-linux-0.16.0/zig"
+          test "$("$zig_bin" version)" = "0.16.0"
+          echo "$RUNNER_TEMP/zig-x86_64-linux-0.16.0" >> "$GITHUB_PATH"
+          echo "ZIG=$zig_bin" >> "$GITHUB_ENV"
+
+      - name: Reject compiler-local SENS width guesses
+        run: python3 .github/scripts/check-sens-width-authority.py
+      - name: Prove upstream SENS width/program measure consumer
+        run: cargo test --test sens_width_authority_consumer_test

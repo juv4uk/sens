@@ -1,0 +1,134 @@
+name: GPU SENS compiler export consumer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - "src/sens_compiler_export.rs"
+      - "tests/sens_compiler_export_consumer_test.rs"
+      - "tests/observed_current_sens_export_drift_test.rs"
+      - "tests/upstream_revision_channels_test.rs"
+      - ".github/workflows/issue-620-sens-export-consumer.yml"
+  pull_request:
+    paths:
+      - "src/sens_compiler_export.rs"
+      - "tests/sens_compiler_export_consumer_test.rs"
+      - "tests/observed_current_sens_export_drift_test.rs"
+      - "tests/upstream_revision_channels_test.rs"
+      - ".github/workflows/issue-620-sens-export-consumer.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # CML production still compiles against its independent SENS 11.8 pin.
+      # The observed-current SENS 12.0 source is materialized separately below.
+      - uses: dtolnay/rust-toolchain@c45f46d541e3dc26a86abfd256b18729ac90892f # 1.99.0
+        with:
+          components: rustfmt
+      - name: Require private dependency read token
+        env:
+          SENS_READ_TOKEN: ${{ secrets.SUBMODULE_READ_TOKEN || secrets.SENS_READ_TOKEN }}
+        run: test -n "$SENS_READ_TOKEN"
+
+      - name: Checkout CML with supported SENS build pin
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          token: ${{ secrets.SUBMODULE_READ_TOKEN || secrets.SENS_READ_TOKEN }}
+          submodules: true
+
+      - name: Verify independent SENS revision channels
+        id: sens-channels
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_pin="$(git -C external/sens rev-parse HEAD)"
+          supported_pin="$(awk -F '"' '/supported-pin-sha/ { print $2 }' upstream-revisions.lisp)"
+          observed_sha="$(awk -F '"' '/observed-current-sha/ { print $2 }' upstream-revisions.lisp)"
+          test -n "$build_pin"
+          test "$build_pin" = "$supported_pin"
+          [[ "$observed_sha" =~ ^[0-9a-f]{40}$ ]]
+          grep -Fq "const OBSERVED_CURRENT_SENS_SHA: &str = \"$observed_sha\";" tests/observed_current_sens_export_drift_test.rs
+          echo "observed_sha=$observed_sha" >> "$GITHUB_OUTPUT"
+          echo "SENS_BUILD_SOURCE_SHA=$build_pin"
+          echo "SENS_OBSERVED_CURRENT_SHA=$observed_sha"
+
+      - name: Fetch exact observed-current SENS in an isolated worktree
+        env:
+          OBSERVED_SHA: ${{ steps.sens-channels.outputs.observed_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C external/sens fetch --no-tags origin "$OBSERVED_SHA"
+          git -C external/sens worktree add --detach "$RUNNER_TEMP/sens-observed-current" "$OBSERVED_SHA"
+          test "$(git -C "$RUNNER_TEMP/sens-observed-current" rev-parse HEAD)" = "$OBSERVED_SHA"
+
+      - name: Install repository-pinned Zig 0.16.0 required by SENS build.rs
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/zig-x86_64-linux-0.16.0.tar.xz"
+          curl --fail --location --retry 3 --silent --show-error \
+            https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz \
+            --output "$archive"
+          echo '70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00  '"$archive" | sha256sum --check --status
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          zig_bin="$RUNNER_TEMP/zig-x86_64-linux-0.16.0/zig"
+          test "$("$zig_bin" version)" = "0.16.0"
+          echo "$RUNNER_TEMP/zig-x86_64-linux-0.16.0" >> "$GITHUB_PATH"
+          echo "ZIG=$zig_bin" >> "$GITHUB_ENV"
+
+      - name: Install observed-current SENS Rust 1.99.0 toolchain
+        run: rustup toolchain install 1.99.0 --profile minimal --component clippy --component rustfmt --no-self-update
+
+      - name: Produce compiler-semantic-input v1 from exact observed-current SENS 12.0
+        working-directory: ${{ runner.temp }}/sens-observed-current
+        env:
+          OBSERVED_SHA: ${{ steps.sens-channels.outputs.observed_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pin="$(git rev-parse HEAD)"
+          test "$pin" = "$OBSERVED_SHA"
+          cargo +1.99.0 fetch --locked
+          cargo +1.99.0 run --quiet --locked -p xtask -- compiler-export > "$RUNNER_TEMP/observed-current-sens-compiler-export.lisp"
+          test -s "$RUNNER_TEMP/observed-current-sens-compiler-export.lisp"
+          grep -Fq "(schema . compiler-semantic-input/1)" "$RUNNER_TEMP/observed-current-sens-compiler-export.lisp"
+          grep -Fq "(contract . 12.0)" "$RUNNER_TEMP/observed-current-sens-compiler-export.lisp"
+          grep -Fq "(revision . \"$OBSERVED_SHA\")" "$RUNNER_TEMP/observed-current-sens-compiler-export.lisp"
+
+      - name: Parse observed-current export and prove it remains blocked by the 11.8 production pin
+        env:
+          CML_OBSERVED_CURRENT_SENS_COMPILER_EXPORT: ${{ runner.temp }}/observed-current-sens-compiler-export.lisp
+        run: cargo test -j 1 -p cml --test observed_current_sens_export_drift_test -- --ignored --nocapture --test-threads=1
+
+      - name: Focused formatting
+        run: >-
+          
+          rustfmt --edition 2024 --check
+          src/sens_compiler_export.rs
+          tests/sens_compiler_export_consumer_test.rs
+          src/sens_domain_bridge.rs
+          tests/observed_current_sens_export_drift_test.rs
+
+      - name: Transport parser unit tests
+        run: >-
+          
+          cargo test -j 1 -p cml --lib sens_compiler_export::tests -- --nocapture --test-threads=1
+
+      - name: Verified rich admission regression
+        run: >-
+          
+          cargo test -j 1 -p cml --lib sens_rich_bridge::tests -- --nocapture --test-threads=1
+
+      - name: Supported-pin 11.8 exporter round-trip
+        run: >-
+          
+          cargo test -j 1 -p cml --test sens_compiler_export_consumer_test -- --nocapture --test-threads=1

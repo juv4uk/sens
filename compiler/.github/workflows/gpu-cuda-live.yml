@@ -1,0 +1,84 @@
+name: GPU CUDA live (GTX 1050 Ti)
+
+# CUDA — лише механізм виконання; семантику допускає CML/sens.
+# Ці тести в `cargo test` позначені #[ignore], бо потребують живої карти.
+# Тут вони запускаються на машині власника: i5-6400 + GTX 1050 Ti (compute 6.1),
+# WSL: драйвер іде з Windows через /dev/dxg і /usr/lib/wsl/lib/libcuda.so.1.
+#
+# Правильність (CPU = GPU) — у кожному PR. Калібрування швидкості (crossover) —
+# лише на master і вручну: час на карті шумить, це не поріг для червоного.
+
+on:
+  # One controlled CML GPU runner was restored by owner direction 2026-10-05.
+  # Keep the physical-GPU witness manual-only while the lane is requalified.
+  workflow_dispatch:
+
+# Одна карта на 4 ГБ, кілька runner-процесів на машині: GPU-задачі — по одній.
+concurrency:
+  group: gpu-gtx-1050-ti
+  cancel-in-progress: false
+
+jobs:
+  cuda-live:
+    # SKIPPED = hardware UNVERIFIED, not a GPU pass. GitHub-hosted GPU required.
+    if: vars.GITHUB_HOSTED_GPU_RUNNER != ''
+    # GPU lane адресує клас механізму, а не конкретний CPU host.
+    # `gtx-1050-ti` гарантує живий Pascal/CUDA 6.1 witness на машині власника.
+    runs-on: ubuntu-24.04  # fixed GitHub-owned image; no variable can route to the owner PC
+    timeout-minutes: 30
+    env:
+      # WSL: драйвер Windows має йти першим. NVRTC 12.6 також потребує
+      # реальний target lib directory і вузький libstdc++/libgcc shim.
+      LD_LIBRARY_PATH: /usr/lib/wsl/lib:/usr/local/cuda-12.6/targets/x86_64-linux/lib:/usr/local/lib/wsm-gcc-runtime
+      CUDA_PATH: /usr/local/cuda-12.6
+      CUDA_HOME: /usr/local/cuda-12.6
+      RUSTC_WRAPPER: /usr/bin/sccache
+      SCCACHE_DIR: /home/agents/.cache/sccache
+      SCCACHE_CACHE_SIZE: 30G
+      # Owner host has no useful Windows pagefile headroom; keep CPU compilation bounded.
+      CARGO_BUILD_JOBS: 1
+      CARGO_INCREMENTAL: 0
+    steps:
+      - name: Verify GitHub-hosted CUDA hardware (fail closed)
+        shell: bash
+        run: |
+          test "${RUNNER_ENVIRONMENT:-}" = github-hosted || { echo "::error::Owner-host runners forbidden"; exit 1; }
+          command -v nvidia-smi >/dev/null 2>&1 || { echo "::error::GitHub-hosted GPU larger runner required; CUDA proof unavailable"; exit 1; }
+          nvidia-smi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Isolate Cargo target by rustc build
+        run: |
+          rustc_key="$(rustc -vV | sha256sum | cut -c1-16)"
+          test -n "$rustc_key"
+          echo "CARGO_TARGET_DIR=/home/agents/.cache/cargo-target/cml/rustc-$rustc_key" >> "$GITHUB_ENV"
+      - name: external/sens from the local clone
+        # juv4uk/sens приватний: GITHUB_TOKEN репо cml не може його клонувати.
+        # На власному runner-і беремо закріплений коміт з локального клону.
+        run: |
+          git config submodule.external/sens.url /home/agents/GitHub/sens
+          git -c protocol.file.allow=always -c safe.directory='*' submodule update --init external/sens || {
+            echo "закріплений коміт external/sens відсутній у /home/agents/GitHub/sens — оновіть клон (git fetch)" >&2
+            exit 1
+          }
+          git -C external/sens log -1 --format='external/sens %H'
+      - name: Probe the runner, card and persistent worker
+        run: |
+          echo "runner=$RUNNER_NAME os=$RUNNER_OS arch=$RUNNER_ARCH"
+          ls -l /dev/dxg
+          /usr/lib/wsl/lib/nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
+          export CML_GPU_WORKER_SOCKET=/run/cml-gpu-worker/worker.sock
+          systemctl is-active --quiet cml-gpu-worker.service
+          /home/agents/.local/bin/cml-gpu-worker ping
+          /home/agents/.local/bin/cml-gpu-worker probe
+      - name: CUDA emitter (no device needed)
+        run: cargo test --release --features gpu-cuda --test gpu_cuda_test
+      - name: CUDA on the card — CPU = GPU
+        run: cargo test --release --features gpu-cuda --test gpu_cuda_live_test -- --include-ignored
+      - name: CUDA execution graph — CPU = GPU
+        run: cargo test --release --features gpu-cuda --test execution_graph_cuda_live_test -- --include-ignored
+      - name: CUDA resident/fused chain — parity
+        run: cargo test --release --features gpu-cuda --test gpu_cuda_resident_chain_live_test fused_final_only_chain_matches_resident_semantics -- --ignored --nocapture
+      - name: Crossover calibration (master / manual only)
+        if: ${{ github.event_name != 'pull_request' }}
+        run: cargo test --release --features gpu-cuda --test gpu_cuda_crossover_live_test -- --include-ignored --nocapture

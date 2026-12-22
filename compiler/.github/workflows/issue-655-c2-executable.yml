@@ -1,0 +1,846 @@
+name: Issue 655 C1 artifact to C2 executable + Nano-SENS K1
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "external/sens"
+      - "upstream-revisions.lisp"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "build.rs"
+      - ".cargo/**"
+      - "src/**"
+      - "tests/observed_current_sens_export_drift_test.rs"
+      - "tests/semantic_export_slice1_test.rs"
+      - "scripts/nano-sens-rustc-dep-info-census.py"
+      - "contracts/machine-lowering-boundary.lisp"
+      - ".github/workflows/issue-630-c1-driver.yml"
+      - ".github/workflows/issue-648-selfhost-c2.yml"
+      - ".github/workflows/issue-655-c2-executable.yml"
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - "external/sens"
+      - "upstream-revisions.lisp"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "build.rs"
+      - ".cargo/**"
+      - "src/**"
+      - "tests/observed_current_sens_export_drift_test.rs"
+      - "scripts/nano-sens-rustc-dep-info-census.py"
+      - "contracts/machine-lowering-boundary.lisp"
+      - ".github/workflows/issue-630-c1-driver.yml"
+      - ".github/workflows/issue-648-selfhost-c2.yml"
+      - ".github/workflows/issue-655-c2-executable.yml"
+
+concurrency:
+  # A unique group per commit prevents a later master push from replacing
+  # this pending evidence run before its jobs start.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  c2-executable:
+    strategy:
+      fail-fast: false
+      matrix:
+        clean_run: [1, 2]
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      WSM_NUCLEUS_ASM: ${{ github.workspace }}/wsm-my-lisp/asm/nucleus.s
+      CARGO_BUILD_JOBS: "2"
+      RUST_TEST_THREADS: "1"
+    steps:
+      - name: Checkout exact C1/C2 lineage
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          submodules: true
+
+      - name: Checkout pinned WSM x86 nucleus witness
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: juv4uk/wsm-my-lisp
+          ref: a6bd9747196f2d676ab6883cbb4b84c7fcfc6947
+          path: wsm-my-lisp
+
+      - name: Install pinned Rust 1.99.0 with rustfmt
+        uses: dtolnay/rust-toolchain@c45f46d541e3dc26a86abfd256b18729ac90892f # 1.99.0
+        with:
+          components: rustfmt
+
+      # The SENS submodule has its own rust-toolchain.toml (1.99.0).
+      # cargo invoked inside external/sens obeys that pin; install it explicitly
+      # before graph capture rather than relying on an implicit rustup auto-install.
+      - name: Install SENS-pinned Rust 1.99.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.99.0 --profile minimal --component clippy --component rustfmt --no-self-update
+          rustup toolchain list
+
+      - name: Install repository-pinned Zig 0.16.0 required by SENS build.rs
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/zig-x86_64-linux-0.16.0.tar.xz"
+          curl --fail --location --retry 3 --silent --show-error \
+            https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz \
+            --output "$archive"
+          echo '70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00  '"$archive" | sha256sum --check --status
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          zig_bin="$RUNNER_TEMP/zig-x86_64-linux-0.16.0/zig"
+          test "$("$zig_bin" version)" = "0.16.0"
+          echo "$RUNNER_TEMP/zig-x86_64-linux-0.16.0" >> "$GITHUB_PATH"
+          echo "ZIG=$zig_bin" >> "$GITHUB_ENV"
+
+      - name: Capture pinned bootstrap inputs and toolchain
+        env:
+          SENS_SELFHOST_ARTIFACT_DIR: ${{ runner.temp }}/nano-sens-selfhost-artifacts
+        run: |
+          mkdir -p "$SENS_SELFHOST_ARTIFACT_DIR"
+          {
+            echo "schema=seed-v0-input-inventory/1"
+            echo "measurement_scope=bootstrap-runner-file-bytes-only"
+            echo "cml_commit=$(git rev-parse HEAD)"
+            echo "sens_commit=$(git -C external/sens rev-parse HEAD)"
+            echo "wsm_my_lisp_commit=$(git -C wsm-my-lisp rev-parse HEAD)"
+            echo "external_dependencies=rustc,cargo,gcc,ld,ubuntu-latest; excluded_from_seed_bytes"
+            echo "git_metadata_policy=separately_measured_external_checkout_metadata; excluded_from_seed_bytes"
+            git_file_bytes() { find "$1" -type f -printf '%s\n' | awk '{ sum += $1 } END { printf "%.0f", sum }'; }
+            git_file_bytes_excluding() { find "$1" -type f ! -path "$2/*" -printf '%s\n' | awk '{ sum += $1 } END { printf "%.0f", sum }'; }
+            cml_gitdir="$(git rev-parse --absolute-git-dir)"
+            sens_gitdir="$(git -C external/sens rev-parse --absolute-git-dir)"
+            wsm_gitdir="$(git -C wsm-my-lisp rev-parse --absolute-git-dir)"
+            # SENS's gitdir is nested below CML's .git/modules. Count disjoint trees:
+            # CML excludes that nested directory, then SENS is counted once on its own.
+            echo "cml_git_metadata_regular_file_bytes_excluding_sens_submodule=$(git_file_bytes_excluding "$cml_gitdir" "$sens_gitdir")"
+            echo "sens_git_metadata_regular_file_bytes=$(git_file_bytes "$sens_gitdir")"
+            echo "wsm_git_metadata_regular_file_bytes=$(git_file_bytes "$wsm_gitdir")"
+            echo "git_metadata_note=disjoint checkout gitdir regular-file lengths; CML excludes nested SENS gitdir; external snapshots, not minimal seed refs/objects"
+            
+            echo "rustc:"
+            rustc -Vv
+            echo "cargo:"
+            cargo -V
+            echo "gcc_version=$(gcc -dumpfullversion -dumpversion)"
+            echo "gcc_target=$(gcc -dumpmachine)"
+            echo "linker:"
+            ld --version | head -n 1
+            echo "source_file_sha256:"
+            sha256sum src/sens_c1_artifact.rs src/sens_current_lowering.rs src/sens_rich_bridge.rs external/sens/lib/compiler-nucleus.lisp external/sens/language-contract.lisp external/sens/knowledge/bija3-l1-l5-structure-projection.json wsm-my-lisp/asm/nucleus.s
+          } > "$SENS_SELFHOST_ARTIFACT_DIR/bootstrap-input-manifest.txt"
+
+      - name: Freeze exact SENS verifier denominator
+        run: |
+          pin="$(grep -oE '\(supported-pin-sha \. "[0-9a-f]{40}"\)' upstream-revisions.lisp | grep -oE '[0-9a-f]{40}' | head -n1)"
+          build_pin="$(grep -oE '\(build-source-sha \. "[0-9a-f]{40}"\)' upstream-revisions.lisp | grep -oE '[0-9a-f]{40}' | head -n1)"
+          test -n "$pin"
+          test "$build_pin" = "$pin"
+          test "$(git -C external/sens rev-parse HEAD)" = "$pin"
+
+      - name: Create an isolated Cargo home for this clean run
+        run: |
+          set -euo pipefail
+          # Each matrix leg is a separate fresh runner VM. Keep the path spelling
+          # identical so the matrix index is not embedded in the measured seed ELF.
+          # Cargo homes remain isolated because the jobs have separate filesystems.
+          echo "CARGO_HOME=$RUNNER_TEMP/nano-sens-cargo-home" >> "$GITHUB_ENV"
+
+      - name: Resolve diagnostic CML Cargo.lock for exact pinned SENS
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo tree --manifest-path Cargo.toml -p cml --edges normal,build,dev --prefix none > "$RUNNER_TEMP/cml-resolved-tree.txt"
+          sha256sum Cargo.lock "$RUNNER_TEMP/cml-resolved-tree.txt"
+          git diff -- Cargo.lock > Cargo.lock.generated.diff
+          sha256sum Cargo.lock.generated.diff
+      - name: Preserve Cargo-generated lockfile for exact review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cml-cargo-lock-diff-sens-0.42.3-${{ matrix.clean_run }}
+          path: |
+            Cargo.lock
+            Cargo.lock.generated.diff
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Capture active Cargo dependency graphs
+        env:
+          SENS_SELFHOST_ARTIFACT_DIR: ${{ runner.temp }}/nano-sens-selfhost-artifacts
+        run: |
+          root="$SENS_SELFHOST_ARTIFACT_DIR"
+          cml_committed_lock_blob="$(git rev-parse HEAD:Cargo.lock)"
+          sens_committed_lock_blob="$(git -C external/sens rev-parse HEAD:Cargo.lock)"
+          # Cargo.lock now includes the SENS serde dependency closure; require exact pinning.
+          cargo tree --locked --manifest-path Cargo.toml -p cml --edges normal,build,dev --prefix none > "$root/cml-active-cargo-tree.txt"
+          (cd external/sens && cargo tree --locked -p xtask --edges normal,build --prefix none) > "$root/sens-xtask-active-cargo-tree.txt"
+          cml_resolved_lock_blob="$(git hash-object Cargo.lock)"
+          sens_resolved_lock_blob="$(git -C external/sens hash-object Cargo.lock)"
+          git diff -- Cargo.lock > "$root/cml-cargo-lock-resolution.diff"
+          test "$cml_committed_lock_blob" = "$cml_resolved_lock_blob"
+          test "$sens_committed_lock_blob" = "$sens_resolved_lock_blob"
+          {
+            echo "schema=nano-sens-active-cargo-graphs/1"
+            echo "cml_committed_lock_git_blob=$cml_committed_lock_blob"
+            echo "cml_resolved_lock_git_blob=$cml_resolved_lock_blob"
+            echo "cml_lock_changed_during_resolution=$([ "$cml_committed_lock_blob" = "$cml_resolved_lock_blob" ] && echo false || echo true)"
+            echo "sens_committed_lock_git_blob=$sens_committed_lock_blob"
+            echo "sens_resolved_lock_git_blob=$sens_resolved_lock_blob"
+            echo "sens_lock_changed_during_resolution=$([ "$sens_committed_lock_blob" = "$sens_resolved_lock_blob" ] && echo false || echo true)"
+            echo "cml_lock_sha256=$(sha256sum Cargo.lock | cut -d' ' -f1)"
+            echo "sens_lock_sha256=$(sha256sum external/sens/Cargo.lock | cut -d' ' -f1)"
+            sha256sum "$root/cml-active-cargo-tree.txt" "$root/sens-xtask-active-cargo-tree.txt" "$root/cml-cargo-lock-resolution.diff"
+          } > "$root/active-cargo-graph-digests.txt"
+          cat "$root/active-cargo-graph-digests.txt"
+      - name: Populate a fresh Cargo home from the exact lockfiles before offline replay
+        env:
+          SENS_SELFHOST_ARTIFACT_DIR: ${{ runner.temp }}/nano-sens-selfhost-artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$CARGO_HOME"
+          cml_lock_before="$(git hash-object Cargo.lock)"
+          sens_lock_before="$(git -C external/sens hash-object Cargo.lock)"
+          cargo fetch --locked --manifest-path Cargo.toml
+          (cd external/sens && cargo fetch --locked --manifest-path Cargo.toml)
+          test "$(git hash-object Cargo.lock)" = "$cml_lock_before"
+          test "$(git -C external/sens hash-object Cargo.lock)" = "$sens_lock_before"
+          {
+            echo "cargo_home_policy=per-clean-run isolated CARGO_HOME"
+            echo "cargo_dependency_acquisition=locked cargo fetch from pinned CML and pinned SENS Cargo.lock files"
+            echo "cargo_offline_replay=CARGO_NET_OFFLINE=true for all following C1/C2 and runtime-trace steps; nested cargo inherits offline mode"
+            echo "cargo_home_bytes=measured separately after replay; excluded from runner/seed ELF size"
+            echo "cargo_lockfiles_unchanged_after_fetch=true"
+          } >> "$SENS_SELFHOST_ARTIFACT_DIR/bootstrap-input-manifest.txt"
+          # From this point, Cargo may use only the freshly primed cache/vendor
+          # sources. Non-Cargo tools remain separately identified host inputs.
+          echo "CARGO_NET_OFFLINE=true" >> "$GITHUB_ENV"
+
+      - name: Pin CML compiler-source revision
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+        run: |
+          if [ -n "$PR_HEAD_SHA" ]; then
+            producer="$PR_HEAD_SHA"
+          else
+            producer="$(git log -1 --format=%H -- src/sens_c1_artifact.rs src/sens_current_lowering.rs src/sens_rich_bridge.rs)"
+          fi
+          test -n "$producer"
+          echo "CML_PRODUCER_SHA=$producer" >> "$GITHUB_ENV"
+
+      - name: Focused format
+        run: rustfmt --edition 2024 --check src/sens_rich_bridge.rs src/sens_current_lowering.rs src/sens_c1_artifact.rs
+
+      - name: Test SENS export inventory integration
+        run: cargo test --locked -j 2 -p cml --test semantic_export_slice1_test -- --nocapture --test-threads=1
+
+      - name: C1 binary artifact materializes and runs C2 executable
+        env:
+          SENS_SELFHOST_ARTIFACT_DIR: ${{ runner.temp }}/nano-sens-selfhost-artifacts
+        run: |
+          set -euo pipefail
+          test_log="$SENS_SELFHOST_ARTIFACT_DIR/cml-lib-test.stdout-stderr.txt"
+          CARGO_TERM_COLOR=never cargo test -j 2 -p cml --lib \
+            -- --nocapture --test-threads=1 2>&1 | tee "$test_log"
+          python3 scripts/nano-sens-rustc-dep-info-census.py \
+            "$SENS_SELFHOST_ARTIFACT_DIR/rustc-dep-info-input-census.json"
+          # Cargo may place this harness under target/debug/build/*/out rather
+          # than target/debug/deps; resolve the path from Cargo's own output.
+          runner="$(sed -nE 's/^[[:space:]]*Running unittests src\/lib\.rs \((.*)\)$/\1/p' "$test_log" | tail -n1)"
+          test -n "$runner"
+          test -x "$runner"
+          root="$SENS_SELFHOST_ARTIFACT_DIR"
+          cp "$runner" "$root/seed-v0-c0-runner-unstripped.bin"
+          cp "$runner" "$root/seed-v0-c0-runner.bin"
+          # The Rust test harness ELF carries per-build GNU build-id and large
+          # non-loadable DWARF/debug/symbol sections. Keep the raw build as
+          # evidence, but measure/run a stripped candidate with no build-id.
+          # This must re-run the full native test corpus and pass the two-clean-run
+          # byte-identical report gate. Keep the historical 189-test floor, but
+          # allow new tests to increase the passing count.
+          raw_bytes="$(stat -c '%s' "$root/seed-v0-c0-runner-unstripped.bin")"
+          objcopy --strip-all --remove-section=.note.gnu.build-id "$root/seed-v0-c0-runner.bin"
+          if readelf -n "$root/seed-v0-c0-runner.bin" | grep -q 'Build ID:'; then
+            echo "BLOCK: stripped runner still contains a non-reproducible GNU build-id" >&2
+            exit 1
+          fi
+          "$root/seed-v0-c0-runner.bin" --test-threads=1 > "$root/stripped-runner-smoke.stdout-stderr.txt" 2>&1 || {
+            tail -n 100 "$root/stripped-runner-smoke.stdout-stderr.txt"
+            echo "BLOCK: stripped seed candidate failed its full native runner corpus" >&2
+            exit 1
+          }
+          python3 - "$root/stripped-runner-smoke.stdout-stderr.txt" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+          
+          log = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+          matches = re.findall(r"test result: ok\. (\d+) passed; (\d+) failed", log)
+          if not matches:
+              print("BLOCK: stripped seed candidate did not report a successful test summary", file=sys.stderr)
+              raise SystemExit(1)
+          
+          passed, failed = map(int, matches[-1])
+          if passed < 189 or failed != 0:
+              print(
+                  f"BLOCK: stripped seed candidate reported {passed} passed / {failed} failed; "
+                  "requires at least 189 passed and zero failures",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          
+          print(f"seed_runner_stripped_smoke=PASS ({passed} passed; {failed} failed; minimum=189)")
+          PY
+          {
+            echo "seed_runner_strip_policy=objcopy --strip-all --remove-section=.note.gnu.build-id"
+            echo "seed_runner_unstripped_file_bytes=$raw_bytes"
+            echo "seed_runner_stripped_file_bytes=$(stat -c '%s' "$root/seed-v0-c0-runner.bin")"
+            echo "seed_runner_role=measured stripped CML lib-test bootstrap runner; not a minimum-seed claim"
+            echo "seed_runner_stripped_smoke=PASS (test count parsed above; zero failures; minimum=189)"
+            sha256sum "$root/seed-v0-c0-runner-unstripped.bin" "$root/seed-v0-c0-runner.bin"
+            echo "external_runtime_shared_libraries:"
+            ldd "$root/seed-v0-c0-runner.bin" || true
+          } >> "$root/bootstrap-input-manifest.txt"
+
+      - name: Focused SENS export-inventory consumer tests
+        run: |
+          set -euo pipefail
+          cargo test --locked -j 1 -p cml --lib semantic_export::tests -- --nocapture --test-threads=1
+          cargo test --locked -j 1 -p cml --test semantic_export_slice1_test -- --nocapture --test-threads=1
+
+      - name: Trace runner runtime file and process inputs (audit only; not size metric)
+        shell: bash
+        env:
+          SENS_SELFHOST_ARTIFACT_DIR: ${{ runner.temp }}/nano-sens-selfhost-artifacts
+        run: |
+          set -euo pipefail
+          root="$SENS_SELFHOST_ARTIFACT_DIR"
+          runner="$root/seed-v0-c0-runner.bin"
+          if ! command -v strace >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y strace
+          fi
+          trace_version="$(strace --version | head -n 1)"
+          set +e
+          strace -f -qq -s 4096 -yy -e trace=%file,%process \
+            -o "$root/runtime-file-process-trace.log" \
+            "$runner" --test-threads=1 \
+            > "$root/runtime-trace-runner.stdout-stderr.txt" 2>&1
+          code=$?
+          set -e
+          if [ "$code" -ne 0 ]; then
+            tail -n 100 "$root/runtime-trace-runner.stdout-stderr.txt"
+            echo "BLOCK: traced runner did not pass" >&2
+            exit "$code"
+          fi
+          python3 - "$root/runtime-trace-runner.stdout-stderr.txt" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+          text = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+          matches = re.findall(r"test result: ok\. (\d+) passed; (\d+) failed", text)
+          if not matches:
+              raise SystemExit("BLOCK: traced runner did not report a successful test summary")
+          passed, failed = map(int, matches[-1])
+          if passed < 189 or failed != 0:
+              raise SystemExit(
+                  f"BLOCK: traced runner reported {passed} passed / {failed} failed; "
+                  "requires at least 189 passed and zero failures"
+              )
+          print(f"traced_runner_test_summary=PASS ({passed} passed; {failed} failed; minimum=189)")
+          PY
+          python3 - "$root" "$trace_version" <<'PY'
+          import hashlib
+          import json
+          import re
+          import sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          trace=(root/"runtime-file-process-trace.log").read_bytes()
+          text=trace.decode("utf-8",errors="replace")
+          lines=text.splitlines()
+          repo_path=re.compile(r"(/home/runner/work/cml/cml/|external/sens/|wsm-my-lisp/|contracts/|\.git/modules/external/sens)")
+          selected=[line for line in lines if repo_path.search(line)]
+          output=(root/"runtime-trace-runner.stdout-stderr.txt").read_text(errors="replace")
+          summary=[line.strip() for line in output.splitlines() if "test result:" in line]
+          runner=(root/"seed-v0-c0-runner.bin").read_bytes()
+          report={
+            "schema":"nano-sens-runtime-file-process-trace/1",
+            "status":"OBSERVED_DYNAMIC_RUNTIME_EVENTS_NOT_A_MINIMUM_CLOSURE_PROOF",
+            "strace_version":sys.argv[2],
+            "runner_sha256":hashlib.sha256(runner).hexdigest(),
+            "trace_sha256":hashlib.sha256(trace).hexdigest(),
+            "trace_bytes":len(trace),
+            "trace_line_count":len(lines),
+            "execve_event_count":sum("execve(" in line for line in lines),
+            "file_event_count":sum(any(token in line for token in ("openat(","openat2(","newfstatat(","statx(","access(","readlink(")) for line in lines),
+            "repository_path_event_count":len(selected),
+            "repository_path_events_sha256":hashlib.sha256(("\n".join(selected)+"\n").encode()).hexdigest(),
+            "runner_test_summary":summary,
+            "size_metric_impact":"none; trace is audit-only and not an input counted in nano-sens-size-report/1",
+            "scope_note":"Trace follows the frozen lib-test runner and its child commands, including nested Cargo/Git/GCC. It records observed system-call events; it is not a proof of minimality and should be interpreted alongside the pinned static source census."
+          }
+          # Build a per-run census of successful, read-capable openat calls.
+          # Pair unfinished/resumed syscall lines; keep it observational, not a
+          # proof that unobserved files/platform paths are unnecessary.
+          import os
+          import subprocess
+          from collections import defaultdict
+          workspace=Path.cwd().resolve()
+          sens_root=workspace/"external/sens"
+          wsm_root=workspace/"wsm-my-lisp"
+          def git_tree_index(repo):
+            proc=subprocess.run(["git","-C",str(repo),"ls-tree","-r","-l","HEAD"],capture_output=True,text=True,check=True)
+            index={}
+            for row in proc.stdout.splitlines():
+              if "\t" not in row: continue
+              left,rel=row.split("\t",1)
+              fields=left.split()
+              if len(fields)>=4 and fields[1]=="blob":
+                try: size=int(fields[3])
+                except ValueError: continue
+                index[rel]={"git_blob_sha1":fields[2],"git_blob_bytes":size}
+            return index
+          # Nested repositories must be matched before the CML root.
+          repo_trees={
+            "sens":(sens_root,git_tree_index(sens_root)),
+            "wsm-my-lisp":(wsm_root,git_tree_index(wsm_root)),
+            "cml":(workspace,git_tree_index(workspace))
+          }
+          pending={}
+          opened={}
+          def finish_open(pid,call,args,result):
+            if result.strip().startswith("-1") or re.search(r"=\s*-1\b",result): return
+            m=re.search(r'(?:AT_FDCWD|-?\d+)(?:<([^>]+)>)?,\s*"((?:[^"\\]|\\.)*)",\s*([^,)]*)',args)
+            if not m: return
+            base=m.group(1)
+            rel=m.group(2).replace("\\\\","\\").replace('\\"','"')
+            flags=m.group(3)
+            if "O_DIRECTORY" in flags or "O_WRONLY" in flags or "O_CREAT" in flags or "O_TRUNC" in flags or "O_TMPFILE" in flags:
+              return
+            # openat2 prints flags inside the struct open_how.
+            if call!="openat2" and not any(flag in flags for flag in ("O_RDONLY","O_RDWR","O_PATH")):
+              return
+            fm=re.search(r'=\s*\d+<([^>]+)>',result)
+            if fm:
+              absolute=os.path.normpath(fm.group(1))
+            else:
+              target=rel if rel.startswith("/") else (os.path.join(base,rel) if base else None)
+              if not target: return
+              absolute=os.path.normpath(target)
+            try:
+              relative=Path(absolute).relative_to(workspace).as_posix()
+            except ValueError:
+              return
+            target_path=Path(absolute)
+            if not target_path.is_file(): return
+            record=opened.setdefault(relative,{"open_event_count":0,"open_flags":[]})
+            record["open_event_count"]+=1
+            if flags and flags not in record["open_flags"]: record["open_flags"].append(flags)
+          for line in lines:
+            lm=re.match(r"\s*(\d+)\s+(.*)",line)
+            if not lm: continue
+            pid,body=lm.group(1),lm.group(2)
+            um=re.match(r"(openat2?)\((.*)<unfinished \.\.\.>$",body)
+            if um:
+              pending[(pid,um.group(1))]=um.group(2)
+              continue
+            sm=re.match(r"(openat2?)\((.*)\)\s*=\s*(.*)$",body)
+            if sm:
+              call,args,result=sm.group(1),sm.group(2),sm.group(3)
+              finish_open(pid,call,args,result)
+              continue
+            rm=re.match(r"<\.\.\.\s+(openat2?)\s+resumed>\)(.*)$",body)
+            if rm:
+              call,result=rm.group(1),rm.group(2)
+              args=pending.pop((pid,call),None)
+              if args: finish_open(pid,call,args,result)
+          file_entries=[]
+          vendor_active={"serde","serde_core","serde_derive","proc-macro2","quote","syn","unicode-ident"}
+          for rel,record in sorted(opened.items()):
+            file_path=workspace/rel
+            data=file_path.read_bytes()
+            entry={
+              "path":rel,
+              "bytes_at_trace_end":len(data),
+              "content_sha256_at_trace_end":hashlib.sha256(data).hexdigest(),
+              "open_event_count":record["open_event_count"],
+              "open_flags":sorted(record["open_flags"])
+            }
+            pin=None
+            for repo_name,(repo,index) in repo_trees.items():
+              try:
+                repo_relative=file_path.relative_to(repo).as_posix()
+              except ValueError:
+                continue
+              entry["repository"]=repo_name
+              pin=index.get(repo_relative)
+              if pin:
+                entry.update(pin)
+                entry["tracked_at_pinned_head"]=True
+                blob_sha1=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
+                entry["matches_pinned_git_blob"]=blob_sha1==pin["git_blob_sha1"]
+              else:
+                entry["tracked_at_pinned_head"]=False
+                entry["classification"]="git_metadata_or_generated_or_untracked_path"
+              break
+            if rel.startswith("external/sens/vendor/"):
+              parts=rel[len("external/sens/vendor/"):].split("/")
+              package=parts[0] if parts else ""
+              suffix="/".join(parts[1:])
+              if package in vendor_active:
+                entry["vendor_classification"]="one_of_seven_selected_Cargo_dependency_package_trees"
+              elif suffix in ("Cargo.toml",".cargo-checksum.json"):
+                entry["vendor_classification"]="Cargo_vendor_source_discovery_metadata"
+              else:
+                entry["vendor_classification"]="other_observed_vendor_path"
+            file_entries.append(entry)
+          path_names="\n".join(e["path"] for e in file_entries)+"\n"
+          sens_vendor_index=repo_trees["sens"][1]
+          vendor_tree=[(name,meta) for name,meta in sens_vendor_index.items() if name.startswith("vendor/")]
+          vendor_roots=sorted({name.split("/")[1] for name,_ in vendor_tree})
+          vendor_metadata=[(name,meta) for name,meta in vendor_tree if name.endswith("/Cargo.toml") or name.endswith("/.cargo-checksum.json")]
+          vendor_entries=[e for e in file_entries if e["path"].startswith("external/sens/vendor/")]
+          vendor_active_files=[e for e in vendor_entries if e.get("vendor_classification")=="one_of_seven_selected_Cargo_dependency_package_trees"]
+          vendor_discovery=[e for e in vendor_entries if e.get("vendor_classification")=="Cargo_vendor_source_discovery_metadata"]
+          vendor_report={
+            # Обчислюється, а не вписано: статичне значення вже одного разу розійшлося
+            # з фактичним підмодулем після руху піна.
+            "source_commit":subprocess.run(["git","-C",str(sens_root),"rev-parse","HEAD"],capture_output=True,text=True,check=True).stdout.strip(),
+            "vendor_root_count":len(vendor_roots),
+            "vendor_tracked_file_count":len(vendor_tree),
+            "vendor_tracked_bytes":sum(meta["git_blob_bytes"] for _,meta in vendor_tree),
+            "all_vendor_roots_Cargo_manifest_and_checksum_files":{
+              "file_count":len(vendor_metadata),
+              "git_tracked_bytes":sum(meta["git_blob_bytes"] for _,meta in vendor_metadata),
+              "meaning":"Cargo successfully opened Cargo.toml and .cargo-checksum.json for all vendor roots in this observed cargo run."
+            },
+            "observed_read_candidates":{
+              "all_vendor_paths":len(vendor_entries),
+              "all_vendor_bytes_at_trace_end":sum(e["bytes_at_trace_end"] for e in vendor_entries),
+              "active_seven_dependency_package_files":len(vendor_active_files),
+              "active_seven_dependency_package_git_bytes":sum(e.get("git_blob_bytes",e["bytes_at_trace_end"]) for e in vendor_active_files),
+              "vendor_source_discovery_metadata_files":len(vendor_discovery),
+              "vendor_source_discovery_metadata_git_bytes":sum(e.get("git_blob_bytes",e["bytes_at_trace_end"]) for e in vendor_discovery)
+            },
+            "limitation":"Dynamic observation of this successful run, not proof that unobserved platform/feature inputs are unnecessary. Full vendor footprint is external checkout metadata; observed paths are counted separately."
+          }
+          path_census={
+            "schema":"nano-sens-runtime-file-open-path-census/1",
+            "status":"OBSERVED_SUCCESSFUL_FILE_OPENS_NOT_A_MINIMUM_CLOSURE_PROOF",
+            "runner_sha256":hashlib.sha256(runner).hexdigest(),
+            "pinned_revisions":{
+              "cml":subprocess.run(["git","rev-parse","HEAD"],capture_output=True,text=True,check=True).stdout.strip(),
+              "sens":subprocess.run(["git","-C","external/sens","rev-parse","HEAD"],capture_output=True,text=True,check=True).stdout.strip(),
+              "wsm-my-lisp":subprocess.run(["git","-C","wsm-my-lisp","rev-parse","HEAD"],capture_output=True,text=True,check=True).stdout.strip()
+            },
+            "unique_successful_repo_path_files":len(file_entries),
+            "path_set_sha256":hashlib.sha256(path_names.encode()).hexdigest(),
+            "files":file_entries,
+            "vendor_source_observation":vendor_report,
+            "scope_note":"Successful read-capable openat/openat2 file paths under three checked-out repositories. Git metadata and generated/untracked paths are classified separately. Directory enumeration, system/toolchain/shared-library files and unsuccessful path probes remain in the raw strace log; this census does not prove minimality."
+          }
+          (root/"runtime-file-open-path-census.json").write_text(json.dumps(path_census,indent=2)+"\n")
+          report["unique_successful_repo_path_files"]=len(file_entries)
+          report["repo_path_set_sha256"]=path_census["path_set_sha256"]
+          report["vendor_observation"]=vendor_report
+          (root/"runtime-file-process-trace-index.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps({k:v for k,v in report.items() if k not in ("runner_test_summary","scope_note")},indent=2))
+          matches=re.findall(r"test result: ok\. (\d+) passed; (\d+) failed", "\n".join(summary))
+          if not matches:
+            raise SystemExit("BLOCK: trace index has no successful test summary")
+          passed,failed=map(int,matches[-1])
+          if passed < 189 or failed != 0:
+            raise SystemExit(f"BLOCK: trace index test summary is {passed} passed / {failed} failed; requires >=189 and zero failures")
+          PY
+
+      - name: Record the isolated Cargo-home footprint outside the seed-size metric
+        if: always()
+        env:
+          SENS_SELFHOST_ARTIFACT_DIR: ${{ runner.temp }}/nano-sens-selfhost-artifacts
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$SENS_SELFHOST_ARTIFACT_DIR/bootstrap-input-manifest.txt"
+          import hashlib
+          import os
+          from pathlib import Path
+
+          root = Path(os.environ["CARGO_HOME"])
+          files = sorted(p for p in root.rglob("*") if p.is_file()) if root.exists() else []
+          total = 0
+          digest = hashlib.sha256()
+          for path in files:
+              rel = path.relative_to(root).as_posix()
+              size = path.stat().st_size
+              total += size
+              file_hash = hashlib.sha256()
+              with path.open("rb") as stream:
+                  for block in iter(lambda: stream.read(1024 * 1024), b""):
+                      file_hash.update(block)
+              digest.update(rel.encode("utf-8") + b"\\0")
+              digest.update(size.to_bytes(8, "big"))
+              digest.update(file_hash.digest())
+          print(f"cargo_home_file_count={len(files)}")
+          print(f"cargo_home_regular_file_bytes={total}")
+          print(f"cargo_home_relative_path_content_digest_sha256={digest.hexdigest()}")
+          print("cargo_home_footprint_role=separately measured dependency cache; not included in Nano-SENS runner ELF bytes or claimed minimum seed total")
+          PY
+
+      - name: Build pinned lineage and measure seed-v0
+        env:
+          SENS_SELFHOST_ARTIFACT_DIR: ${{ runner.temp }}/nano-sens-selfhost-artifacts
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          root = Path(os.environ["SENS_SELFHOST_ARTIFACT_DIR"])
+          def raw(name):
+              p = root / name
+              assert p.is_file() and p.stat().st_size > 0, f"missing/empty required witness: {name}"
+              return p.read_bytes()
+          def sha(data):
+              return hashlib.sha256(data).hexdigest()
+          def file_sha(path):
+              return sha(Path(path).read_bytes())
+          def command(*args):
+              return subprocess.check_output(args, text=True).strip()
+
+          c1_bin = raw("c1-executable.bin")
+          c2_bin = raw("c2-executable.bin")
+          c2_repeat_bin = raw("c2-repeat-executable.bin")
+          c1_src = raw("c1-source.c")
+          c2_src = raw("c2-source.c")
+          c0_expected = raw("c0-expected-artifact.bin")
+          c1_out = raw("c1-output-artifact.bin")
+          c2_out = raw("c2-output-artifact.bin")
+          raw("input-program.sw1")
+          raw("seed-v0-c0-runner.bin")
+          assert c1_bin == c2_bin == c2_repeat_bin, "C1/C2 executable bytes diverged"
+          assert c1_src == c2_src, "C1/C2 generated C source bytes diverged"
+          assert c0_expected == c1_out == c2_out, "C0/C1/C2 compiler-artifact bytes diverged"
+
+          sens_rev = command("git", "-C", "external/sens", "rev-parse", "HEAD")
+          cml_source_rev = command(
+              "git", "log", "-1", "--format=%H", "--",
+              "src/sens_c1_artifact.rs", "src/sens_current_lowering.rs", "src/sens_rich_bridge.rs"
+          )
+          target = command("gcc", "-dumpmachine")
+          gcc_version = command("gcc", "-dumpfullversion", "-dumpversion")
+          source = {
+              "sens_source_sha": sens_rev,
+              "compiler_nucleus_sha256": file_sha("external/sens/lib/compiler-nucleus.lisp"),
+              "language_contract_sha256": file_sha("external/sens/language-contract.lisp"),
+              "structural_law_projection_sha256": file_sha(
+                  "external/sens/knowledge/bija3-l1-l5-structure-projection.json"
+              ),
+          }
+          c1_sha, c2_sha = sha(c1_bin), sha(c2_bin)
+          c1_src_sha, c2_src_sha = sha(c1_src), sha(c2_src)
+          c1_out_sha, c2_out_sha = sha(c1_out), sha(c2_out)
+          report = {
+              "schema": "compiler-selfhost-lineage-report/1",
+              "status": "pass",
+              "source": source,
+              "c0": {
+                  "implementation_sha": cml_source_rev,
+                  "cml_sha": cml_source_rev,
+                  "backend": "CML Rust bootstrap + GCC C execution",
+                  "target": target,
+                  "abi_profile": "SW1+compiler-evidence-canonical/1",
+              },
+              "fresh_bootstrap": {
+                  "preexisting_c1_read": False,
+                  "preexisting_c2_read": False,
+                  "c0_produced_c1": True,
+                  "c1_produced_c2": True,
+              },
+              "generations": {
+                  "c1": {
+                      "produced": True, "executable": True,
+                      "artifact_sha256": c1_sha, "normalized_sha256": c1_src_sha,
+                  },
+                  "c2": {
+                      "produced": True, "executable": True,
+                      "artifact_sha256": c2_sha, "normalized_sha256": c2_src_sha,
+                  },
+              },
+              "equivalence": {
+                  "attempts": [
+                      {"method": "byte-identical-artifact", "status": "pass", "reason": None},
+                      {"method": "normalized-ir-or-artifact-identical", "status": "unavailable",
+                       "reason": "The stronger byte-identical criterion passed."},
+                      {"method": "canonical-lowering-and-executable-corpus-identical", "status": "unavailable",
+                       "reason": "A complete GAS/NASM golden corpus was not run by this witness."},
+                  ],
+                  "selected_method": "byte-identical-artifact",
+              },
+              "d8_admitted": False,
+              "legacy_core1_sid8_substitution": False,
+              "failure_category": None,
+              "evidence": {
+                  "cml_source_revision": cml_source_rev,
+                  "gcc_version": gcc_version,
+                  "gcc_target": target,
+                  "c1_c_source_sha256": c1_src_sha,
+                  "c2_c_source_sha256": c2_src_sha,
+                  "c1_executable_sha256": c1_sha,
+                  "c2_executable_sha256": c2_sha,
+                  "c1_executable_size": len(c1_bin),
+                  "c1_output_sha256": c1_out_sha,
+                  "c2_output_sha256": c2_out_sha,
+                  "c0_expected_artifact_sha256": sha(c0_expected),
+                  "source_equivalence": "byte-identical",
+                  "executable_equivalence": "byte-identical",
+                  "output_equivalence": "byte-identical",
+                  "c2_repeat_executable_sha256": sha(c2_repeat_bin),
+              },
+          }
+          (root / "compiler-selfhost-lineage-report.json").write_text(
+              json.dumps(report, sort_keys=True, indent=2) + "\n", encoding="utf-8"
+          )
+          print("FRESH_C0_C1_C2_LINEAGE_REPORT=PASS")
+          PY
+          git -C external/sens rev-parse HEAD > "$SENS_SELFHOST_ARTIFACT_DIR/sens-source-revision.txt"
+          git rev-parse HEAD > "$SENS_SELFHOST_ARTIFACT_DIR/cml-workflow-head.txt"
+
+      - name: Checkout pinned Nano-SENS measurement validators
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: juv4uk/sens
+          ref: 2f66fc07e1900d0bffa0847757f3498645303e76
+          path: nano-sens-measure-tools
+
+      - name: Validate lineage and measure seed-v0
+        env:
+          SENS_SELFHOST_ARTIFACT_DIR: ${{ runner.temp }}/nano-sens-selfhost-artifacts
+        run: |
+          root="$SENS_SELFHOST_ARTIFACT_DIR"
+          python3 nano-sens-measure-tools/scripts/validate-compiler-selfhost-lineage.py "$root/compiler-selfhost-lineage-report.json"
+          python3 nano-sens-measure-tools/scripts/measure-nano-sens-size.py --self-test
+          toolchain="$(rustc -Vv | tr '\n' ';') | cargo=$(cargo -V) | gcc=$(gcc -dumpfullversion -dumpversion) | ld=$(ld --version | head -n 1)"
+          python3 nano-sens-measure-tools/scripts/measure-nano-sens-size.py \
+            --seed "$root/seed-v0-c0-runner.bin" \
+            --seed-role "Operational seed-v0 candidate: pinned CML lib-test bootstrap runner, stripped of debug/symbol sections and GNU build-id; complete current CML library test corpus re-run after stripping (minimum 189 tests); not a minimum-size claim" \
+            --c1-executable "$root/c1-executable.bin" \
+            --c2-executable "$root/c2-executable.bin" \
+            --c1-static-executable "$root/c1-static-executable.bin" \
+            --c1-static-output "$root/c1-static-output-artifact.bin" \
+            --baseline-c1-output "$root/c1-output-artifact.bin" \
+            --lineage-report "$root/compiler-selfhost-lineage-report.json" \
+            --source-revision "$(git -C external/sens rev-parse HEAD)" \
+            --toolchain "$toolchain" \
+            --target "$(gcc -dumpmachine)" \
+            --abi-profile "SW1+compiler-evidence-canonical/1" \
+            --build-command "CML test runner built by locked cargo test; seed candidate normalized with objcopy --strip-all --remove-section=.note.gnu.build-id; stripped runner must pass the full current CML library test corpus (minimum 189); C1/C2 baseline GCC -Wl,--build-id=none -s; K1 static GCC -static -Wl,--build-id=none -s" \
+            --out "$root/nano-sens-size-report.json"
+
+      - name: Preserve selfhost lineage artifacts for 30 days
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nano-sens-selfhost-c2-executable-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.clean_run }}
+          path: ${{ runner.temp }}/nano-sens-selfhost-artifacts/
+          retention-days: 30
+          if-no-files-found: error
+
+  compare-two-clean-runs:
+    needs: c2-executable
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download the two 30-day evidence bundles
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: nano-sens-selfhost-c2-executable-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: artifacts
+          merge-multiple: false
+
+      - name: Require two independent clean runs to agree byte-for-byte
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          paths = sorted(Path("artifacts").glob("*/nano-sens-size-report.json"))
+          assert len(paths) == 2, f"expected exactly two fresh-run reports, got {len(paths)}"
+          raw = [p.read_bytes() for p in paths]
+          reports = [json.loads(b) for b in raw]
+          assert all(r.get("schema") == "nano-sens-size-report/1" for r in reports)
+          assert all(r.get("status") == "MEASURED_WITH_PINNED_SELFHOST_LINEAGE" for r in reports)
+          assert raw[0] == raw[1], "two clean-run Nano-SENS reports differ byte-for-byte"
+
+          # The compiler-generated dep-info census is a separate, observational
+          # input ledger. Require the normalized census to reproduce exactly too.
+          census_paths = sorted(Path("artifacts").glob("*/rustc-dep-info-input-census.json"))
+          assert len(census_paths) == 2, f"expected Rust dep-info census from both runs, got {len(census_paths)}"
+          census_raw = [p.read_bytes() for p in census_paths]
+          assert census_raw[0] == census_raw[1], "Rust dep-info input census differs across clean runs"
+          censuses = [json.loads(b) for b in census_raw]
+          assert all(c.get("schema") == "nano-sens-rustc-dep-info-input-census/1" for c in censuses)
+          assert all(c.get("status") == "OBSERVED_CARGO_DEP_INFO_INPUTS_NOT_A_MINIMUM_SEED_CLOSURE_PROOF" for c in censuses)
+          assert all(c.get("dep_info_parse_error_count") == 0 for c in censuses)
+          assert all(not c.get("pinned_blob_mismatches") for c in censuses)
+          result = {
+              "schema": "nano-sens-two-clean-runs-proof/1",
+              "status": "PASS",
+              "clean_runs": 2,
+              "identical_report_sha256": hashlib.sha256(raw[0]).hexdigest(),
+              "seed_sha256": reports[0]["seed_artifact"]["sha256"],
+              "seed_file_bytes": reports[0]["seed_artifact"]["file_bytes"],
+              "c1_executable_sha256": reports[0]["c1_executable"]["sha256"],
+              "c1_executable_file_bytes": reports[0]["c1_executable"]["file_bytes"],
+              "c2_executable_sha256": reports[0]["c2_executable"]["sha256"],
+              "c2_executable_file_bytes": reports[0]["c2_executable"]["file_bytes"],
+              "pinned_sens_source_sha": reports[0]["source"]["sens_source_sha"],
+              "pinned_lineage_report_sha256": reports[0]["source"]["lineage_report_sha256"],
+              "report_paths": [str(p) for p in paths],
+          }
+          # The active dependency graph is separate from the whole Cargo.lock
+          # feature universe. Require the same graph in both clean runs.
+          graph_proof = {}
+          for name in ("cml-active-cargo-tree.txt", "sens-xtask-active-cargo-tree.txt", "active-cargo-graph-digests.txt"):
+              graph_paths = sorted(Path("artifacts").glob(f"*/{name}"))
+              assert len(graph_paths) == 2, f"expected graph artifact {name} in both runs, got {len(graph_paths)}"
+              graph_raw = [p.read_bytes() for p in graph_paths]
+              assert graph_raw[0] == graph_raw[1], f"active Cargo graph differs between clean runs: {name}"
+              graph_proof[name] = hashlib.sha256(graph_raw[0]).hexdigest()
+          result["active_cargo_graphs"] = {"schema": "nano-sens-active-cargo-graphs/1", "byte_identical_across_runs": True, "sha256": graph_proof}
+          result["rustc_dep_info_census"] = {
+              "schema": "nano-sens-rustc-dep-info-census-proof/1",
+              "byte_identical_across_runs": True,
+              "sha256": hashlib.sha256(census_raw[0]).hexdigest(),
+              "dep_info_file_count": censuses[0]["dep_info_file_count"],
+              "unique_existing_regular_input_files": censuses[0]["unique_existing_regular_input_files"],
+              "unique_existing_regular_input_bytes_at_census": censuses[0]["unique_existing_regular_input_bytes_at_census"],
+              "unresolved_or_unreadable_dep_token_count": len(censuses[0]["unresolved_or_unreadable_dep_tokens"]),
+              "by_classification": censuses[0]["by_classification"],
+              "scope": "observed compiler inputs; not a minimum seed closure or a seed-size total"
+          }
+          Path("nano-sens-two-clean-runs-proof.json").write_text(
+              json.dumps(result, sort_keys=True, indent=2) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(result, sort_keys=True))
+          PY
+
+      - name: Preserve two-run measurement proof for 30 days
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nano-sens-seed-v0-two-clean-runs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            nano-sens-two-clean-runs-proof.json
+            artifacts/*/compiler-selfhost-lineage-report.json
+            artifacts/*/nano-sens-size-report.json
+            artifacts/*/bootstrap-input-manifest.txt
+            artifacts/*/rustc-dep-info-input-census.json
+          retention-days: 30
+          if-no-files-found: error

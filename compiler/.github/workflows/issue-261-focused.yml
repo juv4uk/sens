@@ -1,0 +1,42 @@
+name: Issue 261 focused FPGA Sid8 dispatch
+
+on:
+  pull_request:
+    paths:
+      - src/compiler.rs
+      - tests/compiler_test.rs
+      - tests/registry_driven_canon_callables_test.rs
+      - .github/workflows/issue-261-focused.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          token: ${{ secrets.SUBMODULE_READ_TOKEN || secrets.SENS_READ_TOKEN }}
+          path: cml
+          submodules: recursive
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          token: ${{ secrets.SUBMODULE_READ_TOKEN || secrets.SENS_READ_TOKEN }}
+          repository: juv4uk/fpga-lisp
+          ref: d1cb7eb79f675e8f2cc128c3b12918d6b08b9413
+          path: fpga-lisp
+      - uses: dtolnay/rust-toolchain@c45f46d541e3dc26a86abfd256b18729ac90892f # 1.99.0
+      - name: Require Icarus Verilog
+        run: |
+          command -v iverilog
+          iverilog -V | head -n 1
+      - name: FPGA compiler regression
+        working-directory: cml
+        run: cargo test --test compiler_test -- --nocapture
+      - name: Registry callable parity
+        working-directory: cml
+        run: cargo test --test registry_driven_canon_callables_test -- --nocapture
