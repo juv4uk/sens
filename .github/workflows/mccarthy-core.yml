@@ -1,0 +1,38 @@
+name: Ядро на асемблері (mccarthy-core)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mccarthy-core/**"
+      - "lib/domains/programs/**"
+      - ".github/workflows/mccarthy-core.yml"
+  pull_request:
+    paths:
+      - "mccarthy-core/**"
+      - "lib/domains/programs/**"
+      - ".github/workflows/mccarthy-core.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ядро з таблицями доменів проти відповідей sens
+        run: bash mccarthy-core/tests/sens-ladder/run.sh
+      - name: Набори самого ядра
+        # closeout прив'язаний до процесора власника (i5-6400), тут не запускається.
+        run: |
+          fail=0
+          for run in mccarthy-core/tests/*/run.sh; do
+            name="$(basename "$(dirname "$run")")"
+            [ "$name" = closeout ] && continue
+            [ "$name" = sens-ladder ] && continue
+            bash "$run" || { echo "::error::набір $name не пройшов"; fail=1; }
+          done
+          exit "$fail"

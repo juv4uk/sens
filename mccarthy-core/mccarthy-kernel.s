@@ -4443,7 +4443,7 @@ d3_load:
     mov     (%rax), %rdi
     call    d3_read_table
     movq    $NIL_SYM, d3_names(%rip)
-.d3_ld_names:                      /* файл слів: форми (слово ()) по порядку */
+.d3_ld_names:                      /* файл слів: (функція () (слово ())) по порядку */
     call    d3_token
     test    %rax, %rax
     jz      .d3_ld_rev
@@ -4453,6 +4453,9 @@ d3_load:
     call    d3_form
     test    $3, %rax
     jnz     .d3_f_bad
+    mov     8(%rax), %rax          /* (() (слово ())) */
+    mov     8(%rax), %rax          /* ((слово ())) */
+    mov     (%rax), %rax           /* (слово ()) */
     mov     (%rax), %rdi
     mov     d3_names(%rip), %rsi
     call    cons
