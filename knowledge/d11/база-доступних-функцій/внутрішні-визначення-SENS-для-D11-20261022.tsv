@@ -1171,3 +1171,17 @@ fn	tests/semantic/meta-eval-lexical-shadow-d1-law.lisp		family/невідомо	
 підсумувати	examples/wirth-graph/count-lines.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
 врахувати	examples/wirth-graph/count-lines.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
 записати-день	examples/wirth-graph/count-lines.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+
+поділити-за-знаком	examples/wirth-graph/draw-graph.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+частини	examples/wirth-graph/draw-graph.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+зшити	examples/wirth-graph/draw-graph.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+відрізок	examples/wirth-graph/draw-graph.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+зсув	examples/wirth-graph/draw-graph.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+стовпець	examples/wirth-graph/draw-graph.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+намалювати-стовпець	examples/wirth-graph/draw-graph.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+стовпці	examples/wirth-graph/draw-graph.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+ширина	examples/wirth-graph/draw-graph.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+поділка	examples/wirth-graph/draw-graph.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+легенда	examples/wirth-graph/draw-graph.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+картинка	examples/wirth-graph/draw-graph.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+записати-графік	examples/wirth-graph/draw-graph.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
