@@ -41,7 +41,7 @@ if ! printf '(відобразити-середовище)\n' | timeout 45s "$cl
   cat "$tmp/reflection.err" >&2
   exit 1
 fi
-if grep -Eq 'Помилка (REPL/T5M|завантаження|виконання)|unknown Text7 binding|#t7:' "$tmp/reflection.out" "$tmp/reflection.err" || ! grep -Fq 'БУДЬ-ЯКЕ?' "$tmp/reflection.out"; then
+if grep -Eq 'Помилка (REPL/T5M|завантаження|виконання)|unknown Text7 binding|#t7:' "$tmp/reflection.out" "$tmp/reflection.err" || ! grep -Fq 'ІСНУЄ-ЗБІГ?' "$tmp/reflection.out"; then
   printf 'REGRESSION identity=D8:11100111 expected=surface-names actual=wire-tokens\n' >&2
   exit 1
 fi
