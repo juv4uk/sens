@@ -3,8 +3,8 @@
 """Інструмент, не мовний тест: рядки (def …) таблиць драбини -> програми SENS.
 
   domain-tables-to-programs.py                 перезаписати lib/domains/programs/dN.lisp
-  domain-tables-to-programs.py --verify SENS   виконати програми в SENS і звірити
-        кожен селектор із еталоном, виведеним з LISP-імені (CDAAR тощо)
+  domain-tables-to-programs.py --verify SENS   викликати кожен селектор у SENS за самою назвою
+        (таблиця має підключитися сама) і звірити із еталоном, виведеним з LISP-імені (CDAAR тощо)
 """
 import io, itertools, pathlib, re, subprocess, sys
 
@@ -56,7 +56,7 @@ def verify(binary):
         if not checks:
             continue
         mutant = checks[0].split()[1][1:]
-        text = program(n) + head + "\n".join(checks) + f"\n(однакові? ({mutant} дерево) дерево)\n"
+        text = head + "\n".join(checks) + f"\n(однакові? ({mutant} дерево) дерево)\n"
         out = subprocess.run([binary], input=text.encode(), capture_output=True, timeout=600).stdout
         answers = [a.strip().lower() for a in out.decode("utf-8", "replace").splitlines()
                    if a.strip().lower() in ("так", "ні", "1", "0")]

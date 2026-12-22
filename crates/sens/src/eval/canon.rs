@@ -698,7 +698,8 @@ pub(crate) fn invoke_domain_identity(
     span: Span,
 ) -> Result<Value, LanguageError> {
     if let CoreDomainIdentity::D9(_) = identity {
-        if let Some(result) = super::selector_law::invoke(identity.into(), args, span) {
+        if let Some(result) = super::selector_law::invoke(identity.into(), args, environment, span)
+        {
             return result;
         }
         let domain_identity = crate::DomainIdentity::from(identity);
@@ -738,7 +739,7 @@ pub(crate) fn invoke_domain_identity(
     if let Some(result) = invoke_d4_eval(identity, args, environment, span) {
         return result;
     }
-    if let Some(result) = super::selector_law::invoke(identity.into(), args, span) {
+    if let Some(result) = super::selector_law::invoke(identity.into(), args, environment, span) {
         return result;
     }
 
@@ -964,8 +965,13 @@ mod d9_admission_agreement_tests {
     fn the_admitted_mechanism_set_has_exactly_seven_members() {
         // Коментар у `has_d9_mechanism` каже «сім ратифікованих D9-механізмів».
         // Якщо число зміниться, це мусить бути свідомим рішенням.
-        let admitted = (0..512u16).filter(|bits| has_d9_mechanism(d9(*bits))).count();
-        assert_eq!(admitted, 7, "ратифікований набір механізмів D9 мусить містити сім кодів");
+        let admitted = (0..512u16)
+            .filter(|bits| has_d9_mechanism(d9(*bits)))
+            .count();
+        assert_eq!(
+            admitted, 7,
+            "ратифікований набір механізмів D9 мусить містити сім кодів"
+        );
     }
 
     #[test]
@@ -976,7 +982,9 @@ mod d9_admission_agreement_tests {
         let carriers = (0..512u16)
             .filter(|bits| d9(*bits).core_operation().is_some())
             .count();
-        let mechanisms = (0..512u16).filter(|bits| has_d9_mechanism(d9(*bits))).count();
+        let mechanisms = (0..512u16)
+            .filter(|bits| has_d9_mechanism(d9(*bits)))
+            .count();
         assert!(
             carriers > mechanisms,
             "носіїв ({carriers}) мусить бути більше за механізми ({mechanisms})"

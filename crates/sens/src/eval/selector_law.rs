@@ -1,65 +1,110 @@
-//! Production mechanism for the ratified CAR/CDR selector generator law.
+//! CAR/CDR selector family. Semantic authority: #3202 / #2055.
 //!
-//! Semantic authority: #3202 / #2055.
-//!
-//! One recursive law for ratified selector-family residents in D3-D6, D8-D10.
-//! D3 roots 100 (CAR) and 011 (CDR); each appended 0 means compose
-//! CAR inside the parent, and each appended 1 means compose CDR.
-//! D7 is keyboard data, never a selector rung. The D8-D10 residents already
-//! have these exact family coordinates in the owner-ratified domain tables.
-//! Neither occupancy outside these two prefix families nor future D11 proposals
-//! acquires a callable mechanism from this law.
-//!
-//! This law is family-local. It does not create a universal suffix meaning.
-//! D7 and widths outside the ratified family fail closed.
+//! The core is D1-D3 (owner, 22.12.2026): `100` перше and `011` решта stay
+//! here. Every wider resident (D4-D6, D8-D10) is executed by the SENS definition from its
+//! domain table program, `lib/domains/programs/dN.sens`, loaded on first use.
+//! Rust only recognises the family shape; it no longer composes the steps.
 
-use super::special_forms;
-use crate::{DomainIdentity, ErrorKind, LanguageError, Span, Value};
+use super::{closures, special_forms};
+use crate::{
+    binary_bootstrap, canonical_reader::text7_atom,
+    semantic_registry::exact_uk_callable_for_source_head, text7_projection::render_text7,
+    DomainIdentity, Environment, ErrorKind, ExprKind, LanguageError, Span, Text7Layout, Value,
+};
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Step {
-    Car,
-    Cdr,
-}
-
-/// Decode only the exact-width, ratified selector shape. No temporary
-/// instruction array: the suffix bits already encode the execution order.
-fn decode(identity: DomainIdentity) -> Option<(Step, u16, usize)> {
+/// Decode only the exact-width, ratified selector shape.
+fn decode(identity: DomainIdentity) -> Option<u16> {
     let width = identity.width();
-    // W7 belongs to D7 text; W11 is research only. Nothing is inferred
-    // about other domain families merely from suffix similarity.
+    // W7 belongs to D7 text; W11 has no coordinate here.
     if !matches!(width, 3..=6 | 8..=10) {
         return None;
     }
-
-    let payload = identity.packed_bits();
-    let root = match payload >> (width - 3) {
-        0b100 => Step::Car,
-        0b011 => Step::Cdr,
-        _ => return None,
-    };
-    Some((root, payload, width - 3))
+    let root = identity.packed_bits() >> (width - 3);
+    matches!(root, 0b100 | 0b011).then_some(root)
 }
 
 pub(crate) fn is_selector(identity: DomainIdentity) -> bool {
     decode(identity).is_some()
 }
 
-#[inline]
-fn select(step: Step, value: &Value, span: Span) -> Result<&Value, LanguageError> {
-    // Спільний з D3 механізм: без проміжного клону і без panic на атомі.
-    match step {
-        Step::Car => special_forms::car_ref(value, span),
-        Step::Cdr => special_forms::cdr_ref(value, span),
+/// Evaluate every definition of one width's table program and keep the closures
+/// by the exact identity its name lowers to. Closures see only the session root.
+fn load_width(width: usize, environment: &Environment, span: Span) -> Result<(), LanguageError> {
+    let Some(program) = binary_bootstrap::selector_program(width) else {
+        return Ok(());
+    };
+    let root = environment.session_root();
+    for form in program?.forms() {
+        let ExprKind::DomainCall(_, parts) = &form.kind else {
+            continue;
+        };
+        let [name, definition] = &parts[..] else {
+            continue;
+        };
+        // Ім'я у фізичній програмі або вже є адресою, або це D7-слово; тоді
+        // адресу дає українська проєкція, як для голови виклику.
+        let identity = match &name.kind {
+            ExprKind::DomainIdentity(identity) => Some(*identity),
+            ExprKind::Sid(core) => Some(DomainIdentity::from(*core)),
+            _ => text7_atom(name)
+                .and_then(|text| render_text7(&text, Text7Layout::Uk).ok())
+                .and_then(|uk| exact_uk_callable_for_source_head(&uk)),
+        };
+        let Some(identity) = identity.filter(|identity| identity.width() == width) else {
+            return Err(LanguageError::new(
+                ErrorKind::InvalidForm,
+                format!("domain table D{width}: {name:?} has no exact identity"),
+                span,
+            ));
+        };
+        let value = super::evaluate(definition, &root)?;
+        root.keep_table_selector(identity, value);
     }
+    Ok(())
+}
+
+/// Підключення за назвою: коли ім'я невідоме, а таблиця Д8 чи Д11 його
+/// означує, виконується лише це одне означення й зв'язується в корені сесії.
+pub(super) fn connect_by_name(
+    wanted: &str,
+    environment: &Environment,
+) -> Result<Option<Value>, LanguageError> {
+    // Дешевий відсів: інші невідомі назви не змушують читати таблиці.
+    if !wanted.starts_with("перше-") && !wanted.starts_with("решта-") {
+        return Ok(None);
+    }
+    let root = environment.session_root();
+    for width in [8, 11] {
+        let Some(program) = binary_bootstrap::selector_program(width) else {
+            continue;
+        };
+        for form in program?.forms() {
+            let ExprKind::DomainCall(_, parts) = &form.kind else {
+                continue;
+            };
+            let [name, definition] = &parts[..] else {
+                continue;
+            };
+            let matches = text7_atom(name)
+                .and_then(|text| render_text7(&text, Text7Layout::Uk).ok())
+                .is_some_and(|uk| uk == wanted);
+            if matches {
+                let value = super::evaluate(definition, &root)?;
+                root.define(wanted, value.clone());
+                return Ok(Some(value));
+            }
+        }
+    }
+    Ok(None)
 }
 
 pub(super) fn invoke(
     identity: DomainIdentity,
     args: &[Value],
+    environment: &Environment,
     span: Span,
 ) -> Option<Result<Value, LanguageError>> {
-    let (root, payload, suffix_len) = decode(identity)?;
+    let root = decode(identity)?;
 
     if args.len() != 1 {
         return Some(Err(LanguageError::new(
@@ -72,38 +117,26 @@ pub(super) fn invoke(
         )));
     }
 
-    // Lisp selector composition executes the rightmost step first. Those
-    // steps are precisely the low-order payload bits; the D3 root runs last.
-    // The first step borrows the argument directly instead of allocating an
-    // unnecessary clone of the complete input list.
-    let first = if suffix_len == 0 {
-        root
-    } else if payload & 1 == 0 {
-        Step::Car
-    } else {
-        Step::Cdr
-    };
-    let mut value = match select(first, &args[0], span) {
-        Ok(value) => value,
-        Err(error) => return Some(Err(error)),
-    };
-    for shift in 1..suffix_len {
-        let step = if (payload >> shift) & 1 == 0 {
-            Step::Car
+    if identity.width() == 3 {
+        let step = if root == 0b100 {
+            special_forms::car_ref(&args[0], span)
         } else {
-            Step::Cdr
+            special_forms::cdr_ref(&args[0], span)
         };
-        value = match select(step, value, span) {
-            Ok(value) => value,
-            Err(error) => return Some(Err(error)),
-        };
+        return Some(step.cloned());
     }
-    if suffix_len != 0 {
-        value = match select(root, value, span) {
-            Ok(value) => value,
-            Err(error) => return Some(Err(error)),
-        };
+
+    if environment.table_selector(identity).is_none() {
+        if let Err(error) = load_width(identity.width(), environment, span) {
+            return Some(Err(error));
+        }
     }
-    // Єдиний клон — кінцеве значення, а не кожен проміжний вузол шляху.
-    Some(Ok(value.clone()))
+    Some(match &environment.table_selector(identity) {
+        Some(Value::Closure(closure)) => closures::apply_values(closure.clone(), args, span),
+        _ => Err(LanguageError::new(
+            ErrorKind::InvalidForm,
+            format!("{identity}: no definition in its domain table program"),
+            span,
+        )),
+    })
 }

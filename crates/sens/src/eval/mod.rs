@@ -326,7 +326,7 @@ pub(crate) fn invoke_value(
         Value::DomainIdentity(identity) => {
             // D8–D10 селектори — одна сім'я точного закону. D9 не має
             // втрачати свій закон при приведенні до CoreDomainIdentity.
-            if let Some(result) = selector_law::invoke(*identity, arguments, span) {
+            if let Some(result) = selector_law::invoke(*identity, arguments, environment, span) {
                 return result;
             }
             if let Some(core_identity) = identity.core_operation() {
@@ -502,6 +502,9 @@ pub(crate) fn evaluate_step(
             if let Some(identity) = crate::semantic_registry::d1_value_for_uk_surface(symbol) {
                 return Ok(EvalStep::Value(Value::DomainIdentity(identity)));
             }
+            if let Some(value) = selector_law::connect_by_name(symbol, environment)? {
+                return Ok(EvalStep::Value(value));
+            }
             Err(LanguageError::new(
                 ErrorKind::UnknownSymbol,
                 format!("unknown symbol · nevidomyi symvol · unbekanntes Symbol: {symbol}"),
@@ -646,6 +649,15 @@ fn evaluate_list(
                     capabilities::dispatch_capability(name, &items[1..], environment, span)
                 {
                     return result;
+                }
+            }
+            if let Some(name) = surface.as_deref() {
+                if selector_law::connect_by_name(name, environment)?.is_some() {
+                    let head = Expr {
+                        kind: ExprKind::Symbol(name.into()),
+                        span: items[0].span,
+                    };
+                    return dispatch_call(None, None, Some(&head), &items[1..], environment, span);
                 }
             }
             return Err(LanguageError::new(
@@ -878,7 +890,7 @@ pub(super) fn apply_exact_domain_value(
         for argument in arguments {
             values.push(evaluate(argument, environment)?);
         }
-        return selector_law::invoke(*identity, &values, span)
+        return selector_law::invoke(*identity, &values, environment, span)
             .expect("exact selector family was checked above")
             .map(EvalStep::Value);
     }
@@ -994,7 +1006,7 @@ fn dispatch_call(
         for argument in arguments {
             values.push(evaluate(argument, environment)?);
         }
-        return selector_law::invoke(identity, &values, span)
+        return selector_law::invoke(identity, &values, environment, span)
             .expect("unique ratified D6-D10 selector head")
             .map(EvalStep::Value);
     }
