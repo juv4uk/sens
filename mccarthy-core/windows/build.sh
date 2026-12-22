@@ -6,6 +6,8 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 core="$here/.."
 out="${1:-$core/mccarthy-kernel.exe}"
+# KERNEL_SRC -- інший текст ядра (наприклад з меншою купою для тестів).
+src="${KERNEL_SRC:-$core/mccarthy-kernel.s}"
 tables="$(cd "$core/../lib/domains/programs" && pwd -W 2>/dev/null || pwd)"
 stack=536870912
 tmp="$(mktemp -d)"
@@ -18,7 +20,7 @@ for name in printf fprintf snprintf fopen fread fclose fflush fgets exit \
 done
 
 zig cc -target x86_64-windows-gnu -c -x assembler-with-cpp -Dmain=kernel_main \
-    "${rename[@]}" "$core/mccarthy-kernel.s" -o "$tmp/kernel.obj"
+    "${rename[@]}" "$src" -o "$tmp/kernel.obj"
 zig cc -target x86_64-windows-gnu -O1 -c "-DSTACK_BYTES=${stack}ULL" \
     "-DSENS_TABLES_DEFAULT=\"$tables\"" "$here/shim.c" -o "$tmp/shim.obj"
 zig cc -target x86_64-windows-gnu -s "$tmp/kernel.obj" "$tmp/shim.obj" \

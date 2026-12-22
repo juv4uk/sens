@@ -57,3 +57,4 @@ docs/archive.bak/
 crates/my-lisp-host/
 # Тимчасова робоча нотатка двочастинного COND, не частина authority.
 docs/cond_two_part.md
+mccarthy-core/mccarthy-kernel.exe

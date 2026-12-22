@@ -9,7 +9,12 @@ cd "$(dirname "$0")"
 root="$(cd ../.. && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-gcc -no-pie -O0 -s -o "$tmp/kernel" "$root/mccarthy-kernel.s"
+# KERNEL -- уже зібране ядро (Windows: windows/build.sh); інакше збирає gcc.
+kernel="${KERNEL:-}"
+if [ -z "$kernel" ]; then
+    kernel="$tmp/kernel"
+    gcc -no-pie -O0 -s -o "$kernel" "$root/mccarthy-kernel.s"
+fi
 export SENS_TABLES="${SENS_TABLES:-$root/../lib/domains/programs}"
 n=0 pass=0 fail=0
 exec 3< cases.expected
@@ -18,7 +23,7 @@ while IFS= read -r words; do
     n=$((n + 1))
     printf '%s\n' "${words%$'\r'}" > "$tmp/case"
     status=0
-    got="$(timeout 10 "$tmp/kernel" "$tmp/case" 2>/dev/null)" || status=$?
+    got="$(timeout 10 "$kernel" "$tmp/case" 2>/dev/null)" || status=$?
     # 3 -- названа умова ядра; будь-який інший ненульовий код є збоєм.
     if [ "$status" = 3 ]; then got="ПОМИЛКА"; elif [ "$status" != 0 ]; then got="ЗБІЙ код $status"; fi
     if [ "$got" = "${want%$'\r'}" ]; then
