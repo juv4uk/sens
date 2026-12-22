@@ -1160,3 +1160,14 @@ fn	tests/semantic/meta-eval-lexical-shadow-d1-law.lisp		family/невідомо	
 довести-точне-додавання-д5	tests/semantic/першокласне-додавання-д5.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
 приклад-для-решти-першого	tests/semantic/решта-першого-закон-укр.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
 приклад-складених-селекторів	tests/semantic/складені-селектори-четвертого-домену-укр.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+
+рядків-у-тексті	examples/wirth-graph/count-lines.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+поділити-на-рядки	examples/wirth-graph/count-lines.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+рядків-у-файлі	examples/wirth-graph/count-lines.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+цифра-текстом	examples/wirth-graph/count-lines.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+цифри-за-розрядами	examples/wirth-graph/count-lines.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+цифри	examples/wirth-graph/count-lines.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+через-пробіл	examples/wirth-graph/count-lines.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+підсумувати	examples/wirth-graph/count-lines.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+врахувати	examples/wirth-graph/count-lines.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
+записати-день	examples/wirth-graph/count-lines.lisp		family/невідомо	КАНДИДАТ (не ратифіковано)		так	ні			
