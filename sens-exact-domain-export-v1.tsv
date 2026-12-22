@@ -6,13 +6,13 @@ D2	01	2	закрити	закрити	samāpana	close			owner-ratified	contracts
 D2	10	2	відкрити	відкрити	udghāṭana	open			owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d2.lisp:11
 D2	11	2	крапка	крапка	bindu	dot			owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d2.lisp:12
 D3	000	3							owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d3.lisp:9
-D3	001	3	як-є	як-є	svarūpa	quote	QUOTE	'	owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d3.lisp:10
-D3	010	3	атом?	атом?	aṇu	atom?	ATOM	.?	owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d3.lisp:11
-D3	011	3	решта	решта	śeṣa	cdr	CDR	:р	owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d3.lisp:12
-D3	100	3	перше	перше	ādi	car	CAR	:п	owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d3.lisp:13
-D3	101	3	тотожне?	тотожне?	abheda	eq?	EQ	=?	owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d3.lisp:14
-D3	110	3	за-умовою	за-умовою	krama	cond	COND	?:	owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d3.lisp:15
-D3	111	3	сполучити	сполучити	saṃyuj	cons	CONS	+:	owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d3.lisp:16
+D3	001	3	як-є	як-є	svarūpa	quote	QUOTE	'	owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d3.lisp:11
+D3	010	3	атом?	атом?	aṇu	atom?	ATOM	.?	owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d3.lisp:13
+D3	011	3	решта	решта	śeṣa	cdr	CDR	:р	owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d3.lisp:15
+D3	100	3	перше	перше	ādi	car	CAR	:п	owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d3.lisp:17
+D3	101	3	тотожне?	тотожне?	abheda	eq?	EQ	=?	owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d3.lisp:19
+D3	110	3	за-умовою	за-умовою	krama	cond	COND	?:	owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d3.lisp:21
+D3	111	3	сполучити	сполучити	saṃyuj	cons	CONS	+:	owner-ratified	contracts/bija3-l1-l5-ratification.lisp	#3202	2026-10-04	lib/domains/d3.lisp:23
 D4	0000	4	застосувати	застосувати	prayoga	apply	APPLY	№	owner-ratified	contracts/d4-bootstrap-ratification.lisp	#3272	2026-10-04	lib/domains/d4.lisp:9
 D4	0001	4	обчислити	обчислити	vicāraṇa	eval	EVAL	!	owner-ratified	contracts/d4-bootstrap-ratification.lisp	#3272	2026-10-04	lib/domains/d4.lisp:10
 D4	0010	4	функція	функція	phalana	lambda	LAMBDA		owner-ratified	contracts/d4-bootstrap-ratification.lisp	#3272	2026-10-04	lib/domains/d4.lisp:11
