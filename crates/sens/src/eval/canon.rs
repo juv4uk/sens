@@ -467,31 +467,6 @@ fn canonicalize_domain_result(
     ))
 }
 
-/// Compact-derived bootstrap laws ratified by Contract D4: NOT, NULL, LIST, APPEND.
-///
-/// These are bounded reference value-call mechanisms. NOT consumes and returns
-/// only exact D1 PredicateBit values; NULL checks structural EMPTY (Value::Nil).
-/// Neither law coerces Number 0/1, host Bool, historical truth, or EMPTY into a
-/// predicate. LIST/APPEND use the D3 pair/empty value algebra. These mechanisms
-/// do not add residents, host effects, or historical W8 aliases.
-fn require_exactly_one_d4_argument(
-    coordinate: u8,
-    args: &[Value],
-    span: Span,
-) -> Result<(), LanguageError> {
-    if args.len() == 1 {
-        return Ok(());
-    }
-    Err(LanguageError::new(
-        ErrorKind::Arity,
-        format!(
-            "D4:{coordinate:04b} expects exactly one argument / потребує рівно один аргумент; отримано {}",
-            args.len()
-        ),
-        span,
-    ))
-}
-
 /// Exact D4:0001 EVAL mechanism. The argument arrives as a value; the
 /// existing SENS evaluator converts that represented datum back into an
 /// expression and evaluates it in the current environment. Identity and width
@@ -634,30 +609,6 @@ fn invoke_compact_derived_d4(
         return None;
     };
     match word.word().packed_bits() {
-        // Ratified D4 NOT: exact D1 NO/YES is negated without host truthiness.
-        0b0100 => Some((|| {
-            require_exactly_one_d4_argument(0b0100, args, span)?;
-            let value = args[0].as_predicate_bit().ok_or_else(|| {
-                LanguageError::new(
-                    ErrorKind::Type,
-                    "D4:0100 NOT requires an exact D1 PredicateBit; Number, host Bool, and structural EMPTY are not predicates",
-                    span,
-                )
-            })?;
-            Ok(Value::predicate_bit(!value))
-        })()),
-        // Ratified D4 NULL: only structural empty list is empty; D1 NO is data.
-        0b0101 => Some((|| {
-            require_exactly_one_d4_argument(0b0101, args, span)?;
-            Ok(Value::predicate_bit(matches!(args[0], Value::Nil)))
-        })()),
-        // Ratified D4 LIST: collect evaluated values into a proper list.
-        // Кожен елемент — це пара, тож ліміт мусить зарахувати їх УСІ до
-        // побудування: інакше `список` стає безоплатним замінником `cons`.
-        0b1110 => Some((|| {
-            charge_cons(environment, args.len(), span)?;
-            Ok(Value::list(args.iter().cloned()))
-        })()),
         // Ratified D4 APPEND: combine only proper lists, left to right.
         // Never coerce a D1 predicate, Text7 datum, symbol, or dotted tail
         // into a proper-list carrier. Each pair is observed, not mutated.
@@ -741,6 +692,12 @@ pub(crate) fn invoke_domain_identity(
     }
     if let Some(result) = super::selector_law::invoke(identity.into(), args, environment, span) {
         return result;
+    }
+
+    if let Some(result) =
+        super::selector_law::invoke_table_function(identity.into(), args, environment, span)
+    {
+        return canonicalize_domain_result(identity, result?, span);
     }
 
     if let Some(result) = invoke_compact_derived_d4(identity, args, environment, span) {

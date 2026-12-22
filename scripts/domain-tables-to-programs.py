@@ -19,9 +19,10 @@ def rows(n):
         if not (key and body) or body[1] == "()":
             continue
         assert set(re.findall(r"[A-Za-z]+", body[1])) <= {"x"}, (n, body[1])
+        full = body[1].startswith("(функція ")  # клітинка вже є повною функцією
         name = re.search(r'\(укр "([^"]+)"\)', line)[1]
         lisp = re.search(r'\((?:lisp|LISP) "?([A-Za-z]*)', line)
-        yield key[1], name, re.sub(r"\bx\b", "х", body[1]), (lisp[1].upper() if lisp else "")
+        yield key[1], name, (body[1] if full else re.sub(r"\bx\b", "х", body[1])), (lisp[1].upper() if lisp else "")
 
 
 def program(n):
@@ -29,7 +30,9 @@ def program(n):
            f"; Домен Д{n} як звичайна програма СЕНС. Згенеровано з lib/domains/d{n}.sx:",
            "; scripts/domain-tables-to-programs.py. Одне означення — один рядок."]
     for bits, name, body, _ in rows(n):
-        out += [f"; {bits}", f"(визначити {name} (функція (х) {body}))"]
+        if not body.startswith("(функція "):
+            body = f"(функція (х) {body})"
+        out += [f"; {bits}", f"(визначити {name} {body})"]
     return "\n".join(out) + "\n"
 
 
