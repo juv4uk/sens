@@ -36,3 +36,18 @@ jobs:
             bash "$run" || { echo "::error::набір $name не пройшов"; fail=1; }
           done
           exit "$fail"
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+      - name: Те саме ядро на Windows проти відповідей sens
+        shell: bash
+        run: |
+          bash mccarthy-core/windows/build.sh "$RUNNER_TEMP/sens-core.exe"
+          KERNEL="$RUNNER_TEMP/sens-core.exe" bash mccarthy-core/tests/sens-ladder/run.sh
