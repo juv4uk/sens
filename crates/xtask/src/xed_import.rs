@@ -47,6 +47,12 @@ fn extension_mapping() -> BTreeMap<&'static str, &'static str> {
         ("RDRAND", "RDRAND"),
         ("RDSEED", "RDSEED"),
         ("F16C", "F16C"),
+        ("ADOX_ADCX", "ADX"),
+        ("AVX2GATHER", "AVX2"),
+        ("AVXAES", "AES-NI"),
+        ("XSAVEOPT", "XSAVE"),
+        ("XSAVEC", "XSAVE"),
+        ("XSAVES", "XSAVE"),
     ]
     .into_iter()
     .collect()
