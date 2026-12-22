@@ -1,0 +1,54 @@
+name: D5 macro differential
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - "macros.lisp"
+      - "tests/domain5_macro_differential_test.rs"
+      - "contracts/cml-operations.lisp"
+      - "manifest.scm"
+      - ".github/workflows/domain5-macro-differential.yml"
+  push:
+    branches: [master]
+    paths:
+      - "macros.lisp"
+      - "tests/domain5_macro_differential_test.rs"
+      - "contracts/cml-operations.lisp"
+      - "manifest.scm"
+      - ".github/workflows/domain5-macro-differential.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  differential:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    name: Rust MacroExpander vs Lisp reference
+    runs-on: ubuntu-24.04
+    steps:
+      # Hosted native Rust semantics; Guix-pure reproducibility remains UNVERIFIED.
+      - uses: dtolnay/rust-toolchain@c45f46d541e3dc26a86abfd256b18729ac90892f # 1.99.0
+      - name: Checkout CML with pinned SENS
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          token: ${{ secrets.SUBMODULE_READ_TOKEN || secrets.SENS_READ_TOKEN }}
+          submodules: true
+
+      - name: Check focused formatting
+        run:  cargo fmt -p cml -- --check
+
+      - name: Run D5 macro differential
+        run:  cargo test -p cml --test domain5_macro_differential_test -- --nocapture
+
+      - name: Publish D5 summary
+        if: always()
+        run: |
+          {
+            echo "## D5 compiler falsifier"
+            echo
+            echo "- Rust MacroExpander and Lisp-hosted macros.lisp consume one CML-parsed AST corpus."
+            echo "- Raw-operand, nested-expansion and definition-order semantics are checked."
+            echo "- This gate tests parity only; it does not ratify any D5 code."
+          } >> "$GITHUB_STEP_SUMMARY"

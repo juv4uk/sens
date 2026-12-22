@@ -1,0 +1,42 @@
+name: Issue 291 delete legacy callable reifier
+
+on:
+  pull_request:
+    paths:
+      - src/lower.rs
+      - src/build.rs
+      - tests/c_backend_test.rs
+      - tests/c_backend_conformance_test.rs
+      - tests/exact_q_mul_upstream_execution_test.rs
+      - tests/exact_rational_upstream_authority_test.rs
+      - manifest.scm
+      - .github/workflows/issue-291-delete-reifier.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      # Hosted native Rust semantics; Guix-pure reproducibility remains UNVERIFIED.
+      - uses: dtolnay/rust-toolchain@c45f46d541e3dc26a86abfd256b18729ac90892f # 1.99.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          token: ${{ secrets.SUBMODULE_READ_TOKEN || secrets.SENS_READ_TOKEN }}
+          submodules: recursive
+      - name: Format check
+        run:  cargo fmt -p cml -- --check
+      - name: Standard Sid8 lowering guard
+        run:  cargo test --test legacy_standard_lowering_guard_test -- --nocapture
+      - name: C backend regression
+        run:  cargo test --test c_backend_test -- --nocapture
+      - name: C backend conformance
+        run:  cargo test --test c_backend_conformance_test -- --nocapture
+      - name: Exact-Q multiplication upstream execution
+        run:  cargo test --test exact_q_mul_upstream_execution_test -- --nocapture
+      - name: Exact rational upstream authority
+        run:  cargo test --test exact_rational_upstream_authority_test -- --nocapture

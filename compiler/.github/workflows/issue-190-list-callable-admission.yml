@@ -1,0 +1,34 @@
+name: Issue 190 LIST callable admission
+
+on:
+  pull_request:
+    paths:
+      - "build.rs"
+      - "tests/registry_driven_canon_callables_test.rs"
+      - ".github/workflows/issue-190-list-callable-admission.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  list-callable-admission:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout CML with build-source submodule
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          token: ${{ secrets.SUBMODULE_READ_TOKEN || secrets.SENS_READ_TOKEN }}
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@c45f46d541e3dc26a86abfd256b18729ac90892f # 1.99.0
+
+      - name: Prove LIST SID callable admission and lowering
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --test registry_driven_canon_callables_test list_sid_is_generated_as_a_callable_and_lowers_through_sid_identity -- --nocapture

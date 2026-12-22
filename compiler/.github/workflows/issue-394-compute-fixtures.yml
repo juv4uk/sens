@@ -1,0 +1,31 @@
+name: Issue 394 compute fixture health
+
+on:
+  pull_request:
+    paths:
+      - tests/cpu_compute_differential_test.rs
+      - tests/cpu_parallel_compute_backend_test.rs
+      - tests/gpu_wgsl_test.rs
+      - .github/workflows/issue-394-compute-fixtures.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          submodules: recursive
+      - uses: dtolnay/rust-toolchain@c45f46d541e3dc26a86abfd256b18729ac90892f # 1.99.0
+      - name: Rustfmt contract
+        run: cargo fmt -p cml -- --check
+      - name: CPU differential fixture
+        run: cargo test --test cpu_compute_differential_test -- --nocapture
+      - name: Parallel CPU fixture
+        run: cargo test --test cpu_parallel_compute_backend_test -- --nocapture
+      - name: WGSL fixture
+        run: cargo test --test gpu_wgsl_test -- --nocapture

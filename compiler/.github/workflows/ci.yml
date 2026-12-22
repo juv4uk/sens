@@ -1,0 +1,322 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: write
+
+jobs:
+  test:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Cancel stale closed-PR run
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import time
+          import urllib.request
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          pr_number = os.environ["PR_NUMBER"]
+          run_id = os.environ["GITHUB_RUN_ID"]
+          headers = {
+              "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+
+          pr_request = urllib.request.Request(
+              f"https://api.github.com/repos/{repo}/pulls/{pr_number}",
+              headers=headers,
+          )
+          with urllib.request.urlopen(pr_request) as response:
+              state = json.load(response)["state"]
+
+          print(f"current PR state={state}", flush=True)
+          if state != "open":
+              cancel_request = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo}/actions/runs/{run_id}/cancel",
+                  data=b"",
+                  method="POST",
+                  headers=headers,
+              )
+              with urllib.request.urlopen(cancel_request) as response:
+                  if response.status not in (202, 204):
+                      raise RuntimeError(f"unexpected cancel status {response.status}")
+              print("stale PR run cancellation requested", flush=True)
+              time.sleep(3)
+          PY
+
+
+      - name: Checkout cml
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: cml
+          token: ${{ secrets.SUBMODULE_READ_TOKEN || secrets.SENS_READ_TOKEN || github.token }}
+          # external/sens is a real submodule now: sens is the contract dependency
+          # (cml reads its .lisp source tree directly for the encoder bridge, CPU
+          # profile, and conformance corpus), so it travels with cml's own
+          # checkout instead of a separately pinned sibling checkout.
+          submodules: true
+
+      - name: SENS conformance adapter self-test
+        working-directory: cml
+        run: python3 scripts/test-sens-execution-conformance-adapter.py
+
+      - name: SENS CUDA L3 conformance adapter self-test
+        working-directory: cml
+        run: python3 scripts/test-cml-cuda-l3-conformance.py
+
+      # Два джерела правди не мають розходитися: compatibility.lisp відставав
+      # від capability-matrix.lisp на три місяці, і ніщо цього не ловило.
+      - name: Contract sources agree
+        working-directory: cml
+        run: python3 scripts/check-contract-sources-agree.py
+
+      - name: Resolve sens revision channels
+        id: upstream_revisions
+        working-directory: cml
+        shell: bash
+        run: |
+          set -euo pipefail
+          manifest="upstream-revisions.lisp"
+          field() {
+            local name="$1"
+            grep -F "(${name} . \"" "$manifest" | head -n 1 | cut -d'"' -f2
+          }
+          build_source_sha="$(field build-source-sha)"
+          supported_pin_sha="$(field supported-pin-sha)"
+          observed_current_sha="$(field observed-current-sha)"
+          bootstrap_core1_sha="$(field bootstrap-core1-source-sha)"
+          test "${#build_source_sha}" -eq 40
+          test "${#supported_pin_sha}" -eq 40
+          test "${#observed_current_sha}" -eq 40
+          test "${#bootstrap_core1_sha}" -eq 40
+          actual_build_source_sha="$(git -C external/sens rev-parse HEAD)"
+          if [[ "$build_source_sha" != "$actual_build_source_sha" ]]; then
+            echo "build-source mismatch: manifest=$build_source_sha gitlink=$actual_build_source_sha" >&2
+            exit 1
+          fi
+          echo "build_source_sha=$build_source_sha" >> "$GITHUB_OUTPUT"
+          echo "supported_pin_sha=$supported_pin_sha" >> "$GITHUB_OUTPUT"
+          echo "observed_current_sha=$observed_current_sha" >> "$GITHUB_OUTPUT"
+          echo "bootstrap_core1_sha=$bootstrap_core1_sha" >> "$GITHUB_OUTPUT"
+          echo "upstream-channel build-source sha=$build_source_sha"
+          echo "upstream-channel supported-pin sha=$supported_pin_sha"
+          echo "upstream-channel observed-current sha=$observed_current_sha"
+          echo "upstream-channel bootstrap-core1-source sha=$bootstrap_core1_sha"
+
+      - name: Checkout sens (supported evidence)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: juv4uk/sens
+          token: ${{ secrets.SUBMODULE_READ_TOKEN || secrets.SENS_READ_TOKEN || github.token }}
+          ref: ${{ steps.upstream_revisions.outputs.supported_pin_sha }}
+          path: sens-supported
+
+      - name: Checkout sens (observed-current)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: juv4uk/sens
+          token: ${{ secrets.SUBMODULE_READ_TOKEN || secrets.SENS_READ_TOKEN || github.token }}
+          ref: ${{ steps.upstream_revisions.outputs.observed_current_sha }}
+          path: sens
+
+      - name: Checkout sens (Core1 bootstrap source)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: juv4uk/sens
+          token: ${{ secrets.SUBMODULE_READ_TOKEN || secrets.SENS_READ_TOKEN || github.token }}
+          ref: ${{ steps.upstream_revisions.outputs.bootstrap_core1_sha }}
+          path: sens-bootstrap
+
+      - name: Validate Core1 bootstrap source
+        working-directory: cml
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f ../sens-bootstrap/lib/core1-compiler-prelude.lisp
+          test -f ../sens-bootstrap/contracts/core1-historical-sid-map.lisp
+          echo "bootstrap-core1-source sha=${{ steps.upstream_revisions.outputs.bootstrap_core1_sha }}"
+          echo "bootstrap-core1-prelude blob=$(git -C ../sens-bootstrap hash-object lib/core1-compiler-prelude.lisp)"
+
+      - name: Report sens revision drift
+        working-directory: cml
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_math=absent
+          supported_math=absent
+          observed_math=absent
+          bootstrap_prelude=absent
+          [[ -f external/sens/tests/fixtures/mathematical-result-v1.lisp ]] && build_math=present
+          [[ -f ../sens-supported/tests/fixtures/mathematical-result-v1.lisp ]] && supported_math=present
+          [[ -f ../sens/tests/fixtures/mathematical-result-v1.lisp ]] && observed_math=present
+          [[ -f ../sens-bootstrap/lib/core1-compiler-prelude.lisp ]] && bootstrap_prelude=present
+          echo "((kind . cml-upstream-revision-drift) (build-source-sha . \"${{ steps.upstream_revisions.outputs.build_source_sha }}\") (supported-pin-sha . \"${{ steps.upstream_revisions.outputs.supported_pin_sha }}\") (observed-current-sha . \"${{ steps.upstream_revisions.outputs.observed_current_sha }}\") (bootstrap-core1-source-sha . \"${{ steps.upstream_revisions.outputs.bootstrap_core1_sha }}\") (bootstrap-core1-prelude . ${bootstrap_prelude}) (mathematical-result-v1 . ((build-source . ${build_math}) (supported-pin . ${supported_math}) (observed-current . ${observed_math}))))"
+
+      - name: Checkout fpga-lisp (sibling, provides RTL + simulator testbench)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: juv4uk/fpga-lisp
+          token: ${{ secrets.SUBMODULE_READ_TOKEN || secrets.SENS_READ_TOKEN || github.token }}
+          ref: d1cb7eb79f675e8f2cc128c3b12918d6b08b9413
+          path: fpga-lisp
+
+      - name: Checkout wsm-my-lisp (provides x86 asm nucleus witness)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: juv4uk/wsm-my-lisp
+          token: ${{ secrets.SUBMODULE_READ_TOKEN || secrets.SENS_READ_TOKEN || github.token }}
+          ref: fbfbcf6adb84f161757ae23eab4abbaa59985ddf
+          path: wsm-my-lisp
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@c45f46d541e3dc26a86abfd256b18729ac90892f # 1.99.0
+        with:
+          components: rustfmt
+
+      - name: Install repository-pinned Zig 0.16.0 required by SENS build.rs
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/zig-x86_64-linux-0.16.0.tar.xz"
+          curl --fail --location --retry 3 --silent --show-error \
+            https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz \
+            --output "$archive"
+          echo '70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00  '"$archive" | sha256sum --check --status
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          zig_bin="$RUNNER_TEMP/zig-x86_64-linux-0.16.0/zig"
+          test "$("$zig_bin" version)" = "0.16.0"
+          echo "$RUNNER_TEMP/zig-x86_64-linux-0.16.0" >> "$GITHUB_PATH"
+          echo "ZIG=$zig_bin" >> "$GITHUB_ENV"
+
+      - name: Install pinned WASI Preview 1 toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          wasi_sdk_archive="$RUNNER_TEMP/wasi-sdk-34.0-x86_64-linux.tar.gz"
+          wasmtime_archive="$RUNNER_TEMP/wasmtime-v51.0.0-x86_64-linux.tar.xz"
+          curl --fail --location --silent --show-error --retry 3 \
+            'https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz' \
+            --output "$wasi_sdk_archive"
+          curl --fail --location --silent --show-error --retry 3 \
+            'https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.0/wasmtime-v51.0.0-x86_64-linux.tar.xz' \
+            --output "$wasmtime_archive"
+          printf '%s  %s\n' \
+            'b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4' "$wasi_sdk_archive" \
+            | sha256sum --check
+          printf '%s  %s\n' \
+            'a18020674fac4107f329bc9ed720ea9c88e4b30a61e8a527787bcce051123d32' "$wasmtime_archive" \
+            | sha256sum --check
+          tar -xzf "$wasi_sdk_archive" -C "$RUNNER_TEMP"
+          tar -xJf "$wasmtime_archive" -C "$RUNNER_TEMP"
+          wasi_cc="$RUNNER_TEMP/wasi-sdk-34.0-x86_64-linux/bin/clang"
+          wasmtime="$RUNNER_TEMP/wasmtime-v51.0.0-x86_64-linux/wasmtime"
+          test -x "$wasi_cc"
+          test -x "$wasmtime"
+          "$wasi_cc" --version
+          "$wasmtime" --version
+          echo "WASI_CC=$wasi_cc" >> "$GITHUB_ENV"
+          echo "WASMTIME=$wasmtime" >> "$GITHUB_ENV"
+
+      - name: Import supported-pin SENS Contract 11.8 oracle rows
+        working-directory: cml
+        shell: bash
+        run: |
+          set -euo pipefail
+          (
+            cd ../sens-supported
+            cargo build --release -p sens --example current_en_vs_d1d8_cpu
+            python3 benchmarks/execution-ladder-conformance/emit_oracle.py \
+              --manifest benchmarks/current-en-vs-d1d8/fixtures/d3-smoke.json \
+              --helper target/release/examples/current_en_vs_d1d8_cpu \
+              --out /tmp/sens-d3-oracle.jsonl
+          )
+          python3 scripts/check-sens-execution-conformance.py \
+            /tmp/sens-d3-oracle.jsonl \
+            --sens-dir ../sens-supported \
+            | tee /tmp/cml-sens-oracle-import.txt
+          test "$(grep -c '^CML-CONFORMANCE-CASE ' /tmp/cml-sens-oracle-import.txt)" -eq 2
+          grep -F "CML-CONFORMANCE-IMPORT-GREEN cases=2" /tmp/cml-sens-oracle-import.txt
+
+      - name: Ensure Icarus Verilog
+        run: |
+          if command -v iverilog >/dev/null 2>&1; then
+            iverilog -V | head -n 1
+          else
+            sudo apt-get update
+            sudo apt-get install -y iverilog
+          fi
+
+      - name: cargo fmt
+        working-directory: cml
+        run: cargo fmt -p cml -- --check
+
+      - name: Build SENS tools and CML CLI for repl-x86-asm smoke
+        working-directory: cml
+        run: |
+          cargo build --locked --manifest-path external/sens/Cargo.toml -p sens-cli --bin sens --bin sens-trit
+          cargo run --locked --quiet --manifest-path external/sens/Cargo.toml -p xtask -- compiler-export > "$RUNNER_TEMP/cml-sens-compiler-export.lisp"
+          test -s "$RUNNER_TEMP/cml-sens-compiler-export.lisp"
+          cargo build --locked --bin cml
+
+      - name: repl-x86-asm input, output, and exit-status smoke
+        working-directory: cml
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          target/debug/cml repl-x86-asm \
+            tests/fixtures/repl-x86-asm-demo.lisp \
+            "$RUNNER_TEMP/cml-sens-compiler-export.lisp" \
+            external/sens/target/debug/sens \
+            external/sens/target/debug/sens-trit \
+            > "$RUNNER_TEMP/repl-x86-asm.s" \
+            2> "$RUNNER_TEMP/repl-x86-asm.stderr"
+          status=$?
+          set -e
+          test "$status" -eq 0
+          while IFS= read -r expected; do
+            grep -Fq "$expected" "$RUNNER_TEMP/repl-x86-asm.s"
+          done < tests/fixtures/repl-x86-asm-expected-fragments.txt
+
+          set +e
+          target/debug/cml repl-x86-asm \
+            "$RUNNER_TEMP/not-a-lisp-source.sens" \
+            "$RUNNER_TEMP/cml-sens-compiler-export.lisp" \
+            external/sens/target/debug/sens \
+            external/sens/target/debug/sens-trit \
+            > /dev/null \
+            2> "$RUNNER_TEMP/repl-x86-asm-invalid.stderr"
+          status=$?
+          set -e
+          test "$status" -eq 1
+          grep -Fq 'source must use the .lisp extension' "$RUNNER_TEMP/repl-x86-asm-invalid.stderr"
+
+      - name: cargo test
+        working-directory: cml
+        timeout-minutes: 30
+        run: cargo test --verbose --no-fail-fast
+
+      - name: WASI Preview 1 end-to-end
+        working-directory: cml
+        timeout-minutes: 30
+        run: cargo test --locked --features wasi-e2e --test wasi_backend_test -- --nocapture

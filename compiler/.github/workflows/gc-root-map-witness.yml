@@ -1,0 +1,36 @@
+name: GC root-map witness
+
+on:
+  pull_request:
+    paths:
+      - "src/x86_freestanding.rs"
+      - "tests/gc_root_map_witness_test.rs"
+      - "tests/gc_root_map_wire_test.rs"
+      - "tests/gc_root_pc_reloc_test.rs"
+      - "src/x86_freestanding_metadata.rs"
+      - "tests/gc_allocator_census_test.rs"
+      - ".github/workflows/gc-root-map-witness.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  root-map-witness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout CML with build-source submodule
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          submodules: recursive
+          fetch-depth: 1
+      - uses: dtolnay/rust-toolchain@c45f46d541e3dc26a86abfd256b18729ac90892f # 1.99.0
+      - name: Exact compiler-owned root certificate
+        run: cargo test --quiet --test gc_root_map_witness_test
+      - name: Deterministic root-map wire projection
+        run: cargo test --quiet --test gc_root_map_wire_test
+      - name: Linker-resolved safepoint PC relocation witness
+        run: cargo test --quiet --test gc_root_pc_reloc_test
+      - name: Finite allocator-owner census
+        run: cargo test --quiet --test gc_allocator_census_test
