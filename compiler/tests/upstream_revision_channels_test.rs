@@ -206,7 +206,8 @@ fn exact_rational_authority_witness_declares_supported_pin_channel() {
 
 #[test]
 fn observed_current_exposes_new_math_witness_without_promoting_supported_pin() {
-    let observed_fixture = sibling("sens").join("tests/fixtures/mathematical-result-v1.lisp");
+    let observed_fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../tests/fixtures/mathematical-result-v1.lisp");
 
     // Channel separation must survive future convergence: supported-pin may
     // eventually gain this fixture without invalidating #84. The invariant
