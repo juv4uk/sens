@@ -90,6 +90,41 @@
     (upstream-path "datafiles/ivbavx/fp16-isa.txt")
     (covers-extensions (F16C)))
 
+  (vendored-file
+    (path "lib/machine/xed/vendor/adx/adox-adcx-isa.xed.txt")
+    (upstream-path "datafiles/bdw/adox-adcx-isa.xed.txt")
+    (covers-extensions (ADX)))
+
+  (vendored-file
+    (path "lib/machine/xed/vendor/avx2-fma/gather-isa.txt")
+    (upstream-path "datafiles/hswavx/gather-isa.txt")
+    (covers-extensions (AVX2)))
+
+  (vendored-file
+    (path "lib/machine/xed/vendor/avx/avx-aes-isa.txt")
+    (upstream-path "datafiles/avx/avx-aes-isa.txt")
+    (covers-extensions (AES-NI)))
+
+  (vendored-file
+    (path "lib/machine/xed/vendor/avx/avx-pclmul-isa.txt")
+    (upstream-path "datafiles/avx/avx-pclmul-isa.txt")
+    (covers-extensions (AVX)))
+
+  (vendored-file
+    (path "lib/machine/xed/vendor/xsave/xsaveopt-isa.txt")
+    (upstream-path "datafiles/xsaveopt/xsaveopt-isa.txt")
+    (covers-extensions (XSAVE)))
+
+  (vendored-file
+    (path "lib/machine/xed/vendor/xsave/xsavec-isa.txt")
+    (upstream-path "datafiles/xsavec/xsavec-isa.txt")
+    (covers-extensions (XSAVE)))
+
+  (vendored-file
+    (path "lib/machine/xed/vendor/xsave/xsaves-isa.txt")
+    (upstream-path "datafiles/xsaves/xsaves-isa.txt")
+    (covers-extensions (XSAVE)))
+
   ; Тег розширення XED зіставляється з уже допущеним розширенням
   ; у lib/machine/cpu/intel-core-i5-6400-inventory.lisp.
   ; Це лише узгодження форматів даних: усі цільові назви
@@ -122,10 +157,13 @@
   (extension-mapping (RDSEED RDSEED))
   (extension-mapping (F16C F16C))
 
-  ; У закріпленому XED немає окремого вихідного файлу ADX
-  ; з тегом EXTENSION: його форми містяться у файлі набору
-  ; можливостей процесора, а не форм ISA. Тому в цьому проході
-  ; ADX свідомо не імпортовано. Допуск ADX за #174 наразі
-  ; спирається лише на профіль можливостей процесора,
-  ; доки не встановлено відповідне джерело.
-  (not-yet-sourced ADX))
+  ; Теги нижче мають власні файли у XED. ADX лежить у datafiles/bdw.
+  ; XSAVEOPT, XSAVEC і XSAVES мають окремі біти CPUID; тут вони
+  ; зведені під допуск XSAVE, а поле xed-extension зберігає різницю.
+  (extension-mapping (ADOX_ADCX ADX))
+  (extension-mapping (AVX2GATHER AVX2))
+  (extension-mapping (AVXAES AES-NI))
+  (extension-mapping (XSAVEOPT XSAVE))
+  (extension-mapping (XSAVEC XSAVE))
+  (extension-mapping (XSAVES XSAVE)))
+
