@@ -27,6 +27,13 @@ pub fn main(init: std.process.Init) !void {
         .{ .name = "PROCESS_BOOTSTRAP_WORDS", .physical = @embedFile("lib/process.sens") },
         .{ .name = "TCP_BOOTSTRAP_WORDS", .physical = @embedFile("lib/tcp.sens") },
         .{ .name = "FS_BOOTSTRAP_WORDS", .physical = @embedFile("lib/fs.sens") },
+        .{ .name = "SELECTORS_D4_WORDS", .physical = @embedFile("lib/domains/programs/d4.sens") },
+        .{ .name = "SELECTORS_D5_WORDS", .physical = @embedFile("lib/domains/programs/d5.sens") },
+        .{ .name = "SELECTORS_D6_WORDS", .physical = @embedFile("lib/domains/programs/d6.sens") },
+        .{ .name = "SELECTORS_D8_WORDS", .physical = @embedFile("lib/domains/programs/d8.sens") },
+        .{ .name = "SELECTORS_D9_WORDS", .physical = @embedFile("lib/domains/programs/d9.sens") },
+        .{ .name = "SELECTORS_D10_WORDS", .physical = @embedFile("lib/domains/programs/d10.sens") },
+        .{ .name = "SELECTORS_D11_WORDS", .physical = @embedFile("lib/domains/programs/d11.sens") },
     };
     for (libraries) |library| {
         try emitWords(allocator, output, library.name, library.physical);

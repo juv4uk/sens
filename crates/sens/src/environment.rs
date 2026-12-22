@@ -187,6 +187,8 @@ fn process_max_eval_depth() -> usize {
 /// transcript, allocated once per session and shared by every lexical child.
 #[derive(Debug)]
 struct SessionState {
+    /// Селектори, узяті з програм таблиць при першому виклику.
+    table_selectors: std::collections::HashMap<DomainIdentity, Value>,
     selected_core_profile: Option<CoreProfile>,
     cons_limit: Option<usize>,
     cons_count: usize,
@@ -256,6 +258,7 @@ struct SessionState {
 impl Default for SessionState {
     fn default() -> Self {
         SessionState {
+            table_selectors: Default::default(),
             selected_core_profile: None,
             cons_limit: None,
             cons_count: 0,
@@ -771,6 +774,26 @@ impl Environment {
             .insert(identity, value);
     }
 
+    pub(crate) fn table_selector(&self, identity: DomainIdentity) -> Option<Value> {
+        self.2.borrow().table_selectors.get(&identity).cloned()
+    }
+
+    pub(crate) fn keep_table_selector(&self, identity: DomainIdentity, value: Value) {
+        self.2.borrow_mut().table_selectors.insert(identity, value);
+    }
+
+    /// Кореневий кадр цієї сесії.
+    pub(crate) fn session_root(&self) -> Environment {
+        let mut current = self.clone();
+        loop {
+            let parent = current.0.borrow().parent.clone();
+            match parent {
+                Some(parent) => current = parent,
+                None => return current,
+            }
+        }
+    }
+
     /// Canonical exact-domain language slot.
     pub(crate) fn domain_code_slot(&self, identity: impl Into<DomainIdentity>) -> Option<Value> {
         let identity = identity.into();
@@ -1238,7 +1261,10 @@ mod session_bootstrap_tests {
         // Переконуємось, що оточення справді існує й доступне — інакше
         // «побудова пройшла» нічого не варте.
         assert!(
-            session.environment.get("неіснуюче-ім'я-для-перевірки").is_none(),
+            session
+                .environment
+                .get("неіснуюче-ім'я-для-перевірки")
+                .is_none(),
             "свіже оточення не мусить мати випадкових зв'язувань"
         );
     }
@@ -1249,7 +1275,13 @@ mod session_bootstrap_tests {
         // не повинна залежати від того, чи створювали першу.
         let first = Session::default();
         let second = Session::default();
-        assert!(first.environment.get("неіснуюче-ім'я-для-перевірки").is_none());
-        assert!(second.environment.get("неіснуюче-ім'я-для-перевірки").is_none());
+        assert!(first
+            .environment
+            .get("неіснуюче-ім'я-для-перевірки")
+            .is_none());
+        assert!(second
+            .environment
+            .get("неіснуюче-ім'я-для-перевірки")
+            .is_none());
     }
 }
