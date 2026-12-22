@@ -4077,7 +4077,8 @@ main:
 d3_tbuf:        .zero D3_TBUF_SIZE
 d3_path:        .zero 4096
 d3_argv0:       .zero 8
-d3_d4_loaded:   .zero 8
+d3_cur:         .zero 8
+d3_loaded:      .zero 8          /* біт ширини = таблиця вже прочитана */
 
     .section .rodata
 d3_fmt_s:       .asciz "%s"
@@ -4086,8 +4087,14 @@ d3_path_fmt:    .asciz "%s/%s"
 d3_path_exe:    .asciz "%.*s/../lib/domains/programs/%s"
 d3_env_name:    .asciz "SENS_TABLES"
 d3_dot_dir:     .asciz "."
-d3_f_names:     .asciz "d4-імена"
-d3_f_table:     .asciz "d4"
+d3_f_n4: .asciz "d4-слова"
+d3_f_n5: .asciz "d5-слова"
+d3_f_n6: .asciz "d6-слова"
+d3_f_t4: .asciz "d4"
+d3_f_t5: .asciz "d5"
+d3_f_t6: .asciz "d6"
+    .align 8
+d3_files: .quad d3_f_n4, d3_f_t4, d3_f_n5, d3_f_t5, d3_f_n6, d3_f_t6
 d3_s_open:      .asciz "("
 d3_s_close:     .asciz ")"
 d3_s_space:     .asciz " "
@@ -4099,6 +4106,7 @@ d3_s_fn:        .asciz "<функція>"
 d3_s_nl:        .asciz "\n"
 d3_m_open:      .asciz "Д3: файл не відкривається\n"
 d3_m_table:     .asciz "Д3: таблиця домену не відкривається\n"
+d3_m_count:     .asciz "Д3: файл слів не відповідає таблиці\n"
 d3_m_word:      .asciz "Д3: невідоме слово\n"
 d3_m_form:      .asciz "Д3: зламана будова форми\n"
 d3_m_head:      .asciz "Помилка: це значення не викликається\n"
@@ -4141,7 +4149,7 @@ d3_token:
     je      .d3_t_end
     jmp     .d3_t_bad
 .d3_t_bit:
-    cmp     $7, %ecx
+    cmp     $8, %ecx               /* ширше 8 біт у слово не вміщається */
     jae     .d3_t_bad
     shl     $1, %eax
     and     $1, %edx
@@ -4277,7 +4285,7 @@ d3_push:
     ret
 
 /* d3_word_value(rdi=слово) -> значення слова. Слова Д4-Д6 беруться з
- * таблиці домену, яка читається при першій потребі; решта -- самі. */
+ * таблиці свого домену, яка читається при першій потребі; решта -- самі. */
 d3_word_value:
     mov     %rdi, %rax
     shr     $10, %rax
@@ -4286,20 +4294,24 @@ d3_word_value:
     cmp     $6, %rax
     ja      .d3_wv_self
     push    %r12
+    push    %r13
     mov     %rdi, %r12
+    mov     %rax, %r13             /* ширина */
     mov     d3_global(%rip), %rsi
     call    d3_find
     test    %rdx, %rdx
     jnz     .d3_wv_end
-    cmpq    $0, d3_d4_loaded(%rip)
-    jne     .d3_wv_no
-    call    d3_load_d4
+    bt      %r13, d3_loaded(%rip)
+    jc      .d3_wv_no
+    mov     %r13, %rdi
+    call    d3_load
     mov     %r12, %rdi
     mov     d3_global(%rip), %rsi
     call    d3_find
     test    %rdx, %rdx
     jz      .d3_wv_no
 .d3_wv_end:
+    pop     %r13
     pop     %r12
     ret
 .d3_wv_no:
@@ -4307,6 +4319,26 @@ d3_word_value:
     jmp     fatal_condition
 .d3_wv_self:
     mov     %rdi, %rax
+    ret
+
+/* d3_load_next -> rax=1, якщо прочитано ще одну таблицю (Д4, Д5, Д6). */
+d3_load_next:
+    push    %r12
+    mov     $4, %r12
+.d3_ln_loop:
+    bt      %r12, d3_loaded(%rip)
+    jnc     .d3_ln_load
+    inc     %r12
+    cmp     $6, %r12
+    jbe     .d3_ln_loop
+    xor     %eax, %eax
+    pop     %r12
+    ret
+.d3_ln_load:
+    mov     %r12, %rdi
+    call    d3_load
+    mov     $1, %eax
+    pop     %r12
     ret
 
 /* ---------- таблиці ---------- */
@@ -4386,53 +4418,72 @@ d3_define_parts:
     mov     8(%rdi), %rdi
     jmp     d3_two
 
-/* d3_load_d4: спершу пари ім'я-слово, потім означення таблиці. */
-d3_load_d4:
+/* d3_load(rdi=ширина 4..6): спершу пари ім'я-слово, потім означення таблиці. */
+d3_load:
     push    %r12
     push    %r13
     push    %r14
-    movq    $1, d3_d4_loaded(%rip)
+    bts     %rdi, d3_loaded(%rip)
+    mov     %rdi, %rax
+    sub     $4, %rax
+    shl     $4, %rax               /* два вказівники на ширину */
+    lea     d3_files(%rip), %rcx
+    add     %rax, %rcx
+    mov     %rcx, d3_cur(%rip)
     mov     input_ptr(%rip), %r14
-    lea     d3_f_names(%rip), %rdi
+    mov     d3_cur(%rip), %rax
+    mov     (%rax), %rdi
     call    d3_read_table
-.d3_ld_names:
+    movq    $NIL_SYM, d3_names(%rip)
+.d3_ld_names:                      /* файл слів: форми (слово ()) по порядку */
     call    d3_token
     test    %rax, %rax
-    jz      .d3_ld_table
+    jz      .d3_ld_rev
     cmp     $D2_PAD, %rax
     je      .d3_ld_names
     mov     %rax, %rdi
     call    d3_form
-    mov     %rax, %rdi
-    call    d3_define_parts        /* вираз = (001 слово) */
-    mov     %rax, %r12
-    mov     8(%rdx), %rdx
-    mov     (%rdx), %rsi
-    mov     %r12, %rdi
-    lea     d3_names(%rip), %rdx
-    call    d3_push
+    test    $3, %rax
+    jnz     .d3_f_bad
+    mov     (%rax), %rdi
+    mov     d3_names(%rip), %rsi
+    call    cons
+    mov     %rax, d3_names(%rip)
     jmp     .d3_ld_names
+.d3_ld_rev:                        /* список зібрано навпаки -- обернути на місці */
+    mov     d3_names(%rip), %rax
+    mov     $NIL_SYM, %rcx
+.d3_ld_rv:
+    cmp     $NIL_SYM, %rax
+    je      .d3_ld_table
+    mov     8(%rax), %rdx
+    mov     %rcx, 8(%rax)
+    mov     %rax, %rcx
+    mov     %rdx, %rax
+    jmp     .d3_ld_rv
 .d3_ld_table:
-    lea     d3_f_table(%rip), %rdi
+    mov     %rcx, d3_names(%rip)
+    mov     d3_cur(%rip), %rax
+    mov     8(%rax), %rdi
     call    d3_read_table
 .d3_ld_def:
     call    d3_token
     test    %rax, %rax
-    jz      .d3_ld_end
+    jz      .d3_ld_check
     cmp     $D2_PAD, %rax
     je      .d3_ld_def
     mov     %rax, %rdi
     call    d3_form
     mov     %rax, %rdi
     call    d3_define_parts
-    mov     %rax, %rdi
-    mov     %rdx, %r13
+    mov     %rdx, %r13             /* вираз означення */
     push    %rax                   /* ім'я літерами */
-    mov     d3_names(%rip), %rsi
-    call    d3_find
-    test    %rdx, %rdx
-    jz      .d3_wv_no
-    mov     %rax, %r12             /* слово Д4 */
+    mov     d3_names(%rip), %rax
+    cmp     $NIL_SYM, %rax
+    je      .d3_ld_mismatch
+    mov     (%rax), %r12           /* слово домену */
+    mov     8(%rax), %rax
+    mov     %rax, d3_names(%rip)
     mov     %r13, %rdi
     mov     $NIL_SYM, %rsi
     call    d3_eval
@@ -4446,6 +4497,12 @@ d3_load_d4:
     lea     d3_global(%rip), %rdx
     call    d3_push
     jmp     .d3_ld_def
+.d3_ld_check:
+    cmpq    $NIL_SYM, d3_names(%rip)
+    je      .d3_ld_end
+.d3_ld_mismatch:
+    lea     d3_m_count(%rip), %rdi
+    jmp     fatal_condition
 .d3_ld_end:
     mov     %r14, input_ptr(%rip)
     pop     %r14
@@ -4687,10 +4744,10 @@ d3_eval:
     call    d3_find
     test    %rdx, %rdx
     jnz     .d3_done
-    cmpq    $0, d3_d4_loaded(%rip)
-    jne     .d3_wv_no
-    call    d3_load_d4             /* ім'я з таблиці: підключити й шукати ще */
-    jmp     .d3_name
+    call    d3_load_next           /* ім'я з таблиці: підключити й шукати ще */
+    test    %rax, %rax
+    jnz     .d3_name
+    jmp     .d3_wv_no
 .d3_quote:
     mov     %r12, %rdi
     call    d3_one
