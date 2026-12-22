@@ -947,7 +947,7 @@
         (unknown-route ask-owner))
       (reference
        (topic sens-language-functions)
-       (summary "ПОКАЖЧИК МОВИ SENS, читай першим. Основи: теми sens-language-basics, sens-numbers, sens-program-forms, sens-control-and-data, sens-owner-code-rules. Функція = точне слово домену (біти + ширина), назви ук/укр/san/en/LISP/знак це проєкції. Функції по доменах: теми sens-functions-d3, -d4, -d5, -d6, -d7, -d8, -d9-1..-d9-4, -d10-1..-d10-8, -d11. Позначка [означення] = є програма в lib/domains/programs; назва без позначки ще не гарантує виконання. Як писати: бери тільки функції з драбини; нема означення — означ; нема функції — пропонуй у наступні домени. Форми файлів лише .lisp, .sens, без розширення. Пастки, перевірені 22.12.2026: латиниця в коді (в т.ч. шляхи) перекручується за розкладкою, а в прочитаних даних ціла; знака / в Д7 нема; назва функції під як-є стає словом домену, а не символом, тому для порівняння з назвою з таблиці бери (перше (читати-всі \"назва\")); 100 у коді це число сто; читати-файл поки не викликається з .sens.")
+       (summary "ПОКАЖЧИК МОВИ SENS, читай першим. Основи: теми sens-language-basics, sens-numbers, sens-program-forms, sens-control-and-data, sens-owner-code-rules; історія: sens-history. Функція = точне слово домену (біти + ширина), назви ук/укр/san/en/LISP/знак це проєкції. Функції по доменах: теми sens-functions-d3, -d4, -d5, -d6, -d7, -d8, -d9-1..-d9-4, -d10-1..-d10-8, -d11. Позначка [означення] = є програма в lib/domains/programs; назва без позначки ще не гарантує виконання. Як писати: бери тільки функції з драбини; нема означення — означ; нема функції — пропонуй у наступні домени. Форми файлів лише .lisp, .sens, без розширення. Пастки, перевірені 22.12.2026: латиниця в коді (в т.ч. шляхи) перекручується за розкладкою, а в прочитаних даних ціла; знака / в Д7 нема; назва функції під як-є стає словом домену, а не символом, тому для порівняння з назвою з таблиці бери (перше (читати-всі \"назва\")); 100 у коді це число сто; читати-файл поки не викликається з .sens.")
        (authority (AGENTS.md lib/domains))
        (how-to (find-the-name-in-sens-functions-topics use-ladder-functions-only check-definition-in-lib-domains-programs run-the-program-to-confirm))
        (verify (program-runs-from-lisp program-mints-and-runs-from-sens))
@@ -1178,6 +1178,15 @@
        (verify (no-forbidden-language-in-active-paths))
        (lifecycle verified-snapshot-2026-12-22)
        (provenance "прочитано в документах і перевірено запуском 22.12.2026, agent:claude-sonnet-5-6")
+       (unknown-route ask-owner))
+      (reference
+       (topic sens-history)
+       (summary "ІСТОРІЯ SENS у 2026 (за датами комітів і заголовками, не за кожним diff; 37 301 коміт на 22.12). 03.08 редактор із власною малою мовою на Tauri і Svelte. 04-05.08 радіожурнал QSO і безпечна Lisp-подібна мова для QSO; 05.08 примітиви Маккарті, my-lisp, розширення .my. 08-09.08 read і eval, курс на Rust і FPGA без C-ядра. 10.08 компілятор CML. 12-13.08 санскритські семантичні атоми, задум рою агентів. 27.08 .wsm і .lisp. 14.09 Vertical Day. 21-25.09 SID8, потім Sens8, назва SENS. 29.09-04.10 PredicateBit, bīja3, D3:000 і доменна драбина. 08-17.10 трити .sens, D10 ратифіковано 12.10, T5M. 21-28.10 прибирання Rust; контракт 12 зняв SID8. Листопад майже тихо. Грудень: самодостатність, контракт 13, Вольності. Урок: основу міняли швидше, ніж наздоганяли компілятор і виконавці. Висновок агента, не рішення власника: мова послідовно відкидала зайве, і лишилися точні біти, домен і закон.")
+       (authority (docs/HISTORY-CAUSES-AND-EFFECTS-2026-12-22.uk.md README.md))
+       (how-to (check-git-log-before-claiming-a-date read-the-history-document))
+       (verify (git-log-shows-the-commit-on-that-date))
+       (lifecycle verified-snapshot-2026-12-22)
+       (provenance "git log sens і огляд історії; 22.12.2026, agent:claude-sonnet-5-6")
        (unknown-route ask-owner)))))
 
 ; Дібрані часто вживані інструменти. Запис — це навігація, не дозвіл виконувати
