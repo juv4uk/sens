@@ -947,7 +947,7 @@
         (unknown-route ask-owner))
       (reference
        (topic sens-language-functions)
-       (summary "ПОКАЖЧИК МОВИ SENS, читай першим. Основи: теми sens-language-basics, sens-numbers, sens-program-forms, sens-control-and-data, sens-owner-code-rules; історія: sens-history; приклади з результатами: sens-examples; пов'язані репо: sens-related-repositories, sens-mccarthy-eval; місця в драбині: sens-ladder-placement. Функція = точне слово домену (біти + ширина), назви ук/укр/san/en/LISP/знак це проєкції. Функції по доменах: теми sens-functions-d3, -d4, -d5, -d6, -d7, -d8, -d9-1..-d9-4, -d10-1..-d10-8, -d11. Позначка [означення] = є програма в lib/domains/programs; назва без позначки ще не гарантує виконання. Як писати: бери тільки функції з драбини; нема означення — означ; нема функції — пропонуй у наступні домени. Форми файлів лише .lisp, .sens, без розширення. Пастки, перевірені 22.12.2026: латиниця в коді (в т.ч. шляхи) перекручується за розкладкою, а в прочитаних даних ціла; знака / в Д7 нема; назва функції під як-є стає словом домену, а не символом, тому для порівняння з назвою з таблиці бери (перше (читати-всі \"назва\")); 100 у коді це число сто; читати-файл поки не викликається з .sens.")
+       (summary "ПОКАЖЧИК МОВИ SENS, читай першим. Основи: теми sens-language-basics, sens-numbers, sens-program-forms, sens-control-and-data, sens-owner-code-rules; історія: sens-history; приклади з результатами: sens-examples; пов'язані репо: sens-related-repositories, sens-mccarthy-eval; місця в драбині: sens-ladder-placement; проєкції: sens-projections. Функція = точне слово домену (біти + ширина), назви ук/укр/san/en/LISP/знак це проєкції. Функції по доменах: теми sens-functions-d3, -d4, -d5, -d6, -d7, -d8, -d9-1..-d9-4, -d10-1..-d10-8, -d11. Позначка [означення] = є програма в lib/domains/programs; назва без позначки ще не гарантує виконання. Як писати: бери тільки функції з драбини; нема означення — означ; нема функції — пропонуй у наступні домени. Форми файлів лише .lisp, .sens, без розширення. Пастки, перевірені 22.12.2026: латиниця в коді (в т.ч. шляхи) перекручується за розкладкою, а в прочитаних даних ціла; знака / в Д7 нема; назва функції під як-є стає словом домену, а не символом, тому для порівняння з назвою з таблиці бери (перше (читати-всі \"назва\")); 100 у коді це число сто; читати-файл поки не викликається з .sens.")
        (authority (AGENTS.md lib/domains))
        (how-to (find-the-name-in-sens-functions-topics use-ladder-functions-only check-definition-in-lib-domains-programs run-the-program-to-confirm))
        (verify (program-runs-from-lisp program-mints-and-runs-from-sens))
@@ -1223,6 +1223,15 @@
        (verify (compare-with-knowledge-ratified-json))
        (lifecycle owner-directive-current)
        (provenance "ратифікації, скрипти, задачі й пряме уточнення власника 22.12.2026; записав agent:claude-sonnet-5-6")
+       (unknown-route ask-owner))
+      (reference
+       (topic sens-projections)
+       (summary "ПРОЄКЦІЇ ЯК ПРАЦЮВАТИ. Правило власника 22.12.2026: кожна проєкція пишеться лише знаками своєї розкладки; українська без латиниці, англійська латиницею без лапок. Файл sens X.lisp виконується тільки в повній українській проєкції; там латинське слово без лапок читається за клавіатурою (car стає сфк). Англійський режим: консоль sens --surface=en, туди можна подати файл, по одній формі в рядок; слова порівнювати equal?, бо eq? приймає лише атоми; результат друкується українською розкладкою. Команди консолі: :мова ук|укр|en|sa|LISP|core перемикає проєкцію, визначення лишаються; :ім'я <назва> показує назву функції всіма проєкціями й домен; :імена каталог; :поверхні стан таблиць; :розбір <форма> дерево. Приклад: перше це car, ādi, CAR, :п, D3:100. Таблиця-програма: lib/domains/projections/д3.lisp; функція як значення замінює запис бітів; як-є та за-умовою взяті з таблиці не викликаються; санскрит з довгими голосними в тексті коду відхиляється. Правило назв: docs/uk-surface-naming.md. benchmarks/translator-rust лише звіряє переклад у трити з Zig, не перекладає між мовами.")
+       (authority (docs/repl-surfaces.md docs/uk-surface-naming.md crates/sens-cli/src/repl.rs crates/sens-cli/src/main.rs))
+       (how-to (ask-console-name-command-before-inventing-a-name use-surface-en-console-for-english-programs))
+       (verify (run-the-form-and-compare-results))
+       (lifecycle verified-snapshot-2026-12-22)
+       (provenance "прочитано в документах і перевірено запуском 22.12.2026, agent:claude-sonnet-5-6")
        (unknown-route ask-owner)))))
 
 ; Дібрані часто вживані інструменти. Запис — це навігація, не дозвіл виконувати
