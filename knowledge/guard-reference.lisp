@@ -687,6 +687,16 @@
         (lifecycle current-contract)
         (provenance "runs/2026-09-05-author-understanding, tula/big-pickle 2026-09-05: read-only reconstruction, hostile review passed")
         (unknown-route ask-owner))
+     (reference
+       (topic cml-index)
+       (summary "Компілятор CML з 22.12.2026 живе в sens/compiler/ (subtree з історією, cml@6021b242, sens#6801); репозиторій cml заморожений, нові зміни йдуть сюди. Власний воркспейс (compiler/Cargo.toml, exclude у кореневому), залежність sens = ../crates/sens, субмодуля external/sens і пінів більше нема. Пайплайн: parser -> ast -> macros -> lower -> IR; бекенди споживають спільний IR і відмовляють на непідтриманому (FPGA, C, x86_64 freestanding, WASI, CUDA, WGPU). ПАСТКА: cargo запускати ПОЗА деревом sens з --manifest-path compiler/Cargo.toml, бо кореневий .cargo/config.toml вендорить crates.io, а залежностей compiler у vendor/ нема. compatibility.lisp: contract 2.0, status upgrade-required. Тести не всі зелені: до переносу на Windows 445 пройшло і 264 впало, тож порівнювати з цією базою.")
+       (authority (compiler/README.md compiler/docs/heterogeneous-backends.md compiler/docs/abi.md compiler/compatibility.lisp compiler/compute-contract.lisp compiler/src/compiler.rs compiler/src/semantic.rs compiler/tests/conformance_test.rs))
+       (how-to (read-heterogeneous-backends-and-abi run-cargo-from-outside-the-sens-tree-with-manifest-path compare-test-results-with-pre-merge-baseline))
+       (verify (cargo-build-workspace-all-targets-passes no-new-test-failures-against-baseline))
+       (evidence-status partial)
+       (lifecycle current-contract)
+       (provenance "Claude, сесія «компілятор», 22.12.2026: cargo build --locked --workspace --all-targets на sens@602931e917 пройшов (Windows); повний прогін тестів після переносу ще не завершений; апаратні й GPU перевірки не повторювались")
+       (unknown-route ask-agent))
       (reference
         (topic cml-index)
         (summary "CML single shared IR pipeline (parser->ast->macros->lower->ir; backends consume Ir, fail-closed validate_ir); hand-written fpga-lisp register ABI (docs/abi.md: R0 args, R4 env, R11 sw stack, R14 link, R15 result; no register survives a different subexpr); five backends sharing one IR (FPGA hardware-verified, C vs oracle, x86_64 freestanding bounded slice, CUDA LIVE GTX 1050 Ti, WGPU optional); compatibility.lisp contract 2.0 vs upstream 3.0 (status upgrade-required), P0 profile, compute-contract.lisp v0.28; conformance via single blind tests/conformance_test.rs over my-lisp fixtures; semantic.rs fail-closed admission (dup lambda params, multi-expr lambda bodies) | CML спільний IR pipeline (parser->ast->macros->lower->ir; backends споживають Ir, fail-closed validate_ir); рукописний fpga-lisp register ABI (docs/abi.md: R0 аргументи, R4 env, R11 sw stack, R14 link, R15 результат; жоден регістр не виживає в іншій pід-виразі); п'ять backends на одному IR (FPGA на апаратурі, C проти oracle, x86_64 freestanding bounded slice, CUDA LIVE GTX 1050 Ti, WGPU optional); compatibility.lisp contract 2.0 проти upstream 3.0 (status upgrade-required), P0 profile, compute-contract.lisp v0.28; conformance через єдиний blind tests/conformance_test.rs над my-lisp fixtures; semantic.rs fail-closed admission (dup lambda params, багатовиразові lambda bodies)")
