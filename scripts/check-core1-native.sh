@@ -804,7 +804,7 @@ check_core1_condition_rejection() {
     printf 'CORE1_INVALID_CONDITION_ACCEPTED source=%s\n' "$source" >&2
     exit 1
   fi
-  grep -Fq 'D4:0100 NOT requires an exact D1 PredicateBit' "$scratch/core1-condition-negative.err" || {
+  grep -Fq 'D3:110 COND очікує exact D1:1 / D1:0' "$scratch/core1-condition-negative.err" || {
     printf 'CORE1_WRONG_CONDITION_REJECTION source=%s\n' "$source" >&2
     cat "$scratch/core1-condition-negative.err" >&2
     exit 1
