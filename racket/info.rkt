@@ -12,7 +12,7 @@
 (define pkg-authors '(my-lisp))
 
 ;; Racket package metadata accepts SPDX license expressions only.
-;; ВОЛЬНІСТЬ is the repository's custom author license, so we deliberately
+;; ВОЛЬНОСТІ is the repository's custom author license, so we deliberately
 ;; do not invent an SPDX identifier here; the canonical text is ../LICENSE.
 
 ;; Залежності пакета. "base" — мінімальне ядро Racket;
