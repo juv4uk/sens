@@ -691,7 +691,7 @@
         (unknown-route ask-agent))
       (reference
         (topic author-mind-model-and-epistemic-principles)
-        (summary "Model of Volodymyr's (Waldemar's) thought, core epistemic axioms, external observer rule, zero-dependency philosophy, and cross-project invariants | Модель мислення Володимира (Вальдемара), базові епістемічні аксіоми, правило зовнішнього спостерігача, філософія zero-dependency та інваріанти проєктів")
+        (summary "Model of AHAPXICT's thought, core epistemic axioms, external observer rule, zero-dependency philosophy, and cross-project invariants | Модель мислення AHAPXICT, базові епістемічні аксіоми, правило зовнішнього спостерігача, філософія zero-dependency та інваріанти проєктів")
         (authority (../ecosystem/memory/OWNER-PROFILE.md ../ecosystem/memory/CORE-RULE-honesty-over-beauty.md ../ecosystem/memory/author-mind-model-reconstruction.md))
         (how-to (read-owner-profile verify-against-live-evidence external-witness-always honesty-over-beauty reject-teleology-and-overclaims))
         (verify (live-evidence-over-memory hostile-review-passed no-sycophancy-confirmed))

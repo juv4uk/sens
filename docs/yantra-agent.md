@@ -3,7 +3,7 @@
 > A minimal evidence-aware coding agent whose control logic lives entirely in SENS.
 > The host boundary is one generic primitive; everything else is `.lisp`.
 
-Yantra is Volodymyr's own SENS agent implementation. Its identity and
+Yantra is AHAPXICT's own SENS agent implementation. Its identity and
 architecture are defined by this repository's code and evidence contract.
 
 Українська версія: [`yantra-agent.uk.md`](yantra-agent.uk.md).
