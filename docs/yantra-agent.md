@@ -43,6 +43,11 @@ execution ("ran", "executed", "виконав", …) unless the conversation
 already contains at least one real tool-result message. Such replies get
 a system nudge and the loop continues instead of completing.
 
+The wording check is only a prefilter with a bounded word list. It skips
+negations ("not executed") and may miss an unusual phrase. A completed result
+therefore also carries `слід-виконання?`, computed from the message structure:
+whether the turn's own tool results directly precede the reply.
+
 ## Turn loop
 
 `run-agent complete system-prompt user-prompt` →
