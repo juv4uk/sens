@@ -161,10 +161,7 @@ nice -n 10 ionice -c2 -n7, timeout 600/ноду, load 4.94→2.27 у проце�
 
 ### Karatsuba [CORRECTION 2026-08-24 пізно]
 Виявлено ВЖЕ РЕАЛІЗОВАНИМ: df1c333 (threshold 32 limbs, повний z0/z1/z2).
-Мій аудиторський прохід пропустив диспетчер Magnitude::mul() за schoolbook-
-функциєю — висновок «шкільний O(n²) лімітує» стосується лише базового
-рівня; глибокі ланцюги вже працюють на Karatsuba. Це пояснює чому n=800
-завершується за ~430s. Драфт karatsuba-design.md позначено OBSOLETE.
+Первісна інструментальна перевірка не виявила диспетчер Magnitude::mul() за schoolbook-функцією. Тому висновок «шкільний O(n²) лімітує» стосується лише базового рівня: глибокі ланцюги вже використовують Karatsuba. Це пояснює, чому n=800 завершується приблизно за 430s. Драфт karatsuba-design.md позначено OBSOLETE.
 
 ### Hyperfine A/B — фінальні числа [2026-08-25, load 3.19, 10+ runs]
 | n | mean ± σ | min..max | runs |
@@ -174,6 +171,5 @@ nice -n 10 ionice -c2 -n7, timeout 600/ноду, load 4.94→2.27 у проце�
 
 Порівняно з початковими замірами (Euclid, до всіх оптимізацій):
 n=200: ~3s → 64ms (~47×), n=400: ~42s → 258ms (~160×).
-Джерела виграшу: Stein GCD (моє), Karatsuba (df1c333), small-operand
-fast path (ab058ef), FASL cold-start (dc2172d). Інструмент: hyperfine.
+Джерела виграшу: Stein GCD (реалізація у власному коді AHAPXICT), Karatsuba (df1c333), small-operand fast path (ab058ef), FASL cold-start (dc2172d). Інструмент вимірювання: hyperfine.
 
