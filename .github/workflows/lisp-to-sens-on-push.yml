@@ -167,8 +167,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git config user.name  "sens-mint-bot"
-          git config user.email "sens-mint-bot@users.noreply.github.com"
+          # Git records the human owner as author/committer; this workflow is
+          # only the execution mechanism and is not an authorship subject.
+          git config user.name  "juv4uk"
+          git config user.email "85576956+juv4uk@users.noreply.github.com"
 
           stage_physical_pairs() {
             # Штатний SENS/Zig карбує T5M і читабельну проєкцію разом.
