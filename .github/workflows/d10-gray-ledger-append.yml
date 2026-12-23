@@ -1,4 +1,4 @@
-name: "D10 Gray ledger append — excluded by Rust/Zig/SENS language policy"
+name: D10 Gray historical ledger append regression
 
 on:
   workflow_dispatch:
@@ -7,12 +7,14 @@ permissions:
   contents: read
 
 jobs:
-  policy-exclusion:
-    name: Foreign-language tests/research excluded (NOT_VERIFIED)
+  verify-historical-id-and-source:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Record exclusion without asserting an outcome
-        run: |
-          echo "FOREIGN_LANGUAGE_TEST=EXCLUDED_BY_POLICY"
-          echo "NATIVE_EQUIVALENT=NOT_VERIFIED"
-          echo "NO_PASS_CLAIM=MADE"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Original Gray source guard (immutable SHA and bit witnesses)
+        run: python3 scripts/check_d10_gray_word_selection.py --self-test
+      - name: Append-only positive and negative ledger regressions
+        run: python3 -m unittest discover -s tests -p test_d10_gray_ledger_append.py -v

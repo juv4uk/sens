@@ -1,18 +1,21 @@
-name: "D10 Gray word selection — excluded by Rust/Zig/SENS language policy"
-
+name: D10 reflected Gray binary word oracle and selection
 on:
   workflow_dispatch:
-
-permissions:
-  contents: read
-
 jobs:
-  policy-exclusion:
-    name: Foreign-language tests/research excluded (NOT_VERIFIED)
+  gray-real-donor:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Record exclusion without asserting an outcome
-        run: |
-          echo "FOREIGN_LANGUAGE_TEST=EXCLUDED_BY_POLICY"
-          echo "NATIVE_EQUIVALENT=NOT_VERIFIED"
-          echo "NO_PASS_CLAIM=MADE"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check bit-word selection witnesses and source pins
+        run: python3 scripts/check_d10_gray_word_selection.py --self-test
+      - name: Check selected transition history
+        run: python3 scripts/check_d10_selection_transition_history.py --self-test
+      - name: Install real Scheme reference runtime
+        run: sudo apt-get update -qq && sudo apt-get install -y chezscheme
+      - name: Run genuine R6RS Gray-code donor oracle
+        run: scheme --script tests/d10_gray_word_r6rs.ss
+      - name: Verify no mutation
+        run: git diff --exit-code

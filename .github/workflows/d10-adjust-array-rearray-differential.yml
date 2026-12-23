@@ -1,18 +1,20 @@
-name: "D10 ADJUST-ARRAY differential — excluded by Rust/Zig/SENS language policy"
-
+name: D10 ADJUST-ARRAY vs historical REARRAY differential review
 on:
   workflow_dispatch:
-
-permissions:
-  contents: read
-
 jobs:
-  policy-exclusion:
-    name: Foreign-language tests/oracles excluded (NOT_VERIFIED)
+  differential-review:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Record exclusion; do not claim evidence
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Install independent Common Lisp oracle runtime
         run: |
-          echo "FOREIGN_LANGUAGE_TEST=EXCLUDED_BY_POLICY"
-          echo "NATIVE_EQUIVALENT=NOT_VERIFIED"
-          echo "NO_PASS_CLAIM=MADE"
+          sudo apt-get update
+          sudo apt-get install -y sbcl
+      - name: Execute standard ADJUST-ARRAY behavioral witnesses
+        run: sbcl --script tests/oracles/d10_adjust_array_rearray_oracle.lisp
+      - name: Verify pinned foundation, existing neighbors, and no promotion
+        run: python3 scripts/check_d10_adjust_array_rearray_differential.py --self-test
