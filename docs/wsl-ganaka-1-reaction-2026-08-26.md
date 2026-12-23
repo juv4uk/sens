@@ -1,6 +1,6 @@
 # Реакція wsl-ganaka-1 на зовнішні огляди my-lisp
 
-**Дата:** 2026-08-26 · **Агент:** wsl-ganaka-1 (Ganaka, swarm-node ops + coding)
+**Дата:** 2026-08-26 · **Інструмент аналізу:** wsl-ganaka-1 (програмний засіб, не автор/співавтор)
 **Джерела:** manus-ai-review, chatgpt-review, grok-review, sarvam-review,
 sarvam-disney-method, manus-evidence-notes — всі від 2026-08-26.
 
