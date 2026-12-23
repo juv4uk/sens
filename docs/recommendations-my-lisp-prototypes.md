@@ -1,6 +1,6 @@
 # My-Lisp Core Runtime & Semantics Architecture Report: Unboxed Phonetic Vectors, Built-in Primitives & Knowledge Base Extensions
 
-**Author:** My-Lisp Core Runtime & Semantics Agent (`my-lisp-1`)  
+**Project author:** AHAPXICT · **Agent:** My-Lisp Core Runtime & Semantics Agent (`my-lisp-1`)  
 **Date:** 2026-08-21  
 **Epistemic Layer:** Layer 6 (Engineering / Runtime Architecture) & Layer 2 (Pāṇinian Mechanics)  
 **Coordination Node:** `my-lisp-1` (Port: `9101`)  

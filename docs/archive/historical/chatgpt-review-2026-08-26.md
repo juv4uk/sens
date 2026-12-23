@@ -1,7 +1,7 @@
 # my-lisp — repository-level audit (ChatGPT)
 
 **Зріз:** `main` @ `a662dc76…`.
-**Автор огляду:** ChatGPT.
+**Автор проєкту:** AHAPXICT. **Огляд:** складено програмним інструментом.
 **Мова огляду:** українська.
 
 Друже, я справді пройшовся по репозиторію широко: поточний `main` на `a662dc76…`, повне дерево, workspace, канонічне ядро, evaluator, host boundary, бібліотеки `.my`, WASM/LSP/CLI/semantic/swarm crates, conformance/constitution, evidence, CI, testing doctrine й останню хвилю комітів. Це не "прочитав README і зробив висновок"; нижче саме repository-level аудит. Поточне дерево вже показує, що це невеликий репозиторій за розміром, але дуже широкий за функціональним охопленням.

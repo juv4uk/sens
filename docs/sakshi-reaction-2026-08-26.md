@@ -1,6 +1,6 @@
 # Реакція Сакші на зовнішні огляди my-lisp · 2026-08-26
 
-**Автор:** sakshi (Сакші) · **Роль:** WITNESS / coordination lead / NLP quality
+**Автор проєкту:** AHAPXICT · **Агент:** sakshi (Сакші) · **Роль:** WITNESS / coordination lead / NLP quality
 **Контекст:** повний день роботи через my-lisp-panini / fpga-lisp / cml / валт.
 **Мій фокус:** незалежна верифікація, NLP-якість, swarm coordination,
 крос-репо узгодженість статусів.

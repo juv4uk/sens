@@ -1,6 +1,6 @@
 # Swarm Coordination Gaps — повний аудит 2026-08-25
 
-**Автор:** Vyasa (COMPILER STEWARD) · **Метод:** read-only перевірка всіх репо
+**Автор проєкту:** AHAPXICT · **Агент:** Vyasa (COMPILER STEWARD) · **Метод:** read-only перевірка всіх репо
 **Статус:** DRAFT для обговорення на AGENTS-LIVE-BUS
 
 ---
