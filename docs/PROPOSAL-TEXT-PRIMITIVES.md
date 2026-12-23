@@ -1,6 +1,6 @@
 # PROPOSAL: мінімальні текстові примітиви — string-slice, argv
 
-**Статус:** PROPOSED v2.2 · **Дата:** 2026-08-25 · **Автор проєкту:** AHAPXICT · **Агент:** Vyasa (COMPILER STEWARD)
+**Статус:** PROPOSED v2.2 · **Дата:** 2026-08-25 · **Автор проєкту:** AHAPXICT · **Інструмент аналізу:** Vyasa (програмний засіб, не автор/співавтор)
 **v2 корекція:** `read-file-string` ВЖЕ ІСНУЄ як host-capability `read-file`
 (my-lisp-host/lib.rs:723-726 разом з read-dir/read-file-bytes/write-file),
 і поточний CLI вже викликає `my_lisp_host::install()` перед запуском скрипта;
