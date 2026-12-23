@@ -4,11 +4,6 @@ External CLIPS example source files imported for local reference, not wired into
 
 ## Contents
 
-### `gitonga123-career-advisor/`
-Source: https://github.com/gitonga123/CLIPS (branch `master`)
-Career Advisory Expert System for Computer Science/IT students — `CareerAdvisor.CLP` (rules) + `Data.CLP` (facts).
-**License: unconfirmed.** No `LICENSE` file was found in the source repository at import time (2026-08-11) — verify licensing before any redistribution or reuse beyond this local copy.
-
 ### `ariosolzq-expert-system/`
 Source: https://github.com/Ariosolzq/Expert-System-CLIPS (branch `main`)
 Two expert systems: `Expert System-Animal Classification.clp` (animal classification, in Chinese) and `Expert System-Barley Grain Diagnosis.clp` (barley grain disease diagnosis).
