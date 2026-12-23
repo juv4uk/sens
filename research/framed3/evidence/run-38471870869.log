@@ -1,0 +1,897 @@
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	﻿2026-10-13T21:36:45.8714419Z Current runner version: '2.337.0'
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8733251Z ##[group]Runner Image Provisioner
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8733887Z Hosted Compute Agent
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8734242Z Version: 20261002.596
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8734652Z Commit: c3d12f3313a95f25162a1503be624f3b0617f8c0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8735136Z Build Date: 2026-10-02T22:28:27Z
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8735788Z Worker ID: {9114e01e-4137-4f4f-b2ff-441d3cd675ab}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8736278Z Region: southcentralus
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8736648Z Cloud: Azure
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8737011Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8738083Z ##[group]Operating System
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8738450Z Ubuntu
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8738829Z 24.04.5
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8739157Z LTS
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8739507Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8739877Z ##[group]Runner Image
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8740308Z Image: ubuntu-24.04
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8740645Z Version: 20261004.327.1
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8741505Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261004.327/images/ubuntu/Ubuntu2404-Readme.md
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8742427Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261004.327
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8742996Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8743700Z ##[group]GITHUB_TOKEN Permissions
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8744899Z Contents: read
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8745236Z Metadata: read
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8745887Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8747285Z Secret source: Actions
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8747906Z Cache mode: write
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8748376Z Prepare workflow directory
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8955204Z Prepare all required actions
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:45.8986712Z Getting action download info
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.1443153Z Download action repository 'actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09' (SHA:fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09)
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.2429947Z Download action repository 'dtolnay/rust-toolchain@1.99.0' (SHA:fb523f40495206854c36b250850817ae0f83e3d1)
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5323426Z Complete job name: Часові D1 предикати — один фізичний SENS-свідок і чинні ...
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5830886Z ##[group]Run actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5831410Z with:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5831660Z   persist-credentials: false
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5831937Z   fetch-depth: 1
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5832184Z   repository: juv4uk/sens
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5834232Z   token: ***
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5834464Z   ssh-strict: true
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5834703Z   ssh-user: git
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5834933Z   clean: true
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5835188Z   sparse-checkout-cone-mode: true
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5835680Z   fetch-tags: false
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5835925Z   show-progress: true
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5836168Z   lfs: false
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5836398Z   submodules: false
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5836646Z   set-safe-directory: true
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5836925Z   allow-unsafe-pr-checkout: false
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.5837286Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6527621Z Syncing repository: juv4uk/sens
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6529234Z ##[group]Getting Git version info
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6529927Z Working directory is '/home/runner/work/sens/sens'
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6530822Z [command]/usr/bin/git version
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6584021Z git version 2.55.0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6599280Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6612214Z Temporarily overriding HOME='/home/runner/work/_temp/b4782904-60ed-4a33-afe3-64b8cb38c338' before making global git config changes
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6613829Z Adding repository directory to the temporary git global config as a safe directory
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6616828Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/sens/sens
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6671536Z Deleting the contents of '/home/runner/work/sens/sens'
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6676304Z ##[group]Initializing the repository
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6679943Z [command]/usr/bin/git init /home/runner/work/sens/sens
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6792368Z hint: Using 'master' as the name for the initial branch. This default branch name
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6793331Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6794112Z hint: to use in all of your new repositories, which will suppress this warning,
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6794580Z hint: call:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6794821Z hint:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6795152Z hint: 	git config --global init.defaultBranch <name>
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6795594Z hint:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6795941Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6796511Z hint: 'development'. The just-created branch can be renamed via this command:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6796947Z hint:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6797214Z hint: 	git branch -m <name>
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6797493Z hint:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6797877Z hint: Disable this message with "git config set advice.defaultBranchName false"
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6802410Z Initialized empty Git repository in /home/runner/work/sens/sens/.git/
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6810856Z [command]/usr/bin/git remote add origin https://github.com/juv4uk/sens
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6863630Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6864158Z ##[group]Disabling automatic garbage collection
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6867713Z [command]/usr/bin/git config --local gc.auto 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6902111Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6902560Z ##[group]Setting up auth
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6909195Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.6941172Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.7262946Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.7295053Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.7477835Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.7507853Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.7687923Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.7723844Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.7724589Z ##[group]Fetching the repository
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:46.7731537Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +6f17b83f50d482eb74b984bae0bffe93117117cc:refs/remotes/origin/main
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:49.3178667Z From https://github.com/juv4uk/sens
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:49.3180249Z  * [new ref]         6f17b83f50d482eb74b984bae0bffe93117117cc -> origin/main
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:49.3183554Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:49.3184833Z ##[group]Determining the checkout info
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:49.3186410Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:49.3188736Z [command]/usr/bin/git sparse-checkout disable
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:49.3240386Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:49.3271819Z ##[group]Checking out the ref
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:49.3308987Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.2430294Z Switched to a new branch 'main'
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.2435438Z branch 'main' set up to track 'origin/main'.
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.2485367Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.2551749Z [command]/usr/bin/git log -1 --format=%H
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.2564985Z 6f17b83f50d482eb74b984bae0bffe93117117cc
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.2574315Z ##[group]Removing auth
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.2577518Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.2609452Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.2830900Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.2918293Z http.https://github.com/.extraheader
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.2923455Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.2984777Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3250404Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3253332Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3421748Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3729367Z ##[group]Run require "yaml"
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3729638Z ^[[36;1mrequire "yaml"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3729780Z ^[[36;1m^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3729971Z ^[[36;1mpaths = Dir.glob("**/*.{yml,yaml}", File::FNM_DOTMATCH)^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3730246Z ^[[36;1m           .select { |path| File.file?(path) && !path.split("/").include?(".git") }^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3730503Z ^[[36;1m           .sort^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3730673Z ^[[36;1mfailures = []^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3730804Z ^[[36;1m^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3730946Z ^[[36;1mpaths.each do |path|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3731086Z ^[[36;1m  begin^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3731220Z ^[[36;1m    YAML.parse_stream(File.read(path))^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3731401Z ^[[36;1m  rescue Psych::Exception => error^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3731595Z ^[[36;1m    detail = error.message.lines.first.to_s.strip^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3731779Z ^[[36;1m    failures << [path, detail]^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3731922Z ^[[36;1m  end^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3732072Z ^[[36;1mend^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3732182Z ^[[36;1m^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3732374Z ^[[36;1mputs "YAML_SYNTAX_AUDIT checked=#{paths.length} failed=#{failures.length}"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3732615Z ^[[36;1mfailures.each do |path, detail|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3732808Z ^[[36;1m  puts "YAML_SYNTAX_FAILURE path=#{path} detail=#{detail}"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3733085Z ^[[36;1m  warn "::error file=#{path}::#{detail.gsub("%", "%25").gsub("\r", "%0D").gsub("\n", "%0A")}"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3733315Z ^[[36;1mend^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3733438Z ^[[36;1mexit(failures.empty? ? 0 : 1)^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3774838Z shell: /usr/bin/ruby {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:50.3775014Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.1221400Z YAML_SYNTAX_AUDIT checked=773 failed=0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.1803536Z ##[group]Run set -euo pipefail
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.1803751Z ^[[36;1mset -euo pipefail^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.1803919Z ^[[36;1mpython3 scripts/ci_one_focused_workflow.py^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.1804176Z ^[[36;1mpython3 scripts/check-domain-ladder-identity.py --self-test --check^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.1804462Z ^[[36;1m# Instrumental migration proof, not an alternate semantic oracle.^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.1804750Z ^[[36;1m# Failures retain fixture, command and actual output via RED contract.^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.1804988Z ^[[36;1mreport="$RUNNER_TEMP/sens-focal-red.jsonl"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.1805159Z ^[[36;1m: > "$report"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.1805317Z ^[[36;1mpython3 scripts/ci_failure_contract.py run \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.1805705Z ^[[36;1m  --test-id exact-domain-migrator-d3-d4 \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.1805885Z ^[[36;1m  --layer encode \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.1806054Z ^[[36;1m  --fixture tests/test_migrate_exact_domain.py \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.1806273Z ^[[36;1m  --report-file "$report" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.1806507Z ^[[36;1m  -- python3 -m unittest discover -s tests -p test_migrate_exact_domain.py -v^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.2444349Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.2444580Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.3011804Z SENS_SOURCE_BOUNDARY_PASS reason-index?=D1/D4/D3-before-EQ; narrate=raw-D1+D3/D4-without-D6/D8
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.3013162Z SENS_CI_BUDGET_PASS {"automatic_workflows": ["ci.yml"], "semantic_authority": "physical_binary_SENS", "workflow_files": 603}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.4526162Z DOMAIN-LADDER-IDENTITY: self-test PASS (Rust/Python/C/Lisp, D3/D4/D5, W8/D8 negative controls)
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.4526840Z DOMAIN-LADDER-IDENTITY: PASS scoped canonical code; D1=2 D2=4 D3=8 D4=16 D5=32 D6=64 D7=128 D8=256 D9=512 D10=1024
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.4527488Z DOMAIN-LADDER-IDENTITY: unscanned historical/compatibility consumers remain migration debt; this is not release GO
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.5764775Z PASS test_id=exact-domain-migrator-d3-d4 layer=encode
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6299015Z ##[group]Run dtolnay/rust-toolchain@1.99.0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6299290Z with:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6299466Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6348715Z ##[start-action display=Parse toolchain version;id=__dtolnay_rust-toolchain.parse]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6819352Z ##[group]Run if [[ -z $toolchain ]]; then
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6819696Z ^[[36;1mif [[ -z $toolchain ]]; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6820204Z ^[[36;1m  # GitHub does not enforce `required: true` inputs itself. https://github.com/actions/runner/issues/1070^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6820713Z ^[[36;1m  echo "'toolchain' is a required input" >&2^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6820968Z ^[[36;1m  exit 1^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6821252Z ^[[36;1melif [[ $toolchain =~ ^stable' '[0-9]+' '(year|month|week|day)s?' 'ago$ ]]; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6821606Z ^[[36;1m  if [[ Linux == macOS ]]; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6822088Z ^[[36;1m    echo "toolchain=1.$((($(date -v-$(sed 's/stable \([0-9]*\) \(.\).*/\1\2/' <<< $toolchain) +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6822514Z ^[[36;1m  else^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6822847Z ^[[36;1m    echo "toolchain=1.$((($(date --date "${toolchain#stable }" +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6823229Z ^[[36;1m  fi^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6823481Z ^[[36;1melif [[ $toolchain =~ ^stable' 'minus' '[0-9]+' 'releases?$ ]]; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6823928Z ^[[36;1m  echo "toolchain=1.$((($(date +%s)/60/60/24-16569)/7/6-${toolchain//[^0-9]/}))" >> $GITHUB_OUTPUT^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6824309Z ^[[36;1melif [[ $toolchain =~ ^1\.[0-9]+$ ]]; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6824747Z ^[[36;1m  echo "toolchain=1.$((i=${toolchain#1.}, c=($(date +%s)/60/60/24-16569)/7/6, i+9*i*(10*i<=c)+90*i*(100*i<=c)))" >> $GITHUB_OUTPUT^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6825156Z ^[[36;1melse^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6825326Z ^[[36;1m  delimiter=EOF^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6825699Z ^[[36;1m  while [[ $toolchain == *$delimiter* ]]; do delimiter+=_; done^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6826125Z ^[[36;1m  printf 'toolchain<<%s\n%s\n%s\n' "$delimiter" "$toolchain" "$delimiter" >> $GITHUB_OUTPUT^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6826475Z ^[[36;1mfi^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6882966Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6883169Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6883284Z   toolchain: 1.99.0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.6883409Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.7931177Z ##[end-action id=__dtolnay_rust-toolchain.parse;outcome=success;conclusion=success;duration_ms=158]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.7933288Z ##[start-action display=Set $CARGO_HOME;id=__dtolnay_rust-toolchain.__run]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.9105787Z ##[group]Run echo CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.9106120Z ^[[36;1mecho CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.9163816Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:51.9164027Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0318733Z ##[end-action id=__dtolnay_rust-toolchain.__run;outcome=success;conclusion=success;duration_ms=238]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0320712Z ##[start-action display=Install rustup if needed;id=__dtolnay_rust-toolchain.__run_2]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0593205Z ##[group]Run if ! command -v rustup &>/dev/null; then
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0593516Z ^[[36;1mif ! command -v rustup &>/dev/null; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0594055Z ^[[36;1m  curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://sh.rustup.rs | sh -s -- --default-toolchain none -y^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0594676Z ^[[36;1m  echo "$CARGO_HOME/bin" >> $GITHUB_PATH^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0594862Z ^[[36;1mfi^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0651701Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0651910Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0652039Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0652187Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0804205Z ##[end-action id=__dtolnay_rust-toolchain.__run_2;outcome=success;conclusion=success;duration_ms=48]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0806979Z ##[start-action display=Install rustup if needed on windows;id=__dtolnay_rust-toolchain.__run_3]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0814534Z ##[end-action id=__dtolnay_rust-toolchain.__run_3;outcome=skipped;conclusion=skipped;duration_ms=0]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0825938Z ##[start-action display=rustup toolchain install 1.99.0;id=__dtolnay_rust-toolchain.__run_4]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0886318Z ##[group]Run set -f  # split targets and components on commas and whitespace, without glob expansion
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0886987Z ^[[36;1mset -f  # split targets and components on commas and whitespace, without glob expansion^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0887355Z ^[[36;1mflags=()^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0887592Z ^[[36;1mfor t in ${targets//,/ }; do flags+=(--target "$t"); done^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0887942Z ^[[36;1mfor c in ${components//,/ }; do flags+=(--component "$c"); done^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0888368Z ^[[36;1mif [[ $toolchain == nightly && -n $components ]]; then flags+=(--allow-downgrade); fi^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0888728Z ^[[36;1mlog=$(mktemp)^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0888955Z ^[[36;1mtrap 'rm -f "$log"' EXIT^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0889197Z ^[[36;1mfor attempt in 1 2 3 4 5; do^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0889714Z ^[[36;1m  if rustup toolchain install "$toolchain" "${flags[@]}" --profile minimal --no-self-update --force-non-host 2>&1 | tee "$log"; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0890209Z ^[[36;1m    break^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0890387Z ^[[36;1m  else^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0890567Z ^[[36;1m    status=$?^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0890752Z ^[[36;1m  fi^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0891002Z ^[[36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0891471Z ^[[36;1m      || ! grep -Fq 'this is likely due to an ongoing update of the official release server' "$log"; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0891865Z ^[[36;1m    exit "$status"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0892063Z ^[[36;1m  fi^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0892368Z ^[[36;1m  echo "Retrying rustup toolchain install in 30 seconds (retry $attempt of 4)" >&2^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0892725Z ^[[36;1m  sleep 30^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0892904Z ^[[36;1mdone^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0951681Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0951885Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0952020Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0952175Z   toolchain: 1.99.0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0952298Z   targets: 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0952409Z   components: 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0952546Z   RUSTUP_PERMIT_COPY_RENAME: 1
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.0952693Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.1531082Z info: syncing channel updates for 1.99.0-x86_64-unknown-linux-gnu
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.4910818Z info: latest update on 2026-10-01 for version 1.99.0 (b940084d7 2026-09-28)
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:52.4911305Z info: downloading 3 components
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.0969209Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1025245Z   1.99.0-x86_64-unknown-linux-gnu installed - rustc 1.99.0 (b940084d7 2026-09-28)
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1025748Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1099247Z ##[end-action id=__dtolnay_rust-toolchain.__run_4;outcome=success;conclusion=success;duration_ms=7027]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1106983Z ##[start-action display=rustup default 1.99.0;id=__dtolnay_rust-toolchain.__run_5]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1121128Z ##[group]Run rustup default "$toolchain" --force-non-host
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1121382Z ^[[36;1mrustup default "$toolchain" --force-non-host^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1174091Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1174419Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1174544Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1174691Z   toolchain: 1.99.0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1174812Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1274541Z info: using existing install for 1.99.0-x86_64-unknown-linux-gnu
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1280645Z info: default toolchain set to 1.99.0-x86_64-unknown-linux-gnu
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1280818Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1333023Z   1.99.0-x86_64-unknown-linux-gnu unchanged - rustc 1.99.0 (b940084d7 2026-09-28)
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1333309Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1334364Z info: note that the toolchain '1.99.0-x86_64-unknown-linux-gnu' is currently in use (overridden by '/home/runner/work/sens/sens/rust-toolchain.toml')
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1348109Z ##[end-action id=__dtolnay_rust-toolchain.__run_5;outcome=success;conclusion=success;duration_ms=24]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1351220Z ##[start-action display=Create cachekey;id=__dtolnay_rust-toolchain.rustc-version]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1363987Z ##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1364482Z ^[[36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1364857Z ^[[36;1mHASH=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-hash: //p')^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1365145Z ^[[36;1mecho "cachekey=$(echo $DATE$HASH | head -c12)" >> $GITHUB_OUTPUT^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1415436Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1415772Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1415907Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1416053Z   toolchain: 1.99.0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1416173Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1688405Z ##[end-action id=__dtolnay_rust-toolchain.rustc-version;outcome=success;conclusion=success;duration_ms=33]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1690570Z ##[start-action display=Disable incremental compilation;id=__dtolnay_rust-toolchain.__run_6]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1705799Z ##[group]Run if [ -z "${CARGO_INCREMENTAL+set}" ]; then
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1706043Z ^[[36;1mif [ -z "${CARGO_INCREMENTAL+set}" ]; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1706228Z ^[[36;1m  echo CARGO_INCREMENTAL=0 >> $GITHUB_ENV^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1706388Z ^[[36;1mfi^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1760268Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1760456Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1760579Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1760722Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1830183Z ##[end-action id=__dtolnay_rust-toolchain.__run_6;outcome=success;conclusion=success;duration_ms=13]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1831700Z ##[start-action display=Enable colors in Cargo output;id=__dtolnay_rust-toolchain.__run_7]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1844340Z ##[group]Run if [ -z "${CARGO_TERM_COLOR+set}" ]; then
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1844584Z ^[[36;1mif [ -z "${CARGO_TERM_COLOR+set}" ]; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1844770Z ^[[36;1m  echo CARGO_TERM_COLOR=always >> $GITHUB_ENV^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1844946Z ^[[36;1mfi^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1892736Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1892922Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1893045Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1893188Z   CARGO_INCREMENTAL: 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1893312Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1959099Z ##[end-action id=__dtolnay_rust-toolchain.__run_7;outcome=success;conclusion=success;duration_ms=12]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1961560Z ##[start-action display=Enable Cargo sparse registry;id=__dtolnay_rust-toolchain.__run_8]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1974067Z ##[group]Run # implemented in 1.66, stabilized in 1.68, made default in 1.70
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1974366Z ^[[36;1m# implemented in 1.66, stabilized in 1.68, made default in 1.70^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1974775Z ^[[36;1mif [ -z "${CARGO_REGISTRIES_CRATES_IO_PROTOCOL+set}" -o -f "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol ]; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1975183Z ^[[36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1975855Z ^[[36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1976163Z ^[[36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse >> $GITHUB_ENV^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1976458Z ^[[36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1976783Z ^[[36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1977180Z ^[[36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git >> $GITHUB_ENV^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1977367Z ^[[36;1m  fi^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.1977478Z ^[[36;1mfi^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2023264Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2023468Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2023596Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2023755Z   CARGO_INCREMENTAL: 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2023894Z   CARGO_TERM_COLOR: always
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2024042Z   toolchain: 1.99.0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2024169Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2272060Z ##[end-action id=__dtolnay_rust-toolchain.__run_8;outcome=success;conclusion=success;duration_ms=31]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2276079Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2289651Z ##[group]Run # https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2290122Z ^[[36;1m# https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2290481Z ^[[36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2290744Z ^[[36;1m  echo CARGO_HTTP_MULTIPLEXING=false >> $GITHUB_ENV^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2290920Z ^[[36;1mfi^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2343779Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2343970Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2344107Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2344254Z   CARGO_INCREMENTAL: 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2344383Z   CARGO_TERM_COLOR: always
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2344515Z   toolchain: 1.99.0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2344633Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2504399Z ##[end-action id=__dtolnay_rust-toolchain.__run_9;outcome=success;conclusion=success;duration_ms=22]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2508364Z ##[start-action display=rustc +1.99.0 --version --verbose;id=__dtolnay_rust-toolchain.__run_10]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2521294Z ##[group]Run rustc +"$toolchain" --version --verbose
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2521526Z ^[[36;1mrustc +"$toolchain" --version --verbose^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2570532Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2570754Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2570978Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2571128Z   CARGO_INCREMENTAL: 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2571260Z   CARGO_TERM_COLOR: always
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2571402Z   toolchain: 1.99.0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2571531Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2715079Z rustc 1.99.0 (b940084d7 2026-09-28)
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2715836Z binary: rustc
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2716125Z commit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2716358Z commit-date: 2026-09-28
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2716520Z host: x86_64-unknown-linux-gnu
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2716675Z release: 1.99.0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2716817Z LLVM version: 23.1.1
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2729086Z ##[end-action id=__dtolnay_rust-toolchain.__run_10;outcome=success;conclusion=success;duration_ms=22]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2773912Z ##[group]Run set -euo pipefail
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2774113Z ^[[36;1mset -euo pipefail^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2774277Z ^[[36;1mcode="$(sed '/^[[:space:]]*;/d' lib/time.lisp)"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2774527Z ^[[36;1mtrue_count="$(printf '%s\n' "$code" | grep -oF '#d1:1' | wc -l | tr -d ' ')"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2774817Z ^[[36;1mfalse_count="$(printf '%s\n' "$code" | grep -oF '#d1:0' | wc -l | tr -d ' ')"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2775169Z ^[[36;1mlegacy_true=0^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2775297Z ^[[36;1mlegacy_false=0^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2775701Z ^[[36;1mif printf '%s\n' "$code" | grep -Fq '(010 (001 ()))'; then legacy_true=1; fi^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2775998Z ^[[36;1mif printf '%s\n' "$code" | grep -Fq '(101 (001 (0)) (001 (1)))'; then legacy_false=1; fi^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2776238Z ^[[36;1msha256sum lib/time.lisp^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2776575Z ^[[36;1mprintf 'TIME_D1_SOURCE_BITS true=%s false=%s legacy_true=%s legacy_false=%s\n' "$true_count" "$false_count" "$legacy_true" "$legacy_false"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2776898Z ^[[36;1mtest "$true_count" -eq 20^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2777053Z ^[[36;1mtest "$false_count" -eq 4^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2777199Z ^[[36;1mtest "$legacy_true" -eq 0^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2777345Z ^[[36;1mtest "$legacy_false" -eq 0^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2826580Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2826766Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2826882Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2827042Z   CARGO_INCREMENTAL: 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2827176Z   CARGO_TERM_COLOR: always
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2827315Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2982056Z 33d7ff27d78d16919b31b51660dc85501e30d2ddb267321d6163ef39ed01f7cc  lib/time.lisp
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.2983806Z TIME_D1_SOURCE_BITS true=20 false=4 legacy_true=0 legacy_false=0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.3005239Z ##[group]Run set -euo pipefail
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.3005648Z ^[[36;1mset -euo pipefail^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.3005918Z ^[[36;1mreport="$RUNNER_TEMP/sens-focal-red.jsonl"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.3006164Z ^[[36;1m: > "$report"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.3006492Z ^[[36;1mpython3 scripts/ci_failure_contract.py run \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.3006758Z ^[[36;1m  --test-id one-sens-transport-build \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.3007057Z ^[[36;1m  --layer transport \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.3007352Z ^[[36;1m  --fixture tests/semantic/time-d1-predicate-law.sens \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.3007609Z ^[[36;1m  --report-file "$report" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.3007914Z ^[[36;1m  -- cargo build --locked -p sens-cli --bin sens^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.3055110Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.3055367Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.3101863Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.3102206Z   CARGO_INCREMENTAL: 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.3102478Z   CARGO_TERM_COLOR: always
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:36:59.3102706Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.3986655Z PASS test_id=one-sens-transport-build layer=transport
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4079007Z ##[group]Run set -euo pipefail
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4079217Z ^[[36;1mset -euo pipefail^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4079384Z ^[[36;1mreport="$RUNNER_TEMP/sens-focal-red.jsonl"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4079584Z ^[[36;1mpython3 scripts/ci_failure_contract.py run \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4079771Z ^[[36;1m  --test-id packed-bits-d1-d10 \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4079934Z ^[[36;1m  --layer transport \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4080120Z ^[[36;1m  --fixture tests/semantic/time-d1-predicate-law.sens \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4080331Z ^[[36;1m  --report-file "$report" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4080550Z ^[[36;1m  -- cargo test --locked -p sens --lib packed_bits::tests:: -- --nocapture^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4080824Z ^[[36;1m# Mechanical compiler schema gate: SENS owns language meaning;^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4081066Z ^[[36;1m# Rust merely rejects ambiguous duplicate transport fields.^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4081284Z ^[[36;1mpython3 scripts/ci_failure_contract.py run \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4081530Z ^[[36;1m  --test-id compiler-artifact-seven-bit-slot-guard \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4081726Z ^[[36;1m  --layer transport \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4081897Z ^[[36;1m  --fixture crates/sens/src/compiler_language.rs \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4082078Z ^[[36;1m  --report-file "$report" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4082448Z ^[[36;1m  -- cargo test --locked -p sens --lib compiler_language::tests::whole_program_artifact_verifier_rejects_duplicate_fields_before_execution -- --exact --nocapture^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4082950Z ^[[36;1mcargo test --locked -p sens --lib quote_of_canonical_d3_empty_coordinate_is_structural_nil -- --nocapture^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4083459Z ^[[36;1mcargo test --locked -p sens --lib quote_preserves_nonempty_d3_domain_identity -- --nocapture^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4134770Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4134958Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4135077Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4135224Z   CARGO_INCREMENTAL: 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4135358Z   CARGO_TERM_COLOR: always
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:06.4135620Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.4880026Z PASS test_id=packed-bits-d1-d10 layer=transport
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.5625969Z PASS test_id=compiler-artifact-seven-bit-slot-guard layer=transport
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.5941051Z ^[[1m^[[33mwarning^[[0m: crates/sens-cli/Cargo.toml: file `/home/runner/work/sens/sens/crates/sens-cli/src/main.rs` found to be present in multiple build targets:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.5941509Z   * `bin` target `my-lisp`
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.5941663Z   * `bin` target `sens`
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.5941930Z ^[[1m^[[33mwarning^[[0m: `sens-cli` (manifest) generated 1 warning
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6068364Z ^[[1m^[[33mwarning^[[0m^[[1m: unused import: `exact_sens_arity`^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6068795Z   ^[[1m^[[94m--> ^[[0mcrates/sens/src/eval/special_forms.rs:13:29
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6069095Z    ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6075186Z ^[[1m^[[94m13^[[0m ^[[1m^[[94m|^[[0m pub use core::{exact_arity, exact_sens_arity};
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6075819Z    ^[[1m^[[94m|^[[0m                             ^[[1m^[[33m^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6076117Z    ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6076488Z    ^[[1m^[[94m= ^[[0m^[[1mnote^[[0m: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6076774Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6076993Z ^[[1m^[[33mwarning^[[0m^[[1m: unused import: `evaluate_cond`^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6077368Z   ^[[1m^[[94m--> ^[[0mcrates/sens/src/eval/special_forms.rs:16:63
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6077658Z    ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6078124Z ^[[1m^[[94m16^[[0m ^[[1m^[[94m|^[[0m     atom_value, car_value, cdr_value, cons_values, eq_values, evaluate_cond, evaluate_definition,
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6078677Z    ^[[1m^[[94m|^[[0m                                                               ^[[1m^[[33m^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6078835Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6078971Z ^[[1m^[[33mwarning^[[0m^[[1m: function `evaluate_cond` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6079248Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/eval/special_forms/core.rs:165:15
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6079848Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6080029Z ^[[1m^[[94m165^[[0m ^[[1m^[[94m|^[[0m pub(crate) fn evaluate_cond(
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6080257Z     ^[[1m^[[94m|^[[0m               ^[[1m^[[33m^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6080438Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6080666Z     ^[[1m^[[94m= ^[[0m^[[1mnote^[[0m: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6080839Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6080968Z ^[[1m^[[33mwarning^[[0m^[[1m: function `exact_sens_arity` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6081239Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/eval/special_forms/core.rs:219:8
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6081438Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6081605Z ^[[1m^[[94m219^[[0m ^[[1m^[[94m|^[[0m pub fn exact_sens_arity(
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6081817Z     ^[[1m^[[94m|^[[0m        ^[[1m^[[33m^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6081929Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6082071Z ^[[1m^[[33mwarning^[[0m^[[1m: function `d7_text_surface_glyph` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6082348Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/semantic_registry.rs:239:15
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6082540Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6082828Z ^[[1m^[[94m239^[[0m ^[[1m^[[94m|^[[0m pub(crate) fn d7_text_surface_glyph(cell: u8, layout: &str) -> Option<&'static str> {
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6083146Z     ^[[1m^[[94m|^[[0m               ^[[1m^[[33m^^^^^^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6083270Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6083428Z ^[[1m^[[33mwarning^[[0m^[[1m: function `d7_text_surface_longest_prefix` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6083705Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/semantic_registry.rs:251:15
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6084022Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6084324Z ^[[1m^[[94m251^[[0m ^[[1m^[[94m|^[[0m pub(crate) fn d7_text_surface_longest_prefix(rest: &str, layout: &str) -> Option<(usize, u8)> {
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6084674Z     ^[[1m^[[94m|^[[0m               ^[[1m^[[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6084804Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6084929Z ^[[1m^[[33mwarning^[[0m^[[1m: fields `deva` and `slp1` are never read^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6085207Z   ^[[1m^[[94m--> ^[[0mcrates/sens/src/d7_display_registry_generated.rs:11:16
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6085419Z    ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6085791Z ^[[1m^[[94m 7^[[0m ^[[1m^[[94m|^[[0m pub(super) struct D7DisplayRow {
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6086069Z    ^[[1m^[[94m|^[[0m                   ^[[1m^[[94m------------^[[0m ^[[1m^[[94mfields in this struct^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6086284Z ^[[1m^[[94m...^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6086474Z ^[[1m^[[94m11^[[0m ^[[1m^[[94m|^[[0m     pub(super) deva: Option<&'static str>,
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6086704Z    ^[[1m^[[94m|^[[0m                ^[[1m^[[33m^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6086930Z ^[[1m^[[94m12^[[0m ^[[1m^[[94m|^[[0m     pub(super) slp1: Option<&'static str>,
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6087150Z    ^[[1m^[[94m|^[[0m                ^[[1m^[[33m^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6087312Z    ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6087664Z    ^[[1m^[[94m= ^[[0m^[[1mnote^[[0m: `D7DisplayRow` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6087936Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6088092Z ^[[1m^[[33mwarning^[[0m^[[1m: function `encode_ternary_coordinates` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6088369Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/ternary_transport.rs:123:8
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6088562Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6088746Z ^[[1m^[[94m123^[[0m ^[[1m^[[94m|^[[0m pub fn encode_ternary_coordinates(
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6088981Z     ^[[1m^[[94m|^[[0m        ^[[1m^[[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6089103Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6089247Z ^[[1m^[[33mwarning^[[0m^[[1m: function `decode_ternary_coordinates` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6089522Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/ternary_transport.rs:267:8
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6089707Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6089942Z ^[[1m^[[94m267^[[0m ^[[1m^[[94m|^[[0m pub fn decode_ternary_coordinates(
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6090286Z     ^[[1m^[[94m|^[[0m        ^[[1m^[[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6090464Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6090950Z ^[[1m^[[33mwarning^[[0m: `sens` (lib) generated 9 warnings (run `cargo fix --lib -p sens` to apply 2 suggestions)
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6091424Z ^[[1m^[[33mwarning^[[0m^[[1m: variable does not need to be mutable^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6091800Z     ^[[1m^[[94m--> ^[[0mcrates/sens/src/frame3_micro_v5_lambda.rs:1151:17
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6092133Z      ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6092554Z ^[[1m^[[94m1151^[[0m ^[[1m^[[94m|^[[0m             let mut session = Session::bare();
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6092936Z      ^[[1m^[[94m|^[[0m                 ^[[1m^[[94m----^[[0m^[[1m^[[33m^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6093393Z      ^[[1m^[[94m|^[[0m                 ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6093736Z      ^[[1m^[[94m|^[[0m                 ^[[1m^[[94mhelp: remove this `mut`^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6094019Z      ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6094367Z      ^[[1m^[[94m= ^[[0m^[[1mnote^[[0m: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6094630Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6095055Z ^[[1m^[[33mwarning^[[0m: `sens` (lib test) generated 8 warnings (7 duplicates) (run `cargo fix --lib -p sens --tests` to apply 1 suggestion)
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6095848Z ^[[1m^[[92m    Finished^[[0m `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6096379Z ^[[1m^[[92m     Running^[[0m unittests src/lib.rs (target/debug/deps/sens-6644a84db1295876)
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6103974Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6104137Z running 1 test
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6108439Z test eval::special_forms::core::exact_d4_define_arity_tests::quote_of_canonical_d3_empty_coordinate_is_structural_nil ... ok
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6108934Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6109088Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 567 filtered out; finished in 0.00s
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6109281Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6372269Z ^[[1m^[[33mwarning^[[0m: crates/sens-cli/Cargo.toml: file `/home/runner/work/sens/sens/crates/sens-cli/src/main.rs` found to be present in multiple build targets:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6372943Z   * `bin` target `my-lisp`
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6373163Z   * `bin` target `sens`
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6373538Z ^[[1m^[[33mwarning^[[0m: `sens-cli` (manifest) generated 1 warning
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6497344Z ^[[1m^[[33mwarning^[[0m^[[1m: unused import: `exact_sens_arity`^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6497858Z   ^[[1m^[[94m--> ^[[0mcrates/sens/src/eval/special_forms.rs:13:29
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6498219Z    ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6498804Z ^[[1m^[[94m13^[[0m ^[[1m^[[94m|^[[0m pub use core::{exact_arity, exact_sens_arity};
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6499261Z    ^[[1m^[[94m|^[[0m                             ^[[1m^[[33m^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6499607Z    ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6500040Z    ^[[1m^[[94m= ^[[0m^[[1mnote^[[0m: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6500358Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6500557Z ^[[1m^[[33mwarning^[[0m^[[1m: unused import: `evaluate_cond`^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6500986Z   ^[[1m^[[94m--> ^[[0mcrates/sens/src/eval/special_forms.rs:16:63
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6501326Z    ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6501843Z ^[[1m^[[94m16^[[0m ^[[1m^[[94m|^[[0m     atom_value, car_value, cdr_value, cons_values, eq_values, evaluate_cond, evaluate_definition,
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6502440Z    ^[[1m^[[94m|^[[0m                                                               ^[[1m^[[33m^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6502665Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6502863Z ^[[1m^[[33mwarning^[[0m^[[1m: function `evaluate_cond` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6503278Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/eval/special_forms/core.rs:165:15
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6503600Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6503871Z ^[[1m^[[94m165^[[0m ^[[1m^[[94m|^[[0m pub(crate) fn evaluate_cond(
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6504210Z     ^[[1m^[[94m|^[[0m               ^[[1m^[[33m^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6504476Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6504830Z     ^[[1m^[[94m= ^[[0m^[[1mnote^[[0m: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6505100Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6505304Z ^[[1m^[[33mwarning^[[0m^[[1m: function `exact_sens_arity` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6506279Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/eval/special_forms/core.rs:219:8
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6506577Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6506832Z ^[[1m^[[94m219^[[0m ^[[1m^[[94m|^[[0m pub fn exact_sens_arity(
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6507161Z     ^[[1m^[[94m|^[[0m        ^[[1m^[[33m^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6507335Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6507551Z ^[[1m^[[33mwarning^[[0m^[[1m: function `d7_text_surface_glyph` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6507978Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/semantic_registry.rs:239:15
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6508279Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6508728Z ^[[1m^[[94m239^[[0m ^[[1m^[[94m|^[[0m pub(crate) fn d7_text_surface_glyph(cell: u8, layout: &str) -> Option<&'static str> {
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6509238Z     ^[[1m^[[94m|^[[0m               ^[[1m^[[33m^^^^^^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6509442Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6509701Z ^[[1m^[[33mwarning^[[0m^[[1m: function `d7_text_surface_longest_prefix` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6510172Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/semantic_registry.rs:251:15
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6510492Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6510993Z ^[[1m^[[94m251^[[0m ^[[1m^[[94m|^[[0m pub(crate) fn d7_text_surface_longest_prefix(rest: &str, layout: &str) -> Option<(usize, u8)> {
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6511579Z     ^[[1m^[[94m|^[[0m               ^[[1m^[[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6511796Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6511997Z ^[[1m^[[33mwarning^[[0m^[[1m: fields `deva` and `slp1` are never read^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6512436Z   ^[[1m^[[94m--> ^[[0mcrates/sens/src/d7_display_registry_generated.rs:11:16
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6512940Z    ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6513213Z ^[[1m^[[94m 7^[[0m ^[[1m^[[94m|^[[0m pub(super) struct D7DisplayRow {
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6513653Z    ^[[1m^[[94m|^[[0m                   ^[[1m^[[94m------------^[[0m ^[[1m^[[94mfields in this struct^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6514005Z ^[[1m^[[94m...^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6514299Z ^[[1m^[[94m11^[[0m ^[[1m^[[94m|^[[0m     pub(super) deva: Option<&'static str>,
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6514654Z    ^[[1m^[[94m|^[[0m                ^[[1m^[[33m^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6515027Z ^[[1m^[[94m12^[[0m ^[[1m^[[94m|^[[0m     pub(super) slp1: Option<&'static str>,
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6515394Z    ^[[1m^[[94m|^[[0m                ^[[1m^[[33m^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6515793Z    ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6516360Z    ^[[1m^[[94m= ^[[0m^[[1mnote^[[0m: `D7DisplayRow` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6516790Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6517029Z ^[[1m^[[33mwarning^[[0m^[[1m: function `encode_ternary_coordinates` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6517693Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/ternary_transport.rs:123:8
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6517997Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6518289Z ^[[1m^[[94m123^[[0m ^[[1m^[[94m|^[[0m pub fn encode_ternary_coordinates(
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6518668Z     ^[[1m^[[94m|^[[0m        ^[[1m^[[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6518860Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6519111Z ^[[1m^[[33mwarning^[[0m^[[1m: function `decode_ternary_coordinates` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6519543Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/ternary_transport.rs:267:8
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6519819Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6520111Z ^[[1m^[[94m267^[[0m ^[[1m^[[94m|^[[0m pub fn decode_ternary_coordinates(
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6520480Z     ^[[1m^[[94m|^[[0m        ^[[1m^[[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6520658Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6520932Z ^[[1m^[[33mwarning^[[0m: `sens` (lib) generated 9 warnings (run `cargo fix --lib -p sens` to apply 2 suggestions)
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6521365Z ^[[1m^[[33mwarning^[[0m^[[1m: variable does not need to be mutable^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6521751Z     ^[[1m^[[94m--> ^[[0mcrates/sens/src/frame3_micro_v5_lambda.rs:1151:17
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6521964Z      ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6522248Z ^[[1m^[[94m1151^[[0m ^[[1m^[[94m|^[[0m             let mut session = Session::bare();
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6522508Z      ^[[1m^[[94m|^[[0m                 ^[[1m^[[94m----^[[0m^[[1m^[[33m^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6522875Z      ^[[1m^[[94m|^[[0m                 ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6523109Z      ^[[1m^[[94m|^[[0m                 ^[[1m^[[94mhelp: remove this `mut`^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6523306Z      ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6523552Z      ^[[1m^[[94m= ^[[0m^[[1mnote^[[0m: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6523744Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6524032Z ^[[1m^[[33mwarning^[[0m: `sens` (lib test) generated 8 warnings (7 duplicates) (run `cargo fix --lib -p sens --tests` to apply 1 suggestion)
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6524490Z ^[[1m^[[92m    Finished^[[0m `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6524868Z ^[[1m^[[92m     Running^[[0m unittests src/lib.rs (target/debug/deps/sens-6644a84db1295876)
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6531996Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6532182Z running 1 test
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6534135Z test eval::special_forms::core::exact_d4_define_arity_tests::quote_preserves_nonempty_d3_domain_identity ... ok
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6534499Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6534768Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 567 filtered out; finished in 0.00s
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6535120Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6574941Z ##[group]Run set -euo pipefail
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6575130Z ^[[36;1mset -euo pipefail^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6575362Z ^[[36;1mecho "test_id=presentation-exact-domain-width semantic_authority=domain-ladder"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6575801Z ^[[36;1msha256sum crates/sens/src/presentation.rs^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6576157Z ^[[36;1mcargo test --locked -p sens --lib presentation::tests::equal_payload_d3_d4_identities_remain_visibly_distinct -- --exact --nocapture^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6628905Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6629088Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6629207Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6629353Z   CARGO_INCREMENTAL: 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6629480Z   CARGO_TERM_COLOR: always
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6629610Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6693040Z test_id=presentation-exact-domain-width semantic_authority=domain-ladder
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6703981Z 0d44edeb5aee4a887a65af7881f25aab99dd98bd577408f7951bce834ee92d73  crates/sens/src/presentation.rs
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6958536Z ^[[1m^[[33mwarning^[[0m: crates/sens-cli/Cargo.toml: file `/home/runner/work/sens/sens/crates/sens-cli/src/main.rs` found to be present in multiple build targets:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6958961Z   * `bin` target `my-lisp`
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6959112Z   * `bin` target `sens`
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.6959336Z ^[[1m^[[33mwarning^[[0m: `sens-cli` (manifest) generated 1 warning
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7085328Z ^[[1m^[[33mwarning^[[0m^[[1m: unused import: `exact_sens_arity`^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7085867Z   ^[[1m^[[94m--> ^[[0mcrates/sens/src/eval/special_forms.rs:13:29
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7086181Z    ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7086754Z ^[[1m^[[94m13^[[0m ^[[1m^[[94m|^[[0m pub use core::{exact_arity, exact_sens_arity};
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7087188Z    ^[[1m^[[94m|^[[0m                             ^[[1m^[[33m^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7087500Z    ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7087919Z    ^[[1m^[[94m= ^[[0m^[[1mnote^[[0m: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7088240Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7088435Z ^[[1m^[[33mwarning^[[0m^[[1m: unused import: `evaluate_cond`^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7088844Z   ^[[1m^[[94m--> ^[[0mcrates/sens/src/eval/special_forms.rs:16:63
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7089170Z    ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7089682Z ^[[1m^[[94m16^[[0m ^[[1m^[[94m|^[[0m     atom_value, car_value, cdr_value, cons_values, eq_values, evaluate_cond, evaluate_definition,
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7090310Z    ^[[1m^[[94m|^[[0m                                                               ^[[1m^[[33m^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7090541Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7090685Z ^[[1m^[[33mwarning^[[0m^[[1m: function `evaluate_cond` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7090987Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/eval/special_forms/core.rs:165:15
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7091208Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7091401Z ^[[1m^[[94m165^[[0m ^[[1m^[[94m|^[[0m pub(crate) fn evaluate_cond(
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7091653Z     ^[[1m^[[94m|^[[0m               ^[[1m^[[33m^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7091847Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7092099Z     ^[[1m^[[94m= ^[[0m^[[1mnote^[[0m: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7092295Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7092437Z ^[[1m^[[33mwarning^[[0m^[[1m: function `exact_sens_arity` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7092739Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/eval/special_forms/core.rs:219:8
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7092954Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7093120Z ^[[1m^[[94m219^[[0m ^[[1m^[[94m|^[[0m pub fn exact_sens_arity(
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7093336Z     ^[[1m^[[94m|^[[0m        ^[[1m^[[33m^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7093459Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7093614Z ^[[1m^[[33mwarning^[[0m^[[1m: function `d7_text_surface_glyph` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7093906Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/semantic_registry.rs:239:15
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7094100Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7094772Z ^[[1m^[[94m239^[[0m ^[[1m^[[94m|^[[0m pub(crate) fn d7_text_surface_glyph(cell: u8, layout: &str) -> Option<&'static str> {
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7095129Z     ^[[1m^[[94m|^[[0m               ^[[1m^[[33m^^^^^^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7095266Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7095444Z ^[[1m^[[33mwarning^[[0m^[[1m: function `d7_text_surface_longest_prefix` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7095945Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/semantic_registry.rs:251:15
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7096164Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7096627Z ^[[1m^[[94m251^[[0m ^[[1m^[[94m|^[[0m pub(crate) fn d7_text_surface_longest_prefix(rest: &str, layout: &str) -> Option<(usize, u8)> {
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7097020Z     ^[[1m^[[94m|^[[0m               ^[[1m^[[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7097167Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7097313Z ^[[1m^[[33mwarning^[[0m^[[1m: fields `deva` and `slp1` are never read^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7097630Z   ^[[1m^[[94m--> ^[[0mcrates/sens/src/d7_display_registry_generated.rs:11:16
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7097868Z    ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7098079Z ^[[1m^[[94m 7^[[0m ^[[1m^[[94m|^[[0m pub(super) struct D7DisplayRow {
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7098387Z    ^[[1m^[[94m|^[[0m                   ^[[1m^[[94m------------^[[0m ^[[1m^[[94mfields in this struct^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7098625Z ^[[1m^[[94m...^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7098831Z ^[[1m^[[94m11^[[0m ^[[1m^[[94m|^[[0m     pub(super) deva: Option<&'static str>,
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7099078Z    ^[[1m^[[94m|^[[0m                ^[[1m^[[33m^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7099329Z ^[[1m^[[94m12^[[0m ^[[1m^[[94m|^[[0m     pub(super) slp1: Option<&'static str>,
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7099571Z    ^[[1m^[[94m|^[[0m                ^[[1m^[[33m^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7099753Z    ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7100154Z    ^[[1m^[[94m= ^[[0m^[[1mnote^[[0m: `D7DisplayRow` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7100455Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7100610Z ^[[1m^[[33mwarning^[[0m^[[1m: function `encode_ternary_coordinates` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7100908Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/ternary_transport.rs:123:8
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7101119Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7101328Z ^[[1m^[[94m123^[[0m ^[[1m^[[94m|^[[0m pub fn encode_ternary_coordinates(
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7101588Z     ^[[1m^[[94m|^[[0m        ^[[1m^[[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7101717Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7101886Z ^[[1m^[[33mwarning^[[0m^[[1m: function `decode_ternary_coordinates` is never used^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7102191Z    ^[[1m^[[94m--> ^[[0mcrates/sens/src/ternary_transport.rs:267:8
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7102401Z     ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7102601Z ^[[1m^[[94m267^[[0m ^[[1m^[[94m|^[[0m pub fn decode_ternary_coordinates(
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7102852Z     ^[[1m^[[94m|^[[0m        ^[[1m^[[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7102993Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7103240Z ^[[1m^[[33mwarning^[[0m: `sens` (lib) generated 9 warnings (run `cargo fix --lib -p sens` to apply 2 suggestions)
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7103610Z ^[[1m^[[33mwarning^[[0m^[[1m: variable does not need to be mutable^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7103906Z     ^[[1m^[[94m--> ^[[0mcrates/sens/src/frame3_micro_v5_lambda.rs:1151:17
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7104112Z      ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7104375Z ^[[1m^[[94m1151^[[0m ^[[1m^[[94m|^[[0m             let mut session = Session::bare();
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7104694Z      ^[[1m^[[94m|^[[0m                 ^[[1m^[[94m----^[[0m^[[1m^[[33m^^^^^^^^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7105048Z      ^[[1m^[[94m|^[[0m                 ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7105398Z      ^[[1m^[[94m|^[[0m                 ^[[1m^[[94mhelp: remove this `mut`^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7105807Z      ^[[1m^[[94m|^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7106173Z      ^[[1m^[[94m= ^[[0m^[[1mnote^[[0m: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7106431Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7106841Z ^[[1m^[[33mwarning^[[0m: `sens` (lib test) generated 8 warnings (7 duplicates) (run `cargo fix --lib -p sens --tests` to apply 1 suggestion)
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7107516Z ^[[1m^[[92m    Finished^[[0m `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7108151Z ^[[1m^[[92m     Running^[[0m unittests src/lib.rs (target/debug/deps/sens-6644a84db1295876)
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7117379Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7117601Z running 1 test
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7119625Z test presentation::tests::equal_payload_d3_d4_identities_remain_visibly_distinct ... ok
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7119837Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7119988Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 567 filtered out; finished in 0.00s
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7120344Z 
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7161249Z ##[group]Run set -euo pipefail
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7161463Z ^[[36;1mset -euo pipefail^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7161622Z ^[[36;1mreport="$RUNNER_TEMP/sens-focal-red.jsonl"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7161892Z ^[[36;1mecho "test_id=frame3-bcsw-five-bytes layer=transport semantic_authority=binary-SENS"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7162189Z ^[[36;1msha256sum crates/sens/src/frame3_micro_v5_lambda_app.rs^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7162406Z ^[[36;1mpython3 scripts/ci_failure_contract.py run \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7162593Z ^[[36;1m  --test-id frame3-bcsw-five-bytes \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7162759Z ^[[36;1m  --layer transport \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7162942Z ^[[36;1m  --fixture crates/sens/src/frame3_micro_v5_lambda_app.rs \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7163140Z ^[[36;1m  --report-file "$report" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7163455Z ^[[36;1m  -- cargo test --locked -p sens --lib frame3_micro_v5_lambda_app::tests::five_byte_bcsw_exact_sens_reduction -- --exact --nocapture^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7214703Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7214888Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7215011Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7215155Z   CARGO_INCREMENTAL: 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7215280Z   CARGO_TERM_COLOR: always
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7215409Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7277824Z test_id=frame3-bcsw-five-bytes layer=transport semantic_authority=binary-SENS
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7289115Z b1d252c9a14c6178e5cfa218f1512683fb6a7625fdaff6666e23c8eccc493c66  crates/sens/src/frame3_micro_v5_lambda_app.rs
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.7992494Z PASS test_id=frame3-bcsw-five-bytes layer=transport
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8074483Z ##[group]Run set -euo pipefail
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8074693Z ^[[36;1mset -euo pipefail^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8074890Z ^[[36;1mprogram=tests/semantic/time-d1-predicate-law.sens^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8075115Z ^[[36;1mreport="$RUNNER_TEMP/sens-focal-red.jsonl"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8075309Z ^[[36;1mprintf '1\n' > "$RUNNER_TEMP/expected-d1"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8075850Z ^[[36;1mecho "test_id=sens-time-d1-predicate-law layer=eval semantic_authority=binary-SENS"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8076165Z ^[[36;1msha256sum "$program"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8076363Z ^[[36;1mpython3 scripts/ci_failure_contract.py run \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8076599Z ^[[36;1m  --test-id sens-time-d1-predicate-law \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8076786Z ^[[36;1m  --layer eval \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8076937Z ^[[36;1m  --fixture "$program" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8077146Z ^[[36;1m  --expected-file "$RUNNER_TEMP/expected-d1" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8077351Z ^[[36;1m  --report-file "$report" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8077564Z ^[[36;1m  -- target/debug/sens "$program"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8130500Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8130698Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8130825Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8130976Z   CARGO_INCREMENTAL: 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8131110Z   CARGO_TERM_COLOR: always
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8131248Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8197366Z test_id=sens-time-d1-predicate-law layer=eval semantic_authority=binary-SENS
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8209382Z f2cb503fbc5428cb71b938c961d00f4802174efa76aa3794fe490cf1830c5d0d  tests/semantic/time-d1-predicate-law.sens
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8483148Z PASS test_id=sens-time-d1-predicate-law layer=eval
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8561712Z ##[group]Run set -euo pipefail
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8561936Z ^[[36;1mset -euo pipefail^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8562118Z ^[[36;1mmutant=tests/semantic/domain-logic-2040/mutant.sens^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8562331Z ^[[36;1mreport="$RUNNER_TEMP/sens-focal-red.jsonl"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8562595Z ^[[36;1mecho "test_id=sens-domain-logic-2040-mutant layer=eval expected=SENS-non-callable"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8562849Z ^[[36;1msha256sum "$mutant"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8563010Z ^[[36;1mpython3 scripts/ci_failure_contract.py run \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8563207Z ^[[36;1m  --test-id sens-domain-logic-2040-mutant \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8563377Z ^[[36;1m  --layer eval \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8563775Z ^[[36;1m  --fixture "$mutant" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8563925Z ^[[36;1m  --report-file "$report" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8564070Z ^[[36;1m  -- bash -c '^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8564191Z ^[[36;1m    set +e^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8564505Z ^[[36;1m    target/debug/sens tests/semantic/domain-logic-2040/mutant.sens > "$RUNNER_TEMP/mutant.stdout" 2> "$RUNNER_TEMP/mutant.stderr"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8564821Z ^[[36;1m    code=$?^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8564948Z ^[[36;1m    if [ "$code" -eq 0 ]; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8565126Z ^[[36;1m      echo "Mutant unexpectedly accepted by SENS" >&2^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8565325Z ^[[36;1m      cat "$RUNNER_TEMP/mutant.stdout" >&2^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8565658Z ^[[36;1m      exit 1^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8565788Z ^[[36;1m    fi^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8565959Z ^[[36;1m    if ! grep -qi "not callable" "$RUNNER_TEMP/mutant.stderr"; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8566262Z ^[[36;1m      echo "Mutant rejected for an unrelated reason: not a proven SENS non-callable branch" >&2^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8566533Z ^[[36;1m      cat "$RUNNER_TEMP/mutant.stderr" >&2^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8566690Z ^[[36;1m      exit 1^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8566803Z ^[[36;1m    fi^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8566953Z ^[[36;1m    echo "SENS_MUTANT_REJECTED_BY_NONCALLABLE rc=$code"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8567131Z ^[[36;1m    exit 0^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8567244Z ^[[36;1m  '^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8618156Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8618342Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8618461Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8618607Z   CARGO_INCREMENTAL: 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8618735Z   CARGO_TERM_COLOR: always
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8618866Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8681358Z test_id=sens-domain-logic-2040-mutant layer=eval expected=SENS-non-callable
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8692945Z 819e202785a7787ed9dbf5dfeb5913c5220360cc798c666b3fc15c63130ea456  tests/semantic/domain-logic-2040/mutant.sens
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.8993236Z PASS test_id=sens-domain-logic-2040-mutant layer=eval
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9059343Z ##[group]Run set -euo pipefail
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9059540Z ^[[36;1mset -euo pipefail^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9059736Z ^[[36;1mprogram=tests/semantic/knowledge-exact-arity-structure.sens^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9059971Z ^[[36;1mreport="$RUNNER_TEMP/sens-focal-red.jsonl"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9060179Z ^[[36;1mprintf '1\n' > "$RUNNER_TEMP/expected-knowledge-d1"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9060472Z ^[[36;1mecho "test_id=knowledge-exact-arity-structure layer=eval semantic_authority=binary-SENS"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9060734Z ^[[36;1msha256sum "$program"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9060898Z ^[[36;1mpython3 scripts/ci_failure_contract.py run \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9061104Z ^[[36;1m  --test-id knowledge-exact-arity-structure \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9061283Z ^[[36;1m  --layer eval \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9061417Z ^[[36;1m  --fixture "$program" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9061606Z ^[[36;1m  --expected-file "$RUNNER_TEMP/expected-knowledge-d1" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9061836Z ^[[36;1m  --report-file "$report" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9061991Z ^[[36;1m  -- target/debug/sens "$program"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9111854Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9112039Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9112154Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9112299Z   CARGO_INCREMENTAL: 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9112429Z   CARGO_TERM_COLOR: always
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9112558Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9173730Z test_id=knowledge-exact-arity-structure layer=eval semantic_authority=binary-SENS
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9184056Z 5b85fd01d6f58a1ba650d804389f96dc8cba2f123a2f5aa935fdc28873e8a486  tests/semantic/knowledge-exact-arity-structure.sens
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9463857Z PASS test_id=knowledge-exact-arity-structure layer=eval
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9531564Z ##[group]Run set -euo pipefail
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9531754Z ^[[36;1mset -euo pipefail^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9531915Z ^[[36;1mreport="$RUNNER_TEMP/sens-focal-red.jsonl"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9532312Z ^[[36;1mfor fixture in test_sens_quoted_datum_law.py test_slp1_d7_v2_quote_boundary.py; do^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9532615Z ^[[36;1m  echo "test_id=$fixture layer=encode semantic_authority=binary-SENS"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9532849Z ^[[36;1m  python3 scripts/ci_failure_contract.py run \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9533028Z ^[[36;1m    --test-id "$fixture" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9533179Z ^[[36;1m    --layer encode \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9533326Z ^[[36;1m    --fixture "tests/$fixture" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9533486Z ^[[36;1m    --report-file "$report" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9533683Z ^[[36;1m    -- python3 -m unittest discover -s tests -p "$fixture" -v^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9533874Z ^[[36;1mdone^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9585252Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9585448Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9585742Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9585897Z   CARGO_INCREMENTAL: 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9586030Z   CARGO_TERM_COLOR: always
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9586175Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:12.9651861Z test_id=test_sens_quoted_datum_law.py layer=encode semantic_authority=binary-SENS
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.0746537Z PASS test_id=test_sens_quoted_datum_law.py layer=encode
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.0808633Z test_id=test_slp1_d7_v2_quote_boundary.py layer=encode semantic_authority=binary-SENS
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.1720704Z PASS test_id=test_slp1_d7_v2_quote_boundary.py layer=encode
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.1797629Z ##[group]Run set -euo pipefail
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.1797831Z ^[[36;1mset -euo pipefail^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.1797999Z ^[[36;1mreport="$RUNNER_TEMP/sens-focal-red.jsonl"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.1798203Z ^[[36;1mpython3 scripts/ci_failure_contract.py run \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.1798423Z ^[[36;1m  --test-id migrate-resolver-failclosed-optimized \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.1798625Z ^[[36;1m  --layer encode \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.1798791Z ^[[36;1m  --fixture scripts/migrate-to-sens-codes.py \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.1798976Z ^[[36;1m  --report-file "$report" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.1799183Z ^[[36;1m  -- python3 -O tests/test_migrate_resolver_failclosed.py^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.1850602Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.1850804Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.1850934Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.1851089Z   CARGO_INCREMENTAL: 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.1851226Z   CARGO_TERM_COLOR: always
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.1851388Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.4922966Z PASS test_id=migrate-resolver-failclosed-optimized layer=encode
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.4998231Z ##[group]Run set -euo pipefail
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.4998422Z ^[[36;1mset -euo pipefail^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.4998584Z ^[[36;1mreport="$RUNNER_TEMP/sens-focal-red.jsonl"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.4998835Z ^[[36;1mecho "test_id=tcp-binary-d4-law layer=eval semantic_authority=binary-SENS"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.4999143Z ^[[36;1msha256sum tests/fixtures/semantic/tcp-exact-selftest.bits lib/tcp.lisp^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.4999392Z ^[[36;1mpython3 scripts/ci_failure_contract.py run \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.4999587Z ^[[36;1m  --test-id tcp-binary-d4-law \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.4999743Z ^[[36;1m  --layer eval \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.4999927Z ^[[36;1m  --fixture tests/fixtures/semantic/tcp-exact-selftest.bits \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.5000137Z ^[[36;1m  --report-file "$report" \^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.5000357Z ^[[36;1m  -- cargo test --locked -p sens --test tcp_d1_fallback -- --nocapture^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.5051486Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.5051704Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.5051827Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.5051971Z   CARGO_INCREMENTAL: 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.5052108Z   CARGO_TERM_COLOR: always
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.5052238Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.5113601Z test_id=tcp-binary-d4-law layer=eval semantic_authority=binary-SENS
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.5126267Z f656fa80a3e5a516d67a38d619375497166606d50615a570b978bac420162086  tests/fixtures/semantic/tcp-exact-selftest.bits
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.5126991Z f595cb1262002f30b1aebf934b3446b0ae6c1b24e3f4d16c039c1ad79797f8f8  lib/tcp.lisp
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7650352Z PASS test_id=tcp-binary-d4-law layer=eval
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7732182Z ##[group]Run set -euo pipefail
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7732380Z ^[[36;1mset -euo pipefail^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7732550Z ^[[36;1mreport="$RUNNER_TEMP/sens-focal-red.jsonl"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7733245Z ^[[36;1mif [[ "$BUDGET_OUTCOME" == success && "$BUILD_OUTCOME" == success && "$PACKED_OUTCOME" == success && "$SOURCE_OUTCOME" == success && "$LAW_OUTCOME" == success && "$MUTANT_OUTCOME" == success && "$KNOWLEDGE_OUTCOME" == success && "$QUOTED_OUTCOME" == success && "$MIGRATOR_OUTCOME" == success && "$TCP_OUTCOME" == success && "$FRAME3_OUTCOME" == success ]]; then^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7734018Z ^[[36;1m  python3 scripts/ci_failure_contract.py scan --report-file "$report" --allow-empty^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7734272Z ^[[36;1melse^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7734436Z ^[[36;1m  # Невдалий/пропущений етап без звіту ніколи не перетворюємо в PASS.^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7734741Z ^[[36;1m  python3 scripts/ci_failure_contract.py scan --report-file "$report"^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7734975Z ^[[36;1mfi^[[0m
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7786289Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7786482Z env:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7786609Z   CARGO_HOME: /home/runner/.cargo
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7786763Z   CARGO_INCREMENTAL: 0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7786899Z   CARGO_TERM_COLOR: always
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7787038Z   BUDGET_OUTCOME: success
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7787177Z   BUILD_OUTCOME: success
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7787315Z   PACKED_OUTCOME: success
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7787454Z   SOURCE_OUTCOME: success
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7787584Z   LAW_OUTCOME: success
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7787712Z   MUTANT_OUTCOME: success
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7787847Z   KNOWLEDGE_OUTCOME: success
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7787988Z   QUOTED_OUTCOME: success
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7788120Z   TCP_OUTCOME: success
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7788248Z   FRAME3_OUTCOME: success
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7788387Z   MIGRATOR_OUTCOME: success
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.7788527Z ##[endgroup]
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.8105088Z PASS no failed tests; nothing silently skipped
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.8220398Z Post job cleanup.
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.8792905Z [command]/usr/bin/git version
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.8829332Z git version 2.55.0
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.8856937Z Temporarily overriding HOME='/home/runner/work/_temp/0aa06fc5-9b05-4878-87a0-7850ac5064fe' before making global git config changes
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.8857480Z Adding repository directory to the temporary git global config as a safe directory
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.8860859Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/sens/sens
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.8899510Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.8930312Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.9156097Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.9188444Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.9409393Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.9440949Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Часові D1 предикати — один фізичний SENS-свідок і чинні ...	UNKNOWN STEP	2026-10-13T21:37:13.9742968Z Cleaning up orphan processes
