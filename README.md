@@ -966,7 +966,7 @@ The project is designed so that the same semantic identity can be executed by di
 
 **Authorship.** The authored work in this repository is solely the work of AHAPXICT. The author does not permit belittling this contribution to science and technology, or attributing the work to a machine or to another person.
 
-**Виправлення історичної атрибуції:** AI-моделі та програмні агенти не є суб'єктами авторства чи співавторства. Їхні назви в старих Git trailer-ах не створюють авторських прав і не змінюють авторства AHAPXICT. Перевірені приклади та межі корекції зафіксовані в [публічному реєстрі виправлень атрибуції](https://github.com/juv4uk/pravda/blob/master/docs/AUTHORSHIP-CORRECTIONS-2026-12-23.md).
+**Виправлення історичної атрибуції:** AI-моделі та програмні агенти не мають суб'єктності й не можуть бути авторами або співавторами. Власник відкликав машинні трейлери, але старі повідомлення комітів поки не переписані. Деталі наведено в [заяві власника для цього репозиторію](docs/AUTHORSHIP-ATTRIBUTION-CORRECTION-2026-12-23.md) та [центральному реєстрі корекцій](https://github.com/juv4uk/pravda/blob/master/docs/AUTHORSHIP-CORRECTIONS-2026-12-23.md).
 
 Канонічний текст у [LICENSE](LICENSE) — п'ять речень ВОЛЬНОСТЕЙ. Він визначає принцип вільного користування, вивчення, зміни й творення нового, пам'ятання про волю іншого, недопущення влади над наступниками та прагнення залишати більше можливостей і менше залежності.
 
