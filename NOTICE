@@ -1,0 +1,18 @@
+# Third-party notices
+
+The root [LICENSE](LICENSE) covers only the repository's original author-owned work. Third-party code and data retain their own licenses, copyright notices, and provenance.
+
+## Imported CLIPS examples
+
+- `data/ariosolzq-expert-system/` — source: https://github.com/Ariosolzq/Expert-System-CLIPS. MIT License; copyright notice is retained in [the included LICENSE](data/ariosolzq-expert-system/LICENSE).
+- `data/wcyn-horticulture/` — source: https://github.com/wcyn/clips-horticulture-expert-system. MIT License; copyright notice is retained in [the included LICENSE](data/wcyn-horticulture/LICENSE).
+
+## Compiler dependencies
+
+The compiler's third-party dependency inventory is maintained in [compiler/docs/THIRD-PARTY-NOTICES.md](compiler/docs/THIRD-PARTY-NOTICES.md). Cargo dependencies keep their upstream MIT and/or Apache-2.0 terms.
+
+## Excluded material
+
+`data/gitonga123-career-advisor/` was removed on 2026-12-23 because the upstream repository did not provide a license and redistribution permission was not confirmed. It must not be reintroduced without verified rights.
+
+No entry in this notice transfers ownership of third-party material to this repository's author.

@@ -4,10 +4,10 @@ External CLIPS example source files imported for local reference, not wired into
 
 ## Contents
 
-### `gitonga123-career-advisor/`
-Source: https://github.com/gitonga123/CLIPS (branch `master`)
-Career Advisory Expert System for Computer Science/IT students — `CareerAdvisor.CLP` (rules) + `Data.CLP` (facts).
-**License: unconfirmed.** No `LICENSE` file was found in the source repository at import time (2026-08-11) — verify licensing before any redistribution or reuse beyond this local copy.
+### `gitonga123-career-advisor/` — виключено з публічного дерева
+
+Source: https://github.com/gitonga123/CLIPS (branch `master`).
+Дві локальні копії (`CareerAdvisor.CLP` і `Data.CLP`) вилучено 2026-12-23: у корені upstream-репозиторію немає `LICENSE`, а дозвіл на повторне поширення не підтверджено. Матеріали не використовувалися у збірці, тестах чи fixtures. Не повертати їх до дерева без підтвердженої ліцензії або прямого дозволу правовласника.
 
 ### `ariosolzq-expert-system/`
 Source: https://github.com/Ariosolzq/Expert-System-CLIPS (branch `main`)
@@ -19,4 +19,4 @@ Source: https://github.com/wcyn/clips-horticulture-expert-system (branch `master
 Horticulture disease/pest diagnosis system. `diagnosis_rules_automated.CLP` dynamically generates rules at runtime from the accompanying data files: `symptoms.txt` (symptom questions), `advice.txt` (treatment advice per diagnosis), `diagnoses.txt` (diagnosis message text) — the `.CLP` file is not self-contained without them.
 **License: MIT** (`LICENSE` copied alongside).
 
-Imported 2026-08-11.
+The MIT-licensed examples below were imported 2026-08-11; the unlicensed copy above was removed 2026-12-23.
