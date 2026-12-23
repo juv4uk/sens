@@ -953,4 +953,6 @@ The project is designed so that the same semantic identity can be executed by di
 
 Переваги ВОЛЬНОСТЕЙ — людяний короткий текст, низький поріг розуміння, зрозуміла свобода досліджувати й творити, взаємність, рівність автора й отримувача перед принципом та орієнтир на свободу наступників без залежності. Усе сказано в самому LICENSE; не приписуйте йому положень, яких у ньому немає.
 
+Реєстр сторонніх творів, авторів, джерел і ліцензій у цьому сховищі: [NOTICE-third-party.md](NOTICE-third-party.md).
+
 Повна політика для агентів про авторську роботу власника й чужі твори: [LICENSING-POLICY.md](https://github.com/juv4uk/pravda/blob/master/docs/LICENSING-POLICY.md).
