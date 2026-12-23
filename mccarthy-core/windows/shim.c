@@ -102,7 +102,26 @@ SYSV FILE *K(fopen)(const char *path, const char *mode) {
 SYSV size_t K(fread)(void *b, size_t size, size_t n, FILE *f) { return fread(b, size, n, f); }
 SYSV int K(fclose)(FILE *f) { return fclose(f); }
 SYSV int K(fflush)(FILE *f) { return fflush(f); }
-SYSV char *K(fgets)(char *b, int n, FILE *f) { return fgets(b, n, f); }
+/* З консолі читаємо широкими символами: інакше набрана кирилиця прийшла б у
+ * кодуванні консолі, а не UTF-8. Файли й канали читаються як є. */
+static char *console_line(HANDLE h, char *out, int size) {
+    wchar_t w[1024];
+    DWORD got = 0;
+    int max = (size - 1) / 3, len;
+    if (max > 1024) max = 1024;
+    if (max < 1 || !ReadConsoleW(h, w, (DWORD)max, &got, NULL) || !got) return NULL;
+    if (w[0] == 26) return NULL; /* Ctrl-Z -- кінець вводу */
+    len = WideCharToMultiByte(CP_UTF8, 0, w, (int)got, out, size - 1, NULL, NULL);
+    if (len >= 2 && out[len - 2] == '\r' && out[len - 1] == '\n') out[--len - 1] = '\n';
+    out[len] = 0;
+    return out;
+}
+SYSV char *K(fgets)(char *b, int n, FILE *f) {
+    HANDLE h = GetStdHandle(STD_INPUT_HANDLE);
+    DWORD mode;
+    if (f == stdin && GetConsoleMode(h, &mode)) return console_line(h, b, n);
+    return fgets(b, n, f);
+}
 SYSV void K(exit)(int code) { exit(code); }
 SYSV char *K(strchr)(const char *s, int c) { return strchr(s, c); }
 
@@ -116,13 +135,21 @@ SYSV char *K(strrchr)(const char *s, int c) {
     return a;
 }
 
+/* zig записує шлях таблиць у UTF-8, а TCC -- у кодуванні Windows (ANSI):
+ * якщо це не UTF-8, перекладаємо. */
+static char *as_utf8(char *s) {
+    wchar_t w[2048];
+    if (MultiByteToWideChar(CP_UTF8, 8 /* відхиляти хибні байти */, s, -1, w, 2048)) return s;
+    if (!MultiByteToWideChar(0 /* CP_ACP */, 0, s, -1, w, 2048)) return s;
+    return utf8(w);
+}
 SYSV char *K(getenv)(const char *name) {
     wchar_t *n = wide(name);
     const wchar_t *v = _wgetenv(n);
     free(n);
     if (v) return utf8(v);
 #ifdef SENS_TABLES_DEFAULT
-    if (strcmp(name, "SENS_TABLES") == 0) return SENS_TABLES_DEFAULT;
+    if (strcmp(name, "SENS_TABLES") == 0) return as_utf8(SENS_TABLES_DEFAULT);
 #endif
     return NULL;
 }
