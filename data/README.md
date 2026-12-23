@@ -4,10 +4,10 @@ External CLIPS example source files imported for local reference, not wired into
 
 ## Contents
 
-### `gitonga123-career-advisor/`
-Source: https://github.com/gitonga123/CLIPS (branch `master`)
-Career Advisory Expert System for Computer Science/IT students — `CareerAdvisor.CLP` (rules) + `Data.CLP` (facts).
-**License: unconfirmed.** No `LICENSE` file was found in the source repository at import time (2026-08-11) — verify licensing before any redistribution or reuse beyond this local copy.
+### `gitonga123-career-advisor/` — removed from this repository
+
+Source reviewed: https://github.com/gitonga123/CLIPS (branch `master`).
+The upstream repository has no published `LICENSE` file; its README only identifies the project. The two imported files (`CareerAdvisor.CLP` and `Data.CLP`) have therefore been removed from this public repository on 2026-12-23. Do not restore, redistribute, or reuse that material unless the owner supplies explicit permission or a verifiable license.
 
 ### `ariosolzq-expert-system/`
 Source: https://github.com/Ariosolzq/Expert-System-CLIPS (branch `main`)
