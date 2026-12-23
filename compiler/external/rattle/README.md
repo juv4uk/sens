@@ -4,7 +4,8 @@
 ([LICENSE](LICENSE), [NOTICE](NOTICE), [NOTICE.rattle](NOTICE.rattle), [NOTICE.antt.md](NOTICE.antt.md)).
 ВОЛЬНОСТІ кореневого `LICENSE` на нього не поширюються.
 
-- Походження: https://github.com/anthropics/rattle; форк https://github.com/juv4uk/rattle додає лише CI.
+- Походження коду: https://github.com/anthropics/rattle.
+- **Цей артефакт зібрав AHAPXICT** власним конвеєром у форку https://github.com/juv4uk/rattle: поетапний запуск bootstrap (`.github/scripts/bootstrap_half.py`) і робочий процес на GitHub-hosted runners (`.github/workflows/rattle-bootstrap.yml`), коміти `eac89a80d3`, `1daadff6cd`, `c735baaf80`. Стадії 4 і 5 збігаються побайтово. Конвеєр і зібраний артефакт — його робота; код компілятора лишається під Apache 2.0 свого правовласника.
 - Ревізія: `c735baaf8030a3118e87fad207e5935c9be24013`.
 - Збірка: https://github.com/juv4uk/rattle/actions/runs/51244830539 ([BUILD-INFO.txt](BUILD-INFO.txt)).
 - Ціль: `x86_64-unknown-linux-musl` (Linux; на Windows запускається через WSL).
