@@ -34,6 +34,5 @@
 |---|---|---|
 | [`ariosolzq-expert-system`](data/ariosolzq-expert-system) | Ziqi Lin, 2024 | [MIT](data/ariosolzq-expert-system/LICENSE) |
 | [`wcyn-horticulture`](data/wcyn-horticulture) | Cynthia Wasonga, 2016 | [MIT](data/wcyn-horticulture/LICENSE) |
-| [`gitonga123-career-advisor`](data/gitonga123-career-advisor) | gitonga123 | Не встановлено; ВОЛЬНОСТІ на це не поширюються |
 
 Джерела: [data/README.md](data/README.md). Залежності перекладача: [compiler/docs/THIRD-PARTY-NOTICES.md](compiler/docs/THIRD-PARTY-NOTICES.md).
