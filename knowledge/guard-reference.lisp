@@ -999,7 +999,7 @@
         (verify (readme-names-the-author agents-md-holds-the-rule no-tool-in-author-fields license-text-unchanged))
         (evidence-status confirmed)
         (lifecycle current-contract)
-        (provenance "вказівка власника 23.12.2026; правило стоїть в AGENTS.md 35 репозиторіїв, звірено на GitHub: sens dec79d9e4e, pravda d7e6a69e, wsm-desktop PR 3164")
+        (provenance "вказівка власника 23.12.2026; правило стоїть в AGENTS.md 34 репозиторіїв (gx3201q-vyshnia не має AGENTS.md), автора названо в README 35, звірено на GitHub: sens dec79d9e4e, pravda d7e6a69e, wsm-desktop PR 3164")
         (unknown-route ask-owner))
       (reference
         (topic pravda-repository-and-bound-authority)
