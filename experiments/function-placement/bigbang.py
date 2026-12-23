@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Великий вибух: функції з lib/ самі займають місця, без батьків.
 
-Усі стартують в одній хмарі. Ті, що вживаються разом, притягуються, усі з усіма
+Усі стартують в одній хмарі. Ті, що вживаються разом або кличуть одна одну, притягуються, усі з усіма
 відштовхуються (LinLog-подібна модель), слабка гравітація тримає центр.
 Коли хмара застигла, код читається з простору:
   орбіта (домен) - за вживаністю;
@@ -29,14 +29,21 @@ def graph():
     names = sorted(bodies)
     index = {n: i for i, n in enumerate(names)}
     seen, together = collections.Counter(), collections.Counter()
+    calls = {}
     for name in names:
         found = collections.Counter()
         references(bodies[name], frozenset(), found)
         inside = sorted(index[n] for n in found if n in index and n != name)
         seen.update(inside)
         together.update(itertools.combinations(inside, 2))
-    edges = np.array(sorted(together), dtype=np.int64)
-    weight = np.array([together[tuple(e)] / math.sqrt(seen[e[0]] * seen[e[1]]) for e in edges], dtype=np.float32)
+        calls[index[name]] = inside
+    pull = collections.Counter({e: k / math.sqrt(seen[e[0]] * seen[e[1]]) for e, k in together.items()})
+    # тяжіння через виклик: це взаємодія, а не батьківство - місць і бітів воно не задає
+    for caller, inside in calls.items():
+        for callee in inside:
+            pull[tuple(sorted((caller, callee)))] += 1 / math.sqrt(len(inside) * seen[callee])
+    edges = np.array(sorted(pull), dtype=np.int64)
+    weight = np.array([pull[tuple(e)] for e in edges], dtype=np.float32)
     return names, where, uses, edges, weight
 
 
@@ -134,6 +141,10 @@ def main():
     files = [where[x] for x in names]
     kin = np.mean([sum(files[j] == files[i] for j in near[0][i]) / NEAR for i in range(n)])
     chance = sum(c * (c - 1) for c in collections.Counter(files).values()) / (n * (n - 1))
+    tied = sorted(set(edges.flatten().tolist()))
+    both = [np.mean([len(near[i][k] & near[j][k]) / NEAR for k in tied])
+            for i, j in itertools.combinations(range(len(SEEDS)), 2)]
+    print(f"сталість серед зв'язаних ({len(tied)}): {np.mean(both):.0%}")
     print(f"споріднені: сусід із того самого файла {kin:.0%} (випадково {chance:.1%}); файли симуляції невідомі")
 
     world = worlds[0]
