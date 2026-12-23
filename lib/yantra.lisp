@@ -323,6 +323,7 @@
 
 ; Слова - лише попередній сигнал, а не доказ виконання.
 ; Доказ дає тільки слід діла: власні результати інструментів цього ходу.
+; Закон: tests/semantic/yantra-execution-claim-laws.lisp.
 (визначити маркери-тверджень-виконання
   (список "ran " "Ran " "executed" "Executed" "command output" "output of the command"
           "inspected" "Inspected" "виконав" "Виконав" "виконано" "Виконано"

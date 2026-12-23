@@ -75,7 +75,7 @@ done
 # Не допускати тихої зміни профілю решти джерел або неперевірених комбінацій.
 if (( core4_runtime )); then
   case "$source_file" in
-    tests/semantic/exact-arithmetic-laws.lisp|tests/semantic/exact-arithmetic-mutant.lisp|tests/semantic/d5-arithmetic-native-t5m-law.lisp|tests/semantic/d5-arithmetic-native-t5m-mutant.lisp|tests/semantic/d9-d10-defined-functions-law.lisp|tests/semantic/time-mono-ms-law.lisp|tests/semantic/time-mono-ms-mutant.lisp|lib/lisp-fs.lisp|lib/unify.lisp|tests/fixtures/wsm-fs-record-producer.lisp|tests/semantic/meta-eval-graph-d1-law.lisp|tests/semantic/meta-eval-graph-d1-mutant.lisp|tests/semantic/d6-derived-research-batch-01.lisp|tests/semantic/d8-rassq-until-batch.lisp|tests/semantic/d10-core4-if-law.lisp|tests/semantic/d10-core4-if-mutant.lisp|scripts/check-domain-logic-laws.lisp|lib/machine/encoding/x86-64.lisp) ;;
+    tests/semantic/exact-arithmetic-laws.lisp|tests/semantic/exact-arithmetic-mutant.lisp|tests/semantic/d5-arithmetic-native-t5m-law.lisp|tests/semantic/d5-arithmetic-native-t5m-mutant.lisp|tests/semantic/d9-d10-defined-functions-law.lisp|tests/semantic/yantra-execution-claim-laws.lisp|tests/semantic/time-mono-ms-law.lisp|tests/semantic/time-mono-ms-mutant.lisp|lib/lisp-fs.lisp|lib/unify.lisp|tests/fixtures/wsm-fs-record-producer.lisp|tests/semantic/meta-eval-graph-d1-law.lisp|tests/semantic/meta-eval-graph-d1-mutant.lisp|tests/semantic/d6-derived-research-batch-01.lisp|tests/semantic/d8-rassq-until-batch.lisp|tests/semantic/d10-core4-if-law.lisp|tests/semantic/d10-core4-if-mutant.lisp|scripts/check-domain-logic-laws.lisp|lib/machine/encoding/x86-64.lisp) ;;
     *) echo "T5M_REPAIR_CORE4_PROFILE_UNREGISTERED source=$source_file" >&2; exit 2 ;;
   esac
   if (( ${#binding_args[@]} != 0 )) || [[ -n "$expected_error" ]]; then
@@ -86,7 +86,7 @@ if (( core4_runtime )); then
       exit 2
     fi
     case "$source_file|${binding_sources[*]}" in
-      'tests/fixtures/wsm-fs-record-producer.lisp|lib/persistent-map.lisp lib/world.lisp lib/content-store.lisp lib/lisp-fs.lisp'|'tests/semantic/meta-eval-graph-d1-law.lisp|lib/meta-eval.lisp'|'tests/semantic/meta-eval-graph-d1-mutant.lisp|lib/meta-eval.lisp'|'tests/semantic/d9-d10-defined-functions-law.lisp|lib/world.lisp') ;;
+      'tests/semantic/yantra-execution-claim-laws.lisp|lib/yantra.lisp'|'tests/fixtures/wsm-fs-record-producer.lisp|lib/persistent-map.lisp lib/world.lisp lib/content-store.lisp lib/lisp-fs.lisp'|'tests/semantic/meta-eval-graph-d1-law.lisp|lib/meta-eval.lisp'|'tests/semantic/meta-eval-graph-d1-mutant.lisp|lib/meta-eval.lisp'|'tests/semantic/d9-d10-defined-functions-law.lisp|lib/world.lisp') ;;
       *)
         echo "T5M_REPAIR_CORE4_PROFILE_INCOMPATIBLE source=$source_file" >&2
         exit 2
