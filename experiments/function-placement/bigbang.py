@@ -14,11 +14,12 @@
 import collections
 import itertools
 import math
+import subprocess
 from pathlib import Path
 
 import numpy as np
 
-from placer import collect, references
+from placer import ROOT, collect, parse, references
 
 HERE = Path(__file__).parent
 STEPS, SEEDS, NEAR = 400, (1, 2, 3), 10
@@ -47,13 +48,105 @@ def graph():
     return names, where, uses, edges, weight
 
 
-def explode(n, edges, weight, seed):
+BUILD, TAKE = ("сполучити",), ("перше", "решта")
+EQUALITY = {"тотожне?", "однакові?"}
+NOT_A_BOND = {"за-умовою", "як-є", "тотожне?", "однакові?", "список", "функція", "означити"}
+
+
+def atoms(node):
+    if isinstance(node, str):
+        yield node
+    else:
+        for part in node:
+            yield from atoms(part)
+
+
+def shape(node, bound):
+    """Означення без імен параметрів: вони не розрізняють функції."""
+    if isinstance(node, str):
+        return bound.get(node, node)
+    if len(node) >= 3 and node[0] == "функція":
+        params = node[1] if isinstance(node[1], list) else [node[1]]
+        inner = dict(bound)
+        for name in params:
+            if isinstance(name, str):
+                inner[name] = f"#{len(inner)}"
+        return ("функція", len(params)) + tuple(shape(x, inner) for x in node[2:])
+    return tuple(shape(x, bound) for x in node)
+
+
+def variants(tree):
+    """Та сама форма з однією дірою на місці одного символу."""
+    if isinstance(tree, str):
+        yield "?", tree
+        return
+    if isinstance(tree, int):
+        return
+    for i, part in enumerate(tree):
+        for hole, was in variants(part):
+            yield tree[:i] + (hole,) + tree[i + 1:], was
+
+
+def charges(names, bodies):
+    """Заряд: будує пари (+) чи розбирає (-)."""
+    result = []
+    for name in names:
+        found = collections.Counter(atoms(bodies[name]))
+        found[name] += 1
+        up, down = sum(found[x] for x in BUILD), sum(found[x] for x in TAKE)
+        result.append((up - down) / (up + down) if up + down else 0.0)
+    return np.array(result, dtype=np.float32)
+
+
+def strong_bonds(index):
+    """Сильна сила: дія прямо всередині іншої дії в одній зі сторін записаної рівності."""
+    listed = subprocess.run(["git", "-C", str(ROOT), "-c", "core.quotepath=false", "ls-files",
+                             "lib/*law*.lisp", "tests/semantic/*law*.lisp", "knowledge/*law*.lisp"],
+                            capture_output=True, check=True).stdout.decode("utf-8").split("\n")
+    bonds = collections.Counter()
+
+    def walk(node, law):
+        if not isinstance(node, list) or not node or node[0] == "як-є":
+            return
+        head = node[0] if isinstance(node[0], str) else None
+        if law:
+            for part in node[1:]:
+                inner = part[0] if isinstance(part, list) and part and isinstance(part[0], str) else None
+                if head in index and inner in index and head != inner and not {head, inner} & NOT_A_BOND:
+                    bonds[tuple(sorted((index[head], index[inner])))] += 1
+        for part in node:
+            walk(part, law or head in EQUALITY)
+
+    for name in filter(None, listed):
+        for form in parse((ROOT / name).read_text(encoding="utf-8", errors="replace")):
+            walk(form, False)
+    return np.array(sorted(bonds), dtype=np.int64).reshape(-1, 2)
+
+
+def weak_bonds(names, bodies):
+    """Слабка сила: означення, що відрізняються рівно одним символом."""
+    holes = collections.defaultdict(list)
+    for i, name in enumerate(names):
+        if sum(1 for _ in atoms(bodies[name])) >= 6:
+            for hole, was in variants(shape(bodies[name], {})):
+                holes[hole].append((i, was))
+    bonds = set()
+    for group in holes.values():
+        if 1 < len(group) <= 8:
+            bonds.update((a, b) for (a, x), (b, y) in itertools.combinations(group, 2) if x != y)
+    return np.array(sorted(bonds), dtype=np.int64).reshape(-1, 2)
+
+
+def explode(n, edges, weight, seed, charge, strong, weak, nudge=0.0):
     rng = np.random.default_rng(seed)
     pos = rng.normal(0, 0.01, (n, 2)).astype(np.float32)
+    pos[0, 0] += nudge
     a, b = edges[:, 0], edges[:, 1]
     mass = np.ones(n, dtype=np.float32)
     degree = np.bincount(a, weight, n) + np.bincount(b, weight, n)
     mass += np.sqrt(degree).astype(np.float32)
+    bond = np.concatenate([strong, weak])
+    hard = np.concatenate([np.full(len(strong), 3.0), np.full(len(weak), 1.0)]).astype(np.float32)
     for step in range(STEPS):
         force = np.zeros_like(pos)
         x, y = pos[:, 0], pos[:, 1]
@@ -61,6 +154,7 @@ def explode(n, edges, weight, seed):
             dx = x[start:start + 500, None] - x[None, :]
             dy = y[start:start + 500, None] - y[None, :]
             push = mass[None, :] / (dx * dx + dy * dy + 1e-4)
+            push *= 1 + 0.9 * charge[start:start + 500, None] * charge[None, :]  # однакові відштовхуються дужче
             force[start:start + 500, 0] = (dx * push).sum(1) * mass[start:start + 500]
             force[start:start + 500, 1] = (dy * push).sum(1) * mass[start:start + 500]
         force *= 0.002
@@ -69,6 +163,10 @@ def explode(n, edges, weight, seed):
         pull = delta * (weight * np.log1p(length) / length)[:, None]
         for axis in (0, 1):
             force[:, axis] += np.bincount(a, pull[:, axis], n) - np.bincount(b, pull[:, axis], n)
+        spring = (pos[bond[:, 1]] - pos[bond[:, 0]]) * hard[:, None]
+        for axis in (0, 1):
+            force[:, axis] += (np.bincount(bond[:, 0], spring[:, axis], n)
+                               - np.bincount(bond[:, 1], spring[:, axis], n))
         radius = np.sqrt((pos * pos).sum(1)) + 1e-6
         force -= pos / radius[:, None] * (0.05 * mass)[:, None]
         move = force / mass[:, None]
@@ -130,7 +228,12 @@ def main():
     lonely = n - len(set(edges.flatten().tolist()))
     print(f"тіл: {n}, зв'язків: {len(edges)}, самотніх без тяжіння: {lonely}")
 
-    worlds = [explode(n, edges, weight, s) for s in SEEDS]
+    bodies = collect()[0]
+    index = {x: i for i, x in enumerate(names)}
+    charge = charges(names, bodies)
+    strong, weak = strong_bonds(index), weak_bonds(names, bodies)
+    print(f"заряджених: {int((charge != 0).sum())}, сильних зв'язків: {len(strong)}, слабких: {len(weak)}")
+    worlds = [explode(n, edges, weight, s, charge, strong, weak) for s in SEEDS]
     near = [neighbours(w) for w in worlds]
 
     same = [np.mean([len(a & b) / NEAR for a, b in zip(near[i], near[j])])
@@ -145,6 +248,12 @@ def main():
     both = [np.mean([len(near[i][k] & near[j][k]) / NEAR for k in tied])
             for i, j in itertools.combinations(range(len(SEEDS)), 2)]
     print(f"сталість серед зв'язаних ({len(tied)}): {np.mean(both):.0%}")
+    for label, bonds in (("сильно", strong), ("слабко", weak)):
+        ids = sorted(set(bonds.flatten().tolist()))
+        kept = [np.mean([len(near[i][k] & near[j][k]) / NEAR for k in ids])
+                for i, j in itertools.combinations(range(len(SEEDS)), 2)]
+        side = np.mean([b in near[0][a] or a in near[0][b] for a, b in bonds.tolist()])
+        print(f"{label} зв'язані ({len(ids)}): сталість {np.mean(kept):.0%}, пар у сусідах {side:.0%}")
     print(f"споріднені: сусід із того самого файла {kin:.0%} (випадково {chance:.1%}); файли симуляції невідомі")
 
     world = worlds[0]
