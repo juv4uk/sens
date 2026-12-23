@@ -394,7 +394,7 @@
        (unknown-route ask-agent))
      (reference
        (topic licenses)
-       (summary "Licensing architecture: all 20 owned repositories released under VOLNOSTI plain-philosophy license; upstream forks and third-party code strictly preserve their original licenses without rewriting git history | Ліцензійна архітектура: всі 20 власних робіт переведено на ліцензію ВОЛЬНОСТІ (проста філософія співжиття з твором); сторонні форки та код зберігають власні ліцензії без переписування історії Git")
+       (summary "Licensing architecture: all 20 owned repositories released under VOLNOSTI; upstream forks and third-party code strictly preserve their original licenses without rewriting git history | Ліцензійна архітектура: всі 20 власних робіт переведено на ВОЛЬНОСТІ (проста філософія співжиття з твором); сторонні форки та код зберігають власні ліцензії без переписування історії Git")
        (authority (../ecosystem/docs/policy/LICENSE-MATRIX.md ../ecosystem/docs/policy/REPOSITORIES-LICENSE-AUDIT.md LICENSE ../GitHub/pravda/VOLNOSTI.md))
        (how-to (check-provenance-audit-before-edit preserve-upstream-and-third-party-notices adopt-volnost-for-owned-repos-only do-not-rewrite-git-history))
        (verify (provenance-verified license-file-volnost readme-link-updated notices-preserved))
