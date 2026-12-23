@@ -701,7 +701,7 @@
       (reference
         (topic owner-primary-voice-locations)
         (summary "Where the owner's own words live (primary voice) vs agent-authored reconstructions (secondary), and the epistemic rules for quoting them | Де лежить первинний голос власника (власні слова) на противагу агентським реконструкціям (secondary), і правила цитування")
-        (authority (../ecosystem/docs/correspondence/volodymyr-nil-empty-list-own-words-2026-09-02.md ../ecosystem/runs/2026-09-05-author-understanding/README.md ./Розуміння Володимира.md))
+        (authority (../ecosystem/docs/correspondence/volodymyr-nil-empty-list-own-words-2026-09-02.md ../ecosystem/runs/2026-09-05-author-understanding/README.md ../ecosystem/docs/correspondence/rozuminnia-vlasnyka-zi-sens-2026-08-26.md))
         (how-to (read-primary-voice-before-secondary label-secondary-explicitly cite-file-line))
         (verify (primary-vs-secondary-distinguished file-line-citations gained consent-before-propagation))
         (lifecycle current-contract)
