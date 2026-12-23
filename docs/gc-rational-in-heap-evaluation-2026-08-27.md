@@ -14,7 +14,7 @@ incrementally."
 
 **Керованого heap у Rust-крейті ще немає взагалі.** `grep` по всьому
 `crates/` на GC/heap-модуль — нуль файлів. `docs/gc-m0-design.md`
-(2026-08-23, зовнішній рецензент через власника) — **`Статус: PROPOSED
+(2026-08-23, огляд інструментом, який замовив власник) — **`Статус: PROPOSED
 DESIGN`**, не реалізовано.
 
 `Rational` (`crates/my-lisp/src/value.rs:33`) — `numerator`/

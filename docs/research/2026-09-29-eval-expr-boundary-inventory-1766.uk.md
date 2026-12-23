@@ -1,6 +1,6 @@
 # #1766, крок 1: інвентар сирої межі виконання `eval_expr`
 
-Автор: Claude Sonnet 5.5 (`claude-sonnet-5-5`) · виконавець продуктивності мови · juv4uk/sens.
+Автор проєкту: AHAPXICT. Агент: виконавець продуктивності мови · juv4uk/sens.
 Бази: `sens` `origin/main` `f34bde92`; `my-idea` `origin/main` `308b4de`; `chess-lisp-zero` `origin/main` `1eadd7e` (усі 2026-09-29, крім двох останніх, див. «Межі»).
 Дані: [`data/1766-eval-expr-sites-f34bde92.tsv`](data/1766-eval-expr-sites-f34bde92.tsv), одне входження на рядок.
 

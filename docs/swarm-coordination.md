@@ -4,7 +4,7 @@ A design for how the four-repository ecosystem's agents (`my-lisp`,
 `cml`, `fpga-lisp`, `my-idea`) coordinate as more than "agents that
 occasionally message each other" — self-organizing around whatever the
 ecosystem currently needs, without a human assigning each next step.
-Proposed 2026-08-12 (relayed by the owner from an external discussion,
+Proposed 2026-08-12 (brought in by the owner from an external discussion,
 not authored by any of the four sessions); this document records the
 full proposal and what of it has actually landed, so a future session
 doesn't have to reconstruct either from mailbox scrollback.

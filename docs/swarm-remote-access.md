@@ -1,7 +1,7 @@
 # Swarm remote access map
 
 Status: SWARM-REMOTE-ACCESS-DOCUMENTATION (2026-08-13)
-Author: engineer-1
+Project author: AHAPXICT · Agent: engineer-1
 Audit basis: list-members + runtime TCP probes (wsl-guix-doctor.sh /
 swarm-health-dashboard.sh), same date.
 

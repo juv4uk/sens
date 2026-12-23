@@ -2,7 +2,7 @@
 
 Not a `my-lisp` design document — `my-idea` is a separate repository (the IDE this language was originally extracted from, per the root `README.md`). Saved here because part of the review — the Cargo-dependency vs. git-submodule revision-sync risk between `my-idea` and `my-lisp` — is directly relevant to this ecosystem's conformance work (`docs/ecosystem-roadmap.md`, `docs/ecosystem-sync.md`) even though the rest of the review (ClojureScript module structure, state management, renderer) is `my-idea`-internal and out of scope for this repository to act on.
 
-Author: the user, in conversation with this session, 2026-08-11. Recorded verbatim below.
+Author: AHAPXICT, in conversation, 2026-08-11. Recorded verbatim below.
 
 ---
 

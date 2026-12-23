@@ -1,6 +1,6 @@
 # Codebase stats — ecosystem overview (tokei)
 
-**Дата:** 2026-08-25 · **Автор:** Vyasa · **Інструмент:** tokei 12.1.2
+**Дата:** 2026-08-25 · **Автор проєкту:** AHAPXICT · **Агент:** Vyasa · **Інструмент:** tokei 12.1.2
 **Типи:** Rust + Lisp + Python + TypeScript (без docs/comments у підсумку)
 
 | Репо | Мова | Files | Code | Comments | Blanks |
