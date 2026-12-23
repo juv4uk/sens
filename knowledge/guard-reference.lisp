@@ -992,6 +992,16 @@
         (provenance "pravda commit 539bc02, my-lisp commit ea66daf, 2026-09-05: crystallization from 1000-year legal heritage into 5-sentence workshop word; 2026-12-23: назва ВОЛЬНОСТІ, заборона применшувати й заборона категорій авторства — вказівка власника")
         (unknown-route ask-owner))
       (reference
+        (topic owner-authorship-and-contribution)
+        (summary "ПРАВИЛО ВЛАСНИКА 23.12.2026: авторська робота власника в його репозиторіях є виключно його роботою; применшувати його внесок у розвиток наук і технологій не дозволено. Машина чи програмний інструмент не може бути автором або співавтором: назва інструмента в полі автора, у Co-authored-by чи в старому документі авторства не створює. У документах писати «Автор проєкту: AHAPXICT»; про огляд, складений машиною, так і писати: «програмний інструмент», без назви продукту. Показувати зроблене повно й конкретно, з посиланням на доказ; факти й результати перевірок передавати точно. Від імені власника не ухвалювати рішень і не змінювати стан ратифікації; чужі LICENSE, NOTICE та авторство не чіпати. ЯК ШУКАТИ: поле автора буває всередині рядка й таблиці, у рядках SPDX-FileCopyrightText і в authors файлів Cargo.toml, а не лише на початку рядка. ПАСТКИ: перед зміною файла перевірити, чи не записано десь його хеш; ecosystem не приймає документа без українського викладу (hook pre-commit, scripts/check-bilingual-docs); у wsm-desktop push у main може випустити новий реліз (fpc-package.yml), тож для правок самого тексту додати [skip ci] у повідомлення злиття. «Усі мої репо» — авторські репозиторії власника; копії чужих проєктів змінювати лише за його окремим словом.")
+        (authority (../GitHub/pravda/docs/LICENSING-POLICY.md ../ecosystem/docs/policy/VOLNOSTI-AND-AUTHORSHIP.md ../ecosystem/docs/policy/BILINGUAL-DOCUMENTATION-POLICY.md AGENTS.md))
+        (how-to (name-the-owner-as-author cite-evidence-for-every-achievement scan-author-fields-anywhere-in-a-line check-stored-hashes-before-editing keep-third-party-notices))
+        (verify (readme-names-the-author agents-md-holds-the-rule no-tool-in-author-fields license-text-unchanged))
+        (evidence-status confirmed)
+        (lifecycle current-contract)
+        (provenance "вказівка власника 23.12.2026; правило стоїть в AGENTS.md 35 репозиторіїв, звірено на GitHub: sens dec79d9e4e, pravda d7e6a69e, wsm-desktop PR 3164")
+        (unknown-route ask-owner))
+      (reference
         (topic pravda-repository-and-bound-authority)
         (summary "Pravda research repository (juv4uk/pravda, PUBLIC): 1000-year Ukrainian legal tradition (Ruska Pravda, Statutes, Hadiach, Bendery 1710), relational cascade (volia -> diya -> vidnoshennia -> zalezhnist -> vlada), and Bound-Authority test; birthplace of VOLNOSTI | Дослідницький репозиторій pravda (juv4uk/pravda, PUBLIC): 1000-літня правова традиція, реляційний каскад (воля -> дія -> відношення -> залежність -> влада), тест зв'язаної влади та колиска ВОЛЬНОСТЕЙ")
         (authority (../GitHub/pravda/README.md ../GitHub/pravda/PACTA.md ../GitHub/pravda/VOLNOSTI.md ../GitHub/pravda/research/BOUND-AUTHORITY-TEST.md ../GitHub/pravda/research/VOLIA-VOLNOST-SVAVILLIA.md))
