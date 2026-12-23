@@ -1426,12 +1426,12 @@
        (unknown-route ask-agent))
       (reference
        (topic sens-consumer-repin-wsm-lazarus)
-       (summary "ПЕРЕВІРЕНО 22.12.2026: wsm-lazarus поки НЕ МОЖНА перевести з піна SENS 2c498b35 на 67f31382. Прогін тих самих тестів на обох пінах (FPC 3.3.1, Windows, Git Bash): test-core1-census на старому проходить (129 означень), на новому падає — кількість фізичних визначень змінилася; test-core1-pinned-surfaces на новому падає з ECore4RuntimeError «очікувалася обмежена D7-послідовність ідентифікатора», на старому такого винятку нема (там тест доходить до частини, якій потрібен Linux). НЕ ПЕРЕВІРЕНО: що причина винятку — імена D9/D10 у новому core4.sens (висновок з огляду іншої сесії, не з відлагодження); Linux-тести й пізніші коміти sens. Старий пін 2c498b35 не є предком main (історію переписано), але досяжний через теги. Перед оновленням піна читач Core4 у споживача має вміти широкі імена, а матриці означень треба оновити свідомо.")
+       (summary "ПЕРЕВІРЕНО 23.12.2026: wsm-lazarus переведено на SENS ea2fa0e9 (wsm-lazarus 545eeaf2). Споживачеві довелося навчити читачі: (1) ім'я визначення буває списком D7-слів або одним словом-координатою (D6, D9, D10 у core1/core4); (2) core1 пише порожню структуру в тілах як слово D3:000, тож порівняння має вважати його тим самим, що порожній список, інакше порожній? () віддає 0; (3) числа 0 і 1 у core4 тепер 12-бітні; (4) не покладайтесь на порядковий номер означення в core1.sens. (третє список-чисел) у REPL споживача тепер відмовляє: core1 означує третє через перше й решта. Перевірено build-win і порівняння тестів на обох пінах (Windows) та CI Core1 REPL; решту Linux-тестів НЕ ПЕРЕВІРЕНО.")
        (authority (juv4uk/wsm-lazarus refs/tier1-baseline.properties external/sens))
        (how-to (run-consumer-tests-on-old-and-new-pin-before-repin))
-       (verify (test-core1-census test-core1-pinned-surfaces))
+       (verify (test-core1-census test-core1-dispatch))
        (lifecycle current-contract)
-       (provenance "wsm-lazarus c87f7e2a; перевірка 22.12.2026; agent:claude-sonnet-5-6"))
+       (provenance "wsm-lazarus 545eeaf2; перевірка 23.12.2026; agent:claude-sonnet-5-6"))
       (reference
        (topic git-submodule-worktree-sparse-trap)
        (summary "ПЕРЕВІРЕНО 22.12.2026: не створюйте тимчасову копію submodule через git worktree add --no-checkout із sparse-checkout. Коли ввімкнено extensions.worktreeConfig, а core.worktree записано в config самого submodule, git reset --hard у такій копії виклав файли не в неї, а в службову теку .git/modules/<submodule>/. Замість цього: окремий git clone --shared --no-checkout, потім sparse-checkout set і checkout. Якщо потрібен exact-set перелік файлів, теку .git клону винести й залишити файл gitdir. Перед reset --hard перевіряйте git rev-parse --show-toplevel. НЕ ПЕРЕВІРЕНО: інші версії git та Linux.")
