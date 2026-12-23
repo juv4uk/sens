@@ -7,6 +7,7 @@
 
 import itertools
 import json
+import math
 import re
 from pathlib import Path
 
@@ -104,5 +105,27 @@ def check_d4_d5(d3):
         print("  Окреме правило біта записане лише для", reverse["bit0"], "/", reverse["bit1"])
 
 
+def freedom_and_stale_evidence(d3):
+    """Скільки розстановок лишається і чи доведення пар писані для чинних координат."""
+    record = json.loads((ROOT / "knowledge/d5-ratified.json").read_text(encoding="utf-8"))
+    derived = selectors(d3)
+    current = {m["name"]: m["coordinate"] for p in record["pairs"] for m in p["members"]}
+    free = [p for p in record["pairs"] if p["members"][0]["coordinate"] not in derived]
+    pairs = len(free)
+    oriented = 1 if "REVERSE" in current else 0
+    total = math.factorial(pairs) * 2 ** (pairs - oriented)
+    print(f"== D5: {pairs} невиведених пар; якщо прийняти склад пар і правило REVERSE,")
+    print(f"   лишається {pairs}! * 2^{pairs - oriented} = {total:,} розстановок")
+
+    print("== Чи свідки пар писані для чинних координат")
+    for law in ("d5-arithmetic-sibling-law", "d5-order-sibling-law"):
+        result = json.loads((ROOT / "benchmarks" / law / "result.json").read_text(encoding="utf-8"))
+        for old, name in sorted(result["coordinates"].items()):
+            if current[name] != old:
+                print(f"    {law}: {name} у свідку {old}, чинне {current[name]}")
+
+
 if __name__ == "__main__":
-    check_d4_d5(solve_d3())
+    d3_table = solve_d3()
+    check_d4_d5(d3_table)
+    freedom_and_stale_evidence(d3_table)
