@@ -21,7 +21,52 @@ mod clock;
 pub mod d7_keyboard;
 mod d7_projection;
 mod domain_numeric;
+pub mod frame3_domain;
+pub mod frame3_grammar;
+pub mod frame3_micro;
+pub mod frame3_micro_enumerator;
+pub mod frame3_micro_v5;
+pub mod frame3_micro_v5_lambda;
+pub mod frame3_micro_v5_lambda_app;
+pub mod frame3_semantic;
+// Rust F3 лишається лише test/reference реалізацією; для окремого benchmark
+// його треба явно opt-in ввімкнути. Production-коридор F3C — Zig.
+#[cfg(feature = "rust-f3-reference")]
+pub mod frame3_small;
+// Історичний потрійковий носій, потрібен лише reference-коридору F3.
+#[cfg(feature = "rust-f3-reference")]
+mod ternary_transport;
+#[cfg(feature = "rust-f3-reference")]
+pub use ternary_transport::{
+    decode_ternary_words, encode_binary_projection_ternary, encode_ternary_words,
+};
 pub mod machine_math;
+pub mod universal_frame3;
+
+/// Public names for the self-contained, metadata-heavy transport experiments.
+///
+/// These are deliberately called Envelope E1/E2/E3 so they cannot be confused
+/// with compact Frame3/F3.  The historical module paths remain available for
+/// source compatibility, but new code and documentation should use these names.
+pub mod envelope_e1 {
+    pub use crate::universal_frame3::{
+        decode, encode, Frame3Decoder as Decoder, Frame3Error as Error,
+    };
+}
+
+/// Envelope E2: E1 plus the bounded grammar-rank block mode.
+/// Historical wire/research name: S3/v2.
+pub mod envelope_e2 {
+    pub use crate::universal_frame3::{
+        decode_v2 as decode, encode_v2 as encode, Frame3Error as Error, Frame3V2Decoder as Decoder,
+    };
+}
+
+/// Envelope E3: domain-aware self-contained carrier, including explicit D24+.
+/// Historical wire/research name: S3/v3.
+pub mod envelope_e3 {
+    pub use crate::frame3_domain::{decode, encode, Error, Word};
+}
 mod compiler_bootstrap;
 mod compiler_language;
 mod compiler_role;
@@ -45,6 +90,11 @@ mod gpu_execution_packet;
 mod language_items;
 mod mixed_source;
 pub mod wasm_backend;
+// Legacy Rust bit-packer retained only as a unit-test reference. Production
+// SENS exposes no Rust OuterEnvelope carrier; physical packing belongs to the
+// sterile Zig corridor.
+#[cfg(test)]
+mod outer_envelope;
 mod packed_bits;
 mod parser;
 mod presentation;
@@ -261,7 +311,7 @@ pub use source_words::{
 pub use text7::{Text7, Text7CellError, Text7W7Error, Text7WireError, Text7WordError};
 pub use text7_projection::{encode_text7, render_text7, Text7Layout, Text7ProjectionError};
 
-pub use binary_execution::{ExactDomainWord, PhysicalT5Program};
+pub use binary_execution::{eval_e1_program, E1ExecutionError, ExactDomainWord, PhysicalT5Program};
 pub use clock::MonotonicClock;
 
 pub use eval::lower::{lower_exact_domain_program, lower_program};

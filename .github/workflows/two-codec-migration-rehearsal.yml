@@ -15,7 +15,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo build --locked --release -p sens --example two_codec_small_programs
+          cargo build --locked --release -p sens-cli --features rust-t5-reference --example two_codec_small_programs
       - name: Dry-run all Git tracked .sens inputs with exact SHA manifest
         shell: bash
         run: |

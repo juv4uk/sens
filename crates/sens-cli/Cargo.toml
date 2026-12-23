@@ -59,6 +59,8 @@ zig-transport = ["wsm-guard-core/zig-source"]
 benchmark-ast-visits = ["sens/benchmark-ast-visits"]
 # Opt-in only: size-matrix comparison against historical Rust F3 reference.
 # Default release path stays Zig/T5M; feature exists so cfg is not unexpected under -D warnings.
+rust-f3-reference = ["sens/rust-f3-reference"]
+rust-t5-reference = ["sens/rust-t5-reference"]
 # Without this default, physical CLI commands fail closed; there is no Rust fallback.
 
 [dependencies]
@@ -80,3 +82,38 @@ serde_json = "1"
 [dev-dependencies]
 # Keep integration tests on the production Zig/T5M path. Rust T5 is retired.
 sens = { path = "../sens", default-features = false }
+
+# Приклади рамки-3 живуть тут: їм потрібен zig_transport із sens-cli,
+# а dev-залежність sens -> sens-cli дала б цикл (723f2430f7).
+
+[[example]]
+name = "frame3_frame_demo"
+required-features = ["zig-transport", "rust-t5-reference"]
+
+[[example]]
+name = "frame3_one_byte_research"
+required-features = ["zig-transport", "rust-t5-reference"]
+
+[[example]]
+name = "frame3_real_files_bench"
+required-features = ["zig-transport", "rust-t5-reference"]
+
+[[example]]
+name = "frame3_v2_bench"
+required-features = ["zig-transport", "rust-t5-reference"]
+
+[[example]]
+name = "frame3_v2_paired_bench"
+required-features = ["zig-transport", "rust-t5-reference"]
+
+[[example]]
+name = "frame3_v3_bench"
+required-features = ["zig-transport", "rust-t5-reference"]
+
+[[example]]
+name = "two_codec_small_programs"
+required-features = ["zig-transport", "rust-t5-reference"]
+
+[[example]]
+name = "frame3_f3_bench"
+required-features = ["zig-transport", "rust-f3-reference"]

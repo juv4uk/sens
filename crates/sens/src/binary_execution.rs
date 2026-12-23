@@ -386,3 +386,22 @@ fn parse_exact_domain_words(words: &[ExactDomainWord]) -> Result<Vec<Expr>, Lang
     }
     Ok(forms)
 }
+
+/// E1 is a physical carrier, not another semantic evaluator.
+#[derive(Debug)]
+pub enum E1ExecutionError {
+    Transport(crate::universal_frame3::Frame3Error),
+    Language(LanguageError),
+}
+
+/// E1 bytes -> canonical exact-width words -> SAME SENS D2/admission/evaluator.
+/// This never adds a language identity, environment capability or T5 roundtrip.
+pub fn eval_e1_program(
+    physical_e1: &[u8],
+    session: &mut Session,
+) -> Result<EvalResult, E1ExecutionError> {
+    let words = crate::envelope_e1::decode(physical_e1).map_err(E1ExecutionError::Transport)?;
+    let program =
+        PhysicalT5Program::from_exact_words(&words).map_err(E1ExecutionError::Language)?;
+    program.execute(session).map_err(E1ExecutionError::Language)
+}
