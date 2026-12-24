@@ -24,9 +24,9 @@
 
 #[cfg(windows)]
 pub mod cpu;
+pub mod profile;
 #[cfg(windows)]
 pub mod storage;
-pub mod profile;
 pub mod system;
 
 /// Версія формату профілю, яку розуміє цей крейт.
