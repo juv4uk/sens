@@ -24,10 +24,11 @@ fn sens_byte_list(bytes: &[u8]) -> String {
     }
 }
 
-fn evaluate(session: &mut Session, source: &str) -> Result<String, String> {
-    sens::eval_program(source, session)
-        .map(|result| result.value.to_string())
-        .map_err(|error| format!("{error:?}"))
+fn evaluate(session: &mut Session, source: &str) -> String {
+    match sens::eval_program(source, session) {
+        Ok(result) => result.value.to_string(),
+        Err(error) => format!("ПОМИЛКА: {error:?}"),
+    }
 }
 
 struct TemporaryCorpus(PathBuf);
