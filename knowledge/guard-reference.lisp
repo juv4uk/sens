@@ -1515,6 +1515,14 @@
        (lifecycle current-contract)
        (provenance "рішення власника 22.12.2026: крок самозбірки за принципом Guix; agent:claude-sonnet-5-6"))
       (reference
+       (topic sens-wasm-vyshnia-vein)
+       (summary "ПЕРЕВІРЕНО 24.12.2026 (локально): cml wasi-sens + zig cc 0.16 дають WASI-модуль із програми SENS, рушій Вишні vy_wasm виконує його з тим самим виводом, що й wasmtime 51. Граблі: стеля vy_wasm 256 сторінок, потрібен -Wl,-z,stack-size=1048576; старий cml дає StaleAuthorityRevision; wsm_wasi_run лише Linux. Числа й самозбірка не доведені.")
+       (authority (compiler/docs/wasi-backend.md compiler/src/wasi_backend.rs))
+       (how-to (export-build-cml-compile-run-compare))
+       (verify (cmp-wasmtime-and-vy-wasm-output))
+       (lifecycle current-contract)
+       (provenance "ecosystem docs/WASI-FIRST-VEIN-2026-12-24.uk.md"))
+      (reference
        (topic sens-mccarthy-core-copy)
        (summary "ЯДРО НА АСЕМБЛЕРІ. Тека mccarthy-core/ це абсолютна копія репо mccarthy-eval на коміті b9f0104, 386 файлів, зроблена 22.12.2026 за прямим наказом власника: взяти це ядро й додати наші доменні таблиці як розширення. Оригінал mccarthy-eval не чіпати, його історичне правило лишається там. План: у ядрі лише Д1-Д3; відповідь біт Д1 замість T і NIL; SID8 замінити словами доменів; імена брати з таблиць; таблиці доменів це звичайні програми, які ядро читає як startup.lisp і підключає, коли потрібне слово. КРОК 4 ЗРОБЛЕНО 22.12.2026: означення однакові? (Д8 11110111) перенесено з lib/core4.lisp і core4-language у таблицю lib/domains/programs/d8; sens підключає його звідти (selector_law.rs), ядро підключає Д8 з d8-слова. Заміри після цього: Д5-Д6 63 однакові, 85 помилок в обох, різних 0.
 
