@@ -1,0 +1,16 @@
+name: Scientific quantity direct D1 cutover
+
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  current-domain-w1:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: "Seven true status/kind answers and adversarial D3 no-match"
+        run: cargo test --locked -p sens --test quantity_d1_direct_cutover -- --nocapture
