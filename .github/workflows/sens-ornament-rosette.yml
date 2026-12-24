@@ -1,17 +1,7 @@
 name: SENS Ornament tests
 
+# Лише ручний запуск: автоматичний workflow у проєкті один, ci.yml.
 on:
-  push:
-    branches: [feat/sens-ornament-v0.1]
-    paths:
-      - "scripts/sens-ornament*.py"
-      - "tests/test_sens_ornament*.py"
-      - ".github/workflows/sens-ornament-rosette.yml"
-  pull_request:
-    paths:
-      - "scripts/sens-ornament*.py"
-      - "tests/test_sens_ornament*.py"
-      - ".github/workflows/sens-ornament-rosette.yml"
   workflow_dispatch:
 
 permissions:
