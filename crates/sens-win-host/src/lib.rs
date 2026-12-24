@@ -22,6 +22,10 @@
 //!
 //! Три різні стани, які не можна змішувати.
 
+#[cfg(windows)]
+pub mod cpu;
+#[cfg(windows)]
+pub mod storage;
 pub mod profile;
 pub mod system;
 

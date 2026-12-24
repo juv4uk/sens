@@ -3,9 +3,9 @@ name = "sens-win-host"
 version = "0.1.0"
 edition = "2024"
 publish = false
+license-file = "../../LICENSE"
 
-# НЕ входить до members кореневого Cargo.toml, поки не скомпільований:
-# некомпільований Rust не має робити main червоним. Див. COORDINATION.uk.md.
+# Член кореневого workspace; Windows API ізольовані за cfg(windows).
 
 [dependencies]
 sens = { path = "../sens" }

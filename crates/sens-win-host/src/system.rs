@@ -128,3 +128,20 @@ pub use imp::read_facts;
 pub fn read_facts() -> Result<HardwareFacts, String> {
     Err("windows-only capability: sens-win-host".to_owned())
 }
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_hardware_facts_from_this_windows_host() {
+        let facts = read_facts().expect("Windows hardware facts must be readable");
+
+        assert!(facts.logical_cores > 0);
+        assert!(facts.page_size > 0);
+        assert!(facts.allocation_granularity > 0);
+        assert!(facts.total_physical > 0);
+        assert!(facts.available_physical <= facts.total_physical);
+        assert!(facts.memory_load_percent <= 100);
+    }
+}
