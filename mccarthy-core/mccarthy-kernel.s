@@ -4086,6 +4086,7 @@ d3_fmt_c:       .asciz "%c"
 d3_path_fmt:    .asciz "%s/%s"
 d3_path_exe:    .asciz "%.*s/../lib/domains/programs/%s"
 d3_env_name:    .asciz "SENS_TABLES"
+d3_env_bytes:   .asciz "SENS_BYTES"
 d3_dot_dir:     .asciz "."
 d3_f_n4: .asciz "d4-слова"
 d3_f_n5: .asciz "d5-слова"
@@ -4106,6 +4107,7 @@ d3_s_yes:       .asciz "так"
 d3_s_no:        .asciz "ні"
 d3_s_fn:        .asciz "<функція>"
 d3_s_nl:        .asciz "\n"
+d3_m_bytes:     .asciz "Д3: підсумок не є списком слів Д8\n"
 d3_m_open:      .asciz "Д3: файл не відкривається\n"
 d3_m_table:     .asciz "Д3: таблиця домену не відкривається\n"
 d3_m_count:     .asciz "Д3: файл слів не відповідає таблиці\n"
@@ -4936,6 +4938,45 @@ d3_print:
     pop     %r12
     ret
 
+/* d3_write_bytes(rdi=список слів Д8) -- кожне слово одним байтом, без
+ * дужок і кінця рядка (режим SENS_BYTES). Спершу перевіряється весь список,
+ * тож при помилці не виходить жодного байта. */
+d3_write_bytes:
+    push    %r12
+    mov     %rdi, %r12
+    mov     %rdi, %rax
+.d3_w_check:
+    cmp     $NIL_SYM, %rax
+    je      .d3_w_next
+    test    $3, %rax
+    jnz     .d3_w_bad
+    mov     (%rax), %rdx
+    mov     %rdx, %rcx
+    and     $3, %rcx
+    cmp     $2, %rcx
+    jne     .d3_w_bad
+    shr     $10, %rdx              /* ширина слова */
+    cmp     $8, %rdx
+    jne     .d3_w_bad
+    mov     8(%rax), %rax
+    jmp     .d3_w_check
+.d3_w_next:
+    cmp     $NIL_SYM, %r12
+    je      .d3_w_end
+    mov     (%r12), %rsi
+    shr     $2, %rsi
+    and     $255, %esi
+    lea     d3_fmt_c(%rip), %rdi
+    call    d3_emit
+    mov     8(%r12), %r12
+    jmp     .d3_w_next
+.d3_w_end:
+    pop     %r12
+    ret
+.d3_w_bad:
+    lea     d3_m_bytes(%rip), %rdi
+    jmp     fatal_condition
+
 /* d3_run -- усі форми по черзі; друкується значення останньої, як у sens. */
 d3_run:
     push    %rbx
@@ -4956,6 +4997,17 @@ d3_run:
     mov     %rax, %rbx
     jmp     .d3_r_loop
 .d3_r_end:
+    lea     d3_env_bytes(%rip), %rdi
+    call    getenv
+    test    %rax, %rax
+    jz      .d3_r_text
+    cmpb    $0, (%rax)
+    je      .d3_r_text
+    mov     %rbx, %rdi             /* SENS_BYTES: підсумок -- сирі байти */
+    call    d3_write_bytes
+    pop     %rbx
+    ret
+.d3_r_text:
     mov     %rbx, %rdi
     call    d3_print
     lea     d3_fmt_s(%rip), %rdi

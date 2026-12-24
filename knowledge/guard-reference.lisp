@@ -1523,6 +1523,14 @@
        (lifecycle current-contract)
        (provenance "ecosystem docs/WASI-FIRST-VEIN-2026-12-24.uk.md"))
       (reference
+       (topic sens-kernel-byte-output)
+       (summary "ПЕРЕВІРЕНО 24.12.2026: мале ядро mccarthy-core у двійковому режимі (файл слів без розширення) зі змінною SENS_BYTES=1 записує підсумок-список слів Д8 сирими байтами; не список -- код 3 і жодного байта. Тест tests/bytes: gcc, без libc, zig і TCC на Windows. Ядро саме склало WASM-модуль (127 байт, довжини розділів рахує програма), wasmtime і vy_wasm друкують SENS. 128 КБ списку працює, 1 МБ дає HEAP-EXHAUSTED.")
+       (authority (mccarthy-core/mccarthy-kernel.s sens/issues/6806))
+       (how-to (build-with-linux-build-sh-then-run-word-file-without-extension))
+       (verify (sens-ladder-147-and-leb128-probe))
+       (lifecycle current-contract)
+       (provenance "ecosystem plans/SENS-TO-WASM-SELF-BUILD-2026-12-24.uk.md, крок 0"))
+      (reference
        (topic sens-mccarthy-core-copy)
        (summary "ЯДРО НА АСЕМБЛЕРІ. Тека mccarthy-core/ це абсолютна копія репо mccarthy-eval на коміті b9f0104, 386 файлів, зроблена 22.12.2026 за прямим наказом власника: взяти це ядро й додати наші доменні таблиці як розширення. Оригінал mccarthy-eval не чіпати, його історичне правило лишається там. План: у ядрі лише Д1-Д3; відповідь біт Д1 замість T і NIL; SID8 замінити словами доменів; імена брати з таблиць; таблиці доменів це звичайні програми, які ядро читає як startup.lisp і підключає, коли потрібне слово. КРОК 4 ЗРОБЛЕНО 22.12.2026: означення однакові? (Д8 11110111) перенесено з lib/core4.lisp і core4-language у таблицю lib/domains/programs/d8; sens підключає його звідти (selector_law.rs), ядро підключає Д8 з d8-слова. Заміри після цього: Д5-Д6 63 однакові, 85 помилок в обох, різних 0.
 
