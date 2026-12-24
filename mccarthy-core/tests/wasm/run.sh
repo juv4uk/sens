@@ -51,6 +51,14 @@ if [ -n "$wasmtime" ]; then
     if [ "$("$wasmtime" "$tmp/m.wasm" | wc -c | tr -d ' ')" = 65529 ]; then ok; else bad "довгий текст: вивід"; fi
 fi
 
+# Зразок для спільного стику WASM: ім'я.wasm, ім'я.out (stdout байт у байт),
+# ім'я.code (код виходу). Компілятор мусить складати саме ці байти.
+if build "$(tr -d '\r\n' < zrazok)" && cmp -s "$tmp/m.wasm" zrazok.wasm; then ok; else bad "зразок: модуль"; fi
+if [ -n "$wasmtime" ]; then
+    code=0; "$wasmtime" zrazok.wasm > "$tmp/out" || code=$?
+    if [ "$code" = "$(tr -d '\r\n' < zrazok.code)" ] && cmp -s "$tmp/out" zrazok.out; then ok; else bad "зразок: вивід"; fi
+fi
+
 n=0
 exec 3< d3.expected 4< d3.cksum
 while IFS= read -r words; do
