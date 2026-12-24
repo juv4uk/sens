@@ -1,10 +1,12 @@
-use sens::{
-    BinaryNumber, Environment, ErrorKind, LanguageError, Span, Value, register_evaluated_capability,
-};
+#[cfg(windows)]
+use sens::BinaryNumber;
+use sens::{Environment, ErrorKind, LanguageError, Span, Value, register_evaluated_capability};
 
 const SYSTEM_INFO_CAPABILITY: &str = "система-інфо";
+#[cfg(windows)]
 const NUMERIC_DOMAIN_WIDTH: usize = 96;
 
+#[cfg(windows)]
 fn exact_d96(value: u64, span: Span) -> Result<Value, LanguageError> {
     let mut bits = vec![0; NUMERIC_DOMAIN_WIDTH];
     for (index, bit) in bits.iter_mut().enumerate().skip(NUMERIC_DOMAIN_WIDTH - 64) {

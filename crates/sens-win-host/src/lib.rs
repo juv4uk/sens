@@ -29,6 +29,12 @@ pub mod profile;
 pub mod storage;
 pub mod system;
 
+pub(crate) use sens::Environment;
+#[cfg(test)]
+pub(crate) use sens::{
+    ErrorKind, LanguageError, Span, Value, eval_expr, parse, register_evaluated_capability,
+};
+
 /// Версія формату профілю, яку розуміє цей крейт.
 pub const PROFILE_FORMAT_VERSION: u32 = 1;
 

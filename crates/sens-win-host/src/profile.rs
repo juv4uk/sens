@@ -4,7 +4,7 @@
 //! джерелом істини для синтаксису, бо він виконується в CI, а цей код
 //! компілюється лише на Windows.
 
-use sens::Environment;
+use crate::Environment;
 use std::path::PathBuf;
 
 /// Що дозволено цій сесії.
@@ -150,7 +150,7 @@ fn is_absolute_windows(path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sens::{
+    use crate::{
         Environment, ErrorKind, LanguageError, Span, Value, eval_expr, parse,
         register_evaluated_capability,
     };
