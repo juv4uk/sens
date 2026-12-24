@@ -10,7 +10,7 @@ Current canonical D3, from lib/domains/d3.lisp, is: 000=(), 001=QUOTE, 010=ATOM,
 
 ## Preserved material
 
-The historical falsification ledger and D3 pressure atlas are preserved as exact source blobs under `docs/research/archive/early-lisp-graph/`; the other four source TSVs remain available at their existing paths and are SHA-pinned in the JSON. The source branch head is `14b0c36832a5ed1a3e19a85e4ad3658533d11367`.
+The historical falsification ledger and D3 pressure atlas are preserved as exact source blobs under `docs/research/archive/early-lisp-graph/`; the other four source TSVs remain available at their existing paths and are SHA-pinned in the JSON. The same archive retains bilingual reports and original run outputs for the 2011 QUOTE-generator, 2017 falsification ledger, and 2019 bīja³ pressure research. No separate 2019 run output existed in the source branch. The source branch head is `14b0c36832a5ed1a3e19a85e4ad3658533d11367`.
 
 The pinned D10 archive baseline remains **625** selected research candidates, reconstructed from the append-only transition history. The live inventory at the recorded current-main snapshot contains **675** selected research candidates and **0** ratified D10 residents. These counts are intentionally separate; none of the 675 candidates has been assigned a coordinate or admitted by this archive.
 
