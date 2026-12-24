@@ -4049,8 +4049,9 @@ main:
  * 00 пропуск, 01 закрити, 11 крапка: хвіст пари), Д1 -- відповідь,
  * Д3 -- операції (001 як-є, 010 атом?, 011 решта, 100 перше,
  * 101 тотожне?, 110 за-умовою, 111 сполучити; 000 -- порожній список).
- * З Д4 у ядрі лише обчислювач: 0001 обчислити, 0010 функція,
- * 0011 визначити. Решта Д4 і ширші домени -- не в ядрі: вони в таблицях
+ * З Д4 у ядрі лише обчислювач: 0000 застосувати (функція і список
+ * аргументів), 0001 обчислити, 0010 функція, 0011 визначити (повертає
+ * визначене значення). Решта Д4 і ширші домени -- не в ядрі: вони в таблицях
  * lib/domains/programs/d4..d11 і підключаються, коли слово кличуть
  * (Д4-Д10, файл dN-слова) або трапляється ім'я (Д4, Д5, Д6, Д8, Д11).
  * Слово як значення лишається словом; визначити приймає лише ім'я.
@@ -4071,6 +4072,7 @@ main:
 .set D3_EQ,     (0x30005 << 2) | 2
 .set D3_COND,   (0x30006 << 2) | 2
 .set D3_CONS,   (0x30007 << 2) | 2
+.set D4_APPLY,  (0x40000 << 2) | 2
 .set D4_EVAL,   (0x40001 << 2) | 2
 .set D4_LAMBDA, (0x40002 << 2) | 2
 .set D4_DEFINE, (0x40003 << 2) | 2
@@ -4127,6 +4129,7 @@ d3_m_form:      .asciz "Д3: зламана будова форми\n"
 d3_m_head:      .asciz "Помилка: це значення не викликається\n"
 d3_m_unbound:   .asciz "Помилка: ім'я або слово без означення\n"
 d3_m_reserved:  .asciz "Помилка: визначити можна лише ім'я з літер, не слово\n"
+d3_m_args:      .asciz "Помилка типу: застосувати очікує список аргументів\n"
 d3_m_arity:     .asciz "Помилка кількості аргументів\n"
 d3_m_pair:      .asciz "Помилка типу: перше і решта очікують непорожній список\n"
 d3_m_atom:      .asciz "Помилка типу: тотожне? очікує два атоми\n"
@@ -4680,6 +4683,10 @@ d3_apply:
     je      .d3_ap_eq
     cmp     $D3_CONS, %rdi
     je      .d3_ap_cons
+    cmp     $D4_APPLY, %rdi
+    je      .d3_ap_apply
+    cmp     $D4_EVAL, %rdi
+    je      .d3_ap_eval
     mov     %rdi, %rax             /* інше слово: спершу його функція */
     and     $3, %rax
     cmp     $2, %rax
@@ -4689,6 +4696,30 @@ d3_apply:
     pop     %rsi
     mov     %rax, %rdi
     jmp     d3_apply
+.d3_ap_apply:                        /* (функція список) */
+    mov     %rsi, %rdi
+    call    d3_two
+    mov     %rdx, %rcx
+.d3_ap_list:                        /* аргументи -- лише правильний список */
+    cmp     $NIL_SYM, %rcx
+    je      .d3_ap_listed
+    test    $3, %rcx
+    jnz     .d3_ap_notlist
+    mov     8(%rcx), %rcx
+    jmp     .d3_ap_list
+.d3_ap_listed:
+    mov     %rax, %rdi
+    mov     %rdx, %rsi
+    jmp     d3_apply
+.d3_ap_notlist:
+    lea     d3_m_args(%rip), %rdi
+    jmp     fatal_condition
+.d3_ap_eval:                        /* значення обчислюється ще раз */
+    mov     %rsi, %rdi
+    call    d3_one
+    mov     %rax, %rdi
+    mov     $NIL_SYM, %rsi
+    jmp     d3_eval
 .d3_ap_atom:
     mov     %rsi, %rdi
     call    d3_one
@@ -4856,11 +4887,12 @@ d3_eval:
     mov     %r14, %rdi
     mov     %r13, %rsi
     call    d3_eval
+    mov     %rax, %r14
     mov     %rax, %rsi
     mov     %r12, %rdi
     lea     d3_global(%rip), %rdx
     call    d3_push
-    mov     $NIL_SYM, %rax
+    mov     %r14, %rax             /* визначити повертає значення, як у sens */
     jmp     .d3_done
 .d3_def_word:
     lea     d3_m_reserved(%rip), %rdi
