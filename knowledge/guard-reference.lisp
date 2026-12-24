@@ -1523,8 +1523,8 @@
        (lifecycle current-contract)
        (provenance "ecosystem docs/WASI-FIRST-VEIN-2026-12-24.uk.md"))
       (reference
-       (topic sens-kernel-byte-output-gap)
-       (summary "ПЕРЕВІРЕНО 24.12.2026 (локально, Linux): мале ядро mccarthy-core складає списки слів Д8 і рахує LEB128 самими Д1-Д4 (числа списками бітів, байт із дерева на 256 слів). Сирого виводу байтів немає: слово друкується вісьмома знаками 0/1. 128 КБ списку працює, 1 МБ дає HEAP-EXHAUSTED. Двійковий режим вмикається, коли файл слів без розширення.")
+       (topic sens-kernel-byte-output)
+       (summary "ПЕРЕВІРЕНО 24.12.2026: мале ядро mccarthy-core у двійковому режимі (файл слів без розширення) зі змінною SENS_BYTES=1 записує підсумок-список слів Д8 сирими байтами; не список -- код 3 і жодного байта. Тест tests/bytes: gcc, без libc, zig і TCC на Windows. Ядро саме склало WASM-модуль (127 байт, довжини розділів рахує програма), wasmtime і vy_wasm друкують SENS. 128 КБ списку працює, 1 МБ дає HEAP-EXHAUSTED.")
        (authority (mccarthy-core/mccarthy-kernel.s sens/issues/6806))
        (how-to (build-with-linux-build-sh-then-run-word-file-without-extension))
        (verify (sens-ladder-147-and-leb128-probe))

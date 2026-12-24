@@ -46,6 +46,7 @@ jobs:
           cmp "$RUNNER_TEMP/k1" "$RUNNER_TEMP/k2"
           file "$RUNNER_TEMP/k1" | grep -q "statically linked"
           KERNEL="$RUNNER_TEMP/k1" bash mccarthy-core/tests/sens-ladder/run.sh
+          KERNEL="$RUNNER_TEMP/k1" bash mccarthy-core/tests/bytes/run.sh
 
   windows:
     runs-on: windows-latest
@@ -61,6 +62,7 @@ jobs:
         run: |
           bash mccarthy-core/windows/build.sh "$RUNNER_TEMP/sens-core.exe"
           KERNEL="$RUNNER_TEMP/sens-core.exe" bash mccarthy-core/tests/sens-ladder/run.sh
+          KERNEL="$RUNNER_TEMP/sens-core.exe" bash mccarthy-core/tests/bytes/run.sh
       - name: Те саме ядро, зібране самим TCC
         shell: bash
         run: |
@@ -69,3 +71,4 @@ jobs:
           7z x "$RUNNER_TEMP/tcc.zip" -o"$RUNNER_TEMP/tcc" > /dev/null
           TCC="$RUNNER_TEMP/tcc/tcc/tcc.exe" bash mccarthy-core/windows/build-tcc.sh "$RUNNER_TEMP/sens-core-tcc.exe"
           KERNEL="$RUNNER_TEMP/sens-core-tcc.exe" bash mccarthy-core/tests/sens-ladder/run.sh
+          KERNEL="$RUNNER_TEMP/sens-core-tcc.exe" bash mccarthy-core/tests/bytes/run.sh
