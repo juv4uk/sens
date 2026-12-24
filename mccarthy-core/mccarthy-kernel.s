@@ -4050,28 +4050,31 @@ main:
  * Д3 -- операції (001 як-є, 010 атом?, 011 решта, 100 перше,
  * 101 тотожне?, 110 за-умовою, 111 сполучити; 000 -- порожній список).
  * З Д4 у ядрі лише обчислювач: 0001 обчислити, 0010 функція,
- * 0011 визначити. Решта Д4 -- не в ядрі: вона в таблиці
- * lib/domains/programs/d4 і підключається, коли трапляється її слово.
+ * 0011 визначити. Решта Д4 і ширші домени -- не в ядрі: вони в таблицях
+ * lib/domains/programs/d4..d11 і підключаються, коли трапляється слово
+ * (Д4-Д10, файл dN-слова) або ім'я (Д4, Д5, Д6, Д8, Д11).
  * Ім'я -- список літер Д7. cons і reclaim -- ті самі, що в Маккарті.
- * Слово = ((ширина<<8 | біти) << 2) | 2.
+ * Слово = ((ширина<<16 | біти) << 2) | 2; ширина слова -- до 10 біт.
  * ================================================================= */
-.set D2_PAD,    0x200
-.set D2_CLOSE,  0x201
-.set D2_OPEN,   0x202
-.set D2_DOT,    0x203
-.set D1_NO,     (0x100 << 2) | 2
-.set D1_YES,    (0x101 << 2) | 2
-.set D3_QUOTE,  (0x301 << 2) | 2
-.set D3_ATOM,   (0x302 << 2) | 2
-.set D3_CDR,    (0x303 << 2) | 2
-.set D3_CAR,    (0x304 << 2) | 2
-.set D3_EQ,     (0x305 << 2) | 2
-.set D3_COND,   (0x306 << 2) | 2
-.set D3_CONS,   (0x307 << 2) | 2
-.set D4_EVAL,   (0x401 << 2) | 2
-.set D4_LAMBDA, (0x402 << 2) | 2
-.set D4_DEFINE, (0x403 << 2) | 2
-.set D3_CLOSURE, (0x900 << 2) | 2
+/* Слово = ширина<<16 | біти; значення слова = (слово << 2) | 2. */
+.set D2_PAD,    0x20000
+.set D2_CLOSE,  0x20001
+.set D2_OPEN,   0x20002
+.set D2_DOT,    0x20003
+.set D1_NO,     (0x10000 << 2) | 2
+.set D1_YES,    (0x10001 << 2) | 2
+.set D3_QUOTE,  (0x30001 << 2) | 2
+.set D3_ATOM,   (0x30002 << 2) | 2
+.set D3_CDR,    (0x30003 << 2) | 2
+.set D3_CAR,    (0x30004 << 2) | 2
+.set D3_EQ,     (0x30005 << 2) | 2
+.set D3_COND,   (0x30006 << 2) | 2
+.set D3_CONS,   (0x30007 << 2) | 2
+.set D4_EVAL,   (0x40001 << 2) | 2
+.set D4_LAMBDA, (0x40002 << 2) | 2
+.set D4_DEFINE, (0x40003 << 2) | 2
+.set D3_CLOSURE, (0xF0000 << 2) | 2 /* ширини 15 у словах нема */
+.set D3_MAX_WIDTH, 10              /* ширше слово sens не виконує */
 .set D3_TBUF_SIZE, 1048576
 
     .section .bss
@@ -4097,8 +4100,14 @@ d3_f_t4: .asciz "d4"
 d3_f_t5: .asciz "d5"
 d3_f_t6: .asciz "d6"
 d3_f_t8: .asciz "d8"
+d3_f_n9: .asciz "d9-слова"
+d3_f_n10: .asciz "d10-слова"
+d3_f_t9: .asciz "d9"
+d3_f_t10: .asciz "d10"
+d3_f_t11: .asciz "d11"
     .align 8
-d3_files: .quad d3_f_n4, d3_f_t4, d3_f_n5, d3_f_t5, d3_f_n6, d3_f_t6, 0, 0, d3_f_n8, d3_f_t8
+/* пара на ширину 4..11: файл слів (0 -- лише за назвою), таблиця */
+d3_files: .quad d3_f_n4, d3_f_t4, d3_f_n5, d3_f_t5, d3_f_n6, d3_f_t6, 0, 0, d3_f_n8, d3_f_t8, d3_f_n9, d3_f_t9, d3_f_n10, d3_f_t10, 0, d3_f_t11
 d3_s_open:      .asciz "("
 d3_s_close:     .asciz ")"
 d3_s_space:     .asciz " "
@@ -4124,7 +4133,7 @@ d3_m_test:      .asciz "Помилка типу: за-умовою очікує 
 
 /* ---------- читач ---------- */
 
-/* d3_token -> rax = ширина<<8 | біти; 0 на кінці джерела. */
+/* d3_token -> rax = ширина<<16 | біти; 0 на кінці джерела. */
 d3_token:
 .d3_t_ws:
     call    skip_ws
@@ -4154,7 +4163,7 @@ d3_token:
     je      .d3_t_end
     jmp     .d3_t_bad
 .d3_t_bit:
-    cmp     $8, %ecx               /* ширше 8 біт у слово не вміщається */
+    cmp     $D3_MAX_WIDTH, %ecx
     jae     .d3_t_bad
     shl     $1, %eax
     and     $1, %edx
@@ -4164,7 +4173,7 @@ d3_token:
     jmp     .d3_t_loop
 .d3_t_end:
     mov     %rsi, input_ptr(%rip)
-    shl     $8, %ecx
+    shl     $16, %ecx
     or      %ecx, %eax
     ret
 .d3_t_bad:
@@ -4180,10 +4189,10 @@ d3_form:
     test    %rdi, %rdi
     jz      .d3_f_bad
     mov     %rdi, %rax
-    shr     $8, %rax
+    shr     $16, %rax
     cmp     $2, %rax
     je      .d3_f_bad
-    cmp     $0x300, %rdi
+    cmp     $0x30000, %rdi
     je      .d3_f_nil
     mov     %rdi, %rax
     shl     $2, %rax
@@ -4263,7 +4272,7 @@ d3_is_name:
     and     $3, %rdx
     cmp     $2, %rdx
     jne     .d3_in_end
-    shr     $10, %rcx
+    shr     $18, %rcx
     cmp     $7, %rcx
     sete    %al
 .d3_in_end:
@@ -4310,14 +4319,16 @@ d3_push:
     pop     %r12
     ret
 
-/* d3_word_value(rdi=слово) -> значення слова. Слова Д4-Д6 беруться з
- * таблиці свого домену, яка читається при першій потребі; решта -- самі. */
+/* d3_word_value(rdi=слово) -> значення слова. Слова Д4-Д10 беруться з
+ * таблиці свого домену, яка читається при першій потребі; решта -- самі.
+ * У Д9 і Д10 означення мають лише селектори, тож слово без означення тут
+ * лишається собою, як у sens. */
 d3_word_value:
     mov     %rdi, %rax
-    shr     $10, %rax
+    shr     $18, %rax
     cmp     $4, %rax
     jb      .d3_wv_self
-    cmp     $8, %rax
+    cmp     $D3_MAX_WIDTH, %rax
     ja      .d3_wv_self
     cmp     $7, %rax               /* Д7 -- літери, таблиці нема */
     je      .d3_wv_self
@@ -4330,18 +4341,23 @@ d3_word_value:
     test    %rdx, %rdx
     jnz     .d3_wv_end
     bt      %r13, d3_loaded(%rip)
-    jc      .d3_wv_no
+    jc      .d3_wv_missing
     mov     %r13, %rdi
     call    d3_load
     mov     %r12, %rdi
     mov     d3_global(%rip), %rsi
     call    d3_find
     test    %rdx, %rdx
-    jz      .d3_wv_no
+    jz      .d3_wv_missing
 .d3_wv_end:
     pop     %r13
     pop     %r12
     ret
+.d3_wv_missing:
+    cmp     $8, %r13
+    jbe     .d3_wv_no
+    mov     %r12, %rax             /* Д9, Д10 без означення: саме слово */
+    jmp     .d3_wv_end
 .d3_wv_no:
     lea     d3_m_unbound(%rip), %rdi
     jmp     fatal_condition
@@ -4349,7 +4365,8 @@ d3_word_value:
     mov     %rdi, %rax
     ret
 
-/* d3_load_next -> rax=1, якщо прочитано ще одну таблицю (Д4, Д5, Д6). */
+/* d3_load_next -> rax=1, якщо прочитано ще одну таблицю, де ім'я могло б
+ * означатися: Д4, Д5, Д6, Д8, Д11. Д9 і Д10 кличуться словами. */
 d3_load_next:
     push    %r12
     mov     $4, %r12
@@ -4357,15 +4374,19 @@ d3_load_next:
     bt      %r12, d3_loaded(%rip)
     jnc     .d3_ln_load
     inc     %r12
-    cmp     $7, %r12
+    cmp     $7, %r12               /* Д7 -- літери */
     je      1f
-    jmp     2f
-1:  inc     %r12
-2:  cmp     $8, %r12
+    cmp     $9, %r12
+    je      2f
+    cmp     $11, %r12
     jbe     .d3_ln_loop
     xor     %eax, %eax
     pop     %r12
     ret
+1:  inc     %r12
+    jmp     .d3_ln_loop
+2:  mov     $11, %r12
+    jmp     .d3_ln_loop
 .d3_ln_load:
     mov     %r12, %rdi
     call    d3_load
@@ -4450,7 +4471,8 @@ d3_define_parts:
     mov     8(%rdi), %rdi
     jmp     d3_two
 
-/* d3_load(rdi=ширина 4..6): спершу пари ім'я-слово, потім означення таблиці. */
+/* d3_load(rdi=ширина 4..11): спершу пари ім'я-слово, потім означення таблиці.
+ * Без файла слів (Д11) означення зв'язуються лише за назвою. */
 d3_load:
     push    %r12
     push    %r13
@@ -4463,10 +4485,13 @@ d3_load:
     add     %rax, %rcx
     mov     %rcx, d3_cur(%rip)
     mov     input_ptr(%rip), %r14
+    movq    $NIL_SYM, d3_names(%rip)
     mov     d3_cur(%rip), %rax
     mov     (%rax), %rdi
+    mov     $NIL_SYM, %rcx
+    test    %rdi, %rdi
+    jz      .d3_ld_table
     call    d3_read_table
-    movq    $NIL_SYM, d3_names(%rip)
 .d3_ld_names:                      /* файл слів: (функція () (слово ())) по порядку */
     call    d3_token
     test    %rax, %rax
@@ -4513,20 +4538,23 @@ d3_load:
     call    d3_define_parts
     mov     %rdx, %r13             /* вираз означення */
     push    %rax                   /* ім'я літерами */
-    mov     d3_names(%rip), %rax
-    cmp     $NIL_SYM, %rax
-    je      .d3_ld_mismatch
-    mov     (%rax), %r12           /* слово домену */
-    mov     8(%rax), %rax
-    mov     %rax, d3_names(%rip)
     mov     %r13, %rdi
     mov     $NIL_SYM, %rsi
     call    d3_eval
     mov     %rax, %r13
-    mov     %rax, %rsi
-    mov     %r12, %rdi
+    mov     d3_cur(%rip), %rax
+    cmpq    $0, (%rax)
+    je      .d3_ld_by_name
+    mov     d3_names(%rip), %rax
+    cmp     $NIL_SYM, %rax
+    je      .d3_ld_mismatch
+    mov     (%rax), %rdi           /* слово домену */
+    mov     8(%rax), %rax
+    mov     %rax, d3_names(%rip)
+    mov     %r13, %rsi
     lea     d3_global(%rip), %rdx
     call    d3_push
+.d3_ld_by_name:
     pop     %rdi                   /* те саме означення й за іменем */
     mov     %r13, %rsi
     lea     d3_global(%rip), %rdx
@@ -4893,7 +4921,7 @@ d3_print:
     cmp     $D1_NO, %r12
     je      .d3_p_no
     mov     %r12, %r13             /* слово як дане: друкуються його біти */
-    shr     $10, %r13              /* ширина */
+    shr     $18, %r13              /* ширина */
 .d3_p_bit:
     test    %r13, %r13
     jz      .d3_p_end
@@ -5009,7 +5037,7 @@ d3_byte:
     cmp     $2, %rax
     jne     .d3_b_no
     mov     %rdi, %rax
-    shr     $10, %rax              /* ширина слова */
+    shr     $18, %rax              /* ширина слова */
     cmp     $7, %rax
     je      .d3_b_word
     cmp     $8, %rax
