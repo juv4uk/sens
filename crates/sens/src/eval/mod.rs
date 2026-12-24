@@ -313,69 +313,6 @@ pub(crate) enum EvalStep {
     },
 }
 
-/// Допоміжний виклик значення лише для предметних тестів SENS.
-/// Виробничий обчислювач використовує справжній dispatch із хвостовими викликами.
-#[cfg(test)]
-pub(crate) fn invoke_value(
-    function: &Value,
-    arguments: &[Value],
-    environment: &Environment,
-    span: Span,
-) -> Result<Value, LanguageError> {
-    match function {
-        Value::DomainIdentity(identity) => {
-            // D8–D10 селектори — одна сім'я точного закону. D9 не має
-            // втрачати свій закон при приведенні до CoreDomainIdentity.
-            if let Some(result) = selector_law::invoke(*identity, arguments, environment, span) {
-                return result;
-            }
-            if let Some(core_identity) = identity.core_operation() {
-                return canon::invoke_domain_identity(core_identity, arguments, environment, span);
-            }
-            // A bounded D9 mechanism cut remains outside CoreDomainIdentity.
-            if canon::has_d9_mechanism(*identity) {
-                return canon::invoke_d9_mechanism(*identity, arguments, environment, span)
-                    .expect("exact D9 string-mechanism route was checked above");
-            }
-            match environment.domain_code_slot(*identity).as_ref() {
-                Some(Value::Builtin(builtin)) => (builtin.func)(arguments, environment, span),
-                Some(Value::Closure(closure)) => {
-                    closures::apply_values(closure.clone(), arguments, span)
-                }
-                _ => Err(LanguageError::new(
-                    ErrorKind::Type,
-                    format!(
-                        "domain identity is not callable under its ratified law: D{} {}",
-                        identity.width(), identity
-                    ),
-                    span,
-                )),
-            }
-        }
-        Value::Sid(sid) => canon::invoke_semantic_ref(*sid, arguments, environment, span),
-        Value::Builtin(builtin) => (builtin.func)(arguments, environment, span),
-        Value::Closure(closure) => closures::apply_values(closure.clone(), arguments, span),
-        _ => Err(LanguageError::new(
-            ErrorKind::Type,
-                format!(
-                    "expression is not callable · vyraz ne mozhna vyklykaty · Ausdruck ist nicht aufrufbar (носій: {})",
-                match function {
-                    Value::Nil => "порожня структура",
-                    Value::Bool(_) => "історичний булевий носій",
-                    Value::Number(_, _) | Value::Rational(_) => "число",
-                    Value::BinaryNumber(_) => "двійкове число",
-                    Value::Symbol(_) => "символ",
-                    Value::Pair(_) => "пара",
-                    Value::Macro(_) => "макрос",
-                    Value::String(_) | Value::Text7(_) => "текст",
-                    _ => "інший невикликний носій",
-                },
-            ),
-            span,
-        )),
-    }
-}
-
 pub fn evaluate(expression: &Expr, environment: &Environment) -> Result<Value, LanguageError> {
     // Межа нехвостової рекурсії: без неї глибокий `(+ 1 (f))` дає abort
     // переповнення стеку, а не `LanguageError`. Сторож знімає рівень у `Drop`,
@@ -710,7 +647,7 @@ fn evaluate_d5_label(
     environment: &Environment,
     span: Span,
 ) -> Result<EvalStep, LanguageError> {
-    special_forms::exact_arity("D5:00100", arguments, 2, span)?;
+    exact_arity("D5:00100", arguments, 2, span)?;
 
     // LABEL accepts a name in the canonical D2/D7 binding context. Keep
     // the same Text7 wire key used by variable lookup and LAMBDA parameter
@@ -763,7 +700,7 @@ fn evaluate_d5_set_family(
     debug_assert!(is_set || is_setq);
 
     let label = if is_set { "D5:00110" } else { "D5:00111" };
-    special_forms::exact_arity(label, arguments, 2, span)?;
+    exact_arity(label, arguments, 2, span)?;
 
     let target = if is_set {
         match evaluate(&arguments[0], environment)? {
@@ -807,7 +744,7 @@ fn dispatch_domain_call(
     span: Span,
 ) -> Result<EvalStep, LanguageError> {
     if is_d3(identity, 0b001) {
-        special_forms::exact_arity("D3:001", arguments, 1, span)?;
+        exact_arity("D3:001", arguments, 1, span)?;
         return special_forms::quoted(&arguments[0], environment).map(EvalStep::Value);
     }
 

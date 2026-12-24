@@ -90,11 +90,6 @@ mod gpu_execution_packet;
 mod language_items;
 mod mixed_source;
 pub mod wasm_backend;
-// Legacy Rust bit-packer retained only as a unit-test reference. Production
-// SENS exposes no Rust OuterEnvelope carrier; physical packing belongs to the
-// sterile Zig corridor.
-#[cfg(test)]
-mod outer_envelope;
 mod packed_bits;
 mod parser;
 mod presentation;
@@ -512,76 +507,6 @@ fn decode_verified_core4_fasl(fasl: &[u8]) -> Option<Vec<Expr>> {
     fasl_decode_program(fasl).map(|(expressions, _)| expressions)
 }
 
-#[cfg(test)]
-fn current_core_verified_lowered() -> Option<std::rc::Rc<[Expr]>> {
-    thread_local! {
-        static LOWERED: std::cell::OnceCell<Option<std::rc::Rc<[Expr]>>> =
-            const { std::cell::OnceCell::new() };
-    }
-    LOWERED.with(|slot| {
-        slot.get_or_init(|| {
-            let expressions = decode_verified_core4_fasl(CORE_LIBRARY_FASL)?;
-            let lowered = eval::lower::lower_program(&expressions);
-            Some(std::rc::Rc::<[Expr]>::from(lowered))
-        })
-        .clone()
-    })
-}
-
-/// Core4's source fallback must use the same path-bound exact-domain reader as
-/// the canonical FASL generator. The general parser intentionally keeps short
-/// bit spellings such as `100` numeric outside this exact source context;
-/// parsing Core4 that way leaves executable CAR heads as Numbers whenever the
-/// checked-in FASL is stale. Other libraries retain their ordinary reader.
-#[cfg(test)]
-fn eval_core4_source_fallback(session: &mut Session) -> Result<EvalResult, LanguageError> {
-    let expressions = parse_mixed_exact_domain_core_source("lib/core4.lisp", CORE_LIBRARY_SOURCE)?;
-    eval_parsed_expressions(&expressions, session)
-}
-
-#[cfg(test)]
-fn load_core_library_with_fasl_mode(
-    session: &mut Session,
-    core_fasl: &[u8],
-    use_verified_cache: bool,
-) -> Result<EvalResult, LanguageError> {
-    // `Session::default()` already installs the same language-owned macro
-    // layer. Its exact D5 mechanism slot is bind-once, so bootstrapping Core4
-    // must not install the identical layer a second time.
-    let macro_identity = semantic_registry::domain_identity_for_surface("макрос");
-    if macro_identity
-        .and_then(|identity| session.environment.domain_code_slot(identity))
-        .is_none()
-    {
-        load_macro_library(session)?;
-    }
-
-    // Cache only the exact embedded FASL. Arbitrary caller-supplied FASL
-    // (including invalid/stale fixtures) retains the original decode/fallback
-    // behavior and can never borrow this cached program by matching bytes.
-    let exact_embedded = core_fasl.len() == CORE_LIBRARY_FASL.len()
-        && std::ptr::eq(core_fasl.as_ptr(), CORE_LIBRARY_FASL.as_ptr());
-    let result = if exact_embedded && use_verified_cache {
-        match current_core_verified_lowered() {
-            Some(lowered) => eval_lowered_expressions(&lowered, session)?,
-            None => eval_core4_source_fallback(session)?,
-        }
-    } else {
-        match decode_verified_core4_fasl(core_fasl) {
-            Some(expressions) => eval_parsed_expressions(&expressions, session)?,
-            None => eval_core4_source_fallback(session)?,
-        }
-    };
-
-    bind_core_runtime_mechanisms(&session.environment);
-    bind_missing_stable_surface_peers(&session.environment);
-    bind_existing_d5_language_mechanisms(&session.environment);
-    bind_existing_d6_language_mechanisms(&session.environment);
-    bind_existing_d9_language_mechanisms(&session.environment);
-    session.environment.select_core_profile(CoreProfile::Core4);
-    Ok(result)
-}
-
 /// Явне допущення механізму для ратифікованого D10-монотонного годинника.
 /// Джерело identity: `lib/domains/d10.lisp`, точне слово `0011110110`.
 /// Це один іменований механізм, а не загальна викличність D10 за резидентністю.
@@ -592,8 +517,8 @@ fn bind_core_runtime_mechanisms(environment: &Environment) {
     // exact domain slot. If Core4 did not define it, there is no fallback or
     // host implementation and invocation remains unavailable.
     const D8_MODULO: u8 = 0b00101100;
-    let modulo_identity = DomainIdentity::D8(crate::CoreD8::from_word(
-        crate::Bit8::new(D8_MODULO).expect("the D8 MOD resident has eight bits"),
+    let modulo_identity = DomainIdentity::D8(CoreD8::from_word(
+        Bit8::new(D8_MODULO).expect("the D8 MOD resident has eight bits"),
     ));
     if environment.domain_code_slot(modulo_identity).is_none() {
         // Lisp DEFINE stores Ukrainian D7 names under their canonical Text7
@@ -670,6 +595,13 @@ pub(crate) fn install_default_language_mechanisms(environment: &Environment) {
     bind_d10_environment_mechanism(environment);
 }
 
+fn existing_uk_text7_binding(environment: &Environment, name: &str) -> Option<Value> {
+    encode_text7(name, Text7Layout::Uk)
+        .ok()
+        .and_then(|surface| environment.get(&surface.to_canonical_wire_token()))
+        .or_else(|| environment.get(name))
+}
+
 /// Механічне зв'язування вже обчислених замикань SENS з точними D5.
 /// Самі визначення лишаються в lib/core4.lisp, а словник дозволених адрес
 /// — в lib/surface/d5-definition-bindings.lisp. Відсутній closure не
@@ -682,11 +614,7 @@ fn bind_existing_d5_language_mechanisms(environment: &Environment) {
         if environment.domain_code_slot(identity).is_some() {
             continue;
         }
-        let Some(value) = encode_text7(name, Text7Layout::Uk)
-            .ok()
-            .and_then(|surface| environment.get(&surface.to_canonical_wire_token()))
-            .or_else(|| environment.get(name))
-        else {
+        let Some(value) = existing_uk_text7_binding(environment, name) else {
             continue;
         };
         if matches!(value, Value::Closure(_) | Value::Builtin(_)) {
@@ -715,11 +643,7 @@ fn bind_existing_d6_language_mechanisms(environment: &Environment) {
         if environment.domain_code_slot(identity).is_some() {
             continue;
         }
-        let Some(value) = encode_text7(name, Text7Layout::Uk)
-            .ok()
-            .and_then(|surface| environment.get(&surface.to_canonical_wire_token()))
-            .or_else(|| environment.get(name))
-        else {
+        let Some(value) = existing_uk_text7_binding(environment, name) else {
             continue;
         };
         // LET/LET* are SENS-owned macros: they carry source AST, not eager values.
@@ -774,17 +698,6 @@ fn bind_existing_d9_language_mechanisms(environment: &Environment) {
             }
         }
     }
-}
-
-/// Production always uses the owner-verified binary decode/lowering cache.
-/// An internal-only switch exists solely to compare identical full Core4
-/// bootstrap paths with and without cached transport on the *same* CPU.
-#[cfg(test)]
-fn load_core_library_with_fasl(
-    session: &mut Session,
-    core_fasl: &[u8],
-) -> Result<EvalResult, LanguageError> {
-    load_core_library_with_fasl_mode(session, core_fasl, true)
 }
 
 pub fn load_core_library(session: &mut Session) -> Result<EvalResult, LanguageError> {
@@ -1054,7 +967,7 @@ fn bind_process_tcp_lisp_owned_macros(session: &mut Session) -> Result<(), Langu
             .into_iter()
             .find_map(|name| {
                 session.environment.get(name).or_else(|| {
-                    crate::encode_text7(name, crate::Text7Layout::Uk)
+                    encode_text7(name, Text7Layout::Uk)
                         .ok()
                         .and_then(|word| session.environment.get(&word.to_canonical_wire_token()))
                 })
@@ -1131,8 +1044,8 @@ pub fn surface_has_domain_identity(name: &str, identity: CoreDomainIdentity) -> 
 /// True for any admitted surface whose Lisp-owned evaluator dispatch class is Define.
 pub fn is_define_surface_name(name: &str) -> bool {
     matches!(
-        crate::eval::necessary_forms::identity_for_symbol(name),
-        Some(crate::eval::necessary_forms::NecessaryFormIdentity::Define)
+        eval::necessary_forms::identity_for_symbol(name),
+        Some(eval::necessary_forms::NecessaryFormIdentity::Define)
     )
 }
 

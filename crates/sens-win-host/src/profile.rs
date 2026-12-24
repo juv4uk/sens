@@ -39,7 +39,7 @@ impl HostProfile {
     /// Невідома директива, порожнє значення, дубль, абсолютний або
     /// escaping `write-root`, нечисловий або нульовий `write-limit`.
     pub fn parse(text: &str) -> Result<Self, Vec<ProfileError>> {
-        let mut profile = Self::default();
+        let mut profile = Self::deny_all();
         let mut errors = Vec::new();
 
         for (index, raw) in text.lines().enumerate() {

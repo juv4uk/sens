@@ -12,6 +12,7 @@
 //
 // Запуск: cargo run --release --example dot_bench -- <n> <повторів>
 
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
 use std::time::Instant;
 
 // Той самий cfg, що й у crates/sens/src/machine_math.rs: асемблерні символи

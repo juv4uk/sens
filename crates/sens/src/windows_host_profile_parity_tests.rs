@@ -111,6 +111,10 @@ fn python_windows_host_profile_checker_matches_the_same_vectors() {
         .expect("repository root must resolve from the SENS crate");
     let checker = repository_root.join("scripts/check-host-profile.py");
     assert!(checker.is_file(), "missing Python profile checker: {}", checker.display());
+    #[cfg(windows)]
+    let python_command = "python";
+    #[cfg(not(windows))]
+    let python_command = "python3";
 
     for (index, vector) in vectors().into_iter().enumerate() {
         let input = std::env::temp_dir().join(format!(
@@ -119,7 +123,7 @@ fn python_windows_host_profile_checker_matches_the_same_vectors() {
         ));
         std::fs::write(&input, &vector.profile)
             .unwrap_or_else(|error| panic!("{} fixture write failed: {error}", vector.name));
-        let output = Command::new("python3")
+        let output = Command::new(python_command)
             .arg(&checker)
             .arg(&input)
             .output()
