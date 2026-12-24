@@ -27,6 +27,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: wasmtime -- незалежний рушій для модулів компілятора
+        uses: bytecodealliance/actions/wasmtime/setup@v1
+        with:
+          version: "51.0.0"
       - name: Ядро з таблицями доменів проти відповідей sens
         run: bash mccarthy-core/tests/sens-ladder/run.sh
       - name: Набори самого ядра
