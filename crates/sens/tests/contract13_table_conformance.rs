@@ -482,3 +482,81 @@ fn c13_d7_has_exactly_the_documented_reserved_cells_without_a_surface() {
         );
     }
 }
+
+#[test]
+fn c13_domain_coordinate_exhaustively_round_trips_exact_width_and_bits() {
+    use sens::domain_ladder::DomainCoordinate;
+
+    // 2 + 4 + ... + 1024 = 2046 legal coordinates across D1–D10.
+    // Width is part of the coordinate identity: visible leading zeroes must survive.
+    for width in 1u8..=10 {
+        for bits in 0..(1u16 << width) {
+            let coordinate = DomainCoordinate::new(width, bits)
+                .unwrap_or_else(|| panic!("D{width}:{bits} must be a legal exact-width coordinate"));
+
+            assert_eq!(coordinate.width(), width, "width D{width}:{bits}");
+            assert_eq!(coordinate.bits(), bits, "payload D{width}:{bits}");
+
+            let visible = coordinate.видимі_біти();
+            assert_eq!(
+                visible.len(),
+                usize::from(width),
+                "visible width D{width}:{bits}: {visible}"
+            );
+            assert_eq!(
+                DomainCoordinate::з_видимих_бітів(&visible),
+                Some(coordinate),
+                "visible round-trip D{width}:{bits} → {visible}"
+            );
+
+            if width < 10 {
+                let source_word = coordinate
+                    .source_word()
+                    .unwrap_or_else(|| panic!("D{width}:{bits} must fit the bounded D1–D9 source adapter"));
+                assert_eq!(source_word.width(), usize::from(width));
+                assert_eq!(source_word.packed_bits(), bits);
+                assert_eq!(source_word.to_string(), visible);
+            } else {
+                // D10 is representable in the full-width carrier, but is not
+                // truncated into the bounded D1–D9 source-word enum.
+                assert!(coordinate.source_word().is_none());
+            }
+        }
+    }
+}
+
+#[test]
+fn c13_equal_payloads_in_different_domains_remain_distinct_coordinates() {
+    use sens::domain_ladder::DomainCoordinate;
+
+    // The same zero payload at D1...D10 is ten distinct exact-width coordinates.
+    let zero_coordinates: std::collections::HashSet<_> = (1u8..=10)
+        .map(|width| DomainCoordinate::new(width, 0).expect("zero is valid at every width"))
+        .collect();
+
+    assert_eq!(
+        zero_coordinates.len(),
+        10,
+        "equal payloads from different domains must not collapse into one coordinate"
+    );
+}
+
+#[test]
+fn c13_domain_coordinate_rejects_invalid_widths_and_truncated_payloads() {
+    use sens::domain_ladder::DomainCoordinate;
+
+    assert!(DomainCoordinate::new(0, 0).is_none());
+    assert!(DomainCoordinate::new(11, 0).is_none());
+    for width in 1u8..=10 {
+        assert!(
+            DomainCoordinate::new(width, 1u16 << width).is_none(),
+            "D{width} must reject a payload outside its exact width"
+        );
+    }
+
+    assert_eq!(DomainCoordinate::з_видимих_бітів(""), None);
+    assert_eq!(DomainCoordinate::з_видимих_бітів("2"), None);
+    assert_eq!(DomainCoordinate::з_видимих_бітів("001x"), None);
+    assert_eq!(DomainCoordinate::з_видимих_бітів("00000000000"), None);
+}
+
