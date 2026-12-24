@@ -32,7 +32,7 @@ cd "$(dirname "$0")"
 REPO_ROOT="$(cd ../.. && pwd)"
 CORPUS_DIR="$REPO_ROOT/tests/historical-core"
 
-bash "$REPO_ROOT/cc-kernel.sh" "$REPO_ROOT/mccarthy-kernel"
+bash "$REPO_ROOT/linux/build.sh" "$REPO_ROOT/mccarthy-kernel"
 
 DISASM="$(mktemp)"
 trap 'rm -f "$DISASM"' EXIT
