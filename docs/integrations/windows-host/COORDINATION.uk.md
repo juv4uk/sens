@@ -15,7 +15,7 @@
 
 | Ділянка | Що входить | Власник |
 | :--- | :--- | :--- |
-| `crates/sens-win-host/` | новий крейт: `ffi.rs`, `memory.rs`, `device.rs`, `system.rs`, `profile.rs` | вільний |
+| `crates/sens-win-host/` | host-механізми: `system.rs`, `cpu.rs`, `storage.rs`, `profile.rs`, `capabilities.rs` | вільний |
 | `crates/sens-cli/src/main.rs` | `--host-profile`, підключення профілю до фізичної сесії | вільний |
 | `crates/sens-host/src/lib.rs` | реєстрація нових можливостей | вільний |
 | `lib/winapi/` + `scripts/generate-winapi-bindings.py` | REA-примітиви | вільний |
@@ -30,14 +30,14 @@
 | Аудит | **завершено** — [EVIDENCE.uk.md](EVIDENCE.uk.md) |
 | План | **завершено** — [HAL-PLAN.uk.md](HAL-PLAN.uk.md) |
 | Рішення 1–4 | **очікують** — [OPEN-QUESTIONS.uk.md](OPEN-QUESTIONS.uk.md) |
-| W0 | не почато |
+| W0 | **частково перевірено** — `--host-profile` і фізичний `система-інфо` witness; деталі в [W0-STATUS.uk.md](W0-STATUS.uk.md) |
 | W1–W5 | не почато |
 
 ## Пов'язані задачі
 
 | Issue | Роль | Ризик |
 | :--- | :--- | :--- |
-| **#6622** | Text7 call-head dispatch — блокер виклику можливостей із програми | не дублювати: це вже відкрита задача |
+| **#6622** | загальна перевірка Text7 call-head dispatch | W0 доводить лише конкретний профільний виклик `система-інфо`; не вважати весь issue закритим |
 | #5607 | відділення старих механізмів хоста від доменних викликів | перетин із W1 |
 | #6604 | координація Contract 13 | — |
 | #5041 | інтеграційна черга | — |

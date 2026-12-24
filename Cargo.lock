@@ -682,6 +682,7 @@ dependencies = [
  "sens",
  "sens-host",
  "sens-lsp",
+ "sens-win-host",
  "serde",
  "serde_json",
  "wsm-clips-kernel",

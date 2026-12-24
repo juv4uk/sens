@@ -4,6 +4,9 @@
 //! джерелом істини для синтаксису, бо він виконується в CI, а цей код
 //! компілюється лише на Windows.
 
+use sens::Environment;
+use std::path::PathBuf;
+
 /// Що дозволено цій сесії.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct HostProfile {
@@ -30,6 +33,20 @@ impl HostProfile {
 
     pub fn allows(&self, capability: &str) -> bool {
         self.capabilities.iter().any(|name| name == capability)
+    }
+
+    /// Створює ізольоване оточення з дозволами лише з цього профілю.
+    pub fn into_environment(self) -> Result<Environment, String> {
+        let environment = Environment::root()
+            .with_host_capability_allowlist(self.capabilities)
+            .with_fs_write_roots(self.write_roots.into_iter().map(PathBuf::from).collect());
+
+        match self.write_limit {
+            Some(limit) => usize::try_from(limit)
+                .map(|limit| environment.with_fs_write_byte_limit(limit))
+                .map_err(|_| format!("write-limit {limit} не вміщується в usize цієї платформи")),
+            None => Ok(environment),
+        }
     }
 
     /// Розбір тексту профілю.
@@ -128,4 +145,53 @@ fn is_absolute_windows(path: &str) -> bool {
         return true;
     }
     path.starts_with('\\') || path.starts_with('/')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sens::{
+        Environment, ErrorKind, LanguageError, Span, Value, eval_expr, parse,
+        register_evaluated_capability,
+    };
+
+    fn profile_test_capability(
+        _arguments: &[(Value, Span)],
+        _environment: &Environment,
+        _span: Span,
+    ) -> Result<Value, LanguageError> {
+        Ok(Value::Bool(true))
+    }
+
+    #[test]
+    fn profile_grants_only_exact_registered_capabilities() {
+        const CAPABILITY: &str = "w0-profile-exact-capability-test";
+        register_evaluated_capability(CAPABILITY, 0, profile_test_capability);
+        let expression = parse(&format!("({CAPABILITY})")).expect("parse test call");
+
+        let allowed = HostProfile::parse(&format!("capability {CAPABILITY}\n"))
+            .expect("parse explicit profile")
+            .into_environment()
+            .expect("profile fits this platform");
+        assert_eq!(eval_expr(&expression[0], &allowed), Ok(Value::Bool(true)));
+
+        let denied = HostProfile::deny_all()
+            .into_environment()
+            .expect("empty profile fits this platform");
+        assert_eq!(
+            eval_expr(&expression[0], &denied)
+                .expect_err("empty profile must deny registered capability")
+                .kind,
+            ErrorKind::MechanismUnavailable
+        );
+
+        let unknown =
+            parse("(w0-profile-unregistered-capability-test)").expect("parse unregistered call");
+        assert_eq!(
+            eval_expr(&unknown[0], &allowed)
+                .expect_err("profile names must not register capabilities")
+                .kind,
+            ErrorKind::UnknownSymbol
+        );
+    }
 }

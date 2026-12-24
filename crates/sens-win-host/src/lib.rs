@@ -10,18 +10,18 @@
 //!
 //! # Статус
 //!
-//! `NOT_VERIFIED`: крейт не компілювався й не запускався — у середовищі, де
-//! його написано, немає ні `cargo`, ні MSVC, ні Windows. Тому він і не
-//! входить до `members` кореневого `Cargo.toml`.
+//! Backend входить до кореневого workspace і має окремі нативні перевірки
+//! Windows x64. На інших платформах системна capability відмовляє явно.
 //!
 //! # Межа відповідальності
 //!
-//! - реєстрація можливості — у `sens-host`;
+//! - реєстрація можливості — host-адаптером;
 //! - дозвіл сесії — у `sens::Environment` (`host_capability_allowlist`);
 //! - сам виклик Win32 — тут.
 //!
 //! Три різні стани, які не можна змішувати.
 
+mod capabilities;
 #[cfg(windows)]
 pub mod cpu;
 pub mod profile;
@@ -31,3 +31,8 @@ pub mod system;
 
 /// Версія формату профілю, яку розуміє цей крейт.
 pub const PROFILE_FORMAT_VERSION: u32 = 1;
+
+/// Реєструє read-only факти Windows як host capability, не надаючи дозволу сесії.
+pub fn install() {
+    capabilities::install();
+}

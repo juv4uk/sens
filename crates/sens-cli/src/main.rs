@@ -1,4 +1,5 @@
 use sens::{parse, Environment, Session, Value};
+use sens_win_host::profile::HostProfile;
 use std::env;
 use std::fs;
 use std::io::{Read, Write};
@@ -146,9 +147,8 @@ fn bootstrap_core(
     }
 }
 
-/// Identify an explicitly invoked physical binary program before loading any
-/// Lisp libraries or installing host capabilities. A .sens file is bytes,
-/// NEVER legacy textual Lisp or a source string with a new extension.
+/// A .sens file is bytes, NEVER legacy textual Lisp or a source string with a
+/// new extension. The profile option is parsed separately from the program path.
 fn physical_t5_request(args: &[String]) -> Option<Result<&str, &'static str>> {
     let (position, path) = args.iter().enumerate().skip(1).find(|(_, argument)| {
         std::path::Path::new(argument)
@@ -162,6 +162,57 @@ fn physical_t5_request(args: &[String]) -> Option<Result<&str, &'static str>> {
         ));
     }
     Some(Ok(path.as_str()))
+}
+
+fn extract_host_profile_argument(args: &[String]) -> Result<(Vec<String>, Option<String>), String> {
+    let mut remaining = Vec::with_capacity(args.len());
+    let mut profile_path = None;
+    let mut index = 0;
+
+    while index < args.len() {
+        let argument = &args[index];
+        let path = if index > 0 && argument == "--host-profile" {
+            index += 1;
+            Some(
+                args.get(index)
+                    .ok_or_else(|| "--host-profile requires a profile path".to_owned())?
+                    .clone(),
+            )
+        } else if index > 0 {
+            argument.strip_prefix("--host-profile=").map(str::to_owned)
+        } else {
+            None
+        };
+
+        if let Some(path) = path {
+            if path.is_empty() {
+                return Err("--host-profile requires a non-empty profile path".to_owned());
+            }
+            if profile_path.replace(path).is_some() {
+                return Err("--host-profile may be specified only once".to_owned());
+            }
+        } else {
+            remaining.push(argument.clone());
+        }
+        index += 1;
+    }
+
+    Ok((remaining, profile_path))
+}
+
+fn load_host_profile(path: Option<&str>) -> Result<HostProfile, String> {
+    let Some(path) = path else {
+        return Ok(HostProfile::deny_all());
+    };
+    let source = fs::read_to_string(path)
+        .map_err(|error| format!("cannot read host profile {path}: {error}"))?;
+    HostProfile::parse(&source).map_err(|errors| {
+        errors
+            .into_iter()
+            .map(|error| format!("line {}: {}", error.line, error.message))
+            .collect::<Vec<_>>()
+            .join("; ")
+    })
 }
 
 /// Explicit instrumentation mode: its only input is the physical binary.
@@ -440,8 +491,8 @@ fn decode_physical_t5m_words(bytes: &[u8]) -> Result<Vec<sens::ExactDomainWord>,
 
 /// Єдиний фізичний шлях: T5M -> точні ідентичності SENS -> бінарний evaluator.
 /// Тут немає людських назв чи сумісного восьмибітного читача; фізичний файл
-/// не отримує неявних host-можливостей або Core4.
-fn eval_physical_t5(bytes: &[u8]) -> Result<sens::EvalResult, String> {
+/// не отримує Core4, а host-доступ контролюється явним профілем.
+fn eval_physical_t5(bytes: &[u8], profile: HostProfile) -> Result<sens::EvalResult, String> {
     let words = decode_physical_t5m_words(bytes)?;
     let program = sens::PhysicalT5Program::from_exact_domain_words_owned(words)
         .map_err(|err| format!("exact SENS domain reader rejected: {err}"))?;
@@ -451,7 +502,11 @@ fn eval_physical_t5(bytes: &[u8]) -> Result<sens::EvalResult, String> {
     // that bootstrap dominates tiny admitted binary programs and is neither
     // needed nor authorized for this capability-free physical route.
     // Textual .lisp and the explicit sens-trit eval-core4 remain unchanged.
-    let mut pure = Session::bare();
+    sens_host::install();
+    sens_win_host::install();
+    let mut pure = Session {
+        environment: profile.into_environment()?,
+    };
     // D5:00011 MACRO вже має ратифікований вузький механізм SENS.
     // Не завантажуємо жодного текстового Core або host-можливостей.
     sens::install_ratified_d5_macro_mechanism(&pure);
@@ -772,11 +827,20 @@ fn run_cli() {
         }
         return;
     }
-    if let Some(request) = physical_t5_request(&raw_args) {
+    let (physical_args, profile_path) = match extract_host_profile_argument(&raw_args) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            eprintln!("sens: invalid --host-profile argument: {error}");
+            process::exit(2);
+        }
+    };
+    if let Some(request) = physical_t5_request(&physical_args) {
         let result = match request {
-            Ok(filename) => fs::read(filename)
-                .map_err(|err| format!("read physical .sens: {err}"))
-                .and_then(|bytes| eval_physical_t5(&bytes)),
+            Ok(filename) => load_host_profile(profile_path.as_deref()).and_then(|profile| {
+                fs::read(filename)
+                    .map_err(|err| format!("read physical .sens: {err}"))
+                    .and_then(|bytes| eval_physical_t5(&bytes, profile))
+            }),
             Err(message) => Err(message.to_owned()),
         };
         match result {
@@ -792,6 +856,10 @@ fn run_cli() {
             }
         }
         return;
+    }
+    if profile_path.is_some() {
+        eprintln!("sens: --host-profile is only valid with a physical .sens program");
+        process::exit(2);
     }
 
     // The CLI is a trusted local Lisp-machine surface: install the OS
@@ -1157,6 +1225,64 @@ fn run_cli() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn host_profile_option_is_removed_before_physical_program_validation() {
+        let args = [
+            "sens",
+            "--host-profile",
+            "examples/windows-host/sens.profile",
+            "examples/windows-host/system-info-call.sens",
+        ]
+        .map(str::to_owned);
+
+        let (program_args, profile_path) =
+            extract_host_profile_argument(&args).expect("valid profile option");
+        assert_eq!(
+            program_args,
+            ["sens", "examples/windows-host/system-info-call.sens"]
+        );
+        assert_eq!(
+            profile_path.as_deref(),
+            Some("examples/windows-host/sens.profile")
+        );
+        assert!(matches!(
+            physical_t5_request(&program_args),
+            Some(Ok("examples/windows-host/system-info-call.sens"))
+        ));
+
+        let equals_args = [
+            "sens",
+            "--host-profile=examples/windows-host/sens.profile",
+            "examples/windows-host/system-info-call.sens",
+        ]
+        .map(str::to_owned);
+        let (program_args, profile_path) =
+            extract_host_profile_argument(&equals_args).expect("valid equals-form profile");
+        assert_eq!(
+            profile_path.as_deref(),
+            Some("examples/windows-host/sens.profile")
+        );
+        assert!(matches!(
+            physical_t5_request(&program_args),
+            Some(Ok("examples/windows-host/system-info-call.sens"))
+        ));
+    }
+
+    #[test]
+    fn host_profile_option_rejects_missing_empty_and_duplicate_paths() {
+        for args in [
+            vec!["sens".to_owned(), "--host-profile".to_owned()],
+            vec!["sens".to_owned(), "--host-profile=".to_owned()],
+            vec![
+                "sens".to_owned(),
+                "--host-profile=a".to_owned(),
+                "--host-profile=b".to_owned(),
+            ],
+        ] {
+            assert!(extract_host_profile_argument(&args).is_err());
+        }
+    }
 
     #[test]
     fn human_lisp_integer_projection_selects_the_exact_d12_domain() {

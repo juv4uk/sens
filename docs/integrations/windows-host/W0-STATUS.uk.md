@@ -2,22 +2,36 @@
 
 **Історична база:** `f8a2f87074d1681aae01ed7abdb80c0050da51ec` · **План:** [HAL-PLAN.uk.md](HAL-PLAN.uk.md)
 **Нативно перевірений backend:** `4307c6672aba934460f92240c95258792ba970aa` на Windows x64.
-**Рішення:** взяті рекомендовані дефолти (рівень A, профіль файлом, W4 відкладено, raw sockets поза межами) — бо відповіді в [OPEN-QUESTIONS.uk.md](OPEN-QUESTIONS.uk.md) ще немає, а напрям не має стояти.
+**Поточна база локальної перевірки:** `bb57054c06c9243c09c2c350240709bd186ba9e4` · зміни цього зрізу ще не закомічені.
+**Повноваження:** рішення 1–4 у [OPEN-QUESTIONS.uk.md](OPEN-QUESTIONS.uk.md) залишаються очікуваними. Реалізація нижче — вузький технічний W0-прототип із профілем-файлом, а не ратифікація цих рішень.
 
 ## Що зроблено
 
 | Файл | Що | Перевірено |
 | :--- | :--- | :--- |
-| `crates/sens-win-host/` | `profile.rs`, `system.rs`, `cpu.rs`, `storage.rs` | **так** — Windows x64, 5/5 тестів |
+| `crates/sens-win-host/` | `profile.rs`, `system.rs`, `cpu.rs`, `storage.rs`, `capabilities.rs` | **так** — Windows x64, 8/8 тестів; Clippy без попереджень |
 | `examples/windows-host/sens.profile` | приклад профілю | **так** — чекером |
 | `scripts/check-host-profile.py` | розбір і валідація профілю | **так** — 11 випадків |
 | `scripts/check-profile-parity.py` | Rust і Python знають однакові директиви | **так** |
+| `crates/sens-cli/` | `--host-profile` для фізичної `.sens`-програми | **так** — deny-by-default та точний allowlist |
+| `crates/sens-cli/tests/windows_host_profile.rs` | фізичний регресійний тест дозволу/відмови | **так** — Windows, 1/1 |
+| `examples/windows-host/system-info-call.*` | джерело SENS → фізичні байти T5M → Windows host-можливість | **так** — дозволений і заборонений запуски |
 
 ## Крейт у workspace і нативна перевірка
 
 Початкову причину не вмикати крейт — відсутність `cargo`, MSVC і Windows — усунено: на наявній Windows-машині `sens-win-host` включено до `members` кореневого `Cargo.toml` і перевірено нативно. `Cargo.lock` містить запис крейту; нових зовнішніх залежностей немає.
 
-Команда `cargo test --locked -p sens-win-host` на `4307c6672aba934460f92240c95258792ba970aa` пройшла: 5 тестів, 0 невдалих. Вони перевіряють розбір коректних/пошкоджених topology records та фактичне читання CPU, системної пам’яті й томів цієї Windows-машини. `cargo clippy --locked -p sens-win-host --all-targets` і `rustfmt --check` змінених Rust-файлів також пройшли без попереджень.
+У локальній Windows x64 робочій копії на `HEAD bb57054c06c9243c09c2c350240709bd186ba9e4` разом із незакоміченими змінами цього зрізу команда `cargo test --locked -p sens-win-host` пройшла: 8 тестів, 0 невдалих. Вони перевіряють розбір коректних/пошкоджених записів топології, факти CPU/пам’яті/томів та дозвіл/відмову host-виклику. `cargo clippy --locked -p sens-win-host --all-targets` і `cargo fmt --check -p sens-win-host` також пройшли без попереджень.
+
+## Наскрізний фізичний W0 witness
+
+`crates/sens-cli` приймає `sens <program.sens> --host-profile <profile>` (також `--host-profile=<profile>`). Прапорець вилучається до перевірки єдиного фізичного `.sens` аргументу; без профілю всі можливості заборонені. Профіль лише задає список уже зареєстрованих host-механізмів, корені запису й ліміт байтів — він не реєструє нових можливостей.
+
+`sens-win-host` реєструє host-можливість лише для читання `система-інфо`; це не новий доменний резидент чи мовний примітив. На Windows вона повертає список точних чисел D96 у фіксованому порядку: фізичні ядра, логічні ядра, загальна фізична пам’ять у байтах, доступна фізична пам’ять у байтах. На інших ОС можливість відмовляє як недоступний механізм.
+
+Для `examples/windows-host/system-info-call.lisp` штатний генератор T5M створив `system-info-call.sens` і сусідній читабельний бітовий перегляд `system-info-call`. Останній Windows-запуск із `sens.profile` повернув `(4 4 17125785600 2399248384)`; доступна пам’ять є моментальним показником і змінюється між запусками. Той самий фізичний файл без профілю завершився кодом 1: `host capability forbidden by session policy: система-інфо`. Це реальний фізичний запуск, а не лише Rust unit test.
+
+**Не плутати:** старий `examples/windows-host/system-info.sens` є UTF-8 текстом із Lisp-кодом, а не фізичним T5M-носієм; його не використовували як binary witness.
 
 ## Захисний прийом: константні перевірки розмірів
 
@@ -40,21 +54,24 @@ const _: () = assert!(core::mem::size_of::<SystemInfo>() == 48);
 
 | Що | Чому |
 | :--- | :--- |
-| `--host-profile` у CLI | CLI-прапорець і передавання профілю ще не реалізовано |
-| Реєстрація `система-інфо` | backend API ще не зареєстровано як можливість SENS |
-| Наскрізний запуск `sens` із профілем | CLI/REPL інтеграцію не виконано й не перевірено |
+| Поля `система-інфо` / інші можливості з широкого прикладу | окремі `система-поле`, запис файла та фізичний запуск того прикладу не реалізовані/не перевірені цим зрізом |
+| Загальний capability dispatch | доведено лише конкретний виклик `система-інфо`; це не загальна атестація всіх можливостей чи #6622 |
 | `ffi.rs`, `device.rs` та інші розширені можливості | наступні етапи W1–W3 |
 
 ## Відновлені частини й межі
 
-CPU topology/CPUID і томові лічильники відновлено з кандидата `feat/win-host-facts` (`93ae0d1862a4c256a402daf425727d50ddac489f`) окремими типізованими read-only API. Це не cherry-pick PR #6713 цілком: байтові значення лишаються точними `u64`, недоступні томи повертаються з OS error, а CPUID-прапорці названо лише апаратно оголошеними — вони не доводять, що ОС дозволяє процесу використовувати SIMD-стан. Старий `f64`-wrapper та SENS capability-регістрацію не переносили.
+CPU topology/CPUID і томові лічильники відновлено з кандидата `feat/win-host-facts` (`93ae0d1862a4c256a402daf425727d50ddac489f`) окремими типізованими read-only API. Це не cherry-pick PR #6713 цілком: байтові значення лишаються точними `u64`, недоступні томи повертаються з OS error, а CPUID-прапорці названо лише апаратно оголошеними — вони не доводять, що ОС дозволяє процесу використовувати SIMD-стан. Старий `f64`-wrapper не переносили; поточна `система-інфо` реєстрація є окремою host capability, не новим мовним резидентом.
 
 ## Статус
 
-**W0 — частково.** Native backend (`system`, CPU/topology, storage) зібрано й перевірено на Windows; CLI-профіль, SENS capability-регістрація та наскрізне виконання ще не реалізовані або не перевірені.
+**W0 — перший наскрізний зріз перевірено; повний етап ще частковий.** `--host-profile`, deny-by-default session profile, конкретна read-only `система-інфо` capability та її фізичне виконання підтверджені локально на Windows. Рішення 1–4 лишаються відкритими; інші поля/можливості й повний приклад не зараховуються як PASS.
 
-Наступний доказ після реалізації CLI/реєстрації:
+Цільові повторні перевірки:
 ```
 cargo test --locked -p sens-win-host
-sens repo.sens --host-profile examples/windows-host/sens.profile
+cargo test --locked -p sens-cli --bin sens
+cargo test --locked -p sens-cli --test windows_host_profile
+cargo clippy --locked -p sens-win-host --all-targets
+sens examples/windows-host/system-info-call.sens --host-profile examples/windows-host/sens.profile
+sens examples/windows-host/system-info-call.sens
 ```
