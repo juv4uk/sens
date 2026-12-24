@@ -1,0 +1,34 @@
+name: pm-smoke
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'lib/packages/pm.sx'
+      - '.github/workflows/pm-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run SENS package manager core
+        id: g
+        run: |
+          set -o pipefail
+          cargo run --locked -p sens-cli --bin sens -- lib/packages/pm.sx > /tmp/run.log 2>&1
+          RC=$?
+          tail -25 /tmp/run.log
+          echo "run_rc=$RC"
+          if [ $RC -eq 0 ]; then echo "RESULT: PASS"; echo "result=PASS" >> "$GITHUB_OUTPUT"
+          else echo "RESULT: FAIL rc=$RC"; echo "result=FAIL" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pm-run-log
+          path: /tmp/run.log
+          if-no-files-found: warn
+      - run: echo "RESULT=${{ steps.g.outputs.result }}"
