@@ -9,7 +9,7 @@ trap 'rm -rf "$tmp"' EXIT
 kernel="${KERNEL:-}"
 if [ -z "$kernel" ]; then
     kernel="$tmp/kernel"
-    gcc -no-pie -O0 -s -o "$kernel" "$root/mccarthy-kernel.s"
+    bash "$root/linux/build.sh" "$kernel"
 fi
 export SENS_TABLES="${SENS_TABLES:-$root/../lib/domains/programs}"
 pass=0 fail=0
