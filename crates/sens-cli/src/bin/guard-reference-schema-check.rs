@@ -62,7 +62,10 @@ impl ValidationResult {
 fn check_directory_domain(expressions: &[Expr]) -> Result<(), String> {
     // Обидва каталоги мають самостійно точні D4/D3 координати.
     // Жоден історичний восьмибітний заголовок не отримує цього допуску.
-    for name in ["*guard-reference-directory*", "*guard-script-directory*"] {
+    // Самі каталоги названі українською; латинські назви в довіднику лише
+    // псевдоніми (друге ім'я того самого значення), списку там нема.
+    for name in ["*довідник-гвардії*", "*довідник-сценаріїв-гвардії*"]
+    {
         let mut found = false;
         for expression in expressions {
             let ExprKind::List(items) = &expression.kind else {
@@ -157,7 +160,11 @@ fn parse_guard_reference(file_path: &Path) -> Result<Vec<TopicEntry>, String> {
             if !entry.topic.is_empty() {
                 // `current` заповнюється на відкритті запису й очищається тут;
                 // `is_empty()` вище вже відсіяла порожній випадок.
-                entries.push(current.take().expect("entry is non-empty by the guard above"));
+                entries.push(
+                    current
+                        .take()
+                        .expect("entry is non-empty by the guard above"),
+                );
             }
             continue;
         }

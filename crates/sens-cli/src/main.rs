@@ -1,4 +1,4 @@
-use sens::{eval_parsed_expressions, parse, Environment, Session, Value};
+use sens::{parse, Environment, Session, Value};
 use std::env;
 use std::fs;
 use std::io::{Read, Write};
@@ -831,24 +831,17 @@ fn run_cli() {
                 process::exit(2);
             }
         };
-        let mut throwaway = Session {
-            environment: Environment::root(),
-        };
-        let quoted = format!("(quote {contract_source})");
-        parse(&quoted)
+        // Договір є даними, а не програмою: розбираємо текст і читаємо
+        // поля, нічого не обчислюючи. Номери версії записані рядками.
+        parse(&contract_source)
             .ok()
-            .and_then(|ast| eval_parsed_expressions(&ast, &mut throwaway).ok())
-            .map(|r| r.value)
+            .and_then(|ast| sens::expr_to_exact_program_data(ast.first()?).ok())
             .and_then(|v| {
-                let major = dotted_alist_lookup(&v, "major")?;
-                let minor = dotted_alist_lookup(&v, "minor")?;
-                let Value::Number(major, _) = major else {
-                    return None;
+                let number = |key| match &dotted_alist_lookup(&v, key)? {
+                    Value::String(text) => text.parse::<f64>().ok(),
+                    _ => None,
                 };
-                let Value::Number(minor, _) = minor else {
-                    return None;
-                };
-                Some((major, minor))
+                Some((number("major")?, number("minor")?))
             })
             .unwrap_or((0.0, 0.0))
     };
