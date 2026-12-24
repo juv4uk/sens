@@ -135,7 +135,7 @@ jobs:
                 # The D9 witness invokes real world functions, which Core4 does not bind itself.
                 binding_args=(--binding-source lib/world.lisp)
                 profile_args=(--core4-runtime);;
-              tests/semantic/yantra-execution-claim-laws.lisp)
+              tests/semantic/yantra-execution-claim-laws.lisp|tests/semantic/yantra-execution-claim-mutant.lisp)
                 # The claim laws run the real agent loop defined by lib/yantra.lisp.
                 binding_args=(--binding-source lib/yantra.lisp)
                 profile_args=(--core4-runtime);;
@@ -278,7 +278,7 @@ jobs:
                 tests/integration/core1/reject-core1-list-as-function.lisp)
                   binding_args=(--binding-source lib/core1.lisp)
                   expected_error='D4:0000 застосувати: D7 1101100 не має допущеного механізму виклику';;
-                tests/semantic/yantra-execution-claim-laws.lisp)
+                tests/semantic/yantra-execution-claim-laws.lisp|tests/semantic/yantra-execution-claim-mutant.lisp)
                   # The claim laws run the real agent loop defined by lib/yantra.lisp.
                   binding_args=(--binding-source lib/yantra.lisp)
                   profile_args=(--core4-runtime);;

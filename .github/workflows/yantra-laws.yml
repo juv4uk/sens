@@ -1,0 +1,29 @@
+name: Янтра — слова не є ділом
+
+# Закон, хибна теза й чотири навмисно зіпсовані копії: перевірка мусить уміти червоніти.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - lib/yantra.lisp
+      - lib/core4.lisp
+      - tests/semantic/yantra-execution-claim-*.lisp
+      - scripts/check-yantra-laws.sh
+      - .github/workflows/yantra-laws.yml
+
+permissions:
+  contents: read
+
+jobs:
+  yantra-laws:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: ./.github/actions/install-zig
+      - name: Зібрати sens
+        run: cargo build --locked --release -p sens-cli --bin sens
+      - name: Закон, хибна теза й зіпсовані копії
+        run: bash scripts/check-yantra-laws.sh target/release/sens

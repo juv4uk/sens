@@ -48,6 +48,16 @@ negations ("not executed") and may miss an unusual phrase. A completed result
 therefore also carries `слід-виконання?`, computed from the message structure:
 whether the turn's own tool results directly precede the reply.
 
+Each tool result carries `наслідок` (`успіх`, `невдача` or `не-виконано`),
+recorded by the dispatcher apart from the output text. A refusal, such as an
+unknown tool, is not a trace. The final state follows the trace, not the words:
+`завершено` needs every call of the turn to succeed, `діло-з-невдачею` means a
+call ran and failed, `відповідь-без-діла` means words only. `успіх` means exit
+code zero; it does not prove that the right thing was done.
+
+As of 2026-12-24 (program 0.42.3) a live `bash` call does not run, because the
+program has no executor for `формат-обміну-даними-розібрати`.
+
 ## Turn loop
 
 `run-agent complete system-prompt user-prompt` →
