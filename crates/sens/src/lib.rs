@@ -517,9 +517,10 @@ fn bind_core_runtime_mechanisms(environment: &Environment) {
     // exact domain slot. If Core4 did not define it, there is no fallback or
     // host implementation and invocation remains unavailable.
     const D8_MODULO: u8 = 0b00101100;
-    let modulo_identity = DomainIdentity::D8(CoreD8::from_word(
-        Bit8::new(D8_MODULO).expect("the D8 MOD resident has eight bits"),
-    ));
+    let Some(modulo_word) = Bit8::new(D8_MODULO) else {
+        return;
+    };
+    let modulo_identity = DomainIdentity::D8(CoreD8::from_word(modulo_word));
     if environment.domain_code_slot(modulo_identity).is_none() {
         // Lisp DEFINE stores Ukrainian D7 names under their canonical Text7
         // wire token, not their Unicode display spelling.
