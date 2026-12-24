@@ -19,7 +19,6 @@ struct SurfaceEntry {
     names: Vec<SurfaceName>,
 }
 
-#[cfg(test)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 struct SurfaceDoc {
     category: String,
@@ -313,7 +312,6 @@ fn expr_symbol(expr: &Expr) -> Option<&str> {
     }
 }
 
-#[cfg(test)]
 fn expr_string(expr: &Expr) -> Option<&str> {
     match &expr.kind {
         ExprKind::String(text) => Some(text.as_ref()),
@@ -322,7 +320,6 @@ fn expr_string(expr: &Expr) -> Option<&str> {
 }
 
 /// Documentation key is an exact D1..D10 domain coordinate, not legacy SID8.
-#[cfg(test)]
 fn expr_documentation_key(expr: &Expr) -> Option<String> {
     let symbol = expr_symbol(expr)?;
     let (domain, bits) = symbol.split_once(':')?;
@@ -337,7 +334,6 @@ fn expr_documentation_key(expr: &Expr) -> Option<String> {
     }
 }
 
-#[cfg(test)]
 fn uk_docs_source_zig_only() -> Result<String, String> {
     #[cfg(feature = "zig-transport")]
     {
@@ -350,7 +346,6 @@ fn uk_docs_source_zig_only() -> Result<String, String> {
     }
 }
 
-#[cfg(test)]
 fn ukrainian_docs() -> Result<Vec<SurfaceDoc>, String> {
     let source = uk_docs_source_zig_only()?;
     let program = parse(&source).map_err(|error| {
@@ -403,6 +398,140 @@ fn ukrainian_docs() -> Result<Vec<SurfaceDoc>, String> {
             })
         })
         .collect()
+}
+
+/// «Мова пояснює себе»: значення слова трьома мовами. Це людський довідник,
+/// а не семантична влада й не доказ викличності.
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct Meaning {
+    uk: Option<String>,
+    en: String,
+    san: String,
+}
+
+fn word_meanings_source_zig_only() -> Result<String, String> {
+    #[cfg(feature = "zig-transport")]
+    {
+        let bytes = crate::zig_transport::word_meanings_source_bytes()?;
+        String::from_utf8(bytes)
+            .map_err(|err| format!("ZIG_WORD_MEANINGS_CARRIER invalid UTF-8: {err}"))
+    }
+    #[cfg(not(feature = "zig-transport"))]
+    {
+        Err("RUST_ZIG_ONLY: word meanings require Zig; no Rust source fallback".into())
+    }
+}
+
+fn parse_word_meanings(source: &str) -> Result<HashMap<String, Meaning>, String> {
+    let program =
+        parse(source).map_err(|error| format!("meaning.lisp: {}", error.render(source)))?;
+    let root = program
+        .first()
+        .and_then(expr_list)
+        .ok_or_else(|| "meaning.lisp: очікувався кореневий список".to_string())?;
+    if root.first().and_then(expr_symbol) != Some("word-meanings-1") {
+        return Err("meaning.lisp: невідомий кореневий тег".to_string());
+    }
+    let mut meanings = HashMap::new();
+    for row in root.iter().skip(1) {
+        let fields =
+            expr_list(row).ok_or_else(|| "meaning.lisp: рядок має бути списком".to_string())?;
+        let key = fields
+            .first()
+            .and_then(expr_documentation_key)
+            .ok_or_else(|| "meaning.lisp: потрібна точна координата Dn:біти".to_string())?;
+        let (mut uk, mut en, mut san) = (None, None, None);
+        for field in fields.iter().skip(1) {
+            let pair = expr_list(field)
+                .filter(|pair| pair.len() == 2)
+                .ok_or_else(|| format!("meaning.lisp {key}: очікувалась пара мова/текст"))?;
+            let slot = match expr_symbol(&pair[0]) {
+                Some("укр") => &mut uk,
+                Some("en") => &mut en,
+                Some("san") => &mut san,
+                _ => return Err(format!("meaning.lisp {key}: невідома мова")),
+            };
+            let text = expr_string(&pair[1])
+                .filter(|text| !text.trim().is_empty())
+                .ok_or_else(|| format!("meaning.lisp {key}: пояснення має бути рядком"))?;
+            if slot.replace(text.to_string()).is_some() {
+                return Err(format!("meaning.lisp {key}: мову названо двічі"));
+            }
+        }
+        let meaning = Meaning {
+            uk,
+            en: en.ok_or_else(|| format!("meaning.lisp {key}: нема англійського пояснення"))?,
+            san: san.ok_or_else(|| format!("meaning.lisp {key}: нема санскритського пояснення"))?,
+        };
+        if meanings.insert(key.clone(), meaning).is_some() {
+            return Err(format!("meaning.lisp: координата {key} двічі"));
+        }
+    }
+    Ok(meanings)
+}
+
+static MEANINGS: OnceLock<Result<HashMap<String, Meaning>, String>> = OnceLock::new();
+
+fn word_meanings() -> Result<&'static HashMap<String, Meaning>, String> {
+    MEANINGS
+        .get_or_init(|| parse_word_meanings(&word_meanings_source_zig_only()?))
+        .as_ref()
+        .map_err(Clone::clone)
+}
+
+/// `:допомога <слово>`: пояснення мовою поточної поверхні.
+pub(crate) fn render_help(surface: &str, requested: &str) -> Result<String, String> {
+    let surface = normalize_surface(surface);
+    let entries = registry_entries()?;
+    let mut matches = find_entries(entries, requested);
+    let lowered = requested.to_lowercase();
+    if matches.is_empty() {
+        matches = find_entries(entries, &lowered);
+    }
+    if matches.is_empty() {
+        return Ok(match surface {
+            "en" | "LISP" => format!("\"{requested}\" is not in the domain tables."),
+            "san" => format!("«{requested}» kṣetra-sāraṇīṣu nāsti."),
+            _ => format!("«{requested}» нема в таблицях доменів."),
+        });
+    }
+
+    let meanings = word_meanings()?;
+    let docs = ukrainian_docs()?;
+    let mut blocks = Vec::new();
+    for entry in matches {
+        let identity = entry.identity.as_str();
+        let title = rendered_name(surface_name(entry, surface));
+        let names = FIXED_SURFACES
+            .iter()
+            .filter(|column| **column != "sym")
+            .map(|column| format!("{column} {}", rendered_name(surface_name(entry, column))))
+            .collect::<Vec<_>>()
+            .join(" · ");
+        let mut block = format!("{title} · {identity}\n{names}");
+        let doc = docs.iter().find(|doc| doc.identity == identity);
+        let meaning = meanings.get(identity);
+        let text = match surface {
+            "en" | "LISP" => meaning.map(|meaning| meaning.en.as_str()),
+            "san" => meaning.map(|meaning| meaning.san.as_str()),
+            _ => {
+                if let Some(doc) = doc {
+                    block.push('\n');
+                    block.push_str(&doc.call);
+                }
+                doc.map(|doc| doc.description.as_str())
+                    .or_else(|| meaning.and_then(|meaning| meaning.uk.as_deref()))
+            }
+        };
+        block.push('\n');
+        block.push_str(text.unwrap_or(match surface {
+            "en" | "LISP" => "No explanation yet: domains D1-D6 are described.",
+            "san" => "asya padasya vivaraṇam adyāpi nāsti.",
+            _ => "Пояснення ще нема: описано домени Д1–Д6.",
+        }));
+        blocks.push(block);
+    }
+    Ok(blocks.join("\n\n"))
 }
 
 pub(crate) fn render_status() -> Result<String, String> {
@@ -541,6 +670,56 @@ pub(crate) fn render_name(surface: &str, requested: &str) -> Result<String, Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_d1_to_d6_word_is_explained_in_three_languages() {
+        let meanings = word_meanings().expect("meaning.lisp");
+        let docs = ukrainian_docs().expect("uk-docs.lisp");
+        let words = registry_entries()
+            .expect("domain tables")
+            .iter()
+            .filter(|entry| (1..=6).any(|width| entry.identity.starts_with(&format!("D{width}:"))))
+            .collect::<Vec<_>>();
+        assert_eq!(words.len(), 126);
+        assert_eq!(
+            meanings.len(),
+            words.len(),
+            "пояснення без слова або навпаки"
+        );
+        for word in words {
+            let identity = word.identity.as_str();
+            let meaning = meanings
+                .get(identity)
+                .unwrap_or_else(|| panic!("{identity}: нема пояснення"));
+            let documented = docs.iter().any(|doc| doc.identity == identity);
+            // Українське пояснення живе рівно в одному місці, щоб не розійтися.
+            assert!(
+                documented != meaning.uk.is_some(),
+                "{identity}: українське пояснення має бути рівно в одному джерелі"
+            );
+        }
+    }
+
+    #[test]
+    fn help_answers_in_the_current_projection() {
+        let help = |surface, word| render_help(surface, word).expect("help");
+        assert!(help("укр", "перше").contains("Повертає голову пари."));
+        assert!(help("en", "car").contains("head of a cons"));
+        assert!(help("sa", "ādi").contains("yugmasya ādiṃ dadāti."));
+        assert!(help("укр", "решта-першого").contains("Дає решту першого елемента пари."));
+        assert!(help("LISP", "CDAR").contains("tail of the head of a cons"));
+        assert!(help("укр", "немає-такого").contains("нема в таблицях доменів"));
+        assert!(help("укр", "D7:0000001").contains("Пояснення ще нема"));
+    }
+
+    #[test]
+    fn broken_meaning_rows_are_rejected() {
+        let row = "(D3:100 (en \"head\") (san \"ādi\"))";
+        assert!(parse_word_meanings(&format!("(word-meanings-1 {row})")).is_ok());
+        assert!(parse_word_meanings(&format!("(word-meanings-1 {row} {row})")).is_err());
+        assert!(parse_word_meanings("(word-meanings-1 (D3:100 (en \"head\")))").is_err());
+        assert!(parse_word_meanings("(word-meanings-1 (D3:1 (en \"a\") (san \"b\")))").is_err());
+    }
     use std::{fs, path::Path};
 
     const D3_PROJECTIONS: [(&str, &str); 6] = [

@@ -139,6 +139,9 @@ jobs:
           }
       - name: Перевірити двійкові свідки функцій Ліспа 1.5
         run: cargo test --locked -p sens-cli --bin sens-trit d7_zig_cli_boundary_tests
+      # «Мова пояснює себе»: кожне слово Д1–Д6 пояснене трьома мовами.
+      - name: Пояснення слів трьома мовами не розходяться
+        run: cargo test --locked -p sens-cli --bin sens surface_catalog
       # Вісім мовчазних гостей колись займали всі місця, і сервер відмовляв справжньому.
       - name: Мовчазні гості не замикають сервер
         timeout-minutes: 5

@@ -148,6 +148,16 @@ pub export fn sens_zig_uk_docs_bytes_copy(dst: [*]u8, capacity: usize) isize {
     return @intCast(uk_docs_asset.len);
 }
 
+// Значення слів Д1–Д6 трьома мовами для довідки REPL. Zig тільки копіює байти.
+const word_meanings_asset = @embedFile("lib/surface/meaning.lisp");
+pub export fn sens_zig_word_meanings_bytes_copy(dst: [*]u8, capacity: usize) isize {
+    if (word_meanings_asset.len == 0) return -1;
+    if (capacity == 0) return @intCast(word_meanings_asset.len);
+    if (capacity < word_meanings_asset.len) return -2;
+    @memcpy(dst[0..word_meanings_asset.len], word_meanings_asset[0..word_meanings_asset.len]);
+    return @intCast(word_meanings_asset.len);
+}
+
 // Джерело уніфікації належить SENS; Zig переносить тільки точні байти.
 const unify_asset = @embedFile("lib/unify.lisp");
 pub export fn sens_zig_unify_bytes_copy(dst: [*]u8, capacity: usize) isize {

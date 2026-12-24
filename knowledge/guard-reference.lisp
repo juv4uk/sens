@@ -155,6 +155,15 @@
        (provenance "owner directive 2026-09-07; executable documentation gate")
        (unknown-route ask-owner))
      (reference
+       (topic language-explains-itself)
+       (summary "Мова пояснює себе: значення кожного слова Д1–Д6 українською, англійською й санскритом; довідка «:допомога слово» відповідає мовою поточної поверхні")
+       (authority (lib/surface/meaning.lisp lib/surface/uk-docs.lisp))
+       (how-to (add-word-meaning-in-three-languages keep-one-ukrainian-source run-surface-catalog-tests))
+       (verify (every_d1_to_d6_word_is_explained_in_three_languages help_answers_in_the_current_projection))
+       (lifecycle current-surface)
+       (provenance "owner directive 2026-12-25")
+       (unknown-route ask-owner))
+     (reference
        (topic repo-tooling)
        (summary "Lisp-owned навігація по інвентарю repo tooling; registry зберігає governance metadata і не є semantic authority | Lisp-owned navigation for the repo tooling inventory; the registry stores governance metadata and is not semantic authority")
        (authority (knowledge/repo-tooling-inventory.lisp scripts/check-repo-tooling-inventory.lisp docs/superpowers/specs/2026-09-17-repo-tooling-inventory-design.md))

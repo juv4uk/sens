@@ -604,6 +604,36 @@ pub fn uk_docs_source_bytes() -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
+/// Точні байти lib/surface/meaning.lisp: значення слів для довідки REPL.
+pub fn word_meanings_source_bytes() -> Result<Vec<u8>, String> {
+    version()?;
+    // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
+    let required = unsafe {
+        asset_ffi::sens_zig_word_meanings_bytes_copy(
+            std::ptr::NonNull::<u8>::dangling().as_ptr(),
+            0,
+        )
+    };
+    if required <= 0 {
+        return Err("ZIG_WORD_MEANINGS_CARRIER invalid source length".into());
+    }
+    let len =
+        usize::try_from(required).map_err(|_| "ZIG_WORD_MEANINGS_CARRIER length overflow")?;
+    if len > 8 * 1024 * 1024 {
+        return Err("ZIG_WORD_MEANINGS_CARRIER source exceeds host byte limit".into());
+    }
+    let mut bytes = vec![0u8; len];
+    // SAFETY: the destination is a live `Vec` whose capacity was established by the required-length query immediately above, so the codec writes only inside it.
+    let copied =
+        unsafe { asset_ffi::sens_zig_word_meanings_bytes_copy(bytes.as_mut_ptr(), bytes.len()) };
+    if copied != required {
+        return Err(format!(
+            "ZIG_WORD_MEANINGS_CARRIER byte copy rejected: code={copied}"
+        ));
+    }
+    Ok(bytes)
+}
+
 /// Точні байти lib/unify.lisp через Zig, без Rust include_str! чи семантичної таблиці.
 pub fn unify_source_bytes() -> Result<Vec<u8>, String> {
     version()?;

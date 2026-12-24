@@ -2080,6 +2080,7 @@ fn render_lexical_bindings(session: &Session, surface: ReplSurface) -> String {
 }
 
 fn print_surface_help() {
+    println!("Пояснення слова мовою поточної поверхні: :допомога <слово> / :help <word>");
     println!("Завантажити файл у поточну сесію: :завантажити <шлях>");
     println!("Показати дерево розбору без виконання: :розбір <форма>");
     println!("Показати дерево й виконати форму: :розбір-виконати <форма>");
@@ -2241,7 +2242,18 @@ fn handle_meta_command(line: &str, state: &mut ReplState) -> bool {
             true
         }
         ":допомога" | ":help" => {
-            print_surface_help();
+            let Some(requested) = parts.next() else {
+                print_surface_help();
+                return true;
+            };
+            if parts.next().is_some() {
+                eprintln!("Команда :допомога приймає не більше одного слова.");
+                return true;
+            }
+            match surface_catalog::render_help(state.surface.code(), requested) {
+                Ok(output) => println!("{output}"),
+                Err(error) => eprintln!("Помилка довідки: {error}"),
+            }
             true
         }
         ":розбір-виконати" => {

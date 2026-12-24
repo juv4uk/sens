@@ -66,6 +66,7 @@ fn main() {
     println!("cargo:rerun-if-changed=../../lib/surface/ukr.lisp");
     println!("cargo:rerun-if-changed=../../lib/surface/uk.lisp");
     println!("cargo:rerun-if-changed=../../lib/surface/uk-docs.lisp");
+    println!("cargo:rerun-if-changed=../../lib/surface/meaning.lisp");
     println!("cargo:rerun-if-changed=../../lib/domains");
     println!("cargo:rerun-if-changed=../../lib/compiler-nucleus.lisp");
     println!("cargo:rerun-if-changed=../../contracts/compiler-nucleus-identity-corpus-v1.tsv");
