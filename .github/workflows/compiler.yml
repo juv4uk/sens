@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # build.rs крейта sens вимагає zig.
       - uses: mlugg/setup-zig@v2
         with:
@@ -34,7 +34,7 @@ jobs:
           cargo test --no-fail-fast --manifest-path "$GITHUB_WORKSPACE/compiler/Cargo.toml" > test.log 2>&1 || true
           awk '/^test result/{p+=$4; f+=$6; n++} END{print "passed="p" failed="f" suites="n}' test.log | tee -a "$GITHUB_STEP_SUMMARY"
           awk '/^ +Running /{s=$2; if($2=="unittests") s=$3} /^test .* \.\.\. FAILED$/{print s" "$2}' test.log | sort -u | tee failed.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: compiler-test-failures
           path: ${{ runner.temp }}/failed.txt

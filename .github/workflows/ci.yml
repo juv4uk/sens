@@ -50,7 +50,7 @@ jobs:
         run: python3 research/safety-lab-2026-12-09/run_reference_tests.py --out "$RUNNER_TEMP/sens-safety-language-reference.json"
       - name: Publish language reference evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: sens-safety-language-reference-${{ github.run_id }}
           path: ${{ runner.temp }}/sens-safety-language-reference.json
@@ -76,7 +76,7 @@ jobs:
         run: python3 research/safety-lab-2026-12-09/run_miri_tests.py --out "$RUNNER_TEMP/sens-miri-reference.json"
       - name: Safety reference results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: sens-safety-reference-${{ github.run_id }}
           path: |
@@ -228,7 +228,7 @@ jobs:
 
       - name: Зберегти сирі T01 проби навіть при RED
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: t01-triad-${{ github.run_id }}
           path: ${{ runner.temp }}/t01-triad/
@@ -396,7 +396,7 @@ jobs:
             --output-dir "$out"
       - name: Зберегти executable, JSON і disassembly witness навіть при RED
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: artifact-retention-probe-${{ github.run_id }}
           path: ${{ runner.temp }}/sens-artifact-retention/
@@ -483,7 +483,7 @@ jobs:
         run: python3 benchmarks/wasi-runtime-pilot/run.py
       - name: Зберегти сирі дані та інтервали
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: wasi-runtime-pilot-${{ github.run_id }}
           path: ${{ runner.temp }}/wasi-runtime-pilot/

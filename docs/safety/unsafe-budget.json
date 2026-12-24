@@ -1,7 +1,7 @@
 {
   "schema": "sens-unsafe-budget/v1",
-  "note": "Окремий перерахунок знаменника після видалення рівно 43 рядків із crates/sens/src/domain_words.rs (порівняння adb039ecca5f021146013ebe25845397d6abd82d...main). Окремим рішенням власника від 2026-12-24 дозволено рівно чотири додаткові Win32 unsafe-блоки: два виклики GetLogicalProcessorInformationEx у crates/sens-win-host/src/cpu.rs для фізичної топології та виклики GetLogicalDrives і GetDiskFreeSpaceExW у crates/sens-win-host/src/storage.rs для read-only інвентарю томів; усі мають SAFETY-коментарі. Базис оновлено з 173 до 177 блоків; решта лічильників unsafe-функцій, impl, asm і небезпечних конструкцій не зросла. Це окреме вузьке рішення, а не дозвіл на подальший приріст: будь-яке наступне реальне зростання небезпечного коду потребує нового рішення власника.",
-  "rust_lines": 85464,
+  "note": "Окремий перерахунок знаменника після видалення рівно 43 рядків із crates/sens/src/domain_words.rs (порівняння adb039ecca5f021146013ebe25845397d6abd82d...main). Окремим рішенням власника від 2026-12-24 дозволено рівно чотири додаткові Win32 unsafe-блоки: два виклики GetLogicalProcessorInformationEx у crates/sens-win-host/src/cpu.rs для фізичної топології та виклики GetLogicalDrives і GetDiskFreeSpaceExW у crates/sens-win-host/src/storage.rs для read-only інвентарю томів; усі мають SAFETY-коментарі. Базис оновлено з 173 до 177 блоків; решта лічильників unsafe-функцій, impl, asm і небезпечних конструкцій не зросла. Окремим дозволом власника від 2026-12-24 перераховано знаменник після вилучення 201 не-unsafe рядка: 85 263 рядки, 253 згадки, 177 блоків, 2.97/1000; абсолютні межі блоків і hazard-лічильники без змін. Будь-яке подальше реальне зростання unsafe потребує нового рішення власника.",
+  "rust_lines": 85263,
   "unsafe_mentions": 253,
   "unsafe_blocks": 177,
   "unsafe_fns": 60,
@@ -17,5 +17,5 @@
     "mem_forget": 0
   },
   "unjustified_blocks": 0,
-  "unsafe_per_kloc": 2.96
+  "unsafe_per_kloc": 2.97
 }
