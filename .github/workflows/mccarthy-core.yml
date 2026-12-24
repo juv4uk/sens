@@ -51,6 +51,42 @@ jobs:
           KERNEL="$RUNNER_TEMP/k1" bash mccarthy-core/tests/bytes/run.sh
           KERNEL="$RUNNER_TEMP/k1" bash mccarthy-core/tests/wasm/run.sh
 
+  kernel-tcc:
+    # Ядро без gcc (sens#6807): TinyCC сам асемблює mccarthy-kernel.s і
+    # компонує, без as і ld. TinyCC у повній збірці Guix виростає з насіння hex0.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Поставити TinyCC
+        run: sudo apt-get update -q && sudo apt-get install -y -q tcc && tcc -v
+      - name: gcc, as і ld недоступні; усі набори на ядрі з TinyCC
+        run: |
+          deny="$RUNNER_TEMP/deny"
+          mkdir -p "$deny"
+          for tool in gcc cc c99 as ld x86_64-linux-gnu-gcc x86_64-linux-gnu-as x86_64-linux-gnu-ld; do
+            printf '#!/bin/sh\necho "заборонено: %s" >&2\nexit 99\n' "$tool" > "$deny/$tool"
+            chmod +x "$deny/$tool"
+          done
+          export PATH="$deny:$PATH" CC=tcc
+          if gcc --version 2>/dev/null; then echo "::error::gcc досяжний"; exit 1; fi
+          bash mccarthy-core/linux/build.sh "$RUNNER_TEMP/k1"
+          bash mccarthy-core/linux/build.sh "$RUNNER_TEMP/k2"
+          cmp "$RUNNER_TEMP/k1" "$RUNNER_TEMP/k2"
+          file "$RUNNER_TEMP/k1" | grep -q "statically linked"
+          fail=0
+          for run in mccarthy-core/tests/*/run.sh; do
+            name="$(basename "$(dirname "$run")")"
+            [ "$name" = closeout ] && continue
+            bash "$run" || { echo "::error::набір $name не пройшов на ядрі з TinyCC"; fail=1; }
+          done
+          exit "$fail"
+      - name: Без розширень процесора, і на процесорі 2006 року (QEMU Conroe)
+        # objdump і QEMU потрібні лише для перевірки, не для збирання.
+        run: |
+          sudo apt-get install -y -q qemu-user
+          CC=tcc bash mccarthy-core/tests/isa-baseline/check-isa-baseline.sh
+
   windows:
     runs-on: windows-latest
     timeout-minutes: 20
