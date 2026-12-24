@@ -2,10 +2,13 @@
  *
  * Тут усе, що ядро брало з libc: точка входу, ввід і вивід, змінні
  * середовища, межа стека. Нижче -- тільки виклики самої системи (syscall).
- * Заголовків не підключено жодного. */
+ * Заголовків не підключено жодного.
+ *
+ * Збирається і gcc, і TinyCC (sens#6807), тому без змінної кількості
+ * аргументів: printf, fprintf і snprintf приймають їх асемблерні
+ * перехідники внизу файла. */
 
 typedef unsigned long size_t;
-typedef __builtin_va_list va_list;
 
 /* Ядро може викликати з невирівняним стеком. */
 #define ENTRY __attribute__((force_align_arg_pointer))
@@ -24,6 +27,13 @@ static long sys3(long n, long a, long b, long c) {
 void *memcpy(void *d, const void *s, size_t n) {
     char *a = d; const char *b = s;
     while (n--) *a++ = *b++;
+    return d;
+}
+/* TinyCC копіює структури через memmove. */
+void *memmove(void *d, const void *s, size_t n) {
+    char *a = d; const char *b = s;
+    if (a < b) while (n--) *a++ = *b++;
+    else { a += n; b += n; while (n--) *--a = *--b; }
     return d;
 }
 void *memset(void *d, int c, size_t n) {
@@ -74,21 +84,30 @@ static void emit(struct sink *k, char c) {
     k->n++;
 }
 
+/* Аргументи виклику в порядку System V: перші шість у регістрах (їх
+ * перехідник склав у reg), решта на стеку. */
+struct args { long *reg; int i; long *stack; };
+
+static long next(struct args *a) {
+    return a->i < 6 ? a->reg[a->i++] : *a->stack++;
+}
+
 /* Ядро вживає лише %c, %s, %ld (і %d, %% про всяк випадок). */
-static void format(struct sink *k, const char *f, va_list ap) {
+static void format(struct sink *k, const char *f, struct args *ap) {
     for (; *f; f++) {
         if (*f != '%') { emit(k, *f); continue; }
         int wide = 0;
         f++;
         if (*f == 'l') { wide = 1; f++; }
         if (*f == 's') {
-            const char *s = __builtin_va_arg(ap, const char *);
+            const char *s = (const char *)next(ap);
             if (!s) s = "(null)";
             while (*s) emit(k, *s++);
         } else if (*f == 'c') {
-            emit(k, (char)__builtin_va_arg(ap, int));
+            emit(k, (char)next(ap));
         } else if (*f == 'd') {
-            long v = wide ? __builtin_va_arg(ap, long) : __builtin_va_arg(ap, int);
+            long v = next(ap);
+            if (!wide) v = (int)v;
             unsigned long u = v < 0 ? 0UL - (unsigned long)v : (unsigned long)v;
             char digits[24];
             int i = 0;
@@ -103,32 +122,31 @@ static void format(struct sink *k, const char *f, va_list ap) {
     }
 }
 
-ENTRY int printf(const char *f, ...) {
+/* printf(f, ...) */
+__attribute__((used)) static long rt_printf(long *reg, long *stack) {
     struct sink k = { &f_out, 0, 0, 0 };
-    va_list ap;
-    __builtin_va_start(ap, f);
-    format(&k, f, ap);
-    __builtin_va_end(ap);
-    return (int)k.n;
+    struct args a = { reg, 1, stack };
+    format(&k, (const char *)reg[0], &a);
+    return (long)(int)k.n;
 }
 
-ENTRY int fprintf(FILE *s, const char *f, ...) {
-    struct sink k = { s, 0, 0, 0 };
-    va_list ap;
-    __builtin_va_start(ap, f);
-    format(&k, f, ap);
-    __builtin_va_end(ap);
-    return (int)k.n;
+/* fprintf(s, f, ...) */
+__attribute__((used)) static long rt_fprintf(long *reg, long *stack) {
+    struct sink k = { (FILE *)reg[0], 0, 0, 0 };
+    struct args a = { reg, 2, stack };
+    format(&k, (const char *)reg[1], &a);
+    return (long)(int)k.n;
 }
 
-ENTRY int snprintf(char *buf, size_t size, const char *f, ...) {
+/* snprintf(buf, size, f, ...) */
+__attribute__((used)) static long rt_snprintf(long *reg, long *stack) {
+    char *buf = (char *)reg[0];
+    size_t size = (size_t)reg[1];
     struct sink k = { 0, buf, size, 0 };
-    va_list ap;
-    __builtin_va_start(ap, f);
-    format(&k, f, ap);
-    __builtin_va_end(ap);
+    struct args a = { reg, 3, stack };
+    format(&k, (const char *)reg[2], &a);
     if (size) buf[k.n < size ? k.n : size - 1] = 0;
-    return (int)k.n;
+    return (long)(int)k.n;
 }
 
 ENTRY FILE *fopen(const char *path, const char *mode) {
@@ -231,7 +249,27 @@ __attribute__((used)) static void rt_start(long *stack) {
     exit((int)main(argc, argv));
 }
 
+/* Перехідник: шість регістрів аргументів -- у масив на стеку, далі
+ * rt_<ім'я>(масив, аргументи зі стека) з вирівняним стеком. */
+#define VARARGS(name)                                                   \
+    ".globl " #name "\n"                                                 \
+    #name ":\n"                                                          \
+    "    push %r9\n    push %r8\n    push %rcx\n"                        \
+    "    push %rdx\n    push %rsi\n    push %rdi\n"                       \
+    "    mov  %rsp, %rdi\n"                                              \
+    "    lea  56(%rsp), %rsi\n"                                          \
+    "    push %rbp\n"                                                    \
+    "    mov  %rsp, %rbp\n"                                              \
+    "    and  $-16, %rsp\n"                                              \
+    "    call rt_" #name "\n"                                            \
+    "    leave\n"                                                        \
+    "    add  $48, %rsp\n"                                               \
+    "    ret\n"
+
 __asm__(".text\n"
+        VARARGS(printf)
+        VARARGS(fprintf)
+        VARARGS(snprintf)
         ".globl _start\n"
         "_start:\n"
         "    xor  %rbp, %rbp\n"
