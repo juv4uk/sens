@@ -224,6 +224,10 @@ fn t5m_files_request(args: &[String]) -> Option<Result<&[String], &'static str>>
     Some(Ok(&args[2..]))
 }
 
+fn is_lisp_source(path: &std::path::Path) -> bool {
+    path.extension().and_then(|extension| extension.to_str()) == Some("lisp")
+}
+
 /// Генерувати фізичні байти SENS за тим самим reader, що --t5m-pair.
 /// Zig пакує точні слова T5M; жодного Python-eval чи старого T5.
 fn t5m_mint_request(args: &[String]) -> Option<Result<(&str, &str, bool), &'static str>> {
@@ -240,7 +244,7 @@ fn t5m_mint_request(args: &[String]) -> Option<Result<(&str, &str, bool), &'stat
     let core1_profile = args.len() == 5;
     let source = std::path::Path::new(&args[2]);
     let physical = std::path::Path::new(&args[3]);
-    if source.extension().and_then(|ext| ext.to_str()) != Some("lisp")
+    if !is_lisp_source(source)
         || physical.extension().and_then(|ext| ext.to_str()) != Some("sens")
     {
         return Some(Err("--t5m-mint requires .lisp input and .sens output"));
@@ -291,7 +295,7 @@ fn t5m_mint_pair_request(args: &[String]) -> T5mMintPairRequest<'_> {
     }
     let source = std::path::Path::new(&args[2]);
     let physical = std::path::Path::new(&args[3]);
-    if source.extension().and_then(|ext| ext.to_str()) != Some("lisp")
+    if !is_lisp_source(source)
         || physical.extension().and_then(|ext| ext.to_str()) != Some("sens")
     {
         return Some(Err("--t5m-mint-pair requires .lisp and .sens paths"));
@@ -354,7 +358,7 @@ fn t5m_pair_request(args: &[String]) -> T5mPairRequest<'_> {
     }
     let source = std::path::Path::new(&args[2]);
     let physical = std::path::Path::new(&args[3]);
-    if source.extension().and_then(|part| part.to_str()) != Some("lisp")
+    if !is_lisp_source(source)
         || physical.extension().and_then(|part| part.to_str()) != Some("sens")
     {
         return Some(Err(
@@ -1147,5 +1151,24 @@ fn run_cli() {
     } else {
         // REPL mode
         repl::run_repl(session, repl_surface, sens_loop);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn human_lisp_integer_projection_selects_the_exact_d12_domain() {
+        let source = "42";
+        let expressions = parse_human_lisp_file(source).expect("decimal source must project");
+        assert_eq!(expressions.len(), 1);
+
+        match &expressions[0].kind {
+            sens::ExprKind::BinaryNumber(number) => {
+                assert_eq!(number.numeric_domain_width(), Some(12));
+            }
+            other => panic!("expected a projected D12 integer, got {other:?}"),
+        }
     }
 }

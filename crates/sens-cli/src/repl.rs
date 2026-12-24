@@ -1556,19 +1556,6 @@ pub(crate) fn mint_t5m_source_file_with_profile(
         .map(|(physical, _)| physical)
 }
 
-/// Явно парний фізичний шлях: .lisp НАДАЄ перевірену доменну ідентичність,
-/// Zig відновлює справжні байти .sens. Повний збіг усіх ширин і бітів
-/// обов'язковий до SENS D2 та виконання. Однакова ширина НЕ є доказом домену.
-/// На відміну від --t5m-file, виконується саме наданий фізичний носій.
-#[cfg(feature = "zig-transport")]
-#[cfg(test)]
-pub(crate) fn eval_t5m_paired_file(
-    source: &str,
-    physical: &[u8],
-) -> Result<sens::EvalResult, String> {
-    eval_t5m_paired_file_with_bindings(source, physical, &[])
-}
-
 #[cfg(feature = "zig-transport")]
 pub(crate) fn eval_t5m_paired_file_with_bindings(
     source: &str,
@@ -1655,7 +1642,7 @@ fn eval_t5m_repl_line(
     let program = prepare_t5m_repl_program(line, surface, session)?;
     let mut result = program.execute(session).map_err(|error| {
         let presentation = surface.presentation();
-        let heading = if presentation == sens::PresentationLanguage::Ukrainian {
+        let heading = if presentation == PresentationLanguage::Ukrainian {
             "Помилка виконання SENS/T5M"
         } else {
             "SENS/T5M execution error"
@@ -1946,7 +1933,7 @@ fn render_repl_reply(value: &Value, surface: ReplSurface) -> String {
                 render_value_for_presentation(value, surface.presentation()).to_uppercase()
             }
         }
-        Value::DomainIdentity(sens::DomainIdentity::D1(_)) => {
+        Value::DomainIdentity(DomainIdentity::D1(_)) => {
             render_value_for_presentation(value, surface.presentation()).to_uppercase()
         }
         Value::Pair(_) => render_repl_pair(value, surface),

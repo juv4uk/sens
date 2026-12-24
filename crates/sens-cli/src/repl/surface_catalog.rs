@@ -1,5 +1,5 @@
 use sens::syntax::Expr;
-use sens::{parse, ExprKind};
+use sens::{ExprKind, parse};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -71,68 +71,74 @@ fn load_registry_entries() -> Result<Vec<SurfaceEntry>, String> {
     for width in 1u8..=11 {
         let source = domain_table_source(width)
             .map_err(|error| format!("D{width}: не вдалося отримати таблицю проєкцій: {error}"))?;
-        let forms = parse(&source).map_err(|error| {
-            format!(
-                "не вдалося розібрати таблицю D{width}: {}",
-                error.render(&source)
-            )
-        })?;
-        let root = forms
-            .first()
-            .and_then(expr_list)
-            .ok_or_else(|| format!("D{width}: очікувався корінь domain-table-1"))?;
-        if root.first().and_then(expr_symbol) != Some("domain-table-1") {
-            return Err(format!("D{width}: невідомий формат таблиці"));
-        }
-        for row in root.iter().skip(1) {
-            let row_fields = expr_list(row)
-                .ok_or_else(|| format!("D{width}: рядок таблиці має бути списком"))?;
-            let key = row_fields
-                .first()
-                .ok_or_else(|| format!("D{width}: порожній рядок"))?;
-            let bits = source
-                .get(key.span.start..key.span.end)
-                .ok_or_else(|| format!("D{width}: некоректний діапазон ключа"))?;
-            if bits.len() != usize::from(width)
-                || !bits.bytes().all(|bit| matches!(bit, b'0' | b'1'))
-            {
-                return Err(format!(
-                    "D{width}: ключ {bits:?} не має точної ширини домену"
-                ));
-            }
-            let mut names = FIXED_SURFACES
-                .iter()
-                .map(|surface| SurfaceName {
-                    surface: (*surface).to_string(),
-                    name: None,
-                    symbolic_name: false,
-                })
-                .collect::<Vec<_>>();
-            for field in row_fields.iter().skip(1) {
-                let parts = expr_list(field)
-                    .ok_or_else(|| format!("D{width}:{bits}: проєкція має бути списком"))?;
-                if parts.len() != 2 {
-                    return Err(format!("D{width}:{bits}: очікував пару назва/значення"));
-                }
-                let surface = expr_symbol(&parts[0])
-                    .ok_or_else(|| format!("D{width}:{bits}: назва проєкції має бути символом"))?;
-                let slot = names
-                    .iter_mut()
-                    .find(|slot| slot.surface == surface)
-                    .ok_or_else(|| format!("D{width}:{bits}: невідома проєкція {surface}"))?;
-                slot.name = projection_value(&parts[1]).map(str::to_string);
-                slot.symbolic_name = matches!(&parts[1].kind, ExprKind::Symbol(_));
-            }
-            entries.push(SurfaceEntry {
-                identity: format!("D{width}:{bits}"),
-                names,
-            });
-        }
+        entries.extend(parse_domain_table(width, &source)?);
     }
 
     if entries.is_empty() {
         return Err("D1–D11 таблиці не містять жодної координати".to_string());
     }
+    Ok(entries)
+}
+
+fn parse_domain_table(width: u8, source: &str) -> Result<Vec<SurfaceEntry>, String> {
+    let forms = parse(source).map_err(|error| {
+        format!(
+            "не вдалося розібрати таблицю D{width}: {}",
+            error.render(source)
+        )
+    })?;
+    let root = forms
+        .first()
+        .and_then(expr_list)
+        .ok_or_else(|| format!("D{width}: очікувався корінь domain-table-1"))?;
+    if root.first().and_then(expr_symbol) != Some("domain-table-1") {
+        return Err(format!("D{width}: невідомий формат таблиці"));
+    }
+
+    let mut entries = Vec::new();
+    for row in root.iter().skip(1) {
+        let row_fields =
+            expr_list(row).ok_or_else(|| format!("D{width}: рядок таблиці має бути списком"))?;
+        let key = row_fields
+            .first()
+            .ok_or_else(|| format!("D{width}: порожній рядок"))?;
+        let bits = source
+            .get(key.span.start..key.span.end)
+            .ok_or_else(|| format!("D{width}: некоректний діапазон ключа"))?;
+        if bits.len() != usize::from(width) || !bits.bytes().all(|bit| matches!(bit, b'0' | b'1')) {
+            return Err(format!(
+                "D{width}: ключ {bits:?} не має точної ширини домену"
+            ));
+        }
+        let mut names = FIXED_SURFACES
+            .iter()
+            .map(|surface| SurfaceName {
+                surface: (*surface).to_string(),
+                name: None,
+                symbolic_name: false,
+            })
+            .collect::<Vec<_>>();
+        for field in row_fields.iter().skip(1) {
+            let parts = expr_list(field)
+                .ok_or_else(|| format!("D{width}:{bits}: проєкція має бути списком"))?;
+            if parts.len() != 2 {
+                return Err(format!("D{width}:{bits}: очікував пару назва/значення"));
+            }
+            let surface = expr_symbol(&parts[0])
+                .ok_or_else(|| format!("D{width}:{bits}: назва проєкції має бути символом"))?;
+            let slot = names
+                .iter_mut()
+                .find(|slot| slot.surface == surface)
+                .ok_or_else(|| format!("D{width}:{bits}: невідома проєкція {surface}"))?;
+            slot.name = projection_value(&parts[1]).map(str::to_string);
+            slot.symbolic_name = matches!(&parts[1].kind, ExprKind::Symbol(_));
+        }
+        entries.push(SurfaceEntry {
+            identity: format!("D{width}:{bits}"),
+            names,
+        });
+    }
+
     Ok(entries)
 }
 
@@ -530,4 +536,105 @@ pub(crate) fn render_name(surface: &str, requested: &str) -> Result<String, Stri
     output.push_str(surface);
 
     Ok(output)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{fs, path::Path};
+
+    const D3_PROJECTIONS: [(&str, &str); 6] = [
+        ("д3-ук.lisp", "ук"),
+        ("д3-укр.lisp", "укр"),
+        ("д3-сан.lisp", "san"),
+        ("д3-ен.lisp", "en"),
+        ("д3-лісп.lisp", "LISP"),
+        ("д3-знак.lisp", "sym"),
+    ];
+
+    fn repository_file(path: &str) -> String {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(path);
+        fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+    }
+
+    #[test]
+    fn experimental_d3_projections_match_the_canonical_table() {
+        let canonical_source = repository_file("lib/domains/d3.lisp");
+        let canonical = parse_domain_table(3, &canonical_source).unwrap();
+        assert_eq!(canonical.len(), 8);
+
+        for (file, surface) in D3_PROJECTIONS {
+            let source = repository_file(&format!("lib/domains/projections/{file}"));
+            let projection =
+                parse_domain_table(3, &source).unwrap_or_else(|error| panic!("{file}: {error}"));
+            assert_eq!(projection.len(), canonical.len(), "{file}");
+
+            for (actual, expected) in projection.iter().zip(&canonical) {
+                assert_eq!(actual.identity, expected.identity, "{file}");
+                for actual_surface in &actual.names {
+                    let expected_name = if actual_surface.surface == surface {
+                        surface_name(expected, surface).and_then(|name| name.name.as_deref())
+                    } else {
+                        None
+                    };
+                    assert_eq!(
+                        actual_surface.name.as_deref(),
+                        expected_name,
+                        "{file}:{}:{}",
+                        actual.identity,
+                        actual_surface.surface
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn d3_projection_data_does_not_define_new_functions() {
+        let source = repository_file("lib/domains/projections/д3-знак.lisp");
+        let forms = parse(&source).expect("symbol projection must be valid table data");
+        let root = forms
+            .first()
+            .and_then(expr_list)
+            .expect("symbol projection must have a table root");
+
+        assert_eq!(root.first().and_then(expr_symbol), Some("domain-table-1"));
+        assert!(
+            root.iter()
+                .skip(1)
+                .all(|row| expr_list(row).is_some_and(|fields| {
+                    fields.iter().skip(1).all(|field| {
+                        expr_list(field).is_some_and(|parts| {
+                            parts.first().and_then(expr_symbol) != Some("визначити")
+                        })
+                    })
+                }))
+        );
+    }
+
+    #[cfg(feature = "zig-transport")]
+    #[test]
+    fn ukrainian_surface_docs_load_from_the_zig_owned_source() {
+        let docs = ukrainian_docs().expect("Ukrainian API docs must parse");
+        assert!(!docs.is_empty());
+        for doc in docs {
+            assert!(!doc.category.is_empty());
+            assert!(!doc.identity.is_empty());
+            assert!(!doc.kind.is_empty());
+            assert!(!doc.description.is_empty());
+            let _call = doc.call.as_str();
+        }
+    }
+
+    #[cfg(feature = "zig-transport")]
+    #[test]
+    fn sanskrit_surface_source_is_valid_lisp() {
+        let source = super::super::sanskrit_surface_source()
+            .expect("Sanskrit source must come from the Zig-owned carrier");
+        let forms = parse(&source).expect("Sanskrit projection source must parse");
+
+        assert!(!forms.is_empty());
+    }
 }
