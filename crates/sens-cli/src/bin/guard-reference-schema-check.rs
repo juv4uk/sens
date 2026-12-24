@@ -160,11 +160,7 @@ fn parse_guard_reference(file_path: &Path) -> Result<Vec<TopicEntry>, String> {
             if !entry.topic.is_empty() {
                 // `current` заповнюється на відкритті запису й очищається тут;
                 // `is_empty()` вище вже відсіяла порожній випадок.
-                entries.push(
-                    current
-                        .take()
-                        .expect("entry is non-empty by the guard above"),
-                );
+                entries.push(current.take().expect("entry is non-empty by the guard above"));
             }
             continue;
         }
