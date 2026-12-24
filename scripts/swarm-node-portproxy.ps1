@@ -35,10 +35,10 @@
 
 .EXAMPLE
     # Elevated PowerShell:
-    .\scripts\swarm-node-portproxy.ps1 -ListenAddress 100.120.29.6
+    .\scripts\swarm-node-portproxy.ps1 -ListenAddress <tailscale-ip>
 
 .EXAMPLE
-    .\scripts\swarm-node-portproxy.ps1 -ListenAddress 100.120.29.6 -Port 9105 -WslDistro Ubuntu
+    .\scripts\swarm-node-portproxy.ps1 -ListenAddress <tailscale-ip> -Port 9105 -WslDistro Ubuntu
 #>
 param(
     [Parameter(Mandatory = $true)]

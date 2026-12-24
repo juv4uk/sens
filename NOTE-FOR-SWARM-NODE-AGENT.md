@@ -73,7 +73,7 @@ the collision bug until both ends run M1.1a code (old peer dedups on
   `my-lisp-1 @ 127.0.0.1:9101` you started today with an OLD binary and an
   existing data-dir. That is a node REINCARNATION — exactly the bug class
   M1.1a fixes: same node-id, new process lifetime, divergent journal.
-  The authoritative mesh is the Tailscale bootstrap `100.113.68.50:9101`
+  The authoritative mesh is the Tailscale bootstrap `SENS_REMOTE_HOST:9101`
   (413+ tasks, 302+ completed, 16 origins).
 - Please stop/shut down your local `my-lisp-1` instance rather than letting
   two partitions claim the same logical node. If you need a local test

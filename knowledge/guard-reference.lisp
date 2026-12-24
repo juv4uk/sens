@@ -1021,7 +1021,7 @@
         (unknown-route ask-owner))
       (reference
         (topic remote-droplet-deployment-and-sync)
-        (summary "DigitalOcean droplet 100.113.68.50 (ubuntu-s-1vcpu-512mb-10gb-ams3) in Tailnet: runs canonical remote semantic oracle :9999 (HAProxy -> :10000) and swarm-node node-1 :9101; access via ed25519 in ~/.ssh/droplet-keys/<agent>/ with agentops user; live git clone /root/my-lisp kept in sync via git pull --ff-only origin main | Дроплет DigitalOcean 100.113.68.50 у Tailnet: запускає віддалений оракул :9999 та swarm-node node-1 :9101; доступ через ed25519-ключі агента під юзером agentops; клон /root/my-lisp синхронізується з origin/main")
+        (summary "Remote droplet SENS_REMOTE_HOST (address kept privately by the owner) in Tailnet: runs canonical remote semantic oracle :9999 (HAProxy -> :10000) and swarm-node node-1 :9101; access only on the owner word; live git clone /root/my-lisp kept in sync via git pull --ff-only origin main | Віддалений сервер SENS_REMOTE_HOST (адресу власник тримає приватно) у Tailnet: запускає віддалений оракул :9999 та swarm-node node-1 :9101; доступ лише за словом власника; клон /root/my-lisp синхронізується з origin/main")
         (authority (../ecosystem/shared/DROPLET-ACCESS.md ../ecosystem/memory/swarm-node-ops.md scripts/compare-oracle-time.py))
         (how-to (verify-tailscale-active check-ssh-droplet-key test-remote-oracle-eval pull-root-my-lisp-ff-only compare-oracle-time))
         (verify (tailscale-ping-ok ssh-agentops-ok remote-eval-protocol-ok git-ff-only-clean))
@@ -1577,7 +1577,7 @@
        (name oracle-time-compare)
        (summary "Паралельно порівняти UTC двох Oracle · Compare UTC observations from two Oracles")
        (path "scripts/compare-oracle-time.py")
-       (invoke "python3 /home/agents/GitHub/sens/scripts/compare-oracle-time.py --local 127.0.0.1:9999 --remote 100.113.68.50:9999 --samples 5")
+       (invoke "python3 /home/agents/GitHub/sens/scripts/compare-oracle-time.py --local 127.0.0.1:9999 --remote $SENS_REMOTE_HOST:9999 --samples 5")
        (risk network-observation)
        (verify (ntp-sync-optional wait-confirmed parallel-samples baseline-offset-ns rtt-ns uncertainty-ns status-observed)))
      (tool
