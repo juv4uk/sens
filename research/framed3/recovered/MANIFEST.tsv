@@ -1,0 +1,101 @@
+шлях	останній коміт із вмістом	дата	автор
+.github/workflows/framed3-codec-efficiency-matrix.yml	f63ba1f954e077fd5024fa8aa39cf0a6d9a8c6b4	2026-10-23T17:09:06+03:00	juv4uk
+.github/workflows/outer-envelope-2046-exhaustive.yml	80e32a82d1843420a35d886551da531f21b4594a	2026-10-13T14:54:48+03:00	juv4uk
+crates/my-lisp/tests/cml_bootstrap_envelope.rs	4eb8d524369aa8c2eccb99dd01219c778b1eb0ee	2026-09-20T19:05:09+03:00	juv4uk
+crates/sens-cli/tests/universal_frame3.rs	55cc314d6a822f5c29e92930487dd88fbb1885f8	2026-10-27T00:33:36+02:00	juv4uk
+crates/sens-full/examples/frame3_f3_bench.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/examples/frame3_frame_demo.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/examples/frame3_one_byte_research.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/examples/frame3_real_files_bench.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/examples/frame3_v2_bench.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/examples/frame3_v2_paired_bench.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/examples/frame3_v3_bench.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/examples/zig_f3c_matched_bench.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/src/frame3_v2.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/src/staged-out/frame3_domain.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/src/staged-out/frame3_grammar.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/src/staged-out/frame3_micro.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/src/staged-out/frame3_micro_enumerator.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/src/staged-out/frame3_micro_v5.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/src/staged-out/frame3_micro_v5_lambda.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/src/staged-out/frame3_micro_v5_lambda_app.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/src/staged-out/frame3_semantic.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/src/staged-out/frame3_small.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/src/staged-out/outer_envelope.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/src/staged-out/universal_frame3.rs	851c963b43bae27676afc233ad392675a18930d8	2026-10-16T06:03:22+03:00	juv4uk
+crates/sens-full/tests/f3m5_my_program.rs	6a5729da180d565385872798b4323162241fbdfb	2026-10-16T06:04:21+03:00	juv4uk
+crates/sens-full/tests/frame3_grammar_rank.rs	6a5729da180d565385872798b4323162241fbdfb	2026-10-16T06:04:21+03:00	juv4uk
+crates/sens-minhost/zig/f3c.zig	1b430a6c2b1aac35d5e5c14ea1af527ce9380217	2026-10-16T05:05:32+03:00	juv4uk
+crates/sens-minhost/zig/f3c/f3c.zig	bb75696581d09c074fe92847fc3e5927536a46bd	2026-10-16T05:16:45+03:00	juv4uk
+crates/sens/src/staged-out/frame3_domain.rs	a48d84f52612740ae235e3511163b0cf014c34c8	2026-10-16T03:58:12+03:00	juv4uk
+crates/sens/src/staged-out/frame3_grammar.rs	a48d84f52612740ae235e3511163b0cf014c34c8	2026-10-16T03:58:12+03:00	juv4uk
+crates/sens/src/staged-out/frame3_micro.rs	a48d84f52612740ae235e3511163b0cf014c34c8	2026-10-16T03:58:12+03:00	juv4uk
+crates/sens/src/staged-out/frame3_micro_enumerator.rs	a48d84f52612740ae235e3511163b0cf014c34c8	2026-10-16T03:58:12+03:00	juv4uk
+crates/sens/src/staged-out/frame3_micro_v5.rs	a48d84f52612740ae235e3511163b0cf014c34c8	2026-10-16T03:58:12+03:00	juv4uk
+crates/sens/src/staged-out/frame3_micro_v5_lambda.rs	a48d84f52612740ae235e3511163b0cf014c34c8	2026-10-16T03:58:12+03:00	juv4uk
+crates/sens/src/staged-out/frame3_micro_v5_lambda_app.rs	a48d84f52612740ae235e3511163b0cf014c34c8	2026-10-16T03:58:12+03:00	juv4uk
+crates/sens/src/staged-out/frame3_semantic.rs	a48d84f52612740ae235e3511163b0cf014c34c8	2026-10-16T03:58:12+03:00	juv4uk
+crates/sens/src/staged-out/frame3_small.rs	a48d84f52612740ae235e3511163b0cf014c34c8	2026-10-16T03:58:12+03:00	juv4uk
+crates/sens/src/staged-out/outer_envelope.rs	1858f8250bc750c4c82e234ca898ed94ac3adc34	2026-10-16T03:47:42+03:00	juv4uk
+crates/sens/src/staged-out/universal_frame3.rs	a48d84f52612740ae235e3511163b0cf014c34c8	2026-10-16T03:58:12+03:00	juv4uk
+crates/sens/tests/d11_legacy_form_presence.rs	3c26ee2bd628f1ba5168df7ae5eeb049e4baa03a	2026-10-22T16:01:28+03:00	juv4uk
+crates/sens/tests/f3m5_my_program.rs	3d0902441f9ed2580423ff76bc83d0bc97ef73bc	2026-10-22T03:01:03+03:00	SENS CI Proof
+crates/sens/tests/frame3_grammar_rank.rs	3d0902441f9ed2580423ff76bc83d0bc97ef73bc	2026-10-22T03:01:03+03:00	SENS CI Proof
+research/framed3/test_adaptive_byte_research.py	b1617673bf572819c84e7ff78c4d073027264856	2026-10-11T01:31:36+03:00	juv4uk
+research/framed3/test_adaptive_encoder.py	8f82a823dae4ce7991c32324c02822c0123d885c	2026-10-10T22:03:41+03:00	juv4uk
+research/framed3/test_adaptive_width_research.py	5252e2a1c1646f3b1c6f5a6d29d2de97fa6c3aee	2026-10-11T20:50:31+03:00	juv4uk
+research/framed3/test_canonical_capacity_research.py	7d0595509a5e6514194c4c27660c65590d0bd302	2026-10-11T16:02:16+03:00	SENS CI Proof
+research/framed3/test_canonical_d2_rank_research.py	9623c3f1f7f78b0308114cd2ccd7d06b0460135f	2026-10-11T11:09:28+03:00	juv4uk
+research/framed3/test_edge_elision_byte_research.py	b1617673bf572819c84e7ff78c4d073027264856	2026-10-11T01:31:36+03:00	juv4uk
+research/framed3/test_grammar_rank_research.py	cc8357903d7b02a6d1c73bdcef5b7fd42ebd08c2	2026-10-11T00:29:22+03:00	juv4uk
+research/framed3/test_research_codec.py	c4c9cee05bb677f709e14bfbfe01f3f4bb5e6b5f	2026-10-10T23:21:27+03:00	juv4uk
+research/framed3/test_semantic_redundancy_research.py	740cddaaad3161f13703b82293d641df5111a781	2026-10-11T10:41:58+03:00	juv4uk
+research/framed3/test_tb33_capacity.py	a4db1b8ee243d56790bd23a4a422bbc78627cb78	2026-10-10T15:16:27+03:00	juv4uk
+research/framed3/test_tb33_tail.py	508b92024f011c5750cedfc1bf99a74244a9ab3b	2026-10-10T15:22:25+03:00	juv4uk
+research/framed3/test_trailing_closers_research.py	6f4f7906736a216f2157a794d8df775728310b29	2026-10-11T00:48:08+03:00	juv4uk
+research/framed3/test_universal_frame_research.py	94e8f0f2a599658d00b24529cf5baea0507b4f78	2026-10-11T20:50:33+03:00	juv4uk
+tests/fixtures/cml-bootstrap-envelope-witness.lisp	4eb8d524369aa8c2eccb99dd01219c778b1eb0ee	2026-09-20T19:05:09+03:00	juv4uk
+tests/history/contract-12/source-tree@f112b3e/.github/workflows/candidate-s-envelope.yml	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/.github/workflows/frame3-one-byte-real-file.yml	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/.github/workflows/frame3-two-codec-parity.yml	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/.github/workflows/framed3-research.yml	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/.github/workflows/two-codec-explicit-cli.yml	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/.github/workflows/two-codec-migration-rehearsal.yml	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/.github/workflows/two-codec-small-f3-policy.yml	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/.github/workflows/universal-frame3-rust.yml	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/research/zig-codecs/f3c_bench.zig	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/fixtures/d11-alist-value-presence-late-invalid-negative.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/fixtures/d11-alist-value-presence-priority-negative.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/fixtures/d11-find-last-value-presence-improper-negative.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/fixtures/d11-find-last-value-presence-predicate-priority-negative.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/fixtures/d11-find-presence-atomic-root-negative.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/fixtures/d11-form-presence-deep-improper-negative.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/fixtures/d11-form-presence-improper-match-negative.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/fixtures/d11-form-presence-improper-miss-negative.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-alist-value-presence-law.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-alist-value-presence-mutant.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-find-first-tail-presence-helper-atom-negative.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-find-first-tail-presence-improper-negative.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-find-first-tail-presence-law.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-find-first-tail-presence-mutant.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-find-last-presence-improper-negative.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-find-last-presence-law.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-find-last-presence-mutant.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-find-last-value-presence-law.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-find-last-value-presence-mutant.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-form-presence-law.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-form-presence-mutant.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-srfi1-find-presence-early-hit-improper-negative.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-srfi1-find-presence-improper-tail-negative.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-srfi1-find-presence-law.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-srfi1-find-presence-mutant.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-srfi1-list-index-presence-law.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d11-srfi1-list-index-presence-mutant.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d9-translation-envelope-projections	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d9-translation-envelope-projections.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d9-translation-envelope-projections.sens	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d9-translation-envelope-truncated	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d9-translation-envelope-truncated.lisp	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/history/contract-12/source-tree@f112b3e/tests/semantic/d9-translation-envelope-truncated.sens	86f4a6e296e5e02e212c952fb6f714d7345d8d53	2026-12-09T08:01:53+02:00	Володимир Сидій
+tests/semantic/d11-find-first-tail-presence-invalid-marker-negative.lisp	49827589829ce6e10bff0de759763d1d9529fc18	2026-10-25T02:28:22+03:00	juv4uk
+tests/test_f3c_semantic_firewall.py	d2365b109e9306009f5fa6768915c363365091a9	2026-10-15T16:13:31+03:00	juv4uk

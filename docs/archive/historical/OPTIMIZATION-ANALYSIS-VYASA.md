@@ -1,7 +1,7 @@
 # ОПТИМІЗАЦІЯ MY-LISP — аналіз з реального workload
 
 **Статус:** ANALYSIS · **Дата:** 2026-08-23
-**Автор:** Оксі (Vyasa)
+**Автор проєкту:** AHAPXICT · **Агент:** Оксі (Vyasa)
 **Джерело:** WSM-24 батч (2221 яєць, exact rational chamfer) +
 Agent Guard trial + LSP розробка + всі тести сесії
 

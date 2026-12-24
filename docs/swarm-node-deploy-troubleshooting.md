@@ -1,7 +1,7 @@
 # Swarm-node deployment troubleshooting
 
 Status: SWARM-NODE-DEPLOY-TROUBLESHOOT (2026-08-13)
-Author: engineer-1
+Project author: AHAPXICT · Agent: engineer-1
 Basis: real incidents from the 2026-08-12/13 remote deployment of
 node-1/my-lisp-1 and local swarm runs (events.log, swarm-mesh-v2.md
 playbook, this session's audits).

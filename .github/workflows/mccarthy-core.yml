@@ -6,11 +6,13 @@ on:
     paths:
       - "mccarthy-core/**"
       - "lib/domains/programs/**"
+      - "lib/compiler-nucleus*"
       - ".github/workflows/mccarthy-core.yml"
   pull_request:
     paths:
       - "mccarthy-core/**"
       - "lib/domains/programs/**"
+      - "lib/compiler-nucleus*"
       - ".github/workflows/mccarthy-core.yml"
   workflow_dispatch:
 
@@ -36,6 +38,14 @@ jobs:
             bash "$run" || { echo "::error::набір $name не пройшов"; fail=1; }
           done
           exit "$fail"
+
+      - name: Те саме ядро без системної бібліотеки (sens#6804), дві однакові збірки
+        run: |
+          bash mccarthy-core/linux/build.sh "$RUNNER_TEMP/k1"
+          bash mccarthy-core/linux/build.sh "$RUNNER_TEMP/k2"
+          cmp "$RUNNER_TEMP/k1" "$RUNNER_TEMP/k2"
+          file "$RUNNER_TEMP/k1" | grep -q "statically linked"
+          KERNEL="$RUNNER_TEMP/k1" bash mccarthy-core/tests/sens-ladder/run.sh
 
   windows:
     runs-on: windows-latest

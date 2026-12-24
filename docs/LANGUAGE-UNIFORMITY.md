@@ -1,7 +1,7 @@
 # LANGUAGE UNIFORMITY — однорідність мови
 
 **Статус:** пояснювальний документ (не контракт) · **Дата:** 2026-08-22
-**Автор:** Сакші (sākṣī, ox-alpha) · **Звʼязок:** [[PROPOSAL-FIRST-CLASS-BUILTINS]]
+**Автор проєкту:** AHAPXICT · **Агент:** Сакші (sākṣī, ox-alpha) · **Звʼязок:** [[PROPOSAL-FIRST-CLASS-BUILTINS]]
 
 ---
 

@@ -3,7 +3,7 @@
 
 **Status:** Accepted / Прийнято  
 **Date:** 2026-09-08  
-**Authority:** Volodymyr / Vova (Owner directive)  
+**Authority:** AHAPXICT (директива власника)  
 **Supersedes:** the 2026-09-06 Variant-A shadowing decision in `docs/research/canon-namespace-shadowing.md` for Canon 0+7 names only.
 
 ## 1. Decision / Рішення

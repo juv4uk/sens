@@ -110,6 +110,9 @@ jobs:
               tests/semantic/d8-core1-*.lisp|tests/semantic/d9-core1-*.lisp|tests/semantic/d10-core1-*.lisp|tests/semantic/d8-and-or-d9-fifth-laws.lisp)
                 # D8/D9/D10 Core1 witnesses execute definitions shipped by Core1.
                 binding_args=(--binding-source lib/core1.lisp);;
+              lib/si.lisp)
+                # SI reads its constants with Core1 list length; it cannot run alone.
+                binding_args=(--binding-source lib/core1.lisp);;
               tests/semantic/d10-core4-if-*.lisp)
                 # Core4 is the runtime profile; do not reload its root D10 definition.
                 profile_args=(--core4-runtime);;
@@ -128,6 +131,10 @@ jobs:
               tests/semantic/d9-d10-defined-functions-law.lisp)
                 # The D9 witness invokes real world functions, which Core4 does not bind itself.
                 binding_args=(--binding-source lib/world.lisp)
+                profile_args=(--core4-runtime);;
+              tests/semantic/yantra-execution-claim-laws.lisp)
+                # The claim laws run the real agent loop defined by lib/yantra.lisp.
+                binding_args=(--binding-source lib/yantra.lisp)
                 profile_args=(--core4-runtime);;
               tests/fixtures/wsm-fs-record-producer.lisp)
                 # The F6 witness calls the real filesystem functions. Mint it
@@ -167,8 +174,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git config user.name  "sens-mint-bot"
-          git config user.email "sens-mint-bot@users.noreply.github.com"
+          # Git records the human owner as author/committer; this workflow is
+          # only the execution mechanism and is not an authorship subject.
+          git config user.name  "juv4uk"
+          git config user.email "85576956+juv4uk@users.noreply.github.com"
 
           stage_physical_pairs() {
             # Штатний SENS/Zig карбує T5M і читабельну проєкцію разом.
@@ -245,6 +254,9 @@ jobs:
                   binding_args=(--binding-source lib/core1.lisp);;
                 tests/semantic/d8-core1-*.lisp|tests/semantic/d9-core1-*.lisp|tests/semantic/d10-core1-*.lisp|tests/semantic/d8-and-or-d9-fifth-laws.lisp)
                   binding_args=(--binding-source lib/core1.lisp);;
+                lib/si.lisp)
+                  # SI reads its constants with Core1 list length; it cannot run alone.
+                  binding_args=(--binding-source lib/core1.lisp);;
                 tests/semantic/d10-core4-if-*.lisp)
                   # Core4 is the runtime profile; do not reload its root D10 definition.
                   profile_args=(--core4-runtime);;
@@ -259,6 +271,10 @@ jobs:
                 tests/integration/core1/reject-core1-list-as-function.lisp)
                   binding_args=(--binding-source lib/core1.lisp)
                   expected_error='D4:0000 застосувати: D7 1101100 не має допущеного механізму виклику';;
+                tests/semantic/yantra-execution-claim-laws.lisp)
+                  # The claim laws run the real agent loop defined by lib/yantra.lisp.
+                  binding_args=(--binding-source lib/yantra.lisp)
+                  profile_args=(--core4-runtime);;
                 tests/fixtures/wsm-fs-record-producer.lisp)
                   binding_args=(--binding-source lib/persistent-map.lisp --binding-source lib/world.lisp --binding-source lib/content-store.lisp --binding-source lib/lisp-fs.lisp)
                   profile_args=(--core4-runtime);;

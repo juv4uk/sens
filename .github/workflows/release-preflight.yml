@@ -57,7 +57,7 @@ jobs:
           echo "RELEASE_PREFLIGHT_EXACT_SHA=$actual"
       - uses: ./.github/actions/install-zig
 
-      - name: Перевірка — жодних чужомовних runners у коридорі
+      - name: Мовний облік — дозволені всі мови
         shell: bash
         run: bash scripts/check-sens-only-semantic-tests.sh
 
@@ -104,8 +104,8 @@ jobs:
         if: ${{ always() && inputs.full }}
         run: cargo clippy --locked --workspace -- -D warnings
 
-      - name: "Дозволені мови + острови: SENS/Rust/Zig/Guile/C/Assembler; Common Lisp/Prolog/CLIPS/Datalog"
-        id: native_language_policy
+      - name: "Релізний workflow не карбує контрольних сум"
+        id: no_digest_minting
         if: always()
         shell: bash
         run: |
@@ -113,18 +113,18 @@ jobs:
           workflow_source="$(
             awk '
               /^      - name: Мовна межа/ { skip = 1 }
-              /^      - name: \"?(Мовна політика|Дозволені мови)/ { skip = 1 }
+              /^      - name: \"?Релізний workflow/ { skip = 1 }
               /^      - name:/ {
-                if ($0 !~ /Мовна межа|Мовна політика|Дозволені мови/) skip = 0
+                if ($0 !~ /Мовна межа|Релізний workflow/) skip = 0
               }
               !skip { print }
             ' .github/workflows/release-preflight.yml
           )"
-          if grep -nEi 'PYTHON_TOOL|python[[:space:]]+-c|python3[[:space:]]+-c|import[[:space:]]+json|[[:space:]]sha256sum|pytest[[:space:]]' <<< "$workflow_source"; then
-            echo "::error title=RELEASE_BLOCKED::активний workflow містить заборонений сторонній виконавець"
+          if grep -nEi '[[:space:]]sha256sum' <<< "$workflow_source"; then
+            echo "::error title=RELEASE_BLOCKED::активний workflow карбує контрольну суму"
             exit 1
           fi
-          echo "RELEASE_NATIVE_LANGUAGE_POLICY=PASS semantic_authority=SENS mechanisms=Rust,Zig,Guile,C,Assembler islands=CommonLisp,Prolog,CLIPS,Datalog island_role=execution_witness_only"
+          echo "RELEASE_DIGEST_GUARD=PASS languages=ANY"
 
 
   linux-release-abi:

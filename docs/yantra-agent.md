@@ -3,7 +3,7 @@
 > A minimal evidence-aware coding agent whose control logic lives entirely in SENS.
 > The host boundary is one generic primitive; everything else is `.lisp`.
 
-Yantra is Volodymyr's own SENS agent implementation. Its identity and
+Yantra is AHAPXICT's own SENS agent implementation. Its identity and
 architecture are defined by this repository's code and evidence contract.
 
 Українська версія: [`yantra-agent.uk.md`](yantra-agent.uk.md).
@@ -42,6 +42,11 @@ execution. `valid-final?` refuses to finish any turn whose text claims
 execution ("ran", "executed", "виконав", …) unless the conversation
 already contains at least one real tool-result message. Such replies get
 a system nudge and the loop continues instead of completing.
+
+The wording check is only a prefilter with a bounded word list. It skips
+negations ("not executed") and may miss an unusual phrase. A completed result
+therefore also carries `слід-виконання?`, computed from the message structure:
+whether the turn's own tool results directly precede the reply.
 
 ## Turn loop
 

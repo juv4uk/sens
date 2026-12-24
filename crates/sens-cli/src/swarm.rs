@@ -10,8 +10,8 @@ use sens::{
 use std::io::{self, BufRead, BufReader, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::process;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -42,10 +42,17 @@ fn read_request_frame(
     reader: &mut BufReader<TcpStream>,
     limit: usize,
     deadline: Instant,
+    asked_to_yield: &AtomicBool,
 ) -> io::Result<RequestFrame> {
     let mut bytes = Vec::with_capacity(limit.min(4096));
     let mut too_large = false;
     loop {
+        if asked_to_yield.load(Ordering::Acquire) {
+            return Err(io::Error::new(
+                io::ErrorKind::ConnectionAborted,
+                "silent peer yielded its place",
+            ));
+        }
         // Absolute deadline: trickling bytes cannot keep a worker indefinitely.
         let remaining = deadline
             .checked_duration_since(Instant::now())
@@ -53,17 +60,23 @@ fn read_request_frame(
             .ok_or_else(|| {
                 io::Error::new(io::ErrorKind::TimedOut, "TCP frame deadline exceeded")
             })?;
-        reader.get_ref().set_read_timeout(Some(remaining))?;
-        let chunk = reader.fill_buf().map_err(|error| {
-            if matches!(
-                error.kind(),
-                io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
-            ) {
-                io::Error::new(io::ErrorKind::TimedOut, "TCP frame deadline exceeded")
-            } else {
-                error
+        // Короткі відтинки: закриття сокета з іншого потоку не на кожній системі
+        // будить читача, тому він сам перевіряє прохання поступитися.
+        reader
+            .get_ref()
+            .set_read_timeout(Some(remaining.min(ORACLE_YIELD_POLL)))?;
+        let chunk = match reader.fill_buf() {
+            Ok(chunk) => chunk,
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                ) =>
+            {
+                continue
             }
-        })?;
+            Err(error) => return Err(error),
+        };
         if chunk.is_empty() {
             return Ok(if too_large {
                 RequestFrame::TooLarge
@@ -555,6 +568,12 @@ fn error_kind_symbol(kind: &ErrorKind) -> &'static str {
 const MAX_ORACLE_CONNECTIONS: usize = 8;
 const ORACLE_REQUEST_DEADLINE: Duration = Duration::from_secs(60);
 const ORACLE_WRITE_TIMEOUT: Duration = Duration::from_secs(10);
+/// За повної зали мовчазний гість поступається місцем після цього часу.
+const ORACLE_SILENCE_GRACE: Duration = Duration::from_secs(2);
+/// Скільки чекаємо, доки звільнений робітник віддасть місце.
+const ORACLE_SLOT_HANDOVER: Duration = Duration::from_secs(1);
+/// Як часто мовчазний робітник дивиться, чи не просять його поступитися.
+const ORACLE_YIELD_POLL: Duration = Duration::from_millis(250);
 
 /// Session admission token automatically released at worker exit or panic.
 struct OracleConnectionSlot {
@@ -587,6 +606,68 @@ impl Drop for OracleConnectionSlot {
     }
 }
 
+/// Гості, від яких сервер саме чекає запиту. Хто виконує запит, того тут немає,
+/// тому зайняту роботою сесію ніколи не перервемо.
+#[derive(Default)]
+struct SilentPeers {
+    waiting: Mutex<Vec<(Instant, Arc<AtomicBool>)>>,
+}
+impl SilentPeers {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Vec<(Instant, Arc<AtomicBool>)>> {
+        self.waiting
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn enter(&self, silent_since: Instant) -> Arc<AtomicBool> {
+        let asked = Arc::new(AtomicBool::new(false));
+        self.lock().push((silent_since, Arc::clone(&asked)));
+        asked
+    }
+
+    fn leave(&self, asked: &Arc<AtomicBool>) {
+        self.lock().retain(|(_, other)| !Arc::ptr_eq(other, asked));
+    }
+
+    /// Просить поступитися того, хто мовчить найдовше й довше за `grace`.
+    fn ask_longest_to_yield(&self, grace: Duration) -> bool {
+        let mut waiting = self.lock();
+        let Some(index) = waiting
+            .iter()
+            .enumerate()
+            .filter(|(_, (since, _))| since.elapsed() >= grace)
+            .min_by_key(|(_, (since, _))| *since)
+            .map(|(index, _)| index)
+        else {
+            return false;
+        };
+        let (_, asked) = waiting.swap_remove(index);
+        asked.store(true, Ordering::Release);
+        true
+    }
+}
+
+/// Місце для нового гостя: вільне або звільнене найдовшим мовчуном.
+fn admit_oracle_peer(
+    active: &Arc<AtomicUsize>,
+    silent: &SilentPeers,
+) -> Option<OracleConnectionSlot> {
+    if let Some(slot) = OracleConnectionSlot::acquire(active, MAX_ORACLE_CONNECTIONS) {
+        return Some(slot);
+    }
+    if !silent.ask_longest_to_yield(ORACLE_SILENCE_GRACE) {
+        return None;
+    }
+    let deadline = Instant::now() + ORACLE_SLOT_HANDOVER;
+    while Instant::now() < deadline {
+        if let Some(slot) = OracleConnectionSlot::acquire(active, MAX_ORACLE_CONNECTIONS) {
+            return Some(slot);
+        }
+        thread::sleep(Duration::from_millis(5));
+    }
+    None
+}
+
 pub(crate) fn run_tcp_repl_sexpr(
     port: u16,
     allowed: Vec<String>,
@@ -608,6 +689,7 @@ pub(crate) fn run_tcp_repl_sexpr(
 
     let allowed = Arc::new(allowed);
     let active = Arc::new(AtomicUsize::new(0));
+    let silent = Arc::new(SilentPeers::default());
 
     for stream in listener.incoming() {
         let stream = match stream {
@@ -615,12 +697,13 @@ pub(crate) fn run_tcp_repl_sexpr(
             Err(_) => continue,
         };
         // Reject before allocating a worker or its 256 MiB stack.
-        let Some(slot) = OracleConnectionSlot::acquire(&active, MAX_ORACLE_CONNECTIONS) else {
+        let Some(slot) = admit_oracle_peer(&active, &silent) else {
             eprintln!("SENS oracle: {MAX_ORACLE_CONNECTIONS} concurrent sessions; refusing peer");
             let _ = stream.shutdown(std::net::Shutdown::Both);
             continue;
         };
         let allowed = Arc::clone(&allowed);
+        let silent = Arc::clone(&silent);
         // Deep sens recursion (e.g. (fact 1000)) consumes native stack
         // through the tree-walking evaluator; the default 2 MiB thread
         // stack overflowed and ABORTED the whole shared oracle process
@@ -630,7 +713,7 @@ pub(crate) fn run_tcp_repl_sexpr(
             .stack_size(256 * 1024 * 1024)
             .spawn(move || {
                 let _slot = slot;
-                handle_sexpr_connection(stream, &allowed, contract_major, contract_minor);
+                handle_sexpr_connection(stream, &allowed, contract_major, contract_minor, &silent);
             })
         {
             // Failed spawn drops the closure and its admission token.
@@ -644,8 +727,11 @@ fn handle_sexpr_connection(
     allowed: &[String],
     contract_major: f64,
     contract_minor: f64,
+    silent: &SilentPeers,
 ) {
     const MAX_REQUEST_LINE_BYTES: usize = 256 * 1024;
+    // До першого запиту мовчання рахуємо від дверей: підготовка сеансу його не скидає.
+    let mut arrived = Some(Instant::now());
     let contract_version = Value::list([
         Value::Number(contract_major, Exactness::Exact),
         Value::Number(contract_minor, Exactness::Exact),
@@ -716,13 +802,23 @@ fn handle_sexpr_connection(
     let mut reader = BufReader::new(reader_stream);
     loop {
         let deadline = Instant::now() + ORACLE_REQUEST_DEADLINE;
-        let frame = match read_request_frame(&mut reader, MAX_REQUEST_LINE_BYTES, deadline) {
+        let asked = silent.enter(arrived.take().unwrap_or_else(Instant::now));
+        let received = read_request_frame(&mut reader, MAX_REQUEST_LINE_BYTES, deadline, &asked);
+        silent.leave(&asked);
+        let frame = match received {
             Ok(frame) => frame,
             Err(error) => {
                 let (kind, message) = if error.kind() == io::ErrorKind::TimedOut {
                     (
                         "request-timeout",
                         "request frame deadline exceeded".to_string(),
+                    )
+                } else if error.kind() == io::ErrorKind::ConnectionAborted
+                    && asked.load(Ordering::Acquire)
+                {
+                    (
+                        "silent-peer-yielded",
+                        "server is full; the longest silent peer yields its place".to_string(),
                     )
                 } else {
                     (

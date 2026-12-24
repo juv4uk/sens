@@ -15,7 +15,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo run --locked --release --quiet -p sens --example two_codec_small_programs -- --self-test
+          cargo run --locked --release --quiet -p sens-cli --features rust-t5-reference --example two_codec_small_programs -- --self-test
       - name: Verify selection on ALL real Git-tracked canonical physical files
         shell: bash
         run: |
@@ -24,7 +24,7 @@ jobs:
             echo "# sha=$GITHUB_SHA"
             echo "# rustc=$(rustc --version)"
             echo "# cpu=$(grep -m1 'model name' /proc/cpuinfo || true)"
-            cargo run --locked --release --quiet -p sens --example two_codec_small_programs -- --report
+            cargo run --locked --release --quiet -p sens-cli --features rust-t5-reference --example two_codec_small_programs -- --report
           } | tee "$RUNNER_TEMP/two-codec-real-files.tsv"
           awk -F '\t' '
             $3 == "F3" && $5 == ".senc" && $4 < $2 { f3++ }
@@ -35,15 +35,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo run --locked --release --quiet -p sens --example two_codec_small_programs -- --convert \
+          cargo run --locked --release --quiet -p sens-cli --features rust-t5-reference --example two_codec_small_programs -- --convert \
             tests/fixtures/migration-quote-cohort/quote-legacy.sens "$RUNNER_TEMP/short"
           test -s "$RUNNER_TEMP/short.senc"
           test "$(od -An -tx1 -N1 "$RUNNER_TEMP/short.senc" | tr -d ' \n')" = f3
-          cargo run --locked --release --quiet -p sens --example two_codec_small_programs -- --convert \
+          cargo run --locked --release --quiet -p sens-cli --features rust-t5-reference --example two_codec_small_programs -- --convert \
             tests/fixtures/core1-domain-canary/second.sens "$RUNNER_TEMP/large"
           cmp tests/fixtures/core1-domain-canary/second.sens "$RUNNER_TEMP/large.sens"
           # Never silently clobber the already written output file.
-          if cargo run --locked --release --quiet -p sens --example two_codec_small_programs -- --convert \
+          if cargo run --locked --release --quiet -p sens-cli --features rust-t5-reference --example two_codec_small_programs -- --convert \
               tests/fixtures/core1-domain-canary/second.sens "$RUNNER_TEMP/large"; then
             echo "TWO_CODEC_BLOCKED: existing output was overwritten" >&2
             exit 1

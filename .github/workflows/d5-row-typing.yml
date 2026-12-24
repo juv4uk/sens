@@ -1,4 +1,4 @@
-name: "D5 row typing — excluded by Rust/Zig/SENS language policy"
+name: D5 historical semantic typing guard
 
 on:
   workflow_dispatch:
@@ -7,12 +7,19 @@ permissions:
   contents: read
 
 jobs:
-  policy-exclusion:
-    name: Foreign-language tests/research excluded (NOT_VERIFIED)
+  typing:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Record exclusion without asserting an outcome
+      - uses: actions/checkout@v5
+      - name: Validate historical occupancy vs semantic residency
         run: |
-          echo "FOREIGN_LANGUAGE_TEST=EXCLUDED_BY_POLICY"
-          echo "NATIVE_EQUIVALENT=NOT_VERIFIED"
-          echo "NO_PASS_CLAIM=MADE"
+          rm -rf /tmp/d5-row-typing
+          python3 benchmarks/d5-row-typing/validate.py \
+            --out /tmp/d5-row-typing/result.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d5-row-typing
+          path: /tmp/d5-row-typing/
+          retention-days: 14

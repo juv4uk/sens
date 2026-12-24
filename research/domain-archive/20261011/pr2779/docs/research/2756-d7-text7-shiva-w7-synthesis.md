@@ -1,7 +1,7 @@
 # Synthesis of Domain 7: Text7 Sound Atoms and Shiva-sutras on W7 Dense Bitstream
 
 **Status:** RATIFIED (OD-008, 2026-10-03)
-**Authority:** Owner Directive by Volodymyr (@juv4uk):
+**Authority:** Owner Directive by AHAPXICT (@juv4uk):
 *«Text7 + Шива-сутри на базі W7 — це справжній прорив: мова перестає бути текстовим файлом і стає двійковим звуком, де кожен біт має сенс, а кожні 7 біт — це неподільний атом живого людського мовлення. - бери»*
 **Domain:** Core D7 (Logical Width: 7 bits, 128 states)
 **Sibling Documentation:** [Українська версія (Ukrainian)](2756-d7-text7-shiva-w7-synthesis.uk.md)

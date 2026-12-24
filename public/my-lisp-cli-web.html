@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0b1022" />
-    <meta name="description" content="my-lisp CLI in the browser — no install needed · my-lisp CLI у браузері — без встановлення · my-lisp-CLI im Browser — keine Installation nötig" />
-    <title>my-lisp-cli (Web)</title>
+    <meta name="description" content="SENS у переглядачі, без встановлення · SENS in the browser, no install needed · SENS im Browser, keine Installation nötig" />
+    <title>SENS у переглядачі</title>
     <style>
       :root {
         color-scheme: dark;
@@ -80,15 +80,15 @@
   <body>
     <div id="shell">
       <header>
-        <h1>my-lisp-cli · Web</h1>
+        <h1>SENS</h1>
+        <p>Маленька мова, що вирощує себе, прямо в переглядачі, без встановлення.</p>
         <p>A small language that grows itself, running in your browser — no install needed.</p>
-        <p>Маленька мова, що вирощує себе, прямо в браузері — без встановлення.</p>
         <p>Eine kleine Sprache, die sich selbst wachsen lässt — im Browser, ohne Installation.</p>
       </header>
       <div id="log"></div>
       <div id="input-row">
-        <span id="prompt">my-lisp&gt;</span>
-        <input id="input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" disabled placeholder="Loading my-lisp WASM…" />
+        <span id="prompt">sens&gt;</span>
+        <input id="input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" disabled placeholder="Завантажую SENS…" />
       </div>
     </div>
 
@@ -96,15 +96,15 @@
          so scripts/make-portable-web.mjs can embed the WASM binary into a standalone HTML file. -->
     <script src="./wasm-loader.js"></script>
     <script>
-      // The WASM `evaluate()` call keeps a persistent session: crates/my-lisp-wasm
+      // The WASM `evaluate()` call keeps a persistent session: crates/sens-wasm
       // holds a thread_local Session across calls and preloads lib/core.my.fasl on
-      // first use (see crates/my-lisp-wasm/src/lib.rs), so the standard library is
+      // first use (see crates/sens-wasm/src/lib.rs), so the standard library is
       // available from the first line and definitions survive between lines. Each
       // submitted line is therefore evaluated exactly once, directly into that
       // session — no committed-buffer replay is needed or wanted.
-      // WASM-виклик `evaluate()` тримає сталу сесію: crates/my-lisp-wasm зберігає
+      // WASM-виклик `evaluate()` тримає сталу сесію: crates/sens-wasm зберігає
       // thread_local Session між викликами та підвантажує lib/core.my.fasl при
-      // першому використанні (див. crates/my-lisp-wasm/src/lib.rs), тож стандартна
+      // першому використанні (див. crates/sens-wasm/src/lib.rs), тож стандартна
       // бібліотека доступна з першого рядка, а визначення живуть між рядками.
       // Кожен введений рядок обчислюється рівно один раз, просто в цю сесію —
       // переобчислення всього буфера не потрібне й не бажане.
@@ -124,7 +124,7 @@
       }
 
       function updatePrompt() {
-        promptEl.textContent = `my-lisp[${currentSurface}]>`;
+        promptEl.textContent = `sens[${currentSurface}]>`;
       }
 
       function handleMetaCommand(line, wasmModule) {
@@ -159,7 +159,7 @@
         try {
           wasmModule = await window.loadMyLispWasm();
         } catch (error) {
-          printLine("Error: could not load the my-lisp WASM module: " + error, "line-error");
+          printLine("Не вдалося завантажити SENS: " + error, "line-error");
           return;
         }
 
@@ -169,12 +169,12 @@
           printLine("Помилка запуску повної української поверхні: " + String(error), "line-error");
         }
         updatePrompt();
-        printLine("my-lisp-cli · Web — українська поверхня над тим самим семантичним ядром.", "line-system");
+        printLine("Спробуй: (+ 1/3 1/6), а тоді (визначити квадрат (функція (х) (* х х))) і (квадрат 12)", "line-system");
         printLine("Змінити: :мова ук | укр | en | sa | core · допомога: :допомога · Ctrl-L очищає екран.", "line-system");
         printLine("", "line-system");
 
         inputEl.disabled = false;
-        inputEl.placeholder = "(атом? 'мама)";
+        inputEl.placeholder = "(+ 1/3 1/6)";
         inputEl.focus();
 
         inputEl.addEventListener("keydown", (event) => {
@@ -209,12 +209,12 @@
         inputEl.value = "";
         history.push(line);
         historyIndex = -1;
-        printLine(`my-lisp[${currentSurface}]> ${line}`, "line-input");
+        printLine(`sens[${currentSurface}]> ${line}`, "line-input");
 
         if (handleMetaCommand(line, wasmModule)) return;
 
         try {
-          const evaluation = wasmModule.evaluate(line, "my-lisp");
+          const evaluation = wasmModule.evaluate(line, "sens");
           for (const out of evaluation.output || []) {
             printLine(out, "line-value");
           }
@@ -223,7 +223,7 @@
           // no JS-side bookkeeping to stay out of a replayed history.
         } catch (error) {
           const message = error && error.message ? error.message : String(error);
-          printLine(currentSurface === "ук" ? message : "Error: " + message, "line-error");
+          printLine(currentSurface.startsWith("ук") ? message : "Error: " + message, "line-error");
         }
       }
 

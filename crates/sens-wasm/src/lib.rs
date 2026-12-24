@@ -24,7 +24,6 @@ const SURFACE_PREREQUISITES: &[(&str, Option<u32>)] = &[
 
 const UK_SURFACE_ASSET: u32 = 7;
 const UKR_SURFACE_ASSET: u32 = 8;
-const SA_SURFACE_ASSET: u32 = 9;
 
 unsafe extern "C" {
     fn sens_wasm_source_asset_len(asset: u32) -> usize;
@@ -142,10 +141,9 @@ fn build_surface_layer(base: &Environment, surface: WebSurface) -> Result<Enviro
         let (name, asset) = match surface {
             WebSurface::Ukrainian => ("uk.lisp", UK_SURFACE_ASSET),
             WebSurface::UkrainianFull => ("ukr.lisp", UKR_SURFACE_ASSET),
-            WebSurface::Sanskrit => ("sa.lisp", SA_SURFACE_ASSET),
-            WebSurface::Core | WebSurface::English => {
-            unreachable!("web surface resolves only Ukrainian or Sanskrit before this match")
-        }
+            // sa.lisp досі має застарілі імена, яких ядро вже не знає. Як і в
+            // командній версії, санскритські назви беремо з чинних таблиць.
+            WebSurface::Sanskrit | WebSurface::Core | WebSurface::English => return Ok(layer),
         };
         let source = source_asset(asset)?;
         eval_program(&source, &mut session)
@@ -248,14 +246,86 @@ fn session_with_core() -> Result<Session, String> {
 
 #[wasm_bindgen]
 pub fn evaluate(source: &str, mode: JsValue) -> Result<JsValue, JsValue> {
-    init_if_needed().map_err(|error| JsValue::from_str(&error))?;
-
-    let mode_str = mode.as_string().unwrap_or_default();
-    let source_mode = if mode_str == "markdown" {
+    let source_mode = if mode.as_string().as_deref() == Some("markdown") {
         SourceMode::Literate
     } else {
         SourceMode::PureLisp
     };
+    let evaluation =
+        evaluate_impl(source, source_mode).map_err(|error| JsValue::from_str(&error))?;
+    serde_wasm_bindgen::to_value(&evaluation).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+/// Знаки `+` і `-` у таблицях мають по два мешканці: Д5 «додати»/«відняти»
+/// і Д6 «найбільше»/«найменше». Точний покажчик на такій двозначності мовчить,
+/// тож виклик ішов застарілим шляхом і не мав механізму. Командна версія
+/// обирає дію Д5; тут те саме правило. Решту двозначних знаків не чіпаємо.
+/// Дані під `як-є` та імена параметрів лишаються, як написані.
+fn project_table_names(expression: &sens::Expr, environment: &Environment) -> sens::Expr {
+    use sens::ExprKind;
+
+    let kind = match &expression.kind {
+        // «так» і «ні» — значення Д1, як у командній версії.
+        ExprKind::Symbol(name)
+            if matches!(name.as_ref(), "так" | "ні") && environment.get(name).is_none() =>
+        {
+            let bit = if name.as_ref() == "так" { "1" } else { "0" };
+            match sens::parse_binary_source_words(bit)
+                .ok()
+                .and_then(|words| words.into_iter().next())
+            {
+                Some(word) => {
+                    ExprKind::DomainIdentity(sens::DomainIdentity::from_source_word(word.word))
+                }
+                None => return expression.clone(),
+            }
+        }
+        ExprKind::Symbol(name) if environment.get(name).is_none() => {
+            let action = match name.as_ref() {
+                "+" => "додати",
+                "-" => "відняти",
+                _ => return expression.clone(),
+            };
+            match sens::semantic_registry_export::exact_uk_callable_for_source_head(action) {
+                Some(identity) => ExprKind::DomainIdentity(identity),
+                None => return expression.clone(),
+            }
+        }
+        ExprKind::List(items) => {
+            let head = items.first().and_then(|item| match &item.kind {
+                ExprKind::Symbol(name) => Some(name.as_ref()),
+                _ => None,
+            });
+            if matches!(head, Some("як-є" | "quote" | "'")) {
+                return expression.clone();
+            }
+            let parameters = matches!(head, Some("функція" | "lambda"));
+            ExprKind::List(
+                items
+                    .iter()
+                    .enumerate()
+                    .map(|(index, item)| {
+                        if parameters && index == 1 {
+                            item.clone()
+                        } else {
+                            project_table_names(item, environment)
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .into(),
+            )
+        }
+        _ => return expression.clone(),
+    };
+    sens::Expr {
+        kind,
+        span: expression.span,
+    }
+}
+
+/// Той самий шлях, що й у переглядачі, але без JsValue: його перевіряють звичайні тести.
+fn evaluate_impl(source: &str, source_mode: SourceMode) -> Result<Evaluation, String> {
+    init_if_needed()?;
 
     SESSION.with(|slot| {
         let mut guard = slot.borrow_mut();
@@ -264,78 +334,50 @@ pub fn evaluate(source: &str, mode: JsValue) -> Result<JsValue, JsValue> {
         // projection into exact D24+ values. This happens before lowering for
         // both ordinary .lisp and fenced Markdown code, with original spans
         // restored for diagnostics. D1-D10 identities are never promoted.
-        let (result, forms) = if matches!(
-            state.surface,
-            WebSurface::Ukrainian | WebSurface::UkrainianFull
-        ) {
-            let (code, offset_maps) =
-                sens_literate::extract_code(source, source_mode == SourceMode::Literate);
-            if source_mode == SourceMode::Literate && offset_maps.is_empty() {
-                (
-                    sens::EvalResult {
-                        value: sens::Value::Nil,
-                        output: vec!["No sens code blocks found in markdown document.".to_string()],
-                    },
-                    vec![],
-                )
-            } else {
-                let parsed = sens::parse(&code).map_err(|error| {
-                    let error = remap_literate_error(error, &offset_maps);
-                    JsValue::from_str(&render_error_for_presentation(
-                        &error,
-                        source,
-                        state.surface.presentation(),
-                    ))
-                })?;
-                let projected =
-                    sens::source_projection::project_ukr_decimal_integer_literals(&parsed, &code)
-                        .map_err(|error| {
-                        let error = remap_literate_error(error, &offset_maps);
-                        JsValue::from_str(&render_error_for_presentation(
-                            &error,
-                            source,
-                            state.surface.presentation(),
-                        ))
-                    })?;
-                sens::load_core_library(&mut state.session).map_err(|error| {
-                    let error = remap_literate_error(error, &offset_maps);
-                    JsValue::from_str(&render_error_for_presentation(
-                        &error,
-                        source,
-                        state.surface.presentation(),
-                    ))
-                })?;
-                let result = sens::eval_parsed_expressions(&projected, &mut state.session)
-                    .map_err(|error| {
-                        let error = remap_literate_error(error, &offset_maps);
-                        JsValue::from_str(&render_error_for_presentation(
-                            &error,
-                            source,
-                            state.surface.presentation(),
-                        ))
-                    })?;
-                (result, projected)
-            }
-        } else {
-            sens_literate::eval_literate(source, source_mode, &mut state.session).map_err(
-                |error| {
-                    JsValue::from_str(&render_error_for_presentation(
-                        &error,
-                        source,
-                        state.surface.presentation(),
-                    ))
+        let presentation = state.surface.presentation();
+        let (code, offset_maps) =
+            sens_literate::extract_code(source, source_mode == SourceMode::Literate);
+        let render = |error| {
+            let error = remap_literate_error(error, &offset_maps);
+            render_error_for_presentation(&error, source, presentation)
+        };
+        let (result, forms) = if source_mode == SourceMode::Literate && offset_maps.is_empty() {
+            (
+                sens::EvalResult {
+                    value: sens::Value::Nil,
+                    output: vec!["No sens code blocks found in markdown document.".to_string()],
                 },
-            )?
+                vec![],
+            )
+        } else {
+            let parsed = sens::parse(&code).map_err(render)?;
+            let forms = if matches!(
+                state.surface,
+                WebSurface::Ukrainian | WebSurface::UkrainianFull
+            ) {
+                sens::source_projection::project_ukr_decimal_integer_literals(&parsed, &code)
+                    .map_err(render)?
+            } else {
+                parsed
+            };
+            let forms: Vec<sens::Expr> = forms
+                .iter()
+                .map(|form| project_table_names(form, &state.session.environment))
+                .collect();
+            // Ядро вже завантажене в кореневий кадр (`session_with_core`).
+            // Вдруге тут не можна: сесія працює в дочірньому кадрі, а точні
+            // визначення ядра приймає лише кореневий.
+            let result =
+                sens::eval_parsed_expressions(&forms, &mut state.session).map_err(render)?;
+            (result, forms)
         };
 
-        let evaluation = Evaluation {
-            value: render_value_for_presentation(&result.value, state.surface.presentation()),
+        Ok(Evaluation {
+            value: render_value_for_presentation(&result.value, presentation),
             output: result.output,
             ast: format!("{forms:#?}"),
             engine: "sens · WASM".to_string(),
-        };
-
-        serde_wasm_bindgen::to_value(&evaluation).map_err(|e| JsValue::from_str(&e.to_string()))
+        })
     })
 }
 
@@ -451,7 +493,65 @@ fn diagnose_impl_with_presentation(
 
 #[cfg(test)]
 mod tests {
-    use super::{session_with_core, WebSession};
+    use super::{evaluate_impl, reset_session, session_with_core, set_surface_impl, WebSession};
+    use sens_literate::SourceMode;
+
+    fn shown(source: &str) -> String {
+        evaluate_impl(source, SourceMode::PureLisp)
+            .map(|evaluation| evaluation.value)
+            .unwrap_or_else(|error| format!("ПОМИЛКА: {error}"))
+    }
+
+    /// Перше, що пише гість у переглядачі: дії з числами мають той самий
+    /// вислід, що й у командній версії.
+    #[test]
+    fn browser_surface_computes_exact_arithmetic() {
+        reset_session();
+        let cases = [
+            ("(+ 1 2)", "3"),
+            ("(+ 1/3 1/6)", "1/2"),
+            ("(- 10 4)", "6"),
+            ("(* 123456789 987654321)", "121932631112635269"),
+            ("(/ 1 3)", "1/3"),
+            ("(- 5)", "-5"),
+            ("(+ (* 2 3) (- 10 4))", "12"),
+            ("((функція (дія) (дія 1 2)) +)", "3"),
+            ("(перше (як-є (+ 1 2)))", "+"),
+            ("(найбільше 1 2)", "2"),
+            ("(більше? 3 2)", "так"),
+            ("(менше? 3 2)", "ні"),
+            ("(якщо так 1 2)", "1"),
+            ("(якщо ні 1 2)", "2"),
+            ("(якщо (більше? 3 2) 1 2)", "1"),
+            ("(за-умовою (ні 1) (так 2))", "2"),
+            ("(перше (як-є (так)))", "так"),
+            ("(тотожне? 1 1)", "так"),
+            ("(= ((а 2)) (+ а 1))", "3"),
+            ("(визначити квадрат (функція (х) (* х х)))", "<функція>"),
+            ("(квадрат 12)", "144"),
+            ("(нехай ((а 2)) (* а а))", "4"),
+            ("(перше (список 1 2 3))", "1"),
+        ];
+        let failed: Vec<String> = cases
+            .iter()
+            .map(|(source, expected)| (source, expected, shown(source)))
+            .filter(|(_, expected, actual)| actual != *expected)
+            .map(|(source, expected, actual)| {
+                format!("{source}: чекали {expected}, маємо {actual}")
+            })
+            .collect();
+        assert!(failed.is_empty(), "{}", failed.join("\n"));
+    }
+
+    #[test]
+    fn arithmetic_survives_switching_the_surface() {
+        reset_session();
+        for surface in ["ук", "en", "sa", "core"] {
+            set_surface_impl(surface).expect("surface switches");
+            set_surface_impl("укр").expect("surface switches back");
+            assert_eq!(shown("(+ 1 2)"), "3", "після поверхні {surface}");
+        }
+    }
 
     #[test]
     fn initial_full_ukrainian_surface_bootstraps_time_before_child_frame() {

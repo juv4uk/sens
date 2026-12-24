@@ -394,8 +394,8 @@
        (unknown-route ask-agent))
      (reference
        (topic licenses)
-       (summary "Licensing architecture: all 20 owned repositories released under VOLNOST plain-philosophy license; upstream forks and third-party code strictly preserve their original licenses without rewriting git history | Ліцензійна архітектура: всі 20 власних робіт переведено на ліцензію ВОЛЬНІСТЬ (проста філософія співжиття з твором); сторонні форки та код зберігають власні ліцензії без переписування історії Git")
-       (authority (../ecosystem/docs/policy/LICENSE-MATRIX.md ../ecosystem/docs/policy/REPOSITORIES-LICENSE-AUDIT.md LICENSE ../GitHub/pravda/VOLNOST.md))
+       (summary "Licensing architecture: all 20 owned repositories released under VOLNOSTI; upstream forks and third-party code strictly preserve their original licenses without rewriting git history | Ліцензійна архітектура: всі 20 власних робіт переведено на ВОЛЬНОСТІ (проста філософія співжиття з твором); сторонні форки та код зберігають власні ліцензії без переписування історії Git")
+       (authority (../ecosystem/docs/policy/LICENSE-MATRIX.md ../ecosystem/docs/policy/REPOSITORIES-LICENSE-AUDIT.md LICENSE ../GitHub/pravda/VOLNOSTI.md))
        (how-to (check-provenance-audit-before-edit preserve-upstream-and-third-party-notices adopt-volnost-for-owned-repos-only do-not-rewrite-git-history))
        (verify (provenance-verified license-file-volnost readme-link-updated notices-preserved))
        (lifecycle current-contract)
@@ -691,7 +691,7 @@
         (unknown-route ask-agent))
       (reference
         (topic author-mind-model-and-epistemic-principles)
-        (summary "Model of Volodymyr's (Waldemar's) thought, core epistemic axioms, external observer rule, zero-dependency philosophy, and cross-project invariants | Модель мислення Володимира (Вальдемара), базові епістемічні аксіоми, правило зовнішнього спостерігача, філософія zero-dependency та інваріанти проєктів")
+        (summary "Model of AHAPXICT's thought, core epistemic axioms, external observer rule, zero-dependency philosophy, and cross-project invariants | Модель мислення AHAPXICT, базові епістемічні аксіоми, правило зовнішнього спостерігача, філософія zero-dependency та інваріанти проєктів")
         (authority (../ecosystem/memory/OWNER-PROFILE.md ../ecosystem/memory/CORE-RULE-honesty-over-beauty.md ../ecosystem/memory/author-mind-model-reconstruction.md))
         (how-to (read-owner-profile verify-against-live-evidence external-witness-always honesty-over-beauty reject-teleology-and-overclaims))
         (verify (live-evidence-over-memory hostile-review-passed no-sycophancy-confirmed))
@@ -701,7 +701,7 @@
       (reference
         (topic owner-primary-voice-locations)
         (summary "Where the owner's own words live (primary voice) vs agent-authored reconstructions (secondary), and the epistemic rules for quoting them | Де лежить первинний голос власника (власні слова) на противагу агентським реконструкціям (secondary), і правила цитування")
-        (authority (../ecosystem/docs/correspondence/volodymyr-nil-empty-list-own-words-2026-09-02.md ../ecosystem/runs/2026-09-05-author-understanding/README.md ./Розуміння Володимира.md))
+        (authority (../ecosystem/docs/correspondence/volodymyr-nil-empty-list-own-words-2026-09-02.md ../ecosystem/runs/2026-09-05-author-understanding/README.md ../ecosystem/docs/correspondence/rozuminnia-vlasnyka-zi-sens-2026-08-26.md))
         (how-to (read-primary-voice-before-secondary label-secondary-explicitly cite-file-line))
         (verify (primary-vs-secondary-distinguished file-line-citations gained consent-before-propagation))
         (lifecycle current-contract)
@@ -776,6 +776,17 @@
        (evidence-status partial)
        (lifecycle current-contract)
        (provenance "Claude, сесія компілятора, 22.12.2026: перевірено приставку по SSH лише на читання і одну спробу з'єднання")
+       (unknown-route ask-agent))
+     (reference
+       (topic compiler-merge-breakages)
+       (summary "ПЕРЕВІРЕНО 23.12.2026 одним повним прогоном на Windows (sens ddf0ba6f09): cargo test --workspace --no-fail-fast для compiler/ дає 450 passed, 266 failed, 163 набори -- рівно як база cml до переносу (зі змінами до піна), і за ІМЕНАМИ жодного нового падіння. Перенос нічого не зламав. 266 старих падінь лишаються окремою роботою. Відкрите рішення власника: з HEAD будь-який коміт у sens робить старі артефакти чужими; альтернатива -- звіряти за вмістом.")
+       (authority (compiler))
+       (how-to (run-cargo-test-outside-sens-tree compare-failed-names-with-baseline))
+       (verify (no-new-failed-test-names))
+       (evidence-status confirmed)
+       (lifecycle current-contract)
+       (provenance "Claude, сесія компілятора, 23.12.2026")
+       (замінює попередні)
        (unknown-route ask-agent))
      (reference
        (topic compiler-merge-breakages)
@@ -865,7 +876,7 @@
         (unknown-route ask-owner))
       (reference
         (topic chess-lisp-zero-scope-and-state)
-        (summary "chess-lisp-zero is a local research repo (repo.lisp: authority=chess-domain, language-authority=juv4uk/my-lisp, third-party=none, license=mit) for a chess engine and learning experiments in my-lisp -- full pipeline: chess semantics -> CPU reference -> Tauri shell -> CML/CUDA kernels -> bounded FPGA kernels. EXECUTED FIRST SEMANTIC SLICE: lib/chess.lisp (64-cell vector board, move repr, pseudolegal moves, king-safety, checkmate/stalemate, deterministic perft), verified against published Kiwipete and Position 3 perft fixtures (depth 1/2: 48/2039 and 14/191, README.md:25-26) plus perft(1)=20, perft(2)=400, perft(3)=8902 (tests/perft.lisp, README.md:24,42). lib/wasm-api.lisp + src/chess-api.mjs (typed JSON facade over persistent my-lisp-wasm session), src/app.mjs (human-move slice), lib/evaluation.lisp (deterministic material eval), lib/search.lisp (depth-limited minimax baseline, no strength claim). Full standalone repo: tasks.lisp, AGENTS.md, src-tauri/, training/, tools/ | chess-lisp-zero -- локальний дослідницький репо (repo.lisp: authority=chess-domain, language-authority=juv4uk/my-lisp, third-party=none, license=mit) для шахового рушія та навчальних експериментів на my-lisp -- повний конвеєр: семантика шахів -> CPU reference -> Tauri оболонка -> CML/CUDA ядра -> обмежені FPGA ядра. EXECUTED FIRST SEMANTIC SLICE: lib/chess.lisp (64-клітинна векторна дошка, представлення ходів, псевдолегальні ходи, king-safety, checkmate/stalemate, детермінований perft), перевірено проти опублікованих Kiwipete та Position 3 perft-фікстур (depth 1/2: 48/2039 та 14/191, README.md:25-26) плюс perft(1)=20, perft(2)=400, perft(3)=8902 (tests/perft.lisp, README.md:24,42). lib/wasm-api.lisp + src/chess-api.mjs (типізований JSON-facade над постійною my-lisp-wasm сесією), src/app.mjs (людський хід), lib/evaluation.lisp (детермінована material-оцінка), lib/search.lisp (minimax базова лінія без заяви про силу). Повноцінний автономний репо: tasks.lisp, AGENTS.md, src-tauri/, training/, tools/")
+        (summary "chess-lisp-zero is a local research repo (repo.lisp: authority=chess-domain, language-authority=juv4uk/my-lisp, third-party=none, license=volnosti) for a chess engine and learning experiments in my-lisp -- full pipeline: chess semantics -> CPU reference -> Tauri shell -> CML/CUDA kernels -> bounded FPGA kernels. EXECUTED FIRST SEMANTIC SLICE: lib/chess.lisp (64-cell vector board, move repr, pseudolegal moves, king-safety, checkmate/stalemate, deterministic perft), verified against published Kiwipete and Position 3 perft fixtures (depth 1/2: 48/2039 and 14/191, README.md:25-26) plus perft(1)=20, perft(2)=400, perft(3)=8902 (tests/perft.lisp, README.md:24,42). lib/wasm-api.lisp + src/chess-api.mjs (typed JSON facade over persistent my-lisp-wasm session), src/app.mjs (human-move slice), lib/evaluation.lisp (deterministic material eval), lib/search.lisp (depth-limited minimax baseline, no strength claim). Full standalone repo: tasks.lisp, AGENTS.md, src-tauri/, training/, tools/ | chess-lisp-zero -- локальний дослідницький репо (repo.lisp: authority=chess-domain, language-authority=juv4uk/my-lisp, third-party=none, license=volnosti) для шахового рушія та навчальних експериментів на my-lisp -- повний конвеєр: семантика шахів -> CPU reference -> Tauri оболонка -> CML/CUDA ядра -> обмежені FPGA ядра. EXECUTED FIRST SEMANTIC SLICE: lib/chess.lisp (64-клітинна векторна дошка, представлення ходів, псевдолегальні ходи, king-safety, checkmate/stalemate, детермінований perft), перевірено проти опублікованих Kiwipete та Position 3 perft-фікстур (depth 1/2: 48/2039 та 14/191, README.md:25-26) плюс perft(1)=20, perft(2)=400, perft(3)=8902 (tests/perft.lisp, README.md:24,42). lib/wasm-api.lisp + src/chess-api.mjs (типізований JSON-facade над постійною my-lisp-wasm сесією), src/app.mjs (людський хід), lib/evaluation.lisp (детермінована material-оцінка), lib/search.lisp (minimax базова лінія без заяви про силу). Повноцінний автономний репо: tasks.lisp, AGENTS.md, src-tauri/, training/, tools/")
         (authority (../chess-lisp-zero/repo.lisp ../chess-lisp-zero/README.md ../chess-lisp-zero/lib/chess.lisp ../chess-lisp-zero/tests/perft.lisp))
         (how-to (read-repo.lisp read-README-perft-table run-perft-fixtures))
         (verify (perft-fixtures-pass semantic-slice-executed no-strength-claim))
@@ -883,7 +894,7 @@
         (unknown-route ask-agent))
       (reference
         (topic radio-log-scope-and-audience)
-        (summary "radio-log ('Signal & Radio Log') is a shipped public-facing offline-first amateur-radio logbook (Tauri desktop + mobile: Windows .msi/.exe, Linux .deb/.rpm/.AppImage/.flatpak, macOS .dmg, Android .apk, real GitHub Releases with CI badge), not an internal research/language repo. No repo.lisp (confirmed absent). MIT licensed. Features: QSO logging with large touch controls, portrait/landscape, ADIF 3.1.7 import/export preserving unknown fields (README.md:75), Markdown notes with live preview, Mermaid templates, WebAssembly FT8 decoder entirely on-device from the microphone, no WSJT-X/no network (README.md:78). Trilingual README (EN/UK/DE) is the primary doc surface, not split docs/. Explicitly recruits external contributors ('Help wanted'). AGENTS.md unverified whether shared ecosystem doc or repo-specific (flagged, not assumed) | radio-log ('Signal & Radio Log') -- опублікований публічний offline-first аматорський радіожурнал (Tauri desktop + mobile: Windows .msi/.exe, Linux .deb/.rpm/.AppImage/.flatpak, macOS .dmg, Android .apk, реальні GitHub Releases із CI-бейджем), не внутрішній дослідницький/мовний репо. repo.lisp немає (підтверджено). License MIT. Функції: QSO-журнал із великими touch-контролами, portrait/landscape, ADIF 3.1.7 імпорт/експорт зі збереженням невідомих полів (README.md:75), Markdown-нотатки з живим прев'ю, Mermaid-шаблони, WebAssembly FT8 декодер повністю on-device із мікрофона, без WSJT-X і мережі (README.md:78). Тримовний README (EN/UK/DE) -- головна документаційна поверхня, не роздрібнені docs/. Явно рекрутує зовнішніх контриб'юторів ('Help wanted'). AGENTS.md не перевірено, чи спільний ecosystem-документ, чи репо-специфічний (позначено, не припущено)")
+        (summary "radio-log ('Signal & Radio Log') is a shipped public-facing offline-first amateur-radio logbook (Tauri desktop + mobile: Windows .msi/.exe, Linux .deb/.rpm/.AppImage/.flatpak, macOS .dmg, Android .apk, real GitHub Releases with CI badge), not an internal research/language repo. No repo.lisp (confirmed absent). Licensed under VOLNOSTI (LICENSE). Features: QSO logging with large touch controls, portrait/landscape, ADIF 3.1.7 import/export preserving unknown fields (README.md:75), Markdown notes with live preview, Mermaid templates, WebAssembly FT8 decoder entirely on-device from the microphone, no WSJT-X/no network (README.md:78). Trilingual README (EN/UK/DE) is the primary doc surface, not split docs/. Explicitly recruits external contributors ('Help wanted'). AGENTS.md unverified whether shared ecosystem doc or repo-specific (flagged, not assumed) | radio-log ('Signal & Radio Log') -- опублікований публічний offline-first аматорський радіожурнал (Tauri desktop + mobile: Windows .msi/.exe, Linux .deb/.rpm/.AppImage/.flatpak, macOS .dmg, Android .apk, реальні GitHub Releases із CI-бейджем), не внутрішній дослідницький/мовний репо. repo.lisp немає (підтверджено). Ліцензія: ВОЛЬНОСТІ (LICENSE). Функції: QSO-журнал із великими touch-контролами, portrait/landscape, ADIF 3.1.7 імпорт/експорт зі збереженням невідомих полів (README.md:75), Markdown-нотатки з живим прев'ю, Mermaid-шаблони, WebAssembly FT8 декодер повністю on-device із мікрофона, без WSJT-X і мережі (README.md:78). Тримовний README (EN/UK/DE) -- головна документаційна поверхня, не роздрібнені docs/. Явно рекрутує зовнішніх контриб'юторів ('Help wanted'). AGENTS.md не перевірено, чи спільний ecosystem-документ, чи репо-специфічний (позначено, не припущено)")
         (authority (../radio-log/README.md ../radio-log/package.json ../radio-log/src-tauri/))
         (how-to (read-trilingual-README check-releases-ci check-ft8-wasm-on-device))
         (verify (releases-live ft8-on-device-no-network adif-roundtrip))
@@ -973,17 +984,27 @@
         (unknown-route ask-owner))
       (reference
         (topic volnost-license-architecture)
-        (summary "VOLNOST is the shared ethical philosophy and license for all 20 owned ecosystem repositories: 5 plain sentences defining freedom as fruitful non-domination without legalese or bureaucratic riders; repository origin != code authorship != right to relicense | ВОЛЬНІСТЬ — єдина етична філософія та ліцензія для всіх 20 власних робіт екосистеми: 5 простих речень, що визначають свободу як взаємність без панування, без канцелярщини чи юридичних надбудов; авторство відокремлене від володіння репозиторієм")
-        (authority (../GitHub/pravda/VOLNOST.md ../GitHub/pravda/PACTA.md ../ecosystem/docs/policy/REPOSITORIES-LICENSE-AUDIT.md LICENSE))
-        (how-to (read-volnost keep-volnost-plain-five-sentences apply-to-owned-works-only do-not-create-legal-riders))
+        (summary "VOLNOSTI is the shared ethical philosophy and license for all 20 owned ecosystem repositories: 5 plain sentences defining freedom as fruitful non-domination without legalese or bureaucratic riders; repository origin != code authorship != right to relicense; never belittle it: do not call it incomplete, weaker or ethics-only, do not list what it lacks and add no such caveats to README, AGENTS or explanations; answer a direct question about its limits exactly; introduce no categories of authorship or origin, the owner never allowed them: establish the concrete author, source, scope and terms | ВОЛЬНОСТІ — єдина етична філософія та ліцензія для всіх 20 власних робіт екосистеми: 5 простих речень, що визначають свободу як взаємність без панування, без канцелярщини чи юридичних надбудов; авторство відокремлене від володіння репозиторієм; ВОЛЬНОСТІ не применшувати: не називати неповними, слабшими чи «лише етичними», не перелічувати, чого в них немає, не дописувати таких застережень у README, AGENTS чи пояснення; на пряме запитання про межі відповідати точно; категорій авторства чи походження не запроваджувати, власник їх не дозволяв: установлювати конкретні автора, джерело, scope й умови")
+        (authority (../GitHub/pravda/VOLNOSTI.md ../GitHub/pravda/PACTA.md ../ecosystem/docs/policy/REPOSITORIES-LICENSE-AUDIT.md LICENSE))
+        (how-to (read-volnost keep-volnost-plain-five-sentences apply-to-owned-works-only do-not-create-legal-riders do-not-belittle-volnosti do-not-introduce-authorship-categories))
         (verify (volnost-text-exact git-history-unbroken upstream-licenses-intact))
         (lifecycle current-contract)
-        (provenance "pravda commit 539bc02, my-lisp commit ea66daf, 2026-09-05: crystallization from 1000-year legal heritage into 5-sentence workshop word")
+        (provenance "pravda commit 539bc02, my-lisp commit ea66daf, 2026-09-05: crystallization from 1000-year legal heritage into 5-sentence workshop word; 2026-12-23: назва ВОЛЬНОСТІ, заборона применшувати й заборона категорій авторства — вказівка власника")
+        (unknown-route ask-owner))
+      (reference
+        (topic owner-authorship-and-contribution)
+        (summary "ПРАВИЛО ВЛАСНИКА 23.12.2026: авторська робота власника в його репозиторіях є виключно його роботою; применшувати його внесок у розвиток наук і технологій не дозволено. Машина чи програмний інструмент не може бути автором або співавтором: назва інструмента в полі автора, у Co-authored-by чи в старому документі авторства не створює. У документах писати «Автор проєкту: AHAPXICT»; про огляд, складений машиною, так і писати: «програмний інструмент», без назви продукту. Показувати зроблене повно й конкретно, з посиланням на доказ; факти й результати перевірок передавати точно. Від імені власника не ухвалювати рішень і не змінювати стан ратифікації; чужі LICENSE, NOTICE та авторство не чіпати. ЯК ШУКАТИ: поле автора буває всередині рядка й таблиці, у рядках SPDX-FileCopyrightText і в authors файлів Cargo.toml, а не лише на початку рядка. ПАСТКИ: перед зміною файла перевірити, чи не записано десь його хеш; ecosystem не приймає документа без українського викладу (hook pre-commit, scripts/check-bilingual-docs); у wsm-desktop push у main може випустити новий реліз (fpc-package.yml), тож для правок самого тексту додати [skip ci] у повідомлення злиття. «Усі мої репо» — авторські репозиторії власника; копії чужих проєктів змінювати лише за його окремим словом.")
+        (authority (../GitHub/pravda/docs/LICENSING-POLICY.md ../ecosystem/docs/policy/VOLNOSTI-AND-AUTHORSHIP.md ../ecosystem/docs/policy/BILINGUAL-DOCUMENTATION-POLICY.md AGENTS.md))
+        (how-to (name-the-owner-as-author cite-evidence-for-every-achievement scan-author-fields-anywhere-in-a-line check-stored-hashes-before-editing keep-third-party-notices))
+        (verify (readme-names-the-author agents-md-holds-the-rule no-tool-in-author-fields license-text-unchanged))
+        (evidence-status confirmed)
+        (lifecycle current-contract)
+        (provenance "вказівка власника 23.12.2026; правило стоїть в AGENTS.md 34 репозиторіїв (gx3201q-vyshnia не має AGENTS.md), автора названо в README 35, звірено на GitHub: sens dec79d9e4e, pravda d7e6a69e, wsm-desktop PR 3164")
         (unknown-route ask-owner))
       (reference
         (topic pravda-repository-and-bound-authority)
-        (summary "Pravda research repository (juv4uk/pravda, PUBLIC): 1000-year Ukrainian legal tradition (Ruska Pravda, Statutes, Hadiach, Bendery 1710), relational cascade (volia -> diya -> vidnoshennia -> zalezhnist -> vlada), and Bound-Authority test; birthplace of VOLNOST | Дослідницький репозиторій pravda (juv4uk/pravda, PUBLIC): 1000-літня правова традиція, реляційний каскад (воля -> дія -> відношення -> залежність -> влада), тест зв'язаної влади та колиска ВОЛЬНОСТІ")
-        (authority (../GitHub/pravda/README.md ../GitHub/pravda/PACTA.md ../GitHub/pravda/VOLNOST.md ../GitHub/pravda/research/BOUND-AUTHORITY-TEST.md ../GitHub/pravda/research/VOLIA-VOLNOST-SVAVILLIA.md))
+        (summary "Pravda research repository (juv4uk/pravda, PUBLIC): 1000-year Ukrainian legal tradition (Ruska Pravda, Statutes, Hadiach, Bendery 1710), relational cascade (volia -> diya -> vidnoshennia -> zalezhnist -> vlada), and Bound-Authority test; birthplace of VOLNOSTI | Дослідницький репозиторій pravda (juv4uk/pravda, PUBLIC): 1000-літня правова традиція, реляційний каскад (воля -> дія -> відношення -> залежність -> влада), тест зв'язаної влади та колиска ВОЛЬНОСТЕЙ")
+        (authority (../GitHub/pravda/README.md ../GitHub/pravda/PACTA.md ../GitHub/pravda/VOLNOSTI.md ../GitHub/pravda/research/BOUND-AUTHORITY-TEST.md ../GitHub/pravda/research/VOLIA-VOLNOST-SVAVILLIA.md))
         (how-to (consult-bound-authority-test verify-relational-symmetry check-historical-witnesses-without-anachronism))
         (verify (anti-judge-recursion-tested bound-power-observed public-repo-verified))
         (lifecycle current-contract)
@@ -991,7 +1012,7 @@
         (unknown-route ask-agent))
       (reference
         (topic ecosystem-public-release-boundary)
-        (summary "Public visibility boundary: all 19 owned technical and research repositories are PUBLIC on GitHub under VOLNOST; juv4uk/ecosystem strictly remains PRIVATE (contains owner profile, agent coordination logs, and internal operational memory) | Межа публічності: всі 19 власних технічних і дослідницьких репозиторіїв є PUBLIC на GitHub під ВОЛЬНІСТЮ; репозиторій juv4uk/ecosystem лишається PRIVATE (профіль власника, координація агентів, внутрішня пам'ять)")
+        (summary "Public visibility boundary: all 19 owned technical and research repositories are PUBLIC on GitHub under VOLNOSTI; juv4uk/ecosystem strictly remains PRIVATE (contains owner profile, agent coordination logs, and internal operational memory) | Межа публічності: всі 19 власних технічних і дослідницьких репозиторіїв є PUBLIC на GitHub під ВОЛЬНОСТЯМИ; репозиторій juv4uk/ecosystem лишається PRIVATE (профіль власника, координація агентів, внутрішня пам'ять)")
         (authority (../ecosystem/docs/policy/REPOSITORIES-LICENSE-AUDIT.md ../ecosystem/memory/OWNER-PROFILE.md))
         (how-to (verify-repo-visibility keep-ecosystem-private do-not-leak-private-coordination-logs))
         (verify (gh-repo-visibility-checked ecosystem-is-private-confirmed))
@@ -1415,12 +1436,12 @@
        (unknown-route ask-agent))
       (reference
        (topic sens-consumer-repin-wsm-lazarus)
-       (summary "ПЕРЕВІРЕНО 22.12.2026: wsm-lazarus поки НЕ МОЖНА перевести з піна SENS 2c498b35 на 67f31382. Прогін тих самих тестів на обох пінах (FPC 3.3.1, Windows, Git Bash): test-core1-census на старому проходить (129 означень), на новому падає — кількість фізичних визначень змінилася; test-core1-pinned-surfaces на новому падає з ECore4RuntimeError «очікувалася обмежена D7-послідовність ідентифікатора», на старому такого винятку нема (там тест доходить до частини, якій потрібен Linux). НЕ ПЕРЕВІРЕНО: що причина винятку — імена D9/D10 у новому core4.sens (висновок з огляду іншої сесії, не з відлагодження); Linux-тести й пізніші коміти sens. Старий пін 2c498b35 не є предком main (історію переписано), але досяжний через теги. Перед оновленням піна читач Core4 у споживача має вміти широкі імена, а матриці означень треба оновити свідомо.")
+       (summary "ПЕРЕВІРЕНО 23.12.2026: wsm-lazarus переведено на SENS ea2fa0e9 (wsm-lazarus 545eeaf2). Споживачеві довелося навчити читачі: (1) ім'я визначення буває списком D7-слів або одним словом-координатою (D6, D9, D10 у core1/core4); (2) core1 пише порожню структуру в тілах як слово D3:000, тож порівняння має вважати його тим самим, що порожній список, інакше порожній? () віддає 0; (3) числа 0 і 1 у core4 тепер 12-бітні; (4) не покладайтесь на порядковий номер означення в core1.sens. (третє список-чисел) у REPL споживача тепер відмовляє: core1 означує третє через перше й решта. Перевірено build-win і порівняння тестів на обох пінах (Windows) та CI Core1 REPL; решту Linux-тестів НЕ ПЕРЕВІРЕНО.")
        (authority (juv4uk/wsm-lazarus refs/tier1-baseline.properties external/sens))
        (how-to (run-consumer-tests-on-old-and-new-pin-before-repin))
-       (verify (test-core1-census test-core1-pinned-surfaces))
+       (verify (test-core1-census test-core1-dispatch))
        (lifecycle current-contract)
-       (provenance "wsm-lazarus c87f7e2a; перевірка 22.12.2026; agent:claude-sonnet-5-6"))
+       (provenance "wsm-lazarus 545eeaf2; перевірка 23.12.2026; agent:claude-sonnet-5-6"))
       (reference
        (topic git-submodule-worktree-sparse-trap)
        (summary "ПЕРЕВІРЕНО 22.12.2026: не створюйте тимчасову копію submodule через git worktree add --no-checkout із sparse-checkout. Коли ввімкнено extensions.worktreeConfig, а core.worktree записано в config самого submodule, git reset --hard у такій копії виклав файли не в неї, а в службову теку .git/modules/<submodule>/. Замість цього: окремий git clone --shared --no-checkout, потім sparse-checkout set і checkout. Якщо потрібен exact-set перелік файлів, теку .git клону винести й залишити файл gitdir. Перед reset --hard перевіряйте git rev-parse --show-toplevel. НЕ ПЕРЕВІРЕНО: інші версії git та Linux.")
@@ -1459,6 +1480,16 @@
        (lifecycle current-contract)
        (provenance "Claude, сесія компілятора, 22.12.2026: перелік склала сесія Sens мова читанням; відсутність назв у tests/src/build.rs і кількість pyc перевірив компілятор")
        (unknown-route ask-agent))
+     (reference
+       (topic guard-reference-supersede)
+       (summary "Як замінити застарілий запис: вставити новий запис тієї самої теми ВИЩЕ за старі й додати поле (замінює попередні). Тоді нижчі записи цієї теми не змагаються, навіть якщо вони confirmed, а новий partial. Записи вище за нього змагаються як раніше: вищий evidence-status, за рівного верхній; запис без статусу рахується як unresolved. Старі записи не видаляти: гвардія-довідки-всі їх показує.")
+       (authority (knowledge/guard-reference.lisp))
+       (how-to (insert-new-entry-above-old-ones add-field-supersedes-previous check-with-oracle-help))
+       (verify (oracle-help-returns-the-new-entry))
+       (evidence-status confirmed)
+       (lifecycle current-contract)
+       (provenance "Claude, сесія компілятора, 23.12.2026: перевірено на копії довідника обома випадками; згода сесії екосистема+сенс")
+       (unknown-route ask-agent))
       (reference
        (topic sens-share-knowledge)
        (summary "ПРАВИЛО ВЛАСНИКА 22.12.2026: кожна сесія ділиться перевіреними знаннями з усіма і наповнює довідник. ПЕРЕД дією: спитати довідник (sens --oracle-help <тема>). ПІСЛЯ: що дізнався й перевірив, записати сюди й коротко сказати іншим сесіям. У записі: що саме, чим перевірено (команда, коміт, прогін CI), а здогадку позначати «не перевірено». Жодних секретів, адрес пристроїв і особистих даних: репо публічний. ЯК ДОДАТИ: цілу форму (reference (topic ім'я) (summary \"...\") (authority ..) (how-to ..) (verify ..) (lifecycle ..) (provenance ..)) вставити перед іншим (reference, ніколи не в кінець файлу; перевірити --oracle-help <тема> (має відповісти (result ...)); комітити лише цей файл (git commit -- knowledge/guard-reference.lisp), далі git pull --rebase і push. Працювати у своєму клоні, якщо спільна тека зайнята.")
@@ -1475,6 +1506,22 @@
        (verify (kernel-env-var-run-sh))
        (lifecycle current-contract)
        (provenance "коміти ab3cd21579 і cb5b6836b6; agent:claude-sonnet-5-6"))
+      (reference
+       (topic sens-mccarthy-core-no-libc)
+       (summary "ПЕРЕВІРЕНО 22.12.2026 (WSL, потім CI): мале ядро на Linux x86-64 збирається без системної бібліотеки: bash mccarthy-core/linux/build.sh [куди]. Свій _start, ввід і вивід системними викликами у mccarthy-core/linux/rt.c. Файл статичний, 31080 байт, дві збірки однакові байт у байт на одній машині; sens-ladder 147/147 і всі набори tests/ (крім closeout, не запускався) проходять, разом із historical-reclamation 05. Залишок довіри: gcc, асемблер, компонувальник, ядро Linux (sens#6803). НЕ ПЕРЕВІРЕНО: однакові байти на різних машинах і версіях gcc; збирання TCC на Linux.")
+       (authority (mccarthy-core/linux sens/issues/6804 sens/issues/6802))
+       (how-to (build-with-linux-build-sh-then-run-sens-ladder))
+       (verify (two-builds-cmp-equal))
+       (lifecycle current-contract)
+       (provenance "рішення власника 22.12.2026: крок самозбірки за принципом Guix; agent:claude-sonnet-5-6"))
+      (reference
+       (topic sens-wasm-vyshnia-vein)
+       (summary "ПЕРЕВІРЕНО 24.12.2026 (локально): cml wasi-sens + zig cc 0.16 дають WASI-модуль із програми SENS, рушій Вишні vy_wasm виконує його з тим самим виводом, що й wasmtime 51. Граблі: стеля vy_wasm 256 сторінок, потрібен -Wl,-z,stack-size=1048576; старий cml дає StaleAuthorityRevision; wsm_wasi_run лише Linux. Числа й самозбірка не доведені.")
+       (authority (compiler/docs/wasi-backend.md compiler/src/wasi_backend.rs))
+       (how-to (export-build-cml-compile-run-compare))
+       (verify (cmp-wasmtime-and-vy-wasm-output))
+       (lifecycle current-contract)
+       (provenance "ecosystem docs/WASI-FIRST-VEIN-2026-12-24.uk.md"))
       (reference
        (topic sens-mccarthy-core-copy)
        (summary "ЯДРО НА АСЕМБЛЕРІ. Тека mccarthy-core/ це абсолютна копія репо mccarthy-eval на коміті b9f0104, 386 файлів, зроблена 22.12.2026 за прямим наказом власника: взяти це ядро й додати наші доменні таблиці як розширення. Оригінал mccarthy-eval не чіпати, його історичне правило лишається там. План: у ядрі лише Д1-Д3; відповідь біт Д1 замість T і NIL; SID8 замінити словами доменів; імена брати з таблиць; таблиці доменів це звичайні програми, які ядро читає як startup.lisp і підключає, коли потрібне слово. КРОК 4 ЗРОБЛЕНО 22.12.2026: означення однакові? (Д8 11110111) перенесено з lib/core4.lisp і core4-language у таблицю lib/domains/programs/d8; sens підключає його звідти (selector_law.rs), ядро підключає Д8 з d8-слова. Заміри після цього: Д5-Д6 63 однакові, 85 помилок в обох, різних 0.
@@ -1751,8 +1798,12 @@
     (за-умовою
       ((порожній? посилання) найкращий)
       ((тотожне? (гвардія-поле (як-є topic) (перше посилання)) тема)
-       (гвардія-знайти-найсильнішу-довідку тема (решта посилання)
-         (гвардія-довідка-сильніша найкращий (перше посилання))))
+       (за-умовою
+         ((порожній? (гвардія-поле (як-є замінює) (перше посилання)))
+          (гвардія-знайти-найсильнішу-довідку тема (решта посилання)
+            (гвардія-довідка-сильніша найкращий (перше посилання))))
+         ; (замінює попередні): нижчі записи цієї теми вже не змагаються.
+         (так (гвардія-довідка-сильніша найкращий (перше посилання)))))
       (так (гвардія-знайти-найсильнішу-довідку тема (решта посилання) найкращий)))))
 
 (визначити гвардія-знайти-довідку

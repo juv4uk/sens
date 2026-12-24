@@ -1,0 +1,6 @@
+repository=juv4uk/rattle
+source_commit=c735baaf8030a3118e87fad207e5935c9be24013
+target=x86_64-unknown-linux-musl
+toolchain=nightly-2026-08-15
+bootstrap=stages-4-and-5-byte-identical
+trust_note=the resulting compiler itself is not formally verified

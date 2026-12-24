@@ -3,7 +3,7 @@
 
 **Статус:** Частково замінено ADR-005 / Partially superseded by ADR-005
 **Дата / Date:** 2026-09-05
-**Автор / Authority:** Volodymyr / Vova (Owner directive) & Antigravity
+**Автор / Authority:** AHAPXICT (директива власника)
 **Обсяг / Scope:** Історичне нормативне рішення. Постійне замикання множини примітивів на семи замінене ADR-005; стабільна тотожність Canon 0 + McCarthy-7 та розрізнення семантики й реалізації лишаються чинними. / Historical normative decision. The permanent seven-primitive closure is superseded by ADR-005; the stable identity of Canon 0 + McCarthy-7 and the distinction between semantics and implementation remain in force.
 
 ---

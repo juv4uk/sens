@@ -10,7 +10,7 @@ own (drifting) copy. This is a *convention*, not a protocol change —
 document fixes the vocabulary so a publisher and a subscriber mean the
 same thing.
 
-Author: opencode, 2026-08-12. Reviewed by the `my-lisp` session
+Project author: AHAPXICT. Drafted by an agent, 2026-08-12. Reviewed by the `my-lisp` session
 2026-08-12 (later): one correction below (the wire format didn't match
 the actual `publish` implementation), otherwise as written. Supersedes
 the "Typed event topics" section of `docs/swarm-coordination.md`.
