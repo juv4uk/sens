@@ -23,7 +23,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: ./.github/actions/install-zig
       - name: Зібрати xtask
         run: cargo build --locked -p xtask
       - name: Переклад, збіг і відмова на хибну відповідь
