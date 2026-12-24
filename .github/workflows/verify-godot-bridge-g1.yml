@@ -1,0 +1,199 @@
+# Перевірка G1-мосту Godot ↔ SENS на реальному раннері.
+#
+# Навіщо окремий файл: у середовищі розробки немає ні cargo, ні компілятора
+# C, ні Godot. Цей workflow дає РЕАЛЬНИЙ прогін:
+#   A) parity-свідок БЕЗ Godot (доводить міст і fail-closed);
+#   B) повний вертикальний зріз У Godot 4.7.2 headless.
+#
+# Не змінює центральний CI. Без concurrency/cancel-in-progress —
+# у цьому відновленні — лише ручний запуск (workflow_dispatch), без автозапуску.
+
+name: verify-godot-bridge
+
+on:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_CPP_TAG: "10.0.0-stable"
+
+jobs:
+  parity:
+    name: A · parity без Godot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Встановити Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustc --version
+
+      - name: Встановити закріплений Zig
+        run: |
+          PINNED="$(cat .zig-version)"
+          echo "закріплено: $PINNED"
+          python3 -m pip install --quiet "ziglang==${PINNED}"
+          ZIG_BIN="$(python3 -c 'import ziglang, os; print(os.path.join(os.path.dirname(ziglang.__file__), "zig"))')"
+          test -x "$ZIG_BIN"
+          "$ZIG_BIN" version
+          echo "ZIG=$ZIG_BIN" >> "$GITHUB_ENV"
+
+      - name: Зібрати sens-embed
+        run: cargo build -p sens-embed --release
+
+      - name: Зібрати parity-свідок
+        run: |
+          cc -std=c11 -Wall -Wextra -I crates/sens-embed/include \
+             integrations/godot-sens-g1/parity/parity.c \
+             target/release/libsens_embed.a \
+             -lpthread -ldl -lm -o parity
+
+      - name: Прогнати parity-свідок
+        run: ./parity integrations/godot-sens-g1/programs
+
+  godot:
+    name: B · вертикальний зріз у Godot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    needs: parity
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Встановити Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: Встановити закріплений Zig
+        run: |
+          PINNED="$(cat .zig-version)"
+          python3 -m pip install --quiet "ziglang==${PINNED}"
+          ZIG_BIN="$(python3 -c 'import ziglang, os; print(os.path.join(os.path.dirname(ziglang.__file__), "zig"))')"
+          echo "ZIG=$ZIG_BIN" >> "$GITHUB_ENV"
+
+      - name: Зібрати sens-embed
+        run: cargo build -p sens-embed --release
+
+      - name: Завантажити Godot
+        run: |
+          set -euo pipefail
+          URL="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          echo "тягнемо $URL"
+          curl -sSL --retry 3 -o godot.zip "$URL"
+          unzip -q godot.zip
+          BIN="Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          test -f "$BIN"
+          chmod +x "$BIN"
+          ./"$BIN" --version
+          echo "GODOT_BIN=$PWD/$BIN" >> "$GITHUB_ENV"
+
+      - name: Завантажити godot-cpp
+        run: |
+          git clone --depth 1 --branch "${GODOT_CPP_TAG}" \
+            https://github.com/godotengine/godot-cpp /tmp/godot-cpp
+          ls /tmp/godot-cpp
+
+      - name: Зібрати розширення
+        run: |
+          cmake -S integrations/godot-sens-g1/godot -B /tmp/build-godot \
+            -DGODOT_CPP_PATH=/tmp/godot-cpp \
+            -DGODOTCPP_API_VERSION=4.7 \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/build-godot -j "$(nproc)"
+
+      - name: Зібрати тестовий проєкт
+        run: |
+          set -euo pipefail
+          P=integrations/godot-sens-g1/project
+          mkdir -p "$P/bin" "$P/programs"
+          cp /tmp/build-godot/libsens_godot.so "$P/bin/"
+          cp integrations/godot-sens-g1/godot/sens_godot.gdextension "$P/bin/"
+          cp integrations/godot-sens-g1/programs/*.sens "$P/programs/"
+          ls -R "$P"
+
+      - name: Імпорт проєкту (реєстрація GDExtension)
+        run: |
+          set -euo pipefail
+          P=integrations/godot-sens-g1/project
+          # Без імпорту Godot не сканує .gdextension, і клас не реєструється.
+          set +e
+          "$GODOT_BIN" --headless --path "$P" --import 2>&1 | tee /tmp/import.log
+          IMPORT_RC=${PIPESTATUS[0]}
+          set -e
+          echo "код імпорту: $IMPORT_RC"
+          grep -iE "sensrunner|gdextension|error" /tmp/import.log | head -20 || true
+
+      - name: Прогнати Godot headless
+        run: |
+          set -euo pipefail
+          P=integrations/godot-sens-g1/project
+          set +e
+          "$GODOT_BIN" --headless --path "$P" --quit-after 20 2>&1 | tee /tmp/godot.log
+          set -e
+          echo "--- рядки-свідки:"
+          grep -E "SENS_G1_" /tmp/godot.log || true
+
+      - name: Перевірити свідчення
+        run: |
+          set -euo pipefail
+          test -f /tmp/godot.log
+          grep -q "SENS_G1_RESULT=PASS" /tmp/godot.log || {
+            echo "НЕМАЄ SENS_G1_RESULT=PASS"; exit 1; }
+          grep -q "SENS_G1_VALUE=42" /tmp/godot.log || {
+            echo "НЕМАЄ SENS_G1_VALUE=42"; exit 1; }
+          grep -q "SENS_G1_PROPERTY=42" /tmp/godot.log || {
+            echo "НЕМАЄ SENS_G1_PROPERTY=42"; exit 1; }
+          # Крок 8: діагностика SENS мусить дійти до користувача.
+          grep -q "SENS_G1_ERROR=" /tmp/godot.log || {
+            echo "НЕМАЄ SENS_G1_ERROR="; exit 1; }
+          # Обидва вузли мусять дати PASS (позитивний і негативний).
+          test "$(grep -c 'SENS_G1_RESULT=PASS' /tmp/godot.log)" -ge 2 || {
+            echo "менше двох SENS_G1_RESULT=PASS"; exit 1; }
+          test "$(grep -c 'SENS_G1_RESULT=FAIL' /tmp/godot.log || true)" -eq 0 || {
+            echo "є SENS_G1_RESULT=FAIL"; exit 1; }
+          # G2 · ввід: рух лише поки натиснуто -> 5 кадрів, далі стоїть.
+          grep -q "SENS_G2_DONE NODE=CharacterInput FRAMES=10 POS=5" /tmp/godot.log || {
+            echo "НЕМАЄ CharacterInput POS=5"
+            grep "SENS_G2_" /tmp/godot.log || true
+            exit 1; }
+          grep -q "SENS_G2_INPUT_RELEASED" /tmp/godot.log || {
+            echo "НЕМАЄ SENS_G2_INPUT_RELEASED"; exit 1; }
+          grep -q "SENS_G2_DONE NODE=CharacterMove FRAMES=10 POS=10" /tmp/godot.log || {
+            echo "НЕМАЄ CharacterMove POS=10"
+            grep "SENS_G2_" /tmp/godot.log || true
+            exit 1; }
+          # Мертвий handle мусить бути відхилений, і саме зі status -2.
+          grep -q "SENS_G2_DEAD_HANDLE token=2" /tmp/godot.log || {
+            echo "НЕМАЄ відхилення мертвого handle"; exit 1; }
+          grep -q "host mechanism failed with status -2" /tmp/godot.log || {
+            echo "НЕМАЄ помилки механізму status -2"; exit 1; }
+          # Після звільнення цілі не має бути нескінченного циклу.
+          test "$(grep -c 'SENS_G2_DEAD_HANDLE' /tmp/godot.log || true)" -le 3 || {
+            echo "мертвий handle повторюється занадто часто"; exit 1; }
+          # G2 · два handle: SENS рухає ЦІЛЬ, а не себе.
+          grep -q "SENS_G2_HANDLE NODE=Target TOKEN=2 POS=7" /tmp/godot.log || {
+            echo "НЕМАЄ руху цілі через TOKEN=2"
+            grep "SENS_G2_HANDLE" /tmp/godot.log || true
+            exit 1; }
+          # G2 · час життя handle: мертвий вузол дає помилку, а не падіння.
+          grep -q "SENS_G2_LIFETIME freed frame=1" /tmp/godot.log || {
+            echo "НЕМАЄ звільнення цілі"; exit 1; }
+          # Мертвий handle відхиляє САМ механізм (status -2), і SENS
+          # перетворює це на звичайну помилку. Це і є захист від use-after-free.
+          grep -q "host mechanism failed with status -2" /tmp/godot.log || {
+            echo "НЕМАЄ відхилення мертвого handle"
+            grep "SENS_G2_" /tmp/godot.log | tail -5 || true
+            exit 1; }
+          # G2 · сигнали: SENS реагує на подію сцени.
+          grep -q "SENS_G2_SIGNAL_CONNECTED" /tmp/godot.log || {
+            echo "НЕМАЄ підключення до сигналу"; exit 1; }
+          test "$(grep -c 'SENS_G2_SIGNAL n=' /tmp/godot.log || true)" -ge 2 || {
+            echo "менше двох спрацювань сигналу"
+            grep "SENS_G2_SIGNAL" /tmp/godot.log || true
+            exit 1; }
+          grep -q "SENS_G2_SIGNAL_ERROR" /tmp/godot.log && {
+            echo "є SENS_G2_SIGNAL_ERROR"; exit 1; } || true
+          echo "GODOT_VERTICAL_SLICE=PASS"
