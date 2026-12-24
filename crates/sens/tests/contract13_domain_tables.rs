@@ -776,3 +776,108 @@ fn c13_first_30_d10_selector_definitions_are_explicit_in_yaml_and_match_sx() {
 
     assert_eq!(verified, 30, "the first D10 source batch must be explicit");
 }
+
+#[test]
+fn c13_d4_null_predicate_definition_executes_from_the_table() {
+    let (table, core) = domain_table_and_core(4);
+    let cases = [
+        ("(як-є ())", 1, "empty list must satisfy D4:порожнє?"),
+        ("ні", 0, "D1 false must not be mistaken for empty D3 list"),
+        ("(список 7)", 0, "non-empty list must not satisfy D4:порожнє?"),
+    ];
+
+    for (input, expected_bit, message) in cases {
+        let program = format!(
+            "(визначити таблиця (як-є {table})) {core} (визначити тіло (перше (решта (означення-за-назвою таблиця \"порожнє?\")))) (визначити x {input}) (обчислити тіло)"
+        );
+        let mut session = Session::default();
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("SENS did not execute D4 порожнє?: {error:?}"));
+        let expected = Value::DomainIdentity(sens::DomainIdentity::D1(
+            sens::PredicateBit::from_word(
+                sens::Bit1::new(expected_bit).expect("canonical D1 predicate bit"),
+            ),
+        ));
+        assert_eq!(result.value, expected, "{message}");
+    }
+}
+
+#[test]
+fn c13_d4_append_definition_executes_from_the_table() {
+    let (table, core) = domain_table_and_core(4);
+    let cases = [
+        (
+            "(як-є (лівий середній))",
+            "(як-є (правий))",
+            "(лівий середній правий)",
+        ),
+        ("(як-є ())", "(як-є (правий))", "(правий)"),
+    ];
+
+    for (left, right, expected) in cases {
+        let program = format!(
+            "(визначити таблиця (як-є {table})) {core} \
+             (визначити тіло (перше (решта (означення-за-назвою таблиця \"приєднати\")))) \
+             (визначити a {left}) (визначити b {right}) (обчислити тіло)"
+        );
+        let mut session = Session::bare();
+        let result = sens::eval_program(&program, &mut session)
+            .unwrap_or_else(|error| panic!("SENS did not execute D4 приєднати from table: {error:?}"));
+        assert_eq!(result.value.to_string(), expected);
+    }
+}
+
+#[test]
+fn c13_d4_lookup_and_append_definitions_execute_from_the_table() {
+    let (table, core) = domain_table_and_core(4);
+    let setup = format!(
+        "(визначити таблиця (як-є {table})) {core} \
+         (визначити тіло-порожнеча (перше (решта (означення-за-назвою таблиця \"порожнє?\")))) \
+         (визначити порожнє? (функція (x) (обчислити тіло-порожнеча)))"
+    );
+
+    let lookup_program = format!(
+        "{setup} \
+         (визначити тіло-знайти (перше (решта (означення-за-назвою таблиця \"знайти\")))) \
+         (визначити знайти (функція (ключ список) (обчислити тіло-знайти))) \
+         (знайти (як-є б) (список (список (як-є а) 1) (список (як-є б) 2)))"
+    );
+    let mut session = Session::bare();
+    let found = sens::eval_program(&lookup_program, &mut session)
+        .unwrap_or_else(|error| panic!("D4 LOOKUP definition from table failed: {error:?}"));
+    assert_eq!(found.value.to_string(), "(б 2)", "LOOKUP must return the first matching pair");
+
+    let missing_program = format!(
+        "{setup} \
+         (визначити тіло-знайти (перше (решта (означення-за-назвою таблиця \"знайти\")))) \
+         (визначити знайти (функція (ключ список) (обчислити тіло-знайти))) \
+         (знайти (як-є в) (список (список (як-є а) 1) (список (як-є б) 2)))"
+    );
+    let mut session = Session::bare();
+    let missing = sens::eval_program(&missing_program, &mut session)
+        .unwrap_or_else(|error| panic!("D4 LOOKUP miss from table failed: {error:?}"));
+    assert_eq!(missing.value.to_string(), "()", "LOOKUP miss must be the empty list");
+
+    let append_program = format!(
+        "{setup} \
+         (визначити тіло-приєднати (перше (решта (означення-за-назвою таблиця \"приєднати\")))) \
+         (визначити приєднати (функція (a b) (обчислити тіло-приєднати))) \
+         (приєднати (як-є (а б)) (як-є (в)))"
+    );
+    let mut session = Session::bare();
+    let appended = sens::eval_program(&append_program, &mut session)
+        .unwrap_or_else(|error| panic!("D4 APPEND definition from table failed: {error:?}"));
+    assert_eq!(appended.value.to_string(), "(а б в)", "APPEND must preserve order");
+
+    let append_empty_program = format!(
+        "{setup} \
+         (визначити тіло-приєднати (перше (решта (означення-за-назвою таблиця \"приєднати\")))) \
+         (визначити приєднати (функція (a b) (обчислити тіло-приєднати))) \
+         (приєднати (як-є ()) (як-є (в)))"
+    );
+    let mut session = Session::bare();
+    let appended_empty = sens::eval_program(&append_empty_program, &mut session)
+        .unwrap_or_else(|error| panic!("D4 APPEND empty-left from table failed: {error:?}"));
+    assert_eq!(appended_empty.value.to_string(), "(в)", "APPEND empty-left must return right list");
+}
+
