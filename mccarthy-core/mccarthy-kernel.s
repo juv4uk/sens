@@ -4046,7 +4046,7 @@ main:
 
 /* =================================================================
  * Ядро Д3 (SENS). Читає двійкові слова: Д2 -- будова (10 відкрити,
- * 00 пропуск, 01 закрити; 11 крапка ще не читається), Д1 -- відповідь,
+ * 00 пропуск, 01 закрити, 11 крапка: хвіст пари), Д1 -- відповідь,
  * Д3 -- операції (001 як-є, 010 атом?, 011 решта, 100 перше,
  * 101 тотожне?, 110 за-умовою, 111 сполучити; 000 -- порожній список).
  * З Д4 у ядрі лише обчислювач: 0001 обчислити, 0010 функція,
@@ -4058,6 +4058,7 @@ main:
 .set D2_PAD,    0x200
 .set D2_CLOSE,  0x201
 .set D2_OPEN,   0x202
+.set D2_DOT,    0x203
 .set D1_NO,     (0x100 << 2) | 2
 .set D1_YES,    (0x101 << 2) | 2
 .set D3_QUOTE,  (0x301 << 2) | 2
@@ -4199,7 +4200,9 @@ d3_form:
     lea     d3_m_form(%rip), %rdi
     jmp     fatal_condition
 
-/* d3_tail(rdi=слово) -> rax = список до закриття. */
+/* d3_tail(rdi=слово) -> rax = список до закриття. Крапка стоїть після
+ * хоча б одного елемента; за нею рівно один хвіст і 01; пропуски 00
+ * довкола крапки дозволені, як у sens. */
 d3_tail:
     cmp     $D2_CLOSE, %rdi
     jne     .d3_l_elem
@@ -4212,14 +4215,33 @@ d3_tail:
     call    d3_token
     cmp     $D2_CLOSE, %rax
     je      .d3_l_last
+    cmp     $D2_DOT, %rax
+    je      .d3_l_dot
     cmp     $D2_PAD, %rax
     jne     .d3_f_bad
     call    d3_token
     cmp     $D2_CLOSE, %rax
     je      .d3_f_bad
+    cmp     $D2_DOT, %rax
+    je      .d3_l_dot
     mov     %rax, %rdi
     call    d3_tail
     mov     %rax, %rsi
+    jmp     .d3_l_cons
+.d3_l_dot:                         /* після 11: хвіст пари */
+    call    d3_token
+    cmp     $D2_PAD, %rax
+    je      .d3_l_dot
+    mov     %rax, %rdi             /* 01, 11 і кінець d3_form відхиляє */
+    call    d3_form
+    push    %rax                   /* на стеку хвіст лишається коренем */
+.d3_l_dot_close:
+    call    d3_token
+    cmp     $D2_PAD, %rax
+    je      .d3_l_dot_close
+    pop     %rsi
+    cmp     $D2_CLOSE, %rax
+    jne     .d3_f_bad
     jmp     .d3_l_cons
 .d3_l_last:
     mov     $NIL_SYM, %rsi
