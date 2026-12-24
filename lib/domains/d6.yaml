@@ -19,33 +19,33 @@ rows:
   001010 | підставити-пари | підставити-пари | yugma-ādeśa | sublis | SUBLIS | "/п" | substitute values in a tree using an association list | 
   001011 | скласти-функції | скласти-функції | phalana-saṃyojana | compose | COMPOSE | "оо" | build a function that applies the first function to the result of the second | 
   001100 | знайти-за-значенням | знайти-за-значенням | mūlya-saṃbandha-anveṣaṇa | rassoc | RASSOC | "№з" | find the pair whose value equals the given value in an association list | 
-  001101 | додати-асоціацію | додати-асоціацію | saṃbandha-niveśana | acons | ACONS | "+:" | prepend a key-value pair to an association list | 
-  001110 | додати-1 | додати-1 | eka-yoga | add1 | ADD1 | "+1" | add one to a number | 
-  001111 | відняти-1 | відняти-1 | eka-viyoga | sub1 | SUB1 | "-1" | subtract one from a number | 
+  001101 | додати-асоціацію | додати-асоціацію | saṃbandha-niveśana | acons | ACONS | "+:" | prepend a key-value pair to an association list | (сполучити (сполучити ключ значення) x)()
+  001110 | додати-1 | додати-1 | eka-yoga | add1 | ADD1 | "+1" | add one to a number | (додати x число-один)
+  001111 | відняти-1 | відняти-1 | eka-viyoga | sub1 | SUB1 | "-1" | subtract one from a number | (відняти x число-один)
   010000 | парне? | парне? | sama-saṅkhyā | evenp? | EVENP | "2?" | true when the integer is even | 
   010001 | непарне? | непарне? | viṣama-saṅkhyā | oddp? | ODDP | "1?" | true when the integer is odd | 
-  010010 | змінити-знак | змінити-знак | cihna-viparyaya | neg | NEG | "-н" | negate a number | 
-  010011 | модуль | модуль | rūpa | abs | ABS | "?а" | absolute value of a number | 
+  010010 | змінити-знак | змінити-знак | cihna-viparyaya | neg | NEG | "-н" | negate a number | (відняти число-нуль x)
+  010011 | модуль | модуль | rūpa | abs | ABS | "?а" | absolute value of a number | (за-умовою ((менше? x число-нуль) (відняти 0 x)) (так x))
   010100 | остача | остача | avasiṣṭa | remainder | REMAINDER | "%" | remainder left by integer division | 
   010101 | нсд | найбільший-спільний-дільник | mahattama-samāpavartaka | gcd | GCD | "%н" | greatest common divisor of two integers | 
   010110 | обернене | обернене | vyutkrama | recip | RECIP | "/1" | reciprocal: one divided by the number | 
   010111 | піднести-до-степеня | піднести-до-степеня | ghāta | expt | EXPT | "**" | raise the base to the power of the exponent | 
-  011000 | рппп | решта-перше-перше-перше | śeṣa-ādi-ādi-ādi | cdaaar | CDAAAR | ":рппп" | tail of the head of the head of the head of a cons | 
-  011001 | рппр | решта-перше-перше-решта | śeṣa-ādi-ādi-śeṣa | cdaadr | CDAADR | ":рппр" | tail of the head of the head of the tail of a cons | 
-  011010 | рпрп | решта-перше-решта-перше | śeṣa-ādi-śeṣa-ādi | cdadar | CDADAR | ":рпрп" | tail of the head of the tail of the head of a cons | 
-  011011 | рпрр | решта-перше-решта-решта | śeṣa-ādi-śeṣa-śeṣa | cdaddr | CDADDR | ":рпрр" | tail of the head of the tail of the tail of a cons | 
-  011100 | ррпп | решта-решта-перше-перше | śeṣa-śeṣa-ādi-ādi | cddaar | CDDAAR | ":ррпп" | tail of the tail of the head of the head of a cons | 
-  011101 | ррпр | решта-решта-перше-решта | śeṣa-śeṣa-ādi-śeṣa | cddadr | CDDADR | ":ррпр" | tail of the tail of the head of the tail of a cons | 
-  011110 | рррп | решта-решта-решта-перше | śeṣa-śeṣa-śeṣa-ādi | cdddar | CDDDAR | ":рррп" | tail of the tail of the tail of the head of a cons | 
-  011111 | рррр | решта-чотирьох | śeṣa-śeṣa-śeṣa-śeṣa | cddddr | CDDDDR | ":рррр" | tail of the tail of the tail of the tail of a cons | 
-  100000 | пппп | перше-перше-перше-перше | ādi-ādi-ādi-ādi | caaaar | CAAAAR | ":пппп" | head of the head of the head of the head of a cons | 
-  100001 | пппр | перше-перше-перше-решта | ādi-ādi-ādi-śeṣa | caaadr | CAAADR | ":пппр" | head of the head of the head of the tail of a cons | 
-  100010 | ппрп | перше-перше-решта-перше | ādi-ādi-śeṣa-ādi | caadar | CAADAR | ":ппрп" | head of the head of the tail of the head of a cons | 
-  100011 | ппрр | перше-перше-решта-решта | ādi-ādi-śeṣa-śeṣa | caaddr | CAADDR | ":ппрр" | head of the head of the tail of the tail of a cons | 
-  100100 | прпп | перше-решта-перше-перше | ādi-śeṣa-ādi-ādi | cadaar | CADAAR | ":прпп" | head of the tail of the head of the head of a cons | 
-  100101 | прпр | перше-решта-перше-решта | ādi-śeṣa-ādi-śeṣa | cadadr | CADADR | ":прпр" | head of the tail of the head of the tail of a cons | 
-  100110 | пррп | перше-решта-решта-перше | ādi-śeṣa-śeṣa-ādi | caddar | CADDAR | ":пррп" | head of the tail of the tail of the head of a cons | 
-  100111 | пррр | четверте | ādi-śeṣa-śeṣa-śeṣa | cadddr | CADDDR | ":пррр" | head of the tail of the tail of the tail of a cons, i.e. its fourth element | 
+  011000 | рппп | решта-перше-перше-перше | śeṣa-ādi-ādi-ādi | cdaaar | CDAAAR | ":рппп" | tail of the head of the head of the head of a cons | (решта (перше (перше (перше x))))
+  011001 | рппр | решта-перше-перше-решта | śeṣa-ādi-ādi-śeṣa | cdaadr | CDAADR | ":рппр" | tail of the head of the head of the tail of a cons | (решта (перше (перше (решта x))))
+  011010 | рпрп | решта-перше-решта-перше | śeṣa-ādi-śeṣa-ādi | cdadar | CDADAR | ":рпрп" | tail of the head of the tail of the head of a cons | (решта (перше (решта (перше x))))
+  011011 | рпрр | решта-перше-решта-решта | śeṣa-ādi-śeṣa-śeṣa | cdaddr | CDADDR | ":рпрр" | tail of the head of the tail of the tail of a cons | (решта (перше (решта (решта x))))
+  011100 | ррпп | решта-решта-перше-перше | śeṣa-śeṣa-ādi-ādi | cddaar | CDDAAR | ":ррпп" | tail of the tail of the head of the head of a cons | (решта (решта (перше (перше x))))
+  011101 | ррпр | решта-решта-перше-решта | śeṣa-śeṣa-ādi-śeṣa | cddadr | CDDADR | ":ррпр" | tail of the tail of the head of the tail of a cons | (решта (решта (перше (решта x))))
+  011110 | рррп | решта-решта-решта-перше | śeṣa-śeṣa-śeṣa-ādi | cdddar | CDDDAR | ":рррп" | tail of the tail of the tail of the head of a cons | (решта (решта (решта (перше x))))
+  011111 | рррр | решта-чотирьох | śeṣa-śeṣa-śeṣa-śeṣa | cddddr | CDDDDR | ":рррр" | tail of the tail of the tail of the tail of a cons | (решта (решта (решта (решта x))))
+  100000 | пппп | перше-перше-перше-перше | ādi-ādi-ādi-ādi | caaaar | CAAAAR | ":пппп" | head of the head of the head of the head of a cons | (перше (перше (перше (перше x))))
+  100001 | пппр | перше-перше-перше-решта | ādi-ādi-ādi-śeṣa | caaadr | CAAADR | ":пппр" | head of the head of the head of the tail of a cons | (перше (перше (перше (решта x))))
+  100010 | ппрп | перше-перше-решта-перше | ādi-ādi-śeṣa-ādi | caadar | CAADAR | ":ппрп" | head of the head of the tail of the head of a cons | (перше (перше (решта (перше x))))
+  100011 | ппрр | перше-перше-решта-решта | ādi-ādi-śeṣa-śeṣa | caaddr | CAADDR | ":ппрр" | head of the head of the tail of the tail of a cons | (перше (перше (решта (решта x))))
+  100100 | прпп | перше-решта-перше-перше | ādi-śeṣa-ādi-ādi | cadaar | CADAAR | ":прпп" | head of the tail of the head of the head of a cons | (перше (решта (перше (перше x))))
+  100101 | прпр | перше-решта-перше-решта | ādi-śeṣa-ādi-śeṣa | cadadr | CADADR | ":прпр" | head of the tail of the head of the tail of a cons | (перше (решта (перше (решта x))))
+  100110 | пррп | перше-решта-решта-перше | ādi-śeṣa-śeṣa-ādi | caddar | CADDAR | ":пррп" | head of the tail of the tail of the head of a cons | (перше (решта (решта (перше x))))
+  100111 | пррр | четверте | ādi-śeṣa-śeṣa-śeṣa | cadddr | CADDDR | ":пррр" | head of the tail of the tail of the tail of a cons, i.e. its fourth element | (перше (решта (решта (решта x))))
   101000 | відобразити | відобразити | āvartana | map | MAP | "№м" | apply a function to every element, collecting the results | 
   101001 | відсіяти | відсіяти | kalpana | filter | FILTER | "№ф" | keep only the elements that satisfy a predicate | 
   101010 | відобразити-до | відобразити-до | āvartana-saṅkalana | map-onto | MAP-ONTO | "№м+" | map a function over a list and prepend the results to another list | 
@@ -58,10 +58,10 @@ rows:
   110001 | відкинути | відкинути | tyāga | drop | DROP | "вд" | the list without its first n elements | 
   110010 | робити | робити | kriyā-punarāvṛtti | do | DO | "дл" | run a loop body repeatedly until the termination test holds | 
   110011 | поки | поки | yāvat-punarāvṛtti | while | WHILE | "пк" | repeat a loop body while the test stays true | 
-  110100 | не-більше? | не-більше? | na-adhika | leq? | LEQ | "не-більше?" | true when the first number is not greater than the second | 
-  110101 | найменше | найменше | alpatara | min | MIN | "-" | the smaller of two numbers | 
-  110110 | не-менше? | не-менше? | na-hīna | geq? | GEQ | "не-менше?" | true when the first number is not less than the second | 
-  110111 | найбільше | найбільше | brhattara | max | MAX | "+" | the larger of two numbers | 
+  110100 | не-більше? | не-більше? | na-adhika | leq? | LEQ | "не-більше?" | true when the first number is not greater than the second | ()
+  110101 | найменше | найменше | alpatara | min | MIN | "-" | the smaller of two numbers | ()
+  110110 | не-менше? | не-менше? | na-hīna | geq? | GEQ | "не-менше?" | true when the first number is not less than the second | ()
+  110111 | найбільше | найбільше | brhattara | max | MAX | "+" | the larger of two numbers | ()
   111000 | спарувати-послідовності | спарувати-послідовності | yugma-saṃyojana | zip | ZIP | "зп" | pair up two lists element-wise into a list of pairs | 
   111001 | розпарувати-пари | розпарувати-пари | yugma-vibhajana | unzip | UNZIP | "рз" | split a list of pairs into a pair of lists | 
   111010 | перетин | перетин | mithaścheda | intersection | INTERSECTION | "пт" | the elements present in both lists | 
