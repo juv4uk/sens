@@ -1,11 +1,11 @@
-//! Shared, feature-gated host access to the sterile Zig transport ABI.
+//! CLI-side bootstrap helpers built on the shared `sens-transport` crate.
 //!
-//! Keeping this module in the crate library avoids compiling one private
-//! copy into every CLI target. All semantics remain owned by `sens`.
-//! No fallback path exists when the Zig transport feature is disabled.
+//! The physical Zig ABI lives outside the CLI so embedders can reuse it
+//! without importing the CLI host stack. All language semantics and execution
+//! remain owned by `sens`; disabling the transport has no Rust codec fallback.
 
 #[cfg(feature = "zig-transport")]
-pub mod zig_transport;
+pub use sens_transport::zig_transport;
 
 /// Load the F6 reasoning and filesystem libraries from their committed
 /// physical T5M assets. Core4 must already be active in `session`.

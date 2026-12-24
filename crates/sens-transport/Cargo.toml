@@ -1,0 +1,18 @@
+[package]
+name = "sens-transport"
+version = "0.1.0"
+edition = "2021"
+license-file = "../../LICENSE"
+description = "Shared SENS physical transport ABI backed by the canonical Zig codecs"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+sens = { path = "../sens", default-features = false }
+
+[features]
+default = ["zig-transport"]
+# Without this feature, no Rust fallback is provided and the transport module
+# is not exported. Hosts that need physical T5M must enable the pinned Zig ABI.
+zig-transport = []
