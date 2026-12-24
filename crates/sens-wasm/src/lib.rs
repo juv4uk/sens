@@ -261,10 +261,25 @@ pub fn evaluate(source: &str, mode: JsValue) -> Result<JsValue, JsValue> {
 /// тож виклик ішов застарілим шляхом і не мав механізму. Командна версія
 /// обирає дію Д5; тут те саме правило. Решту двозначних знаків не чіпаємо.
 /// Дані під `як-є` та імена параметрів лишаються, як написані.
-fn project_arithmetic_signs(expression: &sens::Expr, environment: &Environment) -> sens::Expr {
+fn project_table_names(expression: &sens::Expr, environment: &Environment) -> sens::Expr {
     use sens::ExprKind;
 
     let kind = match &expression.kind {
+        // «так» і «ні» — значення Д1, як у командній версії.
+        ExprKind::Symbol(name)
+            if matches!(name.as_ref(), "так" | "ні") && environment.get(name).is_none() =>
+        {
+            let bit = if name.as_ref() == "так" { "1" } else { "0" };
+            match sens::parse_binary_source_words(bit)
+                .ok()
+                .and_then(|words| words.into_iter().next())
+            {
+                Some(word) => {
+                    ExprKind::DomainIdentity(sens::DomainIdentity::from_source_word(word.word))
+                }
+                None => return expression.clone(),
+            }
+        }
         ExprKind::Symbol(name) if environment.get(name).is_none() => {
             let action = match name.as_ref() {
                 "+" => "додати",
@@ -293,7 +308,7 @@ fn project_arithmetic_signs(expression: &sens::Expr, environment: &Environment) 
                         if parameters && index == 1 {
                             item.clone()
                         } else {
-                            project_arithmetic_signs(item, environment)
+                            project_table_names(item, environment)
                         }
                     })
                     .collect::<Vec<_>>()
@@ -347,7 +362,7 @@ fn evaluate_impl(source: &str, source_mode: SourceMode) -> Result<Evaluation, St
             };
             let forms: Vec<sens::Expr> = forms
                 .iter()
-                .map(|form| project_arithmetic_signs(form, &state.session.environment))
+                .map(|form| project_table_names(form, &state.session.environment))
                 .collect();
             // Ядро вже завантажене в кореневий кадр (`session_with_core`).
             // Вдруге тут не можна: сесія працює в дочірньому кадрі, а точні
@@ -505,6 +520,13 @@ mod tests {
             ("(найбільше 1 2)", "2"),
             ("(більше? 3 2)", "так"),
             ("(менше? 3 2)", "ні"),
+            ("(якщо так 1 2)", "1"),
+            ("(якщо ні 1 2)", "2"),
+            ("(якщо (більше? 3 2) 1 2)", "1"),
+            ("(за-умовою (ні 1) (так 2))", "2"),
+            ("(перше (як-є (так)))", "так"),
+            ("(тотожне? 1 1)", "так"),
+            ("(= ((а 2)) (+ а 1))", "3"),
             ("(визначити квадрат (функція (х) (* х х)))", "<функція>"),
             ("(квадрат 12)", "144"),
             ("(нехай ((а 2)) (* а а))", "4"),
