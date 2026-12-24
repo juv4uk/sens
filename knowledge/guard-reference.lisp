@@ -1533,7 +1533,7 @@
        (provenance "ecosystem docs/WASI-FIRST-VEIN-2026-12-24.uk.md"))
       (reference
        (topic sens-kernel-byte-output)
-       (summary "ПЕРЕВІРЕНО 24.12.2026: мале ядро в двійковому режимі (файл слів без розширення) зі змінною SENS_BYTES=1 записує підсумок-список сирими байтами: елемент -- слово Д8, літера Д7 або список із восьми бітів так/ні. Компілятор мовою SENS lib/compiler-wasm.lisp (крок 1, sens#6806) складає WASM, що друкує заданий текст; чисел і Rust для виконання не треба. Слова: sens --t5m-mint, далі sens-trit open. Тести tests/bytes і tests/wasm: gcc, без libc, zig, TCC.")
+       (summary "ПЕРЕВІРЕНО 24.12.2026 (CI): мале ядро зі SENS_BYTES=1 (файл слів без розширення) записує підсумок-список сирими байтами: слово Д8, літера Д7 або вісім бітів так/ні. Компілятор мовою SENS lib/compiler-wasm.lisp: (модуль-друку (як-є \"текст\")) -- крок 1; (скомпілювати (як-є вираз)) -- крок 2: як-є, сполучити, перше, решта, атом?, тотожне? виконуються всередині модуля, друк як в інтерпретаторі, 46 зразків збіглися на wasmtime і vy_wasm. Ще немає: за-умовою, функція, визначити. Тести mccarthy-core/tests/wasm.")
        (authority (mccarthy-core/mccarthy-kernel.s sens/issues/6806))
        (how-to (build-with-linux-build-sh-then-run-word-file-without-extension))
        (verify (sens-ladder-147-and-leb128-probe))
