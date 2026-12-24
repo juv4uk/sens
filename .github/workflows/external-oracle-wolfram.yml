@@ -1,0 +1,30 @@
+name: Оракул Вольфрам — переклад і порівняння
+
+# Сам Вольфрам тут не викликається: перевірка тримає в справності перекладач
+# і порівняння. Відповіді нижче дав WolframAlpha 24.12.2026 на ці самі запити.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - crates/xtask/src/external_oracle.rs
+      - crates/xtask/src/main.rs
+      - scripts/check-external-oracle.sh
+      - tests/fixtures/conformance.lisp
+      - language-contract.lisp
+      - .github/workflows/external-oracle-wolfram.yml
+
+permissions:
+  contents: read
+
+jobs:
+  external-oracle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Зібрати xtask
+        run: cargo build --locked -p xtask
+      - name: Переклад, збіг і відмова на хибну відповідь
+        run: bash scripts/check-external-oracle.sh target/debug/xtask

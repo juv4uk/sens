@@ -142,7 +142,7 @@ fn run_compiler_export(mut args: impl Iterator<Item = String>) -> ExitCode {
 
 fn print_usage() {
     eprintln!(
-        "usage: cargo xtask <compiler-compile (--input SW1|--triplet FILE.sens) [--out EVIDENCE]|compiler-export [--artifact] [--fixture NAME]|external-oracle <export|render> [--fixture F-...]|import-xed-evidence [--check] [--vendor-root DIR] [--out FILE]|generate-encoder-coverage [--check] [--evidence FILE] [--out FILE]>"
+        "usage: cargo xtask <compiler-compile (--input SW1|--triplet FILE.sens) [--out EVIDENCE]|compiler-export [--artifact] [--fixture NAME]|external-oracle <export|render> [--fixture F-...]|external-oracle verify --fixture F-... --actual VALUE|import-xed-evidence [--check] [--vendor-root DIR] [--out FILE]|generate-encoder-coverage [--check] [--evidence FILE] [--out FILE]>"
     );
 }
 
@@ -245,6 +245,7 @@ fn run_import_xed_evidence(args: impl Iterator<Item = String>) -> ExitCode {
 /// Subcommands:
 ///   export  [--fixture F-<id>]  — print request s-expression(s)
 ///   render  [--fixture F-<id>]  — alias for export (human-readable label)
+///   verify  --fixture F-<id> --actual <value> — compare the oracle's answer
 fn run_external_oracle(mut args: impl Iterator<Item = String>) -> ExitCode {
     // Locate repo root: CARGO_MANIFEST_DIR is crates/xtask, go up two levels.
     // At runtime we use the binary's own manifest path via environment.
@@ -252,19 +253,21 @@ fn run_external_oracle(mut args: impl Iterator<Item = String>) -> ExitCode {
 
     let subcmd = match args.next().as_deref() {
         Some("export") | Some("render") => "export",
+        Some("verify") => "verify",
         Some(other) => {
             eprintln!("unknown external-oracle subcommand: {other}");
-            eprintln!("  available: export, render");
+            eprintln!("  available: export, render, verify");
             return ExitCode::FAILURE;
         }
         None => {
-            eprintln!("external-oracle requires a subcommand: export");
+            eprintln!("external-oracle requires a subcommand: export or verify");
             return ExitCode::FAILURE;
         }
     };
 
     // Parse --fixture F-... option
     let mut fixture_filter: Option<String> = None;
+    let mut actual: Option<String> = None;
     let remaining: Vec<String> = args.collect();
     let mut i = 0;
     while i < remaining.len() {
@@ -276,18 +279,40 @@ fn run_external_oracle(mut args: impl Iterator<Item = String>) -> ExitCode {
                 eprintln!("--fixture requires an argument (F-<id>)");
                 return ExitCode::FAILURE;
             }
+        } else if remaining[i] == "--actual" && subcmd == "verify" {
+            if let Some(value) = remaining.get(i + 1) {
+                actual = Some(value.clone());
+                i += 2;
+            } else {
+                eprintln!("--actual requires the oracle's answer");
+                return ExitCode::FAILURE;
+            }
         } else {
             eprintln!("unknown option: {}", remaining[i]);
             return ExitCode::FAILURE;
         }
     }
 
-    let _ = subcmd; // "export" is the only one; future subcommands extend here
-
     let corpus = match external_oracle::load_corpus(&repo_root) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("corpus load failed: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    if subcmd == "verify" {
+        let (Some(id), Some(actual)) = (fixture_filter, actual) else {
+            eprintln!("verify requires --fixture F-<id> and --actual <value>");
+            return ExitCode::FAILURE;
+        };
+        return run_external_oracle_verify(&corpus, &id, &actual);
+    }
+
+    let contract_revision = match external_oracle::load_contract_revision(&repo_root) {
+        Ok(revision) => revision,
+        Err(e) => {
+            eprintln!("contract revision load failed: {e}");
             return ExitCode::FAILURE;
         }
     };
@@ -307,7 +332,7 @@ fn run_external_oracle(mut args: impl Iterator<Item = String>) -> ExitCode {
     let mut any_failed = false;
     for id in &ids_to_export {
         let outcome = external_oracle::export_fixture(&corpus, id);
-        let rendered = external_oracle::render_request(&outcome, (6, 0));
+        let rendered = external_oracle::render_request(&outcome, contract_revision);
         println!("{rendered}");
         println!();
         if matches!(outcome, external_oracle::ExportOutcome::Unsupported { .. }) {
@@ -319,6 +344,40 @@ fn run_external_oracle(mut args: impl Iterator<Item = String>) -> ExitCode {
         ExitCode::FAILURE
     } else {
         ExitCode::SUCCESS
+    }
+}
+
+/// Порівняти відповідь зовнішнього свідка з очікуваним значенням взірця.
+///
+/// Взірець, якого не можна перекласти назовні, свідок бачити не міг, тому
+/// відповідь на нього не приймається. Код завершення 0 лише за точного збігу.
+fn run_external_oracle_verify(
+    corpus: &[external_oracle::CorpusFixture],
+    id: &str,
+    actual: &str,
+) -> ExitCode {
+    if let external_oracle::ExportOutcome::Unsupported { code, .. } =
+        external_oracle::export_fixture(corpus, id)
+    {
+        eprintln!("fixture {id} cannot be sent to the external oracle: {code}");
+        return ExitCode::FAILURE;
+    }
+    match external_oracle::verify_response(corpus, id, actual) {
+        external_oracle::VerifyOutcome::Pass => {
+            println!("(external-oracle-verdict (fixture-id . \"{id}\") (result . pass))");
+            ExitCode::SUCCESS
+        }
+        external_oracle::VerifyOutcome::Mismatch { expected, actual } => {
+            println!(
+                "(external-oracle-verdict (fixture-id . \"{id}\") (result . mismatch) \
+                 (expected . {expected:?}) (actual . {actual:?}))"
+            );
+            ExitCode::FAILURE
+        }
+        external_oracle::VerifyOutcome::ProtocolError { reason } => {
+            eprintln!("external oracle protocol error: {reason}");
+            ExitCode::FAILURE
+        }
     }
 }
 

@@ -247,6 +247,28 @@ pub fn verify_response(corpus: &[CorpusFixture], fixture_id: &str, actual: &str)
     }
 }
 
+// ── Contract revision ─────────────────────────────────────────────────────────
+
+/// Чинний номер договору мови з `language-contract.lisp`.
+///
+/// Номер не зашито в код, щоб запит не називав давно скасованого договору.
+/// Якщо номера не знайдено, повертається помилка, а не здогад.
+pub fn load_contract_revision(repo_root: &str) -> Result<(u32, u32), String> {
+    let path = format!("{repo_root}/language-contract.lisp");
+    let text = std::fs::read_to_string(&path).map_err(|e| format!("cannot read {path}: {e}"))?;
+    let header = text
+        .lines()
+        .map(str::trim)
+        .find(|line| line.starts_with("((major . "))
+        .ok_or_else(|| format!("{path}: no (major . \"…\") header"))?;
+    let number = |field: &str| {
+        parse_field(header, field)
+            .and_then(|digits| digits.parse::<u32>().ok())
+            .ok_or_else(|| format!("{path}: ({field} . \"…\") is not a decimal number"))
+    };
+    Ok((number("major")?, number("minor")?))
+}
+
 // ── Minimal SHA-256 hex (no external crate) ───────────────────────────────────
 
 /// A tiny self-contained SHA-256 implementation so xtask stays dependency-free.
@@ -392,6 +414,21 @@ fn translate_expr(expr: &Expr) -> Result<String, Unsupported> {
     }
 }
 
+/// Знак дії з людського запису → слово таблиці, яке він позначає.
+///
+/// `/` стоїть у таблиці біля `поділити`, але на точних числах SENS дає точний
+/// дріб: `(/ 5 6)` → `5/6`. Тому назовні він іде тим самим шляхом, що й
+/// `частка`. Інші написи повертаються без змін і проходять звичайну перевірку.
+fn word_for_sign(surface: &str) -> &str {
+    match surface {
+        "+" => "додати",
+        "-" => "відняти",
+        "*" => "помножити",
+        "/" => "частка",
+        other => other,
+    }
+}
+
 fn translate_call(items: &[Expr]) -> Result<String, Unsupported> {
     let Some((head, arguments)) = items.split_first() else {
         return Err(Unsupported::new("external-oracle/empty-list"));
@@ -404,7 +441,7 @@ fn translate_call(items: &[Expr]) -> Result<String, Unsupported> {
     // resident. Keep that library operation distinct from D5 `частка` and
     // never infer D9 callability from residency.
     let is_core_divmod_library = surface.as_ref() == "divmod";
-    let identity = admitted_core_domain_for_surface(surface);
+    let identity = admitted_core_domain_for_surface(word_for_sign(surface));
     if identity.is_none() && !is_core_divmod_library {
         return Err(Unsupported::new("external-oracle/unknown-semantic-id"));
     }
@@ -436,6 +473,7 @@ fn translate_call(items: &[Expr]) -> Result<String, Unsupported> {
         match translated.as_slice() {
             [] => Err(Unsupported::new("external-oracle/arity")),
             [only] => Ok(format!("Minus[{only}]")),
+            [from, what] => Ok(format!("Subtract[{from}, {what}]")),
             _ => Ok(format!("Fold[Subtract, {{{}}}]", translated.join(", "))),
         }
     } else if identity == multiply {
