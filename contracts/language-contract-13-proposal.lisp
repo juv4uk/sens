@@ -35,7 +35,8 @@
     language-self-sufficiency
     evidence-preserving-test-history
     portable-language-image
-    embedded-runtime))
+    embedded-runtime
+    frame3-micro-program-numbering))
 
   ; K13.1 — одна мова, одна semantic authority.
   (semantic-authority
@@ -275,6 +276,53 @@
        (claim-requires . (real-agent-or-login write-set base-sha test-plan))
        (handoff-requires . (changed-paths candidate-sha checks unresolved-gaps))
        (fake-agent-claims . forbidden)))
+
+  ; K13.12 — Frame3-Micro (F3M, Ф3М): програма як номер, а довжина файла
+  ; задає профіль. Автор: AHAPXICT (juv4uk).
+  ; Рішення власника 2026-12-24: вписати Ф3М у Контракт 13 і зарезервувати
+  ; за ним довжини від 1 до 10 байтів.
+  ; Числа записано рядками: голе слово з нулів та одиниць є адресою домену.
+  (frame3-micro
+    . ((name . "Frame3-Micro (F3M)")
+       (author . "AHAPXICT (juv4uk)")
+       (extension . ".f3m")
+       (role . physical-carrier-not-a-language)
+       (decodes-to . the-same-exact-domain-words)
+       (execution . the-same-reader-and-evaluator)
+       (family-selection . external-route-only)
+       (profile-selection . exact-physical-byte-length-only)
+       (magic-or-version-byte . forbidden)
+       (content-sniffing . forbidden)
+       (fallback-to-another-codec . forbidden)
+       (assigned-profile-ranks . must-not-be-renumbered)
+       (reservation-scope . f3m-family-only)
+       (reserved-min-bytes . "1")
+       (reserved-max-bytes . "10")
+       (assigned-max-bytes . "5")
+       (reserved-unassigned-length . reject-until-owner-admits-a-profile)
+       (reserved-length-for-another-purpose . forbidden)
+       (length-outside-reserve . reject)
+       (assigned-profiles
+        . (((bytes . "1") (profile . "F3M-1") (ranks . "256")
+            (evidence . "all 256 codes executed by the real evaluator")
+            (run . "38588276472"))
+           ((bytes . "2") (profile . "F3M-2") (ranks . "65536")
+            (evidence . "exhaustive encode-decode roundtrip")
+            (run . "38194615315"))
+           ((bytes . "3") (profile . "F3M-3") (ranks . "16777216")
+            (evidence . "sampled roundtrip and executable witness")
+            (run . "38195272188"))
+           ((bytes . "4") (profile . "F3M-4") (ranks . "4294967296")
+            (evidence . "65536 sampled roundtrips and executable witness")
+            (run . "38197907496"))
+           ((bytes . "5") (profile . "F3M-5") (ranks . "1099511627776")
+            (evidence . "65536 sampled roundtrips and executable witness")
+            (run . "38234038310"))))
+       (research-profiles
+        . ((names . ("F3M-5-lambda" "F3M-5-lambda-application"))
+           (production-admission . no)
+           (waits-for . lexical-reference-law-ratification)))
+       (normative-detail . "docs/frame3-micro-length-profiles-2026-10-12.uk.md")))
 
   ; Рішення власника 2026-12-12: проста таблиця з визначеннями в рядках;
   ; трит 2 — розділювач слова, потік закінчується після останнього розділювача.

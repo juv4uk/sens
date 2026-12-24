@@ -7,10 +7,24 @@
 //!   3 bytes -> F3M-3
 //!   4 bytes -> F3M-4
 //!   5 bytes -> F3M-5 (prefix-stable D1-D3 + LAMBDA extension)
-//! Any other length is rejected fail-closed until separately admitted.
+//! Lengths 1..=10 are reserved for F3M by the owner (Contract 13, K13.12).
+//! Lengths 6..=10 have no profile yet and are rejected until one is admitted.
+//! Every other length is rejected fail-closed.
 //!
 //! This module selects the physical profile only. Semantic proof status is
 //! tracked separately; adding a physical width never implies production admission.
+
+/// Shortest physical length reserved for the F3M family.
+pub const FRAME3_MICRO_RESERVED_MIN_BYTES: usize = 1;
+/// Longest physical length reserved for the F3M family.
+pub const FRAME3_MICRO_RESERVED_MAX_BYTES: usize = 10;
+
+/// Whether a physical length belongs to the F3M reserve. A reserved length
+/// does not imply that a profile is already assigned to it.
+pub const fn frame3_micro_length_is_reserved(physical_bytes: usize) -> bool {
+    physical_bytes >= FRAME3_MICRO_RESERVED_MIN_BYTES
+        && physical_bytes <= FRAME3_MICRO_RESERVED_MAX_BYTES
+}
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 pub enum Frame3MicroProfile {
@@ -124,6 +138,18 @@ mod tests {
                     physical_bytes: len,
                 })
             );
+        }
+    }
+
+    #[test]
+    fn reserve_covers_one_to_ten_bytes_without_admitting_new_profiles() {
+        for len in 1usize..=10 {
+            assert!(frame3_micro_length_is_reserved(len));
+            assert_eq!(frame3_micro_profile_from_len(len).is_ok(), len <= 5);
+        }
+        for len in [0usize, 11, 255] {
+            assert!(!frame3_micro_length_is_reserved(len));
+            assert!(frame3_micro_profile_from_len(len).is_err());
         }
     }
 
