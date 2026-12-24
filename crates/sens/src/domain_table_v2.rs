@@ -80,6 +80,9 @@ fn projection_value(expr: &Expr) -> Option<String> {
 /// Розбирає таблицю `domain-table-2` ширини `width`.
 /// Помилки називають конкретну причину (біти, поверхня, закон, похідна).
 pub fn parse_domain_table_v2(source: &str, width: u8) -> Result<Vec<DomainTableV2Row>, String> {
+    if width == 0 {
+        return Err("ширина таблиці v2 має бути більшою за нуль".to_string());
+    }
     let forms = parse(source).map_err(|error| format!("таблицю не розібрано: {}", error.render(source)))?;
     let root = forms
         .first()
@@ -196,5 +199,10 @@ mod tests {
         assert!(parse_domain_table_v2(&no_law, 3).is_err());
         let v1 = MINI.replace("domain-table-2", "domain-table-1");
         assert!(parse_domain_table_v2(&v1, 3).is_err());
+    }
+
+    #[test]
+    fn zero_width_is_rejected_without_panicking() {
+        assert!(parse_domain_table_v2(MINI, 0).is_err());
     }
 }
