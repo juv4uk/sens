@@ -41,6 +41,14 @@ check порожній "10 001 00 10 01 01" 0 ''
 check не_список "10 001 00 01000001 01" 3 ''
 check не_байт "10 001 00 10 01000001 00 001 01 01" 3 ''
 
+# Вмикає лише значення 1: з 0 лишається звичайний друк.
+printf '10 001 00 10 1000001 01 01\n' > "$tmp/case"
+if [ "$(SENS_BYTES=0 "$kernel" "$tmp/case" | tr -d '\r')" = "(1000001)" ]; then
+    pass=$((pass + 1))
+else
+    fail=$((fail + 1)); echo "FAIL SENS_BYTES=0 увімкнув байти"
+fi
+
 echo "---"
 echo "$pass passed, $fail failed"
 [ "$fail" = 0 ] && [ "$pass" -gt 0 ]

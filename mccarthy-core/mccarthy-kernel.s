@@ -5047,9 +5047,11 @@ d3_run:
     call    getenv
     test    %rax, %rax
     jz      .d3_r_text
-    cmpb    $0, (%rax)
-    je      .d3_r_text
-    mov     %rbx, %rdi             /* SENS_BYTES: підсумок -- сирі байти */
+    cmpb    $'1', (%rax)           /* лише SENS_BYTES=1 */
+    jne     .d3_r_text
+    cmpb    $0, 1(%rax)
+    jne     .d3_r_text
+    mov     %rbx, %rdi             /* підсумок -- сирі байти */
     call    d3_write_bytes
     pop     %rbx
     ret
