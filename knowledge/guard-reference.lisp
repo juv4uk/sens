@@ -19,6 +19,15 @@
        (lifecycle implementation-status-recheck-after-pin-or-repl-change)
        (provenance "wsm-lazarus c858f783, README, розділ про стан Core1 і REPL; локальний запуск на Windows")
        (unknown-route ask-owner))
+    (reference
+        (topic sens-t5m-text-binary-word-gaps)
+        (summary "ПЕРЕВІРЕНО 24.12.2026, sens 0.42.3 (Windows), не з поточної main: (остача -17 5) текстова форма рахує (3), а двійковий .sens відмовляє -- domain identity is not callable under its ratified law: D6 010100. (цілий-корінь 1000000) не закінчується за 60 с. частка, менше?, + - * працюють в обох формах. Обхід: ділення в стовпчик і метод Ньютона у experiments/physics/гравітація.lisp (коміт 27705ec670). Звіряти обидві форми, а не лише текстову.")
+        (authority "спостереження запуском, не закон мови")
+        (how-to "printf '(остача -17 5)' > q.lisp; sens q.lisp; sens --t5m-mint q.lisp q.sens; sens q.sens")
+        (verify "ті самі команди на поточній збірці")
+        (lifecycle "чинне, доки обидві форми не виконують слово однаково")
+        (provenance "сесія екосистема+сенс, 24.12.2026"))
+
       (reference
        (topic default-branch-first-authored-repositories)
        (summary "Для всіх авторських репозиторіїв власника звичайний режим — пряма робота в фактичній default branch, назва якої перевіряється на хостингу (main/master/dev тощо). Нові робочі гілки та окремі worktree не створюються для звичайних задач, зручності, паралельності агентів або PR за звичкою. Виняток допустимий лише за конкретної об'єктивної технічної чи обов'язкової процесної вимоги, наприклад коли branch protection забороняє прямий запис. Виняткова гілка однозадачна, короткоживуча, після перевірок одразу інтегрується в основну гілку й видаляється. Не обходити protection, review або CI, не робити force-push і не переписувати історію.")
