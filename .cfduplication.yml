@@ -1,0 +1,25 @@
+# Historical snapshots are provenance evidence, not active implementations.
+# Exclude them only from clone detection; other quality checks remain enabled.
+MinLineCount: 20
+IgnorePatterns:
+  - "**/test/**"
+  - "**/tests/**"
+  - "**/*unittest*/**"
+  - "**/unit_test*/**"
+  - "**/__tests__/**"
+  - "**/*tests.*"
+  - "**/*test.*"
+  - "**/spec/**"
+  - "**/*.spec.*"
+  - "**/mock/**"
+  - "**/mocks/**"
+  - "**/schemas.*"
+  - "**/schema.*"
+  - "**/migrations/**"
+  - "**/migration/**"
+  - "**/migrate/**"
+  - "**/generated/**"
+  - "**/__generated__/**"
+  - "**/dist/**"
+  - "**/examples/**"
+  - "research/domain-archive/**"

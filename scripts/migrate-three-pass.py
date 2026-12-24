@@ -1582,7 +1582,8 @@ def reject_reviewed_nonprogram_source(source: Path, root: Path = REPO_ROOT) -> N
         try:
             contents = manifest.read_bytes()
             manifest_sha = hashlib.sha1(
-                b"blob " + str(len(contents)).encode("ascii") + b"\0" + contents
+                b"blob " + str(len(contents)).encode("ascii") + b"\0" + contents,
+                usedforsecurity=False,
             ).hexdigest()
             if manifest_sha != NONPROGRAM_MANIFEST_BLOB_SHA[name]:
                 raise SensT5Error(
@@ -1616,7 +1617,10 @@ def reject_reviewed_nonprogram_source(source: Path, root: Path = REPO_ROOT) -> N
             if not isinstance(pinned, str) or re.fullmatch("[0-9a-f]{40}", pinned) is None:
                 raise SensT5Error(f"NONPROGRAM_SHA_PIN_INVALID layer=encode source={relative}")
             data = source.read_bytes()
-            actual = hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
+            actual = hashlib.sha1(
+                b"blob " + str(len(data)).encode("ascii") + b"\0" + data,
+                usedforsecurity=False,
+            ).hexdigest()
             if actual != pinned:
                 raise SensT5Error(
                     f"NONPROGRAM_SOURCE_SHA_DRIFT layer=encode source={relative} "
