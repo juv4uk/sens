@@ -1,0 +1,32 @@
+name: Міркування — недоведене не доведено
+
+# Закон, хибна теза й навмисно зіпсований рушій: перевірка мусить уміти червоніти.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - lib/unify.lisp
+      - lib/unify-observe.lisp
+      - lib/reason.lisp
+      - lib/core4.lisp
+      - tests/semantic/reason-failure-mark-*.lisp
+      - tests/semantic/unify-logic-mutant.lisp
+      - scripts/check-reasoning-laws.sh
+      - .github/workflows/reasoning-laws.yml
+
+permissions:
+  contents: read
+
+jobs:
+  reasoning-laws:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: ./.github/actions/install-zig
+      - name: Зібрати sens
+        run: cargo build --locked -p sens-cli --bin sens
+      - name: Закон, хибна теза й зіпсований рушій
+        run: bash scripts/check-reasoning-laws.sh target/debug/sens

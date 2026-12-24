@@ -142,6 +142,10 @@ jobs:
                 # remint lane; Core4 alone cannot bind these functions.
                 binding_args=(--binding-source lib/persistent-map.lisp --binding-source lib/world.lisp --binding-source lib/content-store.lisp --binding-source lib/lisp-fs.lisp)
                 profile_args=(--core4-runtime);;
+              tests/semantic/reason-failure-mark-law.lisp|tests/semantic/reason-failure-mark-mutant.lisp)
+                # The reasoning laws run the real prover with its unifier and observer.
+                binding_args=(--binding-source lib/unify.lisp --binding-source lib/unify-observe.lisp --binding-source lib/reason.lisp)
+                profile_args=(--core4-runtime);;
               tests/semantic/unification-occurs-check-law.lisp|tests/semantic/unification-occurs-check-mutant.lisp)
                 # These laws call SENS-defined unification functions; keep the
                 # same explicit binding source as the canonical remint lane.
@@ -277,6 +281,10 @@ jobs:
                   profile_args=(--core4-runtime);;
                 tests/fixtures/wsm-fs-record-producer.lisp)
                   binding_args=(--binding-source lib/persistent-map.lisp --binding-source lib/world.lisp --binding-source lib/content-store.lisp --binding-source lib/lisp-fs.lisp)
+                  profile_args=(--core4-runtime);;
+                tests/semantic/reason-failure-mark-law.lisp|tests/semantic/reason-failure-mark-mutant.lisp)
+                  # The reasoning laws run the real prover with its unifier and observer.
+                  binding_args=(--binding-source lib/unify.lisp --binding-source lib/unify-observe.lisp --binding-source lib/reason.lisp)
                   profile_args=(--core4-runtime);;
                 tests/semantic/unification-occurs-check-law.lisp|tests/semantic/unification-occurs-check-mutant.lisp)
                   binding_args=(--binding-source lib/unify.lisp);;
