@@ -320,6 +320,17 @@
        (unknown-route ask-owner))
      (reference
        (topic oracle-local-runtime)
+       (замінює попередні)
+       (summary "Стан 24.12.2026: локальний оракул на порту 9999 не запущений, і це звично; без потреби не піднімати. Дужки перевіряє sens --oracle-check (файл або -) без сервера; виразу вона не рахує. contract-revision (0 0) - вада читача в crates/sens-cli, а не договору: договір записує 12 і 0 рядками, читач чекає чисел; чинна версія 12.0. Старе твердження про (11 9) на окремому пристрої неактуальне: дивись тему oracle-remote-host.")
+       (authority (language-contract.lisp crates/sens-cli/src/main.rs ../ecosystem/docs/agent-coordination/znannia/orakul-i-guard.md))
+       (how-to (check-listener-on-9999 use-oracle-check-for-parse-only do-not-start-server-without-need))
+       (verify (loopback-listener contract-version))
+       (evidence-status partial)
+       (lifecycle current-contract)
+       (provenance "Claude, сесія компілятора, 24.12.2026: перевірено порт і --oracle-check; причину (0 0) переказано за сторінкою orakul-i-guard, її знайшла сесія Sens мова")
+       (unknown-route ask-agent))
+     (reference
+       (topic oracle-local-runtime)
        (summary "Стан 22.12.2026: локальний оракул не запущений; наявний debug-бінарник sens зібраний 12.12 і відстає від коду. Перевірка синтаксису працює без сервера: sens --oracle-check - (зі stdin), відповідь oracle-result-1. Вона повідомляє contract-revision (0 0), причину не з'ясовано. За записом ecosystem, оракул на окремому пристрої старий (11 9) і запит часу там зависає: не викликати.")
        (authority (scripts/start-local-oracle-release.sh scripts/stop-local-oracle-release.sh ../ecosystem/docs/ECOSYSTEM-REALITY-2026-12-22.uk.md))
        (how-to (check-listener-on-9999 rebuild-before-trusting-results use-oracle-check-for-parse-only))
