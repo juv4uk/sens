@@ -11,6 +11,15 @@
 (визначити *довідник-гвардії*
   (як-є
     ((reference
+       (topic wsm-lazarus-repl-oracle-differences)
+       (summary "REPL wsm-lazarus (Free Pascal, pin SENS ea2fa0e9, commit 47fe2147) звірено 24.12.2026 з sens 0.42.3. Збігаються: додати, перше, третє, четверте і сполучити на списках чисел. Розходяться: крапкова пара друкується як 11; решта крапкової пари дає список з крапкою замість атома; (частка 7 2) дає 3, оракул 7/2 (причину не досліджено); п'ятий і атом? на числах відмовляють, бо читач механізму бере слова лише до 9 біт; довжина і літерні імена під як-є не підтримані. Це стан реалізації, а не закон мови: правий оракул, поки не доведено інше.")
+       (authority (wsm-lazarus/README.md wsm-lazarus/src/senscore1repl.lpr wsm-lazarus/src/wsm.core1selektor.pas))
+       (how-to (compare-same-expression-in-repl-and-oracle record-exact-commit-and-sens-version treat-printing-difference-separately-from-value-difference do-not-change-language-law-to-match-an-implementation))
+       (verify (readme-section-stan-core1-i-repl-24-12-2026 scripts/test-core1-repl.sh))
+       (lifecycle implementation-status-recheck-after-pin-or-repl-change)
+       (provenance "wsm-lazarus c858f783, README, розділ про стан Core1 і REPL; локальний запуск на Windows")
+       (unknown-route ask-owner))
+      (reference
        (topic default-branch-first-authored-repositories)
        (summary "Для всіх авторських репозиторіїв власника звичайний режим — пряма робота в фактичній default branch, назва якої перевіряється на хостингу (main/master/dev тощо). Нові робочі гілки та окремі worktree не створюються для звичайних задач, зручності, паралельності агентів або PR за звичкою. Виняток допустимий лише за конкретної об'єктивної технічної чи обов'язкової процесної вимоги, наприклад коли branch protection забороняє прямий запис. Виняткова гілка однозадачна, короткоживуча, після перевірок одразу інтегрується в основну гілку й видаляється. Не обходити protection, review або CI, не робити force-push і не переписувати історію.")
        (authority (AGENTS.md))
