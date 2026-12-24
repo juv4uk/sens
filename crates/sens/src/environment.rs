@@ -330,6 +330,27 @@ impl Environment {
         )
     }
 
+    /// Створює сесію для недовіреного джерела з політикою «заборонено все».
+    ///
+    /// Забороняє процеси, файловий доступ, TCP, звичайні та точні host-capabilities,
+    /// а також не успадковує системний монотонний годинник.
+    ///
+    /// Ресурсні бюджети навмисно не активуються тут: host має ввімкнути їх
+    /// окремо через `activate_untrusted_runtime_limits()` після довіреного
+    /// Core bootstrap. `Environment::root()` зберігає історичну поведінку.
+    ///
+    /// Це політика на рівні сесії, а не ізоляція операційної системи.
+    pub fn untrusted() -> Self {
+        Self::root()
+            .with_process_allowlist(Vec::new())
+            .with_host_capability_allowlist(Vec::new())
+            .with_fs_read_roots(Vec::new())
+            .with_fs_write_roots(Vec::new())
+            .with_tcp_connect_allowlist(Vec::new())
+            .with_tcp_listen_allowlist(Vec::new())
+            .without_monotonic_clock()
+    }
+
     /// Надати цій сесії явну можливість монотонного годинника.
     ///
     /// Сесії WASI починають без неї. Хост має явно встановити джерело часу;
@@ -452,8 +473,9 @@ impl Environment {
         self
     }
 
-    /// Недовірений TCP-сеанс: лише явно названі процеси можуть отримати
-    /// host-виклик; файли, сокети, модель і точні island-механізми заборонені.
+    /// Сумісний недовірений TCP-профіль: дозволяє лише явно названі процеси
+    /// та їхній legacy raw-process host-виклик. Файли, TCP, exact host calls і
+    /// успадкований монотонний годинник залишаються забороненими.
     pub fn untrusted_tcp(allowed_processes: Vec<String>) -> Self {
         let allowed_host = if allowed_processes.is_empty() {
             Vec::new()
@@ -463,13 +485,9 @@ impl Environment {
                 "процес-запустити-сирий".to_owned(),
             ]
         };
-        Self::root()
+        Self::untrusted()
             .with_process_allowlist(allowed_processes)
             .with_host_capability_allowlist(allowed_host)
-            .with_fs_read_roots(Vec::new())
-            .with_fs_write_roots(Vec::new())
-            .with_tcp_connect_allowlist(Vec::new())
-            .with_tcp_listen_allowlist(Vec::new())
     }
 
     /// Host-механізм — не значення та не семантика SENS.
