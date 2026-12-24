@@ -8,8 +8,12 @@ on:
     paths:
       - lib/yantra.lisp
       - lib/core4.lisp
+      - lib/process.lisp
+      - lib/process.sens
+      - crates/sens-host/src/process_raw.rs
       - tests/semantic/yantra-execution-claim-*.lisp
       - scripts/check-yantra-laws.sh
+      - scripts/check-yantra-live.sh
       - .github/workflows/yantra-laws.yml
 
 permissions:
@@ -27,3 +31,5 @@ jobs:
         run: cargo build --locked --release -p sens-cli --bin sens
       - name: Закон, хибна теза й зіпсовані копії
         run: bash scripts/check-yantra-laws.sh target/release/sens
+      - name: Живі команди через bash
+        run: bash scripts/check-yantra-live.sh target/release/sens

@@ -49,6 +49,23 @@ fn numeric_byte_value(byte: u8) -> Value {
     Value::BinaryNumber(Box::new(number))
 }
 
+/// Ціле число системи як точне знакове число найменшого домену D12+,
+/// у який воно вміщується. Ширина 48 вміщує кожне `i32`, тож `None`
+/// означає лише порушену межу домену, а не відсутній код.
+fn numeric_i32_value(number: i32) -> Option<Value> {
+    let number = i64::from(number);
+    let width = [12u32, 24, 48].into_iter().find(|width| {
+        let half = 1i64 << (width - 1);
+        (-half..half).contains(&number)
+    })?;
+    let bits: Vec<u8> = (0..width)
+        .rev()
+        .map(|shift| ((number >> shift) & 1) as u8)
+        .collect();
+    BinaryNumber::from_numeric_domain_bits(width as usize, &bits)
+        .map(|number| Value::BinaryNumber(Box::new(number)))
+}
+
 fn tcp_connection_value(stream: std::net::TcpStream, span: Span) -> Result<Value, LanguageError> {
     Ok(Value::host_resource(
         "tcp-connection",

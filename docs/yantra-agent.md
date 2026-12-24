@@ -55,8 +55,10 @@ unknown tool, is not a trace. The final state follows the trace, not the words:
 call ran and failed, `відповідь-без-діла` means words only. `успіх` means exit
 code zero; it does not prove that the right thing was done.
 
-As of 2026-12-24 (program 0.42.3) a live `bash` call does not run, because the
-program has no executor for `формат-обміну-даними-розібрати`.
+As of 2026-12-24 a live `bash` call runs when its arguments are SENS data,
+`(("cmd" . "echo ok"))`; this needs a build newer than release 0.42.3. JSON was
+removed from SENS by the owner, so JSON text arguments are honestly reported as
+not executed, and a live model connection needs an external converter.
 
 ## Turn loop
 

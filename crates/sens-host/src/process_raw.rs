@@ -1,5 +1,5 @@
 use sens::{
-    eval_expr, exact_arity, Environment, ErrorKind, Exactness, Expr, LanguageError, Span, Value,
+    eval_expr, exact_arity, Environment, ErrorKind, Expr, LanguageError, Span, Value,
 };
 use std::rc::Rc;
 
@@ -343,11 +343,16 @@ pub(super) fn evaluate_process_run_raw(
     let args = expect_string_list(&args_value, arguments[1].span)?;
     let output = process_run(program, &args, span)?;
 
-    let exit_code = output
-        .status
-        .code()
-        .map(|code| Value::Number(code as f64, Exactness::Exact))
-        .unwrap_or(Value::Nil);
+    let exit_code = match output.status.code() {
+        Some(code) => super::numeric_i32_value(code).ok_or_else(|| {
+            LanguageError::new(
+                ErrorKind::NumericOverflow,
+                "process-run-raw: exit code does not fit the admitted numeric domains",
+                span,
+            )
+        })?,
+        None => Value::Nil,
+    };
 
     process_result_value(environment, exit_code, &output.stdout, &output.stderr, span)
 }
