@@ -4051,8 +4051,9 @@ main:
  * 101 тотожне?, 110 за-умовою, 111 сполучити; 000 -- порожній список).
  * З Д4 у ядрі лише обчислювач: 0001 обчислити, 0010 функція,
  * 0011 визначити. Решта Д4 і ширші домени -- не в ядрі: вони в таблицях
- * lib/domains/programs/d4..d11 і підключаються, коли трапляється слово
- * (Д4-Д10, файл dN-слова) або ім'я (Д4, Д5, Д6, Д8, Д11).
+ * lib/domains/programs/d4..d11 і підключаються, коли слово кличуть
+ * (Д4-Д10, файл dN-слова) або трапляється ім'я (Д4, Д5, Д6, Д8, Д11).
+ * Слово як значення лишається словом; визначити приймає лише ім'я.
  * Ім'я -- список літер Д7. cons і reclaim -- ті самі, що в Маккарті.
  * Слово = ((ширина<<16 | біти) << 2) | 2; ширина слова -- до 10 біт.
  * ================================================================= */
@@ -4125,6 +4126,7 @@ d3_m_word:      .asciz "Д3: невідоме слово\n"
 d3_m_form:      .asciz "Д3: зламана будова форми\n"
 d3_m_head:      .asciz "Помилка: це значення не викликається\n"
 d3_m_unbound:   .asciz "Помилка: ім'я або слово без означення\n"
+d3_m_reserved:  .asciz "Помилка: визначити можна лише ім'я з літер, не слово\n"
 d3_m_arity:     .asciz "Помилка кількості аргументів\n"
 d3_m_pair:      .asciz "Помилка типу: перше і решта очікують непорожній список\n"
 d3_m_atom:      .asciz "Помилка типу: тотожне? очікує два атоми\n"
@@ -4319,19 +4321,18 @@ d3_push:
     pop     %r12
     ret
 
-/* d3_word_value(rdi=слово) -> значення слова. Слова Д4-Д10 беруться з
- * таблиці свого домену, яка читається при першій потребі; решта -- самі.
- * У Д9 і Д10 означення мають лише селектори, тож слово без означення тут
- * лишається собою, як у sens. */
-d3_word_value:
+/* d3_word_function(rdi=слово) -> rax: функція, яку кличуть цим словом.
+ * Слово як значення лишається словом; таблиця його домену (Д4-Д10)
+ * читається лише тоді, коли слово викликають, як у sens. */
+d3_word_function:
     mov     %rdi, %rax
     shr     $18, %rax
     cmp     $4, %rax
-    jb      .d3_wv_self
+    jb      .d3_ap_bad
     cmp     $D3_MAX_WIDTH, %rax
-    ja      .d3_wv_self
+    ja      .d3_ap_bad
     cmp     $7, %rax               /* Д7 -- літери, таблиці нема */
-    je      .d3_wv_self
+    je      .d3_ap_bad
     push    %r12
     push    %r13
     mov     %rdi, %r12
@@ -4339,31 +4340,23 @@ d3_word_value:
     mov     d3_global(%rip), %rsi
     call    d3_find
     test    %rdx, %rdx
-    jnz     .d3_wv_end
+    jnz     .d3_wf_end
     bt      %r13, d3_loaded(%rip)
-    jc      .d3_wv_missing
+    jc      .d3_wv_no
     mov     %r13, %rdi
     call    d3_load
     mov     %r12, %rdi
     mov     d3_global(%rip), %rsi
     call    d3_find
     test    %rdx, %rdx
-    jz      .d3_wv_missing
-.d3_wv_end:
+    jz      .d3_wv_no
+.d3_wf_end:
     pop     %r13
     pop     %r12
     ret
-.d3_wv_missing:
-    cmp     $8, %r13
-    jbe     .d3_wv_no
-    mov     %r12, %rax             /* Д9, Д10 без означення: саме слово */
-    jmp     .d3_wv_end
 .d3_wv_no:
     lea     d3_m_unbound(%rip), %rdi
     jmp     fatal_condition
-.d3_wv_self:
-    mov     %rdi, %rax
-    ret
 
 /* d3_load_next -> rax=1, якщо прочитано ще одну таблицю, де ім'я могло б
  * означатися: Д4, Д5, Д6, Д8, Д11. Д9 і Д10 кличуться словами. */
@@ -4687,7 +4680,15 @@ d3_apply:
     je      .d3_ap_eq
     cmp     $D3_CONS, %rdi
     je      .d3_ap_cons
-    jmp     .d3_ap_bad
+    mov     %rdi, %rax             /* інше слово: спершу його функція */
+    and     $3, %rax
+    cmp     $2, %rax
+    jne     .d3_ap_bad
+    push    %rsi                   /* аргументи: на стеку їх бачить reclaim */
+    call    d3_word_function
+    pop     %rsi
+    mov     %rax, %rdi
+    jmp     d3_apply
 .d3_ap_atom:
     mov     %rsi, %rdi
     call    d3_one
@@ -4761,8 +4762,8 @@ d3_eval:
     jb      stack_exhausted
     mov     %rdi, %rax
     and     $3, %rax
-    cmp     $2, %rax
-    je      d3_word_value
+    cmp     $2, %rax               /* слово лишається словом */
+    je      .d3_e_self
     cmp     $1, %rax
     je      .d3_e_self
     push    %r12
@@ -4847,7 +4848,12 @@ d3_eval:
     mov     %r14, %rdi
     call    d3_define_parts
     mov     %rax, %r12
-    mov     %rdx, %rdi
+    mov     %rdx, %r14
+    mov     %rax, %rdi
+    call    d3_is_name             /* слова зайняті самою мовою, як у sens */
+    test    %rax, %rax
+    jz      .d3_def_word
+    mov     %r14, %rdi
     mov     %r13, %rsi
     call    d3_eval
     mov     %rax, %rsi
@@ -4856,6 +4862,9 @@ d3_eval:
     call    d3_push
     mov     $NIL_SYM, %rax
     jmp     .d3_done
+.d3_def_word:
+    lea     d3_m_reserved(%rip), %rdi
+    jmp     fatal_condition
 .d3_lambda:
     mov     %r12, %rdi
     call    d3_two                 /* параметри, тіло */
