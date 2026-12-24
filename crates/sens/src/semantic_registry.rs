@@ -297,6 +297,15 @@ pub(crate) fn exact_uk_callable_for_source_head(name: &str) -> Option<crate::Dom
             .word;
         return Some(DomainIdentity::from_source_word(word));
     }
+    // D9 has a deliberately bounded callable cut: only source names
+    // whose exact D9 identity is already projected as a Core operation are
+    // admitted here. This includes the existing READ-ALL primitive, but not
+    // arbitrary D9 residents or their binding-only aliases.
+    if let Some(identity) =
+        d9_uk_source_identity(name).filter(|identity| identity.core_operation().is_some())
+    {
+        return Some(identity);
+    }
     higher_selector_uk_index()
         .get(name)
         .copied()
