@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-SERVER="root@100.113.68.50"
+SERVER="${SENS_DEPLOY_SERVER:?Задайте SENS_DEPLOY_SERVER=користувач@адреса}"
 # Build locally
 echo "Building release binary locally via Guix..."
 guix shell -m manifest.scm -- cargo build --release -p my-lisp-cli

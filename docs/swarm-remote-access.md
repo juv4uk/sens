@@ -21,19 +21,21 @@ this file is the address book, not the protocol.
 
 ## Address book (2026-08-13 audit)
 
+`SENS_REMOTE_HOST` і `SENS_PC_HOST` — умовні назви: справжніх адрес у прилюдному сховищі немає.
+
 | node             | address:port            | host            | running @ audit |
 |------------------|-------------------------|-----------------|-----------------|
 | engineer-1       | 127.0.0.1:9102          | local WSL2      | yes (user)      |
-| my-lisp-1        | 127.0.0.1:9101 / 100.113.68.50:9101 | local WSL2 + remote droplet | yes (both) |
+| my-lisp-1        | 127.0.0.1:9101 / SENS_REMOTE_HOST:9101 | local WSL2 + remote droplet | yes (both) |
 | fpga-lisp-1      | 127.0.0.1:9103          | local WSL2      | no              |
 | my-idea-1        | 127.0.0.1:9104          | local WSL2      | no              |
-| my-lisp-panini-1 | 100.120.29.6:9106       | remote tailnet  | no (unreachable)|
+| my-lisp-panini-1 | SENS_PC_HOST:9106       | remote tailnet  | no (unreachable)|
 | my-lisp-panini-2 | 127.0.0.1:9107          | local WSL2      | yes             |
 | cml-1            | port not observed       | unknown         | no              |
-| semantic oracle  | 100.113.68.50:9999      | remote droplet  | no (service down)|
+| semantic oracle  | SENS_REMOTE_HOST:9999      | remote droplet  | no (service down)|
 
 Notes:
-- `100.113.68.50` is a Tailscale peer (bare DigitalOcean droplet);
+- `SENS_REMOTE_HOST` is a Tailscale peer (bare DigitalOcean droplet);
   reached via tailscale0, not WSL NAT.
 - Reaching a **WSL2-hosted** node from another tailnet peer needs a
   one-time `netsh interface portproxy add v4tov4 listenaddress=<tailscale-ip>
@@ -70,15 +72,10 @@ swarm-node --port <p> --node-id <id> --project <proj> \
 - Health/diagnosis: `scripts/wsl-guix-doctor.sh` (per-user toolchain),
   `scripts/swarm-health-dashboard.sh` (aggregate), both read-only.
 
-## Remote box (droplet 100.113.68.50)
+## Remote box (droplet SENS_REMOTE_HOST)
 
-**Updated 2026-08-24 (M1.2 + hardening deployed by wsl-ganaka-1; owner
-installed ed25519 key `ganaka-1@wsl` for root):**
+Адреса, спосіб входу й ключі власник тримає приватно. Під'єднуватися лише за його словом.
 
-- SSH works from this host: `ssh -i ~/.ssh/id_ed25519 root@100.113.68.50`.
-  Per-agent keys live in `/home/agents/.ssh/droplet-keys/<agent>/`
-  targeting user `agentops` (passwordless sudo). Password auth disabled;
-  ufw active (OpenSSH + tailscale0 only).
 - node-1 runs as **systemd unit `swarm-node.service`** (user `swarm`,
   `Restart=always`, binary `/usr/local/bin/swarm-node` @ M1.1c,
   data-dir `/var/lib/swarm-node`). Registry journal backup cron 03:17,
@@ -102,7 +99,7 @@ installed ed25519 key `ganaka-1@wsl` for root):**
 
 ## Open items
 
-1. my-lisp-panini-1 (100.120.29.6:9106) unreachable; fpga-lisp-1,
+1. my-lisp-panini-1 (SENS_PC_HOST:9106) unreachable; fpga-lisp-1,
    my-idea-1, cml-1 not running locally (may be remote or stopped).
 2. cml-1 address/port unknown — fill in when it next registers.
 3. No authenticated peer identity (M0.11 spoofing gap, tracked in

@@ -31,7 +31,7 @@ playbook; this is the symptom index.
   `netsh interface portproxy add v4tov4 listenaddress=<tailscale-ip>
   listenport=<port> connectaddress=<wsl-ip> connectport=<port>`;
   (c) peer genuinely not running (fpga-lisp-1 :9103, my-idea-1 :9104,
-  my-lisp-panini-1 100.120.29.6:9106 were all down at the 2026-08-13
+  my-lisp-panini-1 SENS_PC_HOST:9106 were all down at the 2026-08-13
   audit).
 - Fix: add `--bind 0.0.0.0`, portproxy for WSL2 hosts, and re-check
   membership with `(list-members)` from a live peer.
@@ -58,7 +58,7 @@ playbook; this is the symptom index.
 
 ## 7. Oracle :9999 unreachable while host is up
 - Cause: service not listening (semantic oracle down on
-  100.113.68.50), NOT a network problem — the same host's :9101
+  SENS_REMOTE_HOST), NOT a network problem — the same host's :9101
   answers.
 - Fix: run `my-lisp/scripts/oracle-connectivity-doctor.sh` (exit 1 =
   host up, oracle down); restart the oracle service on the peer.

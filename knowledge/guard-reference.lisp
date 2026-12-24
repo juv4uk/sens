@@ -11,6 +11,15 @@
 (визначити *довідник-гвардії*
   (як-є
     ((reference
+       (topic wsm-lazarus-repl-oracle-differences)
+       (summary "REPL wsm-lazarus (Free Pascal, pin SENS ea2fa0e9, commit 47fe2147) звірено 24.12.2026 з sens 0.42.3. Збігаються: додати, перше, третє, четверте і сполучити на списках чисел. Розходяться: крапкова пара друкується як 11; решта крапкової пари дає список з крапкою замість атома; (частка 7 2) дає 3, оракул 7/2 (причину не досліджено); п'ятий і атом? на числах відмовляють, бо читач механізму бере слова лише до 9 біт; довжина і літерні імена під як-є не підтримані. Це стан реалізації, а не закон мови: правий оракул, поки не доведено інше.")
+       (authority (wsm-lazarus/README.md wsm-lazarus/src/senscore1repl.lpr wsm-lazarus/src/wsm.core1selektor.pas))
+       (how-to (compare-same-expression-in-repl-and-oracle record-exact-commit-and-sens-version treat-printing-difference-separately-from-value-difference do-not-change-language-law-to-match-an-implementation))
+       (verify (readme-section-stan-core1-i-repl-24-12-2026 scripts/test-core1-repl.sh))
+       (lifecycle implementation-status-recheck-after-pin-or-repl-change)
+       (provenance "wsm-lazarus c858f783, README, розділ про стан Core1 і REPL; локальний запуск на Windows")
+       (unknown-route ask-owner))
+      (reference
        (topic default-branch-first-authored-repositories)
        (summary "Для всіх авторських репозиторіїв власника звичайний режим — пряма робота в фактичній default branch, назва якої перевіряється на хостингу (main/master/dev тощо). Нові робочі гілки та окремі worktree не створюються для звичайних задач, зручності, паралельності агентів або PR за звичкою. Виняток допустимий лише за конкретної об'єктивної технічної чи обов'язкової процесної вимоги, наприклад коли branch protection забороняє прямий запис. Виняткова гілка однозадачна, короткоживуча, після перевірок одразу інтегрується в основну гілку й видаляється. Не обходити protection, review або CI, не робити force-push і не переписувати історію.")
        (authority (AGENTS.md))
@@ -1021,7 +1030,7 @@
         (unknown-route ask-owner))
       (reference
         (topic remote-droplet-deployment-and-sync)
-        (summary "DigitalOcean droplet 100.113.68.50 (ubuntu-s-1vcpu-512mb-10gb-ams3) in Tailnet: runs canonical remote semantic oracle :9999 (HAProxy -> :10000) and swarm-node node-1 :9101; access via ed25519 in ~/.ssh/droplet-keys/<agent>/ with agentops user; live git clone /root/my-lisp kept in sync via git pull --ff-only origin main | Дроплет DigitalOcean 100.113.68.50 у Tailnet: запускає віддалений оракул :9999 та swarm-node node-1 :9101; доступ через ed25519-ключі агента під юзером agentops; клон /root/my-lisp синхронізується з origin/main")
+        (summary "Remote droplet SENS_REMOTE_HOST (address kept privately by the owner) in Tailnet: runs canonical remote semantic oracle :9999 (HAProxy -> :10000) and swarm-node node-1 :9101; access only on the owner word; live git clone /root/my-lisp kept in sync via git pull --ff-only origin main | Віддалений сервер SENS_REMOTE_HOST (адресу власник тримає приватно) у Tailnet: запускає віддалений оракул :9999 та swarm-node node-1 :9101; доступ лише за словом власника; клон /root/my-lisp синхронізується з origin/main")
         (authority (../ecosystem/shared/DROPLET-ACCESS.md ../ecosystem/memory/swarm-node-ops.md scripts/compare-oracle-time.py))
         (how-to (verify-tailscale-active check-ssh-droplet-key test-remote-oracle-eval pull-root-my-lisp-ff-only compare-oracle-time))
         (verify (tailscale-ping-ok ssh-agentops-ok remote-eval-protocol-ok git-ff-only-clean))
@@ -1524,7 +1533,7 @@
        (provenance "ecosystem docs/WASI-FIRST-VEIN-2026-12-24.uk.md"))
       (reference
        (topic sens-kernel-byte-output)
-       (summary "ПЕРЕВІРЕНО 24.12.2026: мале ядро mccarthy-core у двійковому режимі (файл слів без розширення) зі змінною SENS_BYTES=1 записує підсумок-список слів Д8 сирими байтами; не список -- код 3 і жодного байта. Тест tests/bytes: gcc, без libc, zig і TCC на Windows. Ядро саме склало WASM-модуль (127 байт, довжини розділів рахує програма), wasmtime і vy_wasm друкують SENS. 128 КБ списку працює, 1 МБ дає HEAP-EXHAUSTED.")
+       (summary "ПЕРЕВІРЕНО 24.12.2026: мале ядро в двійковому режимі (файл слів без розширення) зі змінною SENS_BYTES=1 записує підсумок-список сирими байтами: елемент -- слово Д8, літера Д7 або список із восьми бітів так/ні. Компілятор мовою SENS lib/compiler-wasm.lisp (крок 1, sens#6806) складає WASM, що друкує заданий текст; чисел і Rust для виконання не треба. Слова: sens --t5m-mint, далі sens-trit open. Тести tests/bytes і tests/wasm: gcc, без libc, zig, TCC.")
        (authority (mccarthy-core/mccarthy-kernel.s sens/issues/6806))
        (how-to (build-with-linux-build-sh-then-run-word-file-without-extension))
        (verify (sens-ladder-147-and-leb128-probe))
@@ -1577,7 +1586,7 @@
        (name oracle-time-compare)
        (summary "Паралельно порівняти UTC двох Oracle · Compare UTC observations from two Oracles")
        (path "scripts/compare-oracle-time.py")
-       (invoke "python3 /home/agents/GitHub/sens/scripts/compare-oracle-time.py --local 127.0.0.1:9999 --remote 100.113.68.50:9999 --samples 5")
+       (invoke "python3 /home/agents/GitHub/sens/scripts/compare-oracle-time.py --local 127.0.0.1:9999 --remote $SENS_REMOTE_HOST:9999 --samples 5")
        (risk network-observation)
        (verify (ntp-sync-optional wait-confirmed parallel-samples baseline-offset-ns rtt-ns uncertainty-ns status-observed)))
      (tool

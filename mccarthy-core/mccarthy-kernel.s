@@ -4107,7 +4107,7 @@ d3_s_yes:       .asciz "так"
 d3_s_no:        .asciz "ні"
 d3_s_fn:        .asciz "<функція>"
 d3_s_nl:        .asciz "\n"
-d3_m_bytes:     .asciz "Д3: підсумок не є списком слів Д8\n"
+d3_m_bytes:     .asciz "Д3: підсумок не є списком байтів\n"
 d3_m_open:      .asciz "Д3: файл не відкривається\n"
 d3_m_table:     .asciz "Д3: таблиця домену не відкривається\n"
 d3_m_count:     .asciz "Д3: файл слів не відповідає таблиці\n"
@@ -4938,44 +4938,90 @@ d3_print:
     pop     %r12
     ret
 
-/* d3_write_bytes(rdi=список слів Д8) -- кожне слово одним байтом, без
- * дужок і кінця рядка (режим SENS_BYTES). Спершу перевіряється весь список,
- * тож при помилці не виходить жодного байта. */
+/* d3_write_bytes(rdi=список байтів) -- режим SENS_BYTES: кожен елемент
+ * виходить одним байтом, без дужок і кінця рядка. Байт -- це слово Д8,
+ * літера (слово Д7, її код) або список із восьми бітів Д1 (старший перший).
+ * Спершу перевіряється весь список, тож при помилці не виходить нічого. */
 d3_write_bytes:
     push    %r12
+    push    %r13
+    push    %rbx                   /* три регістри: стек вирівняний */
     mov     %rdi, %r12
-    mov     %rdi, %rax
+    mov     %rdi, %r13
 .d3_w_check:
-    cmp     $NIL_SYM, %rax
+    cmp     $NIL_SYM, %r13
     je      .d3_w_next
-    test    $3, %rax
+    test    $3, %r13
     jnz     .d3_w_bad
-    mov     (%rax), %rdx
-    mov     %rdx, %rcx
-    and     $3, %rcx
-    cmp     $2, %rcx
-    jne     .d3_w_bad
-    shr     $10, %rdx              /* ширина слова */
-    cmp     $8, %rdx
-    jne     .d3_w_bad
-    mov     8(%rax), %rax
+    mov     (%r13), %rdi
+    call    d3_byte
+    test    %rax, %rax
+    js      .d3_w_bad
+    mov     8(%r13), %r13
     jmp     .d3_w_check
 .d3_w_next:
     cmp     $NIL_SYM, %r12
     je      .d3_w_end
-    mov     (%r12), %rsi
-    shr     $2, %rsi
-    and     $255, %esi
+    mov     (%r12), %rdi
+    call    d3_byte
+    mov     %rax, %rsi
     lea     d3_fmt_c(%rip), %rdi
     call    d3_emit
     mov     8(%r12), %r12
     jmp     .d3_w_next
 .d3_w_end:
+    pop     %rbx
+    pop     %r13
     pop     %r12
     ret
 .d3_w_bad:
     lea     d3_m_bytes(%rip), %rdi
     jmp     fatal_condition
+
+/* d3_byte(rdi=дане) -> rax = байт 0..255, або -1, якщо це не байт. */
+d3_byte:
+    test    $3, %rdi
+    jz      .d3_b_bits
+    mov     %rdi, %rax
+    and     $3, %rax
+    cmp     $2, %rax
+    jne     .d3_b_no
+    mov     %rdi, %rax
+    shr     $10, %rax              /* ширина слова */
+    cmp     $7, %rax
+    je      .d3_b_word
+    cmp     $8, %rax
+    jne     .d3_b_no
+.d3_b_word:
+    mov     %rdi, %rax
+    shr     $2, %rax
+    and     $255, %rax
+    ret
+.d3_b_bits:
+    xor     %eax, %eax
+    mov     $8, %ecx
+.d3_b_bit:
+    cmp     $NIL_SYM, %rdi
+    je      .d3_b_no
+    test    $3, %rdi
+    jnz     .d3_b_no
+    mov     (%rdi), %rdx
+    shl     $1, %rax
+    cmp     $D1_NO, %rdx
+    je      .d3_b_step
+    cmp     $D1_YES, %rdx
+    jne     .d3_b_no
+    or      $1, %rax
+.d3_b_step:
+    mov     8(%rdi), %rdi
+    dec     %ecx
+    jnz     .d3_b_bit
+    cmp     $NIL_SYM, %rdi
+    jne     .d3_b_no
+    ret
+.d3_b_no:
+    mov     $-1, %rax
+    ret
 
 /* d3_run -- усі форми по черзі; друкується значення останньої, як у sens. */
 d3_run:
@@ -5001,9 +5047,11 @@ d3_run:
     call    getenv
     test    %rax, %rax
     jz      .d3_r_text
-    cmpb    $0, (%rax)
-    je      .d3_r_text
-    mov     %rbx, %rdi             /* SENS_BYTES: підсумок -- сирі байти */
+    cmpb    $'1', (%rax)           /* лише SENS_BYTES=1 */
+    jne     .d3_r_text
+    cmpb    $0, 1(%rax)
+    jne     .d3_r_text
+    mov     %rbx, %rdi             /* підсумок -- сирі байти */
     call    d3_write_bytes
     pop     %rbx
     ret

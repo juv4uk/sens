@@ -209,7 +209,7 @@ beat detecting a dead connection) happens without further action from you.
 
 The local-onboarding checklist above assumes a dev machine with a known,
 already-set-up checkout. Updating `node-1` on a real remote box
-(a bare DigitalOcean droplet, `100.113.68.50` via Tailscale) for the
+(a bare DigitalOcean droplet, `SENS_REMOTE_HOST` via Tailscale) for the
 first time surfaced several gotchas that checklist doesn't cover —
 recorded here while fresh, from the actual session, not reconstructed
 after the fact:
@@ -483,9 +483,9 @@ Ship in stages, without breaking the three sibling agents mid-flight:
   an unconfirmed deployment shape would have been premature.
 
   Verified live, not just in a test: a real second machine
-  (`100.113.68.50`, reached via Tailscale) was running its own isolated
+  (`SENS_REMOTE_HOST`, reached via Tailscale) was running its own isolated
   `swarm-node` (default `node-id "node-1"`, unrelated tasks). Restarted
-  `my-lisp-1` with `--bind 0.0.0.0 --connect 100.113.68.50:9101`; the two
+  `my-lisp-1` with `--bind 0.0.0.0 --connect SENS_REMOTE_HOST:9101`; the two
   synced cleanly over the real network — `node-1` picked up 6 of our
   events, we picked up 15 of its own (`build-dhatu-registry`,
   `vidyut-code-audit`, etc.) — with `node-1` now showing up in `presence`
