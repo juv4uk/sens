@@ -461,8 +461,8 @@ jobs:
           cp tests/semantic/core-d3-car-cdr-cons-law.sens \
             tests/semantic/core-d3-car-cdr-cons-mutant.sens "$out/witness/"
           cargo build --locked --target wasm32-wasip1 \
-            -p sens-cli --bin sens-wasm --features zig-transport
-          module=target/wasm32-wasip1/debug/sens-wasm.wasm
+            -p sens-cli --bin sens-wasm-compiler --features zig-transport
+          module=target/wasm32-wasip1/debug/sens-wasm-compiler.wasm
 
           "$wasmtime" run --dir "$out/witness::/witness" --dir "$out/output::/out" \
             "$module" /witness/core-d3-car-cdr-cons-law.sens /out/law.wat
@@ -478,7 +478,7 @@ jobs:
             echo "mutant failed without the expected WebAssembly trap" >&2
             exit 1
           fi
-          echo "WASI sens-wasm decoded the physical law and mutant; law passed and mutant trapped."
+          echo "WASI sens-wasm-compiler decoded the physical law and mutant; law passed and mutant trapped."
       - name: Зібрати три незалежні набори та виміряти
         run: python3 benchmarks/wasi-runtime-pilot/run.py
       - name: Зберегти сирі дані та інтервали

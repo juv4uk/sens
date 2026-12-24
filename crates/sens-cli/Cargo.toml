@@ -37,7 +37,7 @@ name = "sens-trit"
 path = "src/bin/sens-trit.rs"
 
 [[bin]]
-name = "sens-wasm"
+name = "sens-wasm-compiler"
 path = "src/bin/sens-wasm.rs"
 
 [[bin]]

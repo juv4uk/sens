@@ -27,11 +27,11 @@ Rust enthält die minimale semantische Mechanik einschließlich lexikalischem `l
 
 ## Експериментальний WebAssembly backend
 
-`sens-wasm <програма.sens> <модуль.wat>` бере **фізичну двійкову** програму
+`sens-wasm-compiler <програма.sens> <модуль.wat>` бере **фізичну двійкову** програму
 T5M: Zig відновлює точні слова, SENS читає їхні домени й D2-структуру, а
 компілятор будує WebAssembly Core module без Unicode-проєкції на цьому шляху.
 Для наявних дослідних `.lisp` свідків збережено окремий вхід
-`sens-wasm <проєкція.lisp> <модуль.wat>`; це конвертація людиночитаного
+`sens-wasm-compiler <проєкція.lisp> <модуль.wat>`; це конвертація людиночитаного
 джерела, не канонічна тотожність SENS.
 
 Початковий зріз приймає D3 `QUOTE`, `CONS`, `CAR`, `CDR`, `ATOM`, `EQ`,
@@ -49,12 +49,12 @@ D1:так/ні як exit status `0`/`1`; filesystem, clock, stdin і stdout не
 `_start` передає D1:так як exit status `0`:
 
 ```sh
-cargo run --locked -p sens-cli --bin sens-wasm -- \
+cargo run --locked -p sens-cli --bin sens-wasm-compiler -- \
   tests/semantic/core-d3-car-cdr-cons-law.sens /tmp/sens-binary-law.wat
 wasmtime run /tmp/sens-binary-law.wat
 echo $?
 
-cargo run --locked -p sens-cli --bin sens-wasm -- \
+cargo run --locked -p sens-cli --bin sens-wasm-compiler -- \
   tests/semantic/core-d3-car-cdr-cons-mutant.sens /tmp/sens-binary-mutant.wat
 wasmtime run /tmp/sens-binary-mutant.wat
 ```
@@ -71,25 +71,25 @@ WASM працюють і читання `.sens`, і Zig/T5M-декодер. Wasm
 
 ```sh
 ./guix/run dev -- cargo build --locked --target wasm32-wasip1 \
-  -p sens-cli --bin sens-wasm --features zig-transport
+  -p sens-cli --bin sens-wasm-compiler --features zig-transport
 mkdir -p /tmp/sens-wasm-witness /tmp/sens-wasm-output
 cp tests/semantic/core-d3-car-cdr-cons-law.sens \
   tests/semantic/core-d3-car-cdr-cons-mutant.sens /tmp/sens-wasm-witness/
 wasmtime run \
   --dir /tmp/sens-wasm-witness::/witness \
   --dir /tmp/sens-wasm-output::/out \
-  target/wasm32-wasip1/debug/sens-wasm.wasm \
+  target/wasm32-wasip1/debug/sens-wasm-compiler.wasm \
   /witness/core-d3-car-cdr-cons-law.sens /out/law.wat
 wasmtime run /tmp/sens-wasm-output/law.wat
 wasmtime run \
   --dir /tmp/sens-wasm-witness::/witness \
   --dir /tmp/sens-wasm-output::/out \
-  target/wasm32-wasip1/debug/sens-wasm.wasm \
+  target/wasm32-wasip1/debug/sens-wasm-compiler.wasm \
   /witness/core-d3-car-cdr-cons-mutant.sens /out/mutant.wat
 wasmtime run /tmp/sens-wasm-output/mutant.wat
 ```
 
-Обидва запуски `sens-wasm.wasm` мають успішно створити модулі. Виконання
+Обидва запуски `sens-wasm-compiler.wasm` мають успішно створити модулі. Виконання
 `law.wat` повертає статус `0`; `mutant.wat` trap-иться з ненульовим статусом.
 Число для trap залежить від хоста: з Wasmtime 51.0.0 тут спостерігали `3` на
 Windows і `134` на Linux x86-64. Це WASI CLI з явно наданими файловими
@@ -98,7 +98,7 @@ Windows і `134` на Linux x86-64. Це WASI CLI з явно наданими �
 Людиночитаний `.lisp` маршрут лишається явною проєкційною перевіркою:
 
 ```sh
-cargo run --locked -p sens-cli --no-default-features --bin sens-wasm -- \
+cargo run --locked -p sens-cli --no-default-features --bin sens-wasm-compiler -- \
   tests/semantic/d3-first-of-singleton-law.lisp /tmp/sens-projection-law.wat
 wasmtime run /tmp/sens-projection-law.wat
 echo $?
@@ -110,7 +110,7 @@ smoke-запуску, не нове правило SENS. Негативна па
 WASI-процес завершується статусом `1`:
 
 ```sh
-cargo run --locked -p sens-cli --no-default-features --bin sens-wasm -- \
+cargo run --locked -p sens-cli --no-default-features --bin sens-wasm-compiler -- \
   tests/semantic/d3-first-of-singleton-mutant.lisp /tmp/sens-mutant.wat
 wasmtime run /tmp/sens-mutant.wat
 echo $?

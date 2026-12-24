@@ -7,7 +7,7 @@ fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
-            eprintln!("sens-wasm: {message}");
+            eprintln!("sens-wasm-compiler: {message}");
             ExitCode::FAILURE
         }
     }
@@ -16,7 +16,9 @@ fn main() -> ExitCode {
 fn run() -> Result<(), String> {
     let mut arguments = env::args_os().skip(1);
     let Some(input) = arguments.next().map(PathBuf::from) else {
-        return Err("використання: sens-wasm <програма.sens|проєкція.lisp> <модуль.wat>".into());
+        return Err(
+            "використання: sens-wasm-compiler <програма.sens|проєкція.lisp> <модуль.wat>".into(),
+        );
     };
     let Some(output) = arguments.next().map(PathBuf::from) else {
         return Err("бракує шляху до вихідного .wat модуля".to_string());
