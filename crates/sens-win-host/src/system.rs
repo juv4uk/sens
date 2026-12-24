@@ -76,17 +76,20 @@ mod imp {
     use super::{HardwareFacts, MemoryStatusEx, SystemInfo};
     use core::ffi::c_void;
 
+    const ALL_PROCESSOR_GROUPS: u16 = u16::MAX;
+
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn GlobalMemoryStatusEx(buffer: *mut MemoryStatusEx) -> i32;
         fn GetSystemInfo(info: *mut SystemInfo);
+        fn GetActiveProcessorCount(group_number: u16) -> u32;
     }
 
     /// Читає факти про залізо.
     ///
     /// # Errors
     ///
-    /// Повертає текст, якщо `GlobalMemoryStatusEx` відмовив.
+    /// Повертає текст, якщо Win32 API відмовив у читанні апаратних фактів.
     pub fn read_facts() -> Result<HardwareFacts, String> {
         // SAFETY: обидві структури — `#[repr(C)]` звіреного розміру
         // (див. `const`-твердження вище), ініціалізовані нулями.
@@ -104,11 +107,19 @@ mod imp {
 
             let mut info = SystemInfo::default();
             GetSystemInfo(&mut info);
+            // `GetSystemInfo` повідомляє процесори лише поточної групи.
+            let logical_cores = GetActiveProcessorCount(ALL_PROCESSOR_GROUPS);
+            if logical_cores == 0 {
+                return Err(format!(
+                    "GetActiveProcessorCount failed: {}",
+                    std::io::Error::last_os_error()
+                ));
+            }
 
             let _ = core::mem::size_of::<*mut c_void>();
 
             Ok(HardwareFacts {
-                logical_cores: info.dwNumberOfProcessors,
+                logical_cores,
                 processor_architecture: info.wProcessorArchitecture,
                 page_size: info.dwPageSize,
                 allocation_granularity: info.dwAllocationGranularity,
