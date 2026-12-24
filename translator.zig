@@ -24,6 +24,111 @@ const domain_tables = [_][]const u8{
     @embedFile("lib/domains/d11.lisp"),
 };
 
+
+// ── Дешеві гарантії: інваріанти таблиць доменів перевіряються на КОМПІЛЯЦІЇ ──
+//
+// Виміряно (research/safety-cost): перевірка на етапі компіляції коштує нуль
+// у рантаймі. Ці інваріанти стосуються таблиць, які вбудовуються в бінарник
+// через @embedFile, тож їхнє пошкодження інакше виявилося б лише як тихо
+// неправильний переклад.
+//
+// Що перевіряється:
+//   1. Таблиця не порожня.
+//   2. Ширина КОЖНОЇ координати дорівнює номеру домену (D5 → 5 бітів).
+//   3. Координата не повторюється в межах таблиці.
+//   4. D1–D10 повні: рівно 2^ширина рядків.
+//
+// Чому D11 не перевіряється на повноту: він поповнюється по одній функції
+// (`scripts/add-d11-function.py`), тому неповнота — його задокументований стан,
+// а не дефект. Для нього перевіряються пункти 1–3.
+fn assertDomainTablesAreExact() void {
+    @setEvalBranchQuota(2_000_000);
+    var included: usize = 0;
+    for (domain_tables, 1..) |table, domain| {
+        // Порожня таблиця означає «домен не входить у ЦЕ збирання»: саме так
+        // будуються підмножини (scripts/translator_subset_check.py кладе ""
+        // замість невибраних доменів). Тому порожнечу пропускаємо, а не
+        // вважаємо дефектом — інакше підмножинне збирання ламалося б.
+        if (table.len == 0) {
+            // Порожня таблиця = домен не входить у це збирання (підмножина).
+            continue;
+        }
+        included += 1;
+        var seen = [_]bool{false} ** 2048;
+        var rows: usize = 0;
+        var lines = std.mem.splitScalar(u8, table, '\n');
+        while (lines.next()) |line| {
+            if (line.len < 4) continue;
+            if (line[0] != ' ' or line[1] != ' ') continue;
+            if (line[2] != '(') continue;
+            var end: usize = 3;
+            while (end < line.len and (line[end] == '0' or line[end] == '1')) : (end += 1) {}
+            const bits = line[3..end];
+            if (bits.len == 0) continue;
+
+            if (bits.len != domain) {
+                @compileError("ширина координати не дорівнює номеру домену");
+            }
+            var value: usize = 0;
+            for (bits) |digit| {
+                value = value * 2 + (digit - '0');
+            }
+            if (seen[value]) {
+                @compileError("координата повторюється в таблиці домену");
+            }
+            seen[value] = true;
+            rows += 1;
+        }
+
+        if (rows == 0) {
+            @compileError("таблиця домену не має жодної координати");
+        }
+        if (domain <= 10) {
+            const expected = @as(usize, 1) << @intCast(domain);
+            if (rows != expected) {
+                @compileError("таблиця домену неповна: рядків не 2^ширина");
+            }
+        }
+    }
+
+    // Хоч один домен мусить бути вбудований: інакше це не підмножина,
+    // а порожнє збирання, і перекладач не зможе нічого розв'язати.
+    if (included == 0) {
+        @compileError("жодна таблиця домену не вбудована");
+    }
+}
+
+// Дешева гарантія: буфер `bits` мусить уміщати найширший числовий домен.
+// Без цієї перевірки додавання ширшого кандидата (напр. 384) дало б запис
+// за межі масиву в @memset — і то лише на великих літералах, тобто пізно.
+fn assertNumericBufferFitsEveryCandidate() void {
+    for (numeric_candidate_widths) |candidate| {
+        if (candidate > numeric_max_width) {
+            @compileError("numeric_max_width менший за ширину числового домену");
+        }
+    }
+}
+
+// Дешеві гарантії для звужувальних перетворень.
+//
+// `@intCast` у Safe панікує, а у Fast — невизначена поведінка. Там, де
+// значення обмежене константою, надійніше перевірити саму константу на
+// компіляції: тоді перетворення доказово безпечне й коштує нуль.
+fn assertNarrowingCastsAreSafe() void {
+    if (domain_tables.len + 1 > std.math.maxInt(u8)) {
+        @compileError("номер домену не вміщається в u8");
+    }
+    if (domain_lookup_capacity > std.math.maxInt(u64)) {
+        @compileError("domain_lookup_capacity не вміщається в u64");
+    }
+}
+
+comptime {
+    assertDomainTablesAreExact();
+    assertNumericBufferFitsEveryCandidate();
+    assertNarrowingCastsAreSafe();
+}
+
 pub const Error = error{
     EmptyProgram,
     OutputTooSmall,
@@ -52,6 +157,7 @@ const max_nesting: usize = 256;
 const numeric_buffer_digits: usize = 64;
 const numeric_max_width: usize = 192;
 
+// Ширини числових доменів, у які перекладач пробує вкласти літерал.
 const numeric_candidate_widths = [_]usize{ 12, 24, 48, 96, 192 };
 
 // Compile-time validation for embedded exact-domain tables. Domain coordinates
@@ -212,7 +318,12 @@ fn bareCell(line: []const u8, marker: []const u8) ?[]const u8 {
 }
 
 
-const domain_lookup_capacity: usize = 2048;
+// Індексуються ВСІ ШІСТЬ людських проєкцій (ук, укр, san, en, LISP, sym).
+// Раніше — лише дві українські, тому програму можна було писати тільки
+// українською. Тепер мова не залежить від однієї проєкції.
+// ~890 поверхонь × 6 ≈ 5340; 16384 дає завантаження 0.33, безпечне для
+// лінійного зондування.
+const domain_lookup_capacity: usize = 16384;
 
 const DomainIndexEntry = struct {
     occupied: bool = false,
@@ -249,42 +360,52 @@ fn buildDomainIndex() [domain_lookup_capacity]DomainIndexEntry {
             line_start = if (line_end < table.len) line_end + 1 else table.len;
 
             const bits = lineBits(line) orelse continue;
-            const surface = bareCell(line, "(укр ") orelse continue;
-            const hash = surfaceHash(surface);
             const candidate = ResolvedWord{
                 .domain = @intCast(domain_index + 1),
                 .width = bits.len,
                 .bits = bits,
             };
 
-            var slot: usize = @intCast(hash % @as(u64, @intCast(domain_lookup_capacity)));
-            var probes: usize = 0;
-            while (probes < domain_lookup_capacity) : (probes += 1) {
-                const entry = &entries[slot];
-                if (!entry.occupied) {
-                    entry.* = .{
-                        .occupied = true,
-                        .hash = hash,
-                        .surface = surface,
-                        .value = candidate,
-                    };
-                    break;
-                }
-                if (entry.hash == hash and std.mem.eql(u8, entry.surface, surface)) {
-                    const previous = entry.value;
-                    if (previous.domain != candidate.domain or previous.width != candidate.width or
-                        !std.mem.eql(u8, previous.bits, candidate.bits))
-                    {
-                        entry.ambiguous = true;
-                    }
-                    break;
-                }
-                slot = (slot + 1) & (domain_lookup_capacity - 1);
+            // УСІ ШІСТЬ проєкцій. Мова не має залежати від того, якою
+            // людською мовою її записано: координата та сама.
+            // Зіткнення (одна поверхня в двох доменів) позначається як
+            // ambiguous і далі відхиляється — fail-closed, а не «перша
+            // переможе».
+            inline for (.{ "(ук ", "(укр ", "(san ", "(en ", "(LISP ", "(sym " }) |marker| {
+                if (bareCell(line, marker)) |surface| insertSurface(&entries, surface, candidate);
             }
-            if (probes == domain_lookup_capacity) @compileError("SENS domain lookup index is full");
         }
     }
     return entries;
+}
+
+fn insertSurface(entries: *[domain_lookup_capacity]DomainIndexEntry, surface: []const u8, candidate: ResolvedWord) void {
+    const hash = surfaceHash(surface);
+    var slot: usize = @intCast(hash % @as(u64, @intCast(domain_lookup_capacity)));
+    var probes: usize = 0;
+    while (probes < domain_lookup_capacity) : (probes += 1) {
+        const entry = &entries[slot];
+        if (!entry.occupied) {
+            entry.* = .{
+                .occupied = true,
+                .hash = hash,
+                .surface = surface,
+                .value = candidate,
+            };
+            return;
+        }
+        if (entry.hash == hash and std.mem.eql(u8, entry.surface, surface)) {
+            const previous = entry.value;
+            if (previous.domain != candidate.domain or previous.width != candidate.width or
+                !std.mem.eql(u8, previous.bits, candidate.bits))
+            {
+                entry.ambiguous = true;
+            }
+            return;
+        }
+        slot = (slot + 1) & (domain_lookup_capacity - 1);
+    }
+    @compileError("SENS domain lookup index is full");
 }
 
 const domain_lookup = buildDomainIndex();
@@ -591,7 +712,9 @@ fn parseUnsignedDecimal(digits: []const u8) Error!u256 {
         if (!std.ascii.isDigit(digit)) return error.UnsupportedNumericLiteral;
         const multiplied = @mulWithOverflow(value, @as(u256, 10));
         if (multiplied[1] != 0) return error.NumericOverflow;
-        const added = @addWithOverflow(multiplied[0], @as(u256, @intCast(digit - '0')));
+        // digit уже перевірено isDigit, тому значення 0..9: розширюємо, а не
+        // звужуємо — рантайм-перевірці @intCast тут нема чого робити.
+        const added = @addWithOverflow(multiplied[0], @as(u256, digit - '0'));
         if (added[1] != 0) return error.NumericOverflow;
         value = added[0];
     }
@@ -702,7 +825,7 @@ fn parseExactRational(token: []const u8) Error!ExactRational {
             if (!std.ascii.isDigit(digit)) return error.UnsupportedNumericLiteral;
             const multiplied = @mulWithOverflow(exponent, @as(usize, 10));
             if (multiplied[1] != 0) return error.NumericOverflow;
-            const added = @addWithOverflow(multiplied[0], @as(usize, @intCast(digit - '0')));
+            const added = @addWithOverflow(multiplied[0], @as(usize, digit - '0'));
             if (added[1] != 0) return error.NumericOverflow;
             exponent = added[0];
             if (exponent > numeric_max_width) return error.NumericOverflow;
@@ -890,12 +1013,28 @@ const Parser = struct {
                 try self.sink.word(close);
                 return;
             }
-            if (current == '(' or current == '.' or current == '"' or current == '\'') {
+            if (current == '.' or current == '"' or current == '\'') {
                 return error.InvalidBinder;
             }
 
+            // Параметр може бути СПИСКОМ символів: ((ф)). Саме так виглядають
+            // параметри у відновленому корпусі Contract 12.
             const token_start = self.cursor;
-            while (self.cursor < self.source.len) {
+            if (current == '(') {
+                var depth_open: usize = 0;
+                while (self.cursor < self.source.len) {
+                    const ch = self.source[self.cursor];
+                    if (ch == '(') depth_open += 1;
+                    if (ch == ')') {
+                        depth_open -= 1;
+                        if (depth_open == 0) {
+                            self.cursor += 1;
+                            break;
+                        }
+                    }
+                    self.cursor += 1;
+                }
+            } else while (self.cursor < self.source.len) {
                 const byte = self.source[self.cursor];
                 if (std.ascii.isWhitespace(byte) or byte == '(' or byte == ')' or byte == ';' or byte == '"' or byte == '.') break;
                 self.cursor += 1;
@@ -1036,7 +1175,24 @@ const Parser = struct {
                 bind_next = false;
                 self.skipIgnored();
                 const name_start = self.cursor;
-                while (self.cursor < self.source.len and !std.ascii.isWhitespace(self.source[self.cursor]) and
+                // Ім'я може бути СПИСКОМ символів: (С "1" "-" Щ Т У ...).
+                // Саме так виглядають імена у відновленому корпусі Contract 12,
+                // і без цього жоден такий файл не перекладається назад.
+                if (self.cursor < self.source.len and self.source[self.cursor] == '(') {
+                    var depth_open: usize = 0;
+                    while (self.cursor < self.source.len) {
+                        const ch = self.source[self.cursor];
+                        if (ch == '(') depth_open += 1;
+                        if (ch == ')') {
+                            depth_open -= 1;
+                            if (depth_open == 0) {
+                                self.cursor += 1;
+                                break;
+                            }
+                        }
+                        self.cursor += 1;
+                    }
+                } else while (self.cursor < self.source.len and !std.ascii.isWhitespace(self.source[self.cursor]) and
                     self.source[self.cursor] != '(' and self.source[self.cursor] != ')' and
                     self.source[self.cursor] != ';' and self.source[self.cursor] != '"')
                 {
