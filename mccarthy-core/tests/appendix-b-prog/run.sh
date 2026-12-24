@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 REPO_ROOT="$(cd ../.. && pwd)"
 
-bash "$REPO_ROOT/cc-kernel.sh" "$REPO_ROOT/mccarthy-kernel"
+bash "$REPO_ROOT/linux/build.sh" "$REPO_ROOT/mccarthy-kernel"
 
 pass=0
 fail=0

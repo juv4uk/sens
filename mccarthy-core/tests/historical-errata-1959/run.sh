@@ -8,7 +8,7 @@ repo_root="$(cd ../.. && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 
-bash "$repo_root/cc-kernel.sh" "$repo_root/mccarthy-kernel"
+bash "$repo_root/linux/build.sh" "$repo_root/mccarthy-kernel"
 
 run_and_check() {
   local fixture="$1" expected="$2" evaluated_expected="$3" label="$4"
