@@ -22,6 +22,8 @@ on:
       - "!contracts/language-contract-13-proposal.lisp"
       - "!examples/wirth-graph/**" # reads files; the pair evaluator has no host effects
       - "!knowledge/guard-reference.lisp" # reference data read as source; no D7 glyphs to mint it
+      - "!lib/domains/projections/**" # domain-table-1 projections are data, not executable SENS programs
+      - ".github/workflows/lisp-to-sens-on-push.yml" # validate changes to this classifier
   # Ручний запуск: без нього карбування неможливо форсувати, коли пуш
   # не спрацював (наприклад, носій відстав, а нового пушу немає).
   # Дефект, знайдений 2026-10-27: core4.sens відстав на 2 години, а
@@ -75,10 +77,11 @@ jobs:
             exit 0
           fi
 
-          # generated/surface не є джерелами мови; docs/research — історія;
+          # domain-table-1 projections і generated/surface — не виконувані джерела;
+          # docs/research — історія;
           # translator-rust — corpus REFERENCE-порівняння; agent-discoveries — координаційний реєстр.
           changed="$(git -c core.quotePath=false diff --name-only "$before" "$GITHUB_SHA" -- '*.lisp' \
-            | grep -vE '^(mccarthy-core/|compiler/|examples/wirth-graph/|lib/generated/|lib/surface/|docs/|research/|superseded/|target/|benchmarks/translator-rust/|knowledge/agent-discoveries\.lisp$|knowledge/guard-reference\.lisp$|contracts/language-contract-13-proposal\.lisp$|tasks\.lisp$)' || true)"
+            | grep -vE '^(mccarthy-core/|compiler/|examples/wirth-graph/|lib/domains/projections/|lib/generated/|lib/surface/|docs/|research/|superseded/|target/|benchmarks/translator-rust/|knowledge/agent-discoveries\.lisp$|knowledge/guard-reference\.lisp$|contracts/language-contract-13-proposal\.lisp$|tasks\.lisp$)' || true)"
 
           if [[ -z "$changed" ]]; then
             echo "LISP_TO_SENS_NO_CHANGES"
