@@ -7,12 +7,14 @@ on:
       - "mccarthy-core/**"
       - "lib/domains/programs/**"
       - "lib/compiler-nucleus*"
+      - "lib/compiler-wasm*"
       - ".github/workflows/mccarthy-core.yml"
   pull_request:
     paths:
       - "mccarthy-core/**"
       - "lib/domains/programs/**"
       - "lib/compiler-nucleus*"
+      - "lib/compiler-wasm*"
       - ".github/workflows/mccarthy-core.yml"
   workflow_dispatch:
 
@@ -47,6 +49,7 @@ jobs:
           file "$RUNNER_TEMP/k1" | grep -q "statically linked"
           KERNEL="$RUNNER_TEMP/k1" bash mccarthy-core/tests/sens-ladder/run.sh
           KERNEL="$RUNNER_TEMP/k1" bash mccarthy-core/tests/bytes/run.sh
+          KERNEL="$RUNNER_TEMP/k1" bash mccarthy-core/tests/wasm/run.sh
 
   windows:
     runs-on: windows-latest
@@ -63,6 +66,7 @@ jobs:
           bash mccarthy-core/windows/build.sh "$RUNNER_TEMP/sens-core.exe"
           KERNEL="$RUNNER_TEMP/sens-core.exe" bash mccarthy-core/tests/sens-ladder/run.sh
           KERNEL="$RUNNER_TEMP/sens-core.exe" bash mccarthy-core/tests/bytes/run.sh
+          KERNEL="$RUNNER_TEMP/sens-core.exe" bash mccarthy-core/tests/wasm/run.sh
       - name: Те саме ядро, зібране самим TCC
         shell: bash
         run: |
@@ -72,3 +76,4 @@ jobs:
           TCC="$RUNNER_TEMP/tcc/tcc/tcc.exe" bash mccarthy-core/windows/build-tcc.sh "$RUNNER_TEMP/sens-core-tcc.exe"
           KERNEL="$RUNNER_TEMP/sens-core-tcc.exe" bash mccarthy-core/tests/sens-ladder/run.sh
           KERNEL="$RUNNER_TEMP/sens-core-tcc.exe" bash mccarthy-core/tests/bytes/run.sh
+          KERNEL="$RUNNER_TEMP/sens-core-tcc.exe" bash mccarthy-core/tests/wasm/run.sh
