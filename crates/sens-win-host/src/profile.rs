@@ -73,7 +73,9 @@ impl HostProfile {
                     profile.capabilities.push(argument.to_owned());
                 }
                 "write-root" => {
-                    if is_absolute_windows(argument) || argument.split(['/', '\\']).any(|part| part == "..") {
+                    if is_absolute_windows(argument)
+                        || argument.split(['/', '\\']).any(|part| part == "..")
+                    {
                         errors.push(ProfileError {
                             line,
                             message: format!("write-root «{argument}» поза межами"),
@@ -103,7 +105,7 @@ impl HostProfile {
                             message: format!("write-limit «{argument}» поза межами u64"),
                         }),
                     }
-                },
+                }
                 other => errors.push(ProfileError {
                     line,
                     message: format!("невідома директива «{other}»"),
