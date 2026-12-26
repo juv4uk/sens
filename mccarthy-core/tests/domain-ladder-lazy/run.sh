@@ -25,7 +25,8 @@ EMPTY="$TMP/no-domain-tables"
 D4_ONLY="$TMP/d4-only"
 D5_ONLY="$TMP/d5-only"
 D6_ONLY="$TMP/d6-only"
-mkdir -p "$EMPTY" "$D4_ONLY" "$D5_ONLY" "$D6_ONLY"
+D8_ONLY="$TMP/d8-only"
+mkdir -p "$EMPTY" "$D4_ONLY" "$D5_ONLY" "$D6_ONLY" "$D8_ONLY"
 
 run_and_compare() {
   local label="$1" tables="$2" source="$3" expected_file="$4"
@@ -125,4 +126,28 @@ run_and_compare "D6 definition executes with only D6 table present" "$D6_ONLY" \
 run_and_compare "second D6 call reuses the loaded definition" "$D6_ONLY" \
   "$TEST_DIR/d6-cdaaar-repeat" "$TEST_DIR/d6-cdaaar-repeat.expected"
 
-echo "Domain ladder lazy-load tests: 10 passed, 0 failed"
+# D8:01100000 is the first table-defined CDAAAAAR selector.
+# Its body depends only on D3, so it must run with no D4-D6 or D9-D11 tables.
+set +e
+missing_d8_output="$(cd "$ROOT" && SENS_TABLES="$EMPTY" timeout 15 "$kernel" \
+  "$TEST_DIR/d8-cdaaaaar" 2>&1)"
+missing_d8_status=$?
+set -e
+if [[ "$missing_d8_status" -ne 3 ]] || \
+   [[ "$missing_d8_output" != *"Д3: таблиця домену не відкривається"* ]]; then
+  echo "FAIL missing requested D8 table: status=$missing_d8_status" >&2
+  printf '%s\\n' "$missing_d8_output" >&2
+  exit 1
+fi
+echo "PASS missing requested D8 table fails explicitly"
+
+cp "$ROOT/../lib/domains/programs/d8" "$D8_ONLY/d8"
+cp "$ROOT/../lib/domains/programs/d8-слова" "$D8_ONLY/d8-слова"
+
+run_and_compare "D8 definition executes with only D8 table present" "$D8_ONLY" \\
+  "$TEST_DIR/d8-cdaaaaar" "$TEST_DIR/d8-cdaaaaar.expected"
+
+run_and_compare "second D8 call reuses the loaded definition" "$D8_ONLY" \\
+  "$TEST_DIR/d8-cdaaaaar-repeat" "$TEST_DIR/d8-cdaaaaar-repeat.expected"
+
+echo "Domain ladder lazy-load tests: 13 passed, 0 failed"
