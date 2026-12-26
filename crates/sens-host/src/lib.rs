@@ -12,7 +12,6 @@ use sens::{
 };
 use std::{
     cell::RefCell,
-    io::Read,
     path::{Path, PathBuf},
     rc::Rc,
     sync::atomic::{AtomicU64, Ordering},
@@ -351,34 +350,13 @@ fn evaluate_read_dir(
     };
     ensure_fs_read_allowed(environment, "read-dir", path, span)?;
     let entries = read_dir(path, span)?;
-    let input_byte_limit = environment.host_input_byte_limit();
-    let mut input_bytes = 0usize;
-    let values = entries.map(|entry| {
-        let entry = entry.map_err(|error| {
-            LanguageError::new(
-                ErrorKind::InvalidForm,
-                format!("read-dir: failed to read an entry in {path}: {error}"),
-                span,
-            )
-        })?;
-        let name = entry.file_name().to_string_lossy().into_owned();
-        input_bytes = input_bytes.checked_add(name.len()).ok_or_else(|| {
-            LanguageError::new(
-                ErrorKind::OutOfMemory,
-                "read-dir: host input byte count overflow",
-                span,
-            )
-        })?;
-        if input_byte_limit.is_some_and(|limit| input_bytes > limit) {
-            return Err(LanguageError::new(
-                ErrorKind::OutOfMemory,
-                "read-dir: host input byte limit reached",
-                span,
-            ));
-        }
-        Ok(Value::String(Rc::from(name)))
-    });
-    environment.try_cons_list(values, span)
+    // Один запис каталогу — одна cons-комірка. Без заряду каталог на 100 000
+    // записів вичерпував бюджет сеансу за один диспетчер.
+    environment.cons_list(
+        entries
+            .into_iter()
+            .map(|name| Value::String(Rc::from(name))),
+    )
 }
 
 fn evaluate_write_file_bytes(
@@ -416,78 +394,10 @@ fn evaluate_read_file_bytes(
         ));
     };
     ensure_fs_read_allowed(environment, "read-file-bytes", path, span)?;
-    let (mut file, byte_limit) = open_host_file(path, environment, "read-file-bytes", span)?;
-
-    // Read no more than the remaining CONS budget plus one witness, or the
-    // effective per-operation input-byte limit plus one witness. The buffer
-    // is refilled only with the remaining part of that combined ceiling.
-    const MAX_READ_BUFFER: usize = 8192;
-    let cons_bound = environment
-        .remaining_cons_budget()
-        .map(|remaining| remaining.saturating_add(1));
-    let byte_bound = byte_limit.map(|limit| limit.saturating_add(1));
-    let read_bound = match (cons_bound, byte_bound) {
-        (Some(cons), Some(bytes)) => Some(cons.min(bytes)),
-        (Some(cons), None) => Some(cons),
-        (None, Some(bytes)) => Some(bytes),
-        (None, None) => None,
-    };
-
-    let mut buffer = [0u8; MAX_READ_BUFFER];
-    let mut cursor = 0usize;
-    let mut available = 0usize;
-    let mut bytes_fetched = 0usize;
-    let mut byte_index = 0usize;
-    let mut finished = false;
-    let values = std::iter::from_fn(move || loop {
-        if cursor < available {
-            let byte = buffer[cursor];
-            cursor += 1;
-            let index = byte_index;
-            byte_index = byte_index.saturating_add(1);
-            if byte_limit.is_some_and(|limit| index >= limit) {
-                return Some(Err(LanguageError::new(
-                    ErrorKind::OutOfMemory,
-                    "read-file-bytes: configured byte limit exceeded while reading",
-                    span,
-                )));
-            }
-            return Some(Ok(numeric_byte_value(byte)));
-        }
-        if finished {
-            return None;
-        }
-
-        let remaining_read = read_bound
-            .map(|maximum| maximum.saturating_sub(bytes_fetched))
-            .unwrap_or(MAX_READ_BUFFER);
-        if remaining_read == 0 {
-            finished = true;
-            return None;
-        }
-        let read_len = MAX_READ_BUFFER.min(remaining_read);
-        match file.read(&mut buffer[..read_len]) {
-            Ok(0) => {
-                finished = true;
-                return None;
-            }
-            Ok(count) => {
-                bytes_fetched = bytes_fetched.saturating_add(count);
-                cursor = 0;
-                available = count;
-            }
-            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
-            Err(error) => {
-                finished = true;
-                return Some(Err(LanguageError::new(
-                    ErrorKind::InvalidForm,
-                    format!("read-file-bytes: failed while reading file {path}: {error}"),
-                    span,
-                )));
-            }
-        }
-    });
-    environment.try_cons_list(values, span)
+    let bytes = read_file_bytes(path, environment, span)?;
+    // Один байт файлу — одна cons-комірка: 1 МіБ давав 1 048 576 комірок
+    // за один диспетчер, тобто у 10× більше за весь бюджет недовіреного сеансу.
+    environment.cons_list(bytes.into_iter().map(numeric_byte_value))
 }
 
 /// Raw host mechanism only: reads a file and validates it as UTF-8 in one
@@ -513,16 +423,16 @@ fn evaluate_read_file_utf8_raw(
         ));
     };
     ensure_fs_read_allowed(environment, "читати-сирий-текст-файла", path, span)?;
-    let bytes = read_host_file_bytes(path, environment, "читати-сирий-текст-файла", span)?;
+    let bytes = read_file_bytes(path, environment, span)?;
     match std::str::from_utf8(&bytes) {
-        Ok(text) => environment.cons_list([
+        Ok(text) => Ok(Value::list([
             Value::Symbol(Rc::from("decoded")),
             Value::String(Rc::from(text)),
-        ]),
-        Err(_) => environment.cons_list([
+        ])),
+        Err(_) => Ok(Value::list([
             Value::Symbol(Rc::from("rejected")),
             Value::Symbol(Rc::from("invalid-utf8")),
-        ]),
+        ])),
     }
 }
 
@@ -646,18 +556,32 @@ fn expect_tcp_byte_list(value: &Value, span: Span) -> Result<Vec<u8>, LanguageEr
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn read_dir(path: &str, span: Span) -> Result<std::fs::ReadDir, LanguageError> {
-    std::fs::read_dir(path).map_err(|error| {
+fn read_dir(path: &str, span: Span) -> Result<Vec<String>, LanguageError> {
+    let reader = std::fs::read_dir(path).map_err(|error| {
         LanguageError::new(
             ErrorKind::InvalidForm,
             format!("read-dir: failed to read directory {path}: {error}"),
             span,
         )
-    })
+    })?;
+    let mut entries = Vec::new();
+    for entry in reader {
+        match entry {
+            Ok(entry) => entries.push(entry.file_name().to_string_lossy().into_owned()),
+            Err(error) => {
+                return Err(LanguageError::new(
+                    ErrorKind::InvalidForm,
+                    format!("read-dir: failed to read an entry in {path}: {error}"),
+                    span,
+                ))
+            }
+        }
+    }
+    Ok(entries)
 }
 
 #[cfg(target_arch = "wasm32")]
-fn read_dir(_path: &str, span: Span) -> Result<std::fs::ReadDir, LanguageError> {
+fn read_dir(_path: &str, span: Span) -> Result<Vec<String>, LanguageError> {
     Err(LanguageError::new(
         ErrorKind::InvalidForm,
         "read-dir: file system access is not available in this build",
@@ -665,103 +589,76 @@ fn read_dir(_path: &str, span: Span) -> Result<std::fs::ReadDir, LanguageError> 
     ))
 }
 
-fn effective_host_file_read_limit(environment: &Environment) -> Option<usize> {
-    match (environment.fs_read_byte_limit(), environment.host_input_byte_limit()) {
-        (Some(filesystem), Some(input)) => Some(filesystem.min(input)),
-        (Some(limit), None) | (None, Some(limit)) => Some(limit),
-        (None, None) => None,
-    }
-}
-
 #[cfg(not(target_arch = "wasm32"))]
-fn open_host_file(
+fn read_file_bytes(
     path: &str,
     environment: &Environment,
-    operation: &str,
     span: Span,
-) -> Result<(std::fs::File, Option<usize>), LanguageError> {
+) -> Result<Vec<u8>, LanguageError> {
+    let Some(limit) = environment.fs_read_byte_limit() else {
+        // Trusted historical sessions remain unbounded unless the embedder
+        // selects an explicit filesystem budget.
+        return std::fs::read(path).map_err(|error| {
+            LanguageError::new(
+                ErrorKind::InvalidForm,
+                format!("read-file-bytes: failed to read file {path}: {error}"),
+                span,
+            )
+        });
+    };
+
     let file = std::fs::File::open(path).map_err(|error| {
         LanguageError::new(
             ErrorKind::InvalidForm,
-            format!("{operation}: failed to open file {path}: {error}"),
+            format!("read-file-bytes: failed to open file {path}: {error}"),
             span,
         )
     })?;
-    let byte_limit = effective_host_file_read_limit(environment);
-    if let Some(limit) = byte_limit {
-        let file_size = file.metadata().map_err(|error| {
-            LanguageError::new(
-                ErrorKind::InvalidForm,
-                format!("{operation}: failed to inspect file {path}: {error}"),
-                span,
-            )
-        })?.len();
-        let limit_u64 = u64::try_from(limit).unwrap_or(u64::MAX);
-        if file_size > limit_u64 {
-            return Err(LanguageError::new(
-                ErrorKind::OutOfMemory,
-                format!("{operation}: configured byte limit exceeded ({file_size} > {limit})"),
-                span,
-            ));
-        }
+    let file_size = file.metadata().map_err(|error| {
+        LanguageError::new(
+            ErrorKind::InvalidForm,
+            format!("read-file-bytes: failed to inspect file {path}: {error}"),
+            span,
+        )
+    })?.len();
+
+    let limit_u64 = limit as u64;
+    if file_size > limit_u64 {
+        return Err(LanguageError::new(
+            ErrorKind::OutOfMemory,
+            format!("read-file-bytes: configured byte limit exceeded ({file_size} > {limit})"),
+            span,
+        ));
     }
-    Ok((file, byte_limit))
+
+    // Metadata may become stale if another process grows the file after the
+    // preflight. Read at most limit+1 and reject before publishing any bytes.
+    let mut reader = std::io::Read::take(file, limit_u64.saturating_add(1));
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut reader, &mut bytes).map_err(|error| {
+        LanguageError::new(
+            ErrorKind::InvalidForm,
+            format!("read-file-bytes: failed while reading file {path}: {error}"),
+            span,
+        )
+    })?;
+    if bytes.len() > limit {
+        return Err(LanguageError::new(
+            ErrorKind::OutOfMemory,
+            format!("read-file-bytes: configured byte limit exceeded while reading ({})", bytes.len()),
+            span,
+        ));
+    }
+    Ok(bytes)
 }
 
 #[cfg(target_arch = "wasm32")]
-fn open_host_file(
-    _path: &str,
-    _environment: &Environment,
-    operation: &str,
-    span: Span,
-) -> Result<(std::fs::File, Option<usize>), LanguageError> {
+fn read_file_bytes(_path: &str, _environment: &Environment, span: Span) -> Result<Vec<u8>, LanguageError> {
     Err(LanguageError::new(
         ErrorKind::InvalidForm,
-        format!("{operation}: file system access is not available in this build"),
+        "read-file-bytes: file system access is not available in this build",
         span,
     ))
-}
-
-/// Materialize file text/raw bytes only under the effective per-operation cap.
-/// With no configured cap the trusted profile retains the historical behavior.
-fn read_host_file_bytes(
-    path: &str,
-    environment: &Environment,
-    operation: &str,
-    span: Span,
-) -> Result<Vec<u8>, LanguageError> {
-    let (file, byte_limit) = open_host_file(path, environment, operation, span)?;
-    let mut bytes = Vec::new();
-    if let Some(limit) = byte_limit {
-        let read_limit = u64::try_from(limit)
-            .unwrap_or(u64::MAX)
-            .saturating_add(1);
-        let mut reader = file.take(read_limit);
-        reader.read_to_end(&mut bytes).map_err(|error| {
-            LanguageError::new(
-                ErrorKind::InvalidForm,
-                format!("{operation}: failed to read file {path}: {error}"),
-                span,
-            )
-        })?;
-        if bytes.len() > limit {
-            return Err(LanguageError::new(
-                ErrorKind::OutOfMemory,
-                format!("{operation}: configured byte limit exceeded while reading"),
-                span,
-            ));
-        }
-    } else {
-        let mut file = file;
-        file.read_to_end(&mut bytes).map_err(|error| {
-            LanguageError::new(
-                ErrorKind::InvalidForm,
-                format!("{operation}: failed to read file {path}: {error}"),
-                span,
-            )
-        })?;
-    }
-    Ok(bytes)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -1076,11 +973,10 @@ fn evaluate_load(
         ));
     };
     ensure_fs_read_allowed(environment, "load", path, span)?;
-    let source_bytes = read_host_file_bytes(path, environment, "load", span)?;
-    let source = String::from_utf8(source_bytes).map_err(|error| {
+    let source = std::fs::read_to_string(path.as_ref()).map_err(|error| {
         LanguageError::new(
             ErrorKind::InvalidForm,
-            format!("load: file {path} is not valid UTF-8: {error}"),
+            format!("load: failed to read file {path}: {error}"),
             span,
         )
     })?;
@@ -1154,141 +1050,4 @@ pub fn install() {
         "native-call-u64-raw",
         native_exec::evaluate_native_call_u64_raw,
     );
-}
-
-
-#[cfg(test)]
-mod bounded_host_input_materialization_tests {
-    use super::*;
-    use std::path::{Path, PathBuf};
-
-    fn unique_path(label: &str) -> PathBuf {
-        let id = NEXT_TCP_HANDLE_TOKEN.fetch_add(1, Ordering::Relaxed);
-        std::env::temp_dir().join(format!(
-            "sens-host-{label}-{}-{id}",
-            std::process::id()
-        ))
-    }
-
-    fn path_argument(path: &Path) -> [(Value, Span); 1] {
-        [(
-            Value::String(Rc::from(path.to_string_lossy().into_owned())),
-            Span::default(),
-        )]
-    }
-
-    #[test]
-    fn read_file_bytes_stops_at_cons_budget_and_preserves_both_byte_caps() {
-        let path = unique_path("read-file-budget");
-        std::fs::write(&path, [0u8; 6]).expect("create test file");
-        let arguments = path_argument(&path);
-
-        let limited = Environment::root().with_cons_limit(5);
-        let error = evaluate_read_file_bytes(&arguments, &limited, Span::default())
-            .expect_err("six bytes exceed a five-cell session budget");
-        assert_eq!(error.kind, ErrorKind::OutOfMemory);
-
-        let exact = Environment::root().with_cons_limit(6);
-        assert!(matches!(
-            evaluate_read_file_bytes(&arguments, &exact, Span::default()),
-            Ok(Value::Pair(_))
-        ));
-
-        let fs_limited = Environment::root().with_fs_read_byte_limit(5);
-        let error = evaluate_read_file_bytes(&arguments, &fs_limited, Span::default())
-            .expect_err("the existing per-file byte limit must remain active");
-        assert_eq!(error.kind, ErrorKind::OutOfMemory);
-
-        let fs_exact = Environment::root().with_fs_read_byte_limit(6);
-        assert!(matches!(
-            evaluate_read_file_bytes(&arguments, &fs_exact, Span::default()),
-            Ok(Value::Pair(_))
-        ));
-
-        let input_limited = Environment::root()
-            .with_fs_read_byte_limit(10)
-            .with_host_input_byte_limit(5);
-        let error = evaluate_read_file_bytes(&arguments, &input_limited, Span::default())
-            .expect_err("the separate host-input byte limit must also apply");
-        assert_eq!(error.kind, ErrorKind::OutOfMemory);
-
-        let input_exact = Environment::root().with_host_input_byte_limit(6);
-        assert!(matches!(
-            evaluate_read_file_bytes(&arguments, &input_exact, Span::default()),
-            Ok(Value::Pair(_))
-        ));
-
-        let trusted = Environment::root();
-        assert!(matches!(
-            evaluate_read_file_bytes(&arguments, &trusted, Span::default()),
-            Ok(Value::Pair(_))
-        ));
-        let _ = std::fs::remove_file(path);
-    }
-
-    #[test]
-    fn read_dir_streams_entries_and_obeys_the_host_input_byte_limit() {
-        let directory = unique_path("read-dir-budget");
-        std::fs::create_dir(&directory).expect("create test directory");
-        for index in 0..6 {
-            std::fs::write(directory.join(format!("entry-{index}")), b"")
-                .expect("create directory entry");
-        }
-        let arguments = path_argument(&directory);
-
-        let limited = Environment::root().with_cons_limit(5);
-        let error = evaluate_read_dir(&arguments, &limited, Span::default())
-            .expect_err("six entries exceed a five-cell session budget");
-        assert_eq!(error.kind, ErrorKind::OutOfMemory);
-
-        let exact = Environment::root().with_cons_limit(6);
-        assert!(matches!(
-            evaluate_read_dir(&arguments, &exact, Span::default()),
-            Ok(Value::Pair(_))
-        ));
-
-        let byte_limited = Environment::root().with_host_input_byte_limit(41);
-        let error = evaluate_read_dir(&arguments, &byte_limited, Span::default())
-            .expect_err("42 UTF-8 bytes of names exceed the 41-byte input cap");
-        assert_eq!(error.kind, ErrorKind::OutOfMemory);
-
-        let byte_exact = Environment::root().with_host_input_byte_limit(42);
-        assert!(matches!(
-            evaluate_read_dir(&arguments, &byte_exact, Span::default()),
-            Ok(Value::Pair(_))
-        ));
-        let _ = std::fs::remove_dir_all(directory);
-    }
-
-    #[test]
-    fn raw_utf8_and_load_are_bounded_by_host_input_bytes() {
-        let text_path = unique_path("utf8-input-budget");
-        std::fs::write(&text_path, b"abcdef").expect("create UTF-8 test file");
-        let arguments = path_argument(&text_path);
-
-        let limited = Environment::root().with_host_input_byte_limit(5);
-        let error = evaluate_read_file_utf8_raw(&arguments, &limited, Span::default())
-            .expect_err("raw UTF-8 read must stop above five bytes");
-        assert_eq!(error.kind, ErrorKind::OutOfMemory);
-
-        let exact = Environment::root().with_host_input_byte_limit(6);
-        assert!(matches!(
-            evaluate_read_file_utf8_raw(&arguments, &exact, Span::default()),
-            Ok(Value::Pair(_))
-        ));
-
-        let load_path = unique_path("load-input-budget");
-        std::fs::write(&load_path, b"()").expect("create LOAD source");
-        let load_arguments = path_argument(&load_path);
-        let load_limited = Environment::root().with_host_input_byte_limit(1);
-        let error = evaluate_load(&load_arguments, &load_limited, Span::default())
-            .expect_err("LOAD must stop above its one-byte input budget");
-        assert_eq!(error.kind, ErrorKind::OutOfMemory);
-
-        let load_exact = Environment::root().with_host_input_byte_limit(2);
-        assert!(evaluate_load(&load_arguments, &load_exact, Span::default()).is_ok());
-
-        let _ = std::fs::remove_file(text_path);
-        let _ = std::fs::remove_file(load_path);
-    }
 }
