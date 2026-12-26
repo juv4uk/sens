@@ -164,10 +164,17 @@ run_case tail-state-recursion-negative НІ tests/semantic/d6-scan-tail-state-mu
 run_case d10-selector-positive ТАК tests/semantic/d10-selector-composition-law.lisp
 run_case d10-selector-negative НІ tests/semantic/d10-selector-composition-mutant.lisp
 
-[[ "$verified" -eq 53 ]] || { echo "SENS_REPL_CORPUS_FAIL incomplete=$verified" >&2; exit 1; }
+# Domain Table 2: the existing SENS REPL reads complete D1-D3 tables as data.
+# Positive checks exact keys, complete width, same-row D1 constants and
+# NOT_VERIFIED D3 primitives; negative mutants check missing definition,
+# duplicate coordinate and ambiguous surface rejection.
+run_case domain-table-2-d1-d3-positive ТАК tests/semantic/domain-table-2-d1-d3-law.lisp lib/domains/d1.sens lib/domains/d2.sens lib/domains/d3.sens
+run_case domain-table-2-d1-d3-negative НІ tests/semantic/domain-table-2-d1-d3-mutant.lisp lib/domains/d1.sens lib/domains/d2.sens lib/domains/d3.sens
+
+[[ "$verified" -eq 55 ]] || { echo "SENS_REPL_CORPUS_FAIL incomplete=$verified" >&2; exit 1; }
 run_type_error_case time-mono-ms-negative-input 'перше очікує непорожній список' \
   tests/semantic/time-mono-ms-negative-input.lisp lib/core4.lisp
-echo "SENS_REPL_CORPUS=PASS witnesses=$verified families=25 scope=explicit-current-only extended-semantic-coverage=NOT_VERIFIED"
+echo "SENS_REPL_CORPUS=PASS witnesses=$verified families=26 scope=explicit-current-only extended-semantic-coverage=NOT_VERIFIED"
 
 # The corpus is the declared release-scope smoke proof, not the entire language.
 tracked_laws="$(find tests/semantic -maxdepth 1 -type f -name '*-law.lisp' -print | wc -l | tr -d ' ')"
