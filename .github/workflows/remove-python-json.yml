@@ -27,6 +27,6 @@ jobs:
         shell: bash
         run: |
           curl --fail-with-body -sSL \
-            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/scripts/remove-python-json.sh" \
+            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/scripts/remove-python-json.sh" \
             -o "$RUNNER_TEMP/remove-python-json.sh"
           bash "$RUNNER_TEMP/remove-python-json.sh"
