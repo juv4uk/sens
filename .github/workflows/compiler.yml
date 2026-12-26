@@ -31,6 +31,9 @@ jobs:
       - name: Обов'язкова проба JSON-екранування керівних знаків
         working-directory: ${{ runner.temp }}
         run: cargo test --locked --manifest-path "$GITHUB_WORKSPACE/compiler/Cargo.toml" --test native_perf_baseline_test test_baseline_json_escapes_control_characters
+      - name: Перевірити споживання ратифікованої ширинної влади SENS
+        working-directory: ${{ runner.temp }}
+        run: cargo test --locked --manifest-path "$GITHUB_WORKSPACE/compiler/Cargo.toml" --test sens_width_authority_consumer_test
       # Тести поки лише звітують: у cml вони падали й до перенесення. Воротами
       # стануть, коли буде збережений список відомих падінь.
       - name: Тести (звіт, не ворота)
