@@ -370,7 +370,7 @@ fn build_zig_transport(root: &Path, output: &Path, compiler: &std::ffi::OsStr) {
         "lib/reason.lisp",
         "lib/forward.lisp",
         "lib/knowledge.lisp",
-        "packaging/islands-manifest-v1.json",
+        "packaging/islands-manifest-v1.lisp",
         "lib/persistent-map.lisp",
         "lib/persistent-map.sens",
         "lib/world.lisp",
@@ -381,10 +381,8 @@ fn build_zig_transport(root: &Path, output: &Path, compiler: &std::ffi::OsStr) {
         "lib/lisp-fs.lisp",
         "lib/compiler-nucleus.lisp",
         "contracts/compiler-nucleus-identity-corpus-v1.tsv",
-        "knowledge/bija3-l1-l5-structure-projection.json",
-        "contracts/bija3-l1-l5-ratification.lisp",
-        "knowledge/d4-bootstrap-compiler-structure-projection.json",
-        "contracts/d4-bootstrap-ratification.lisp",
+                "contracts/bija3-l1-l5-ratification.lisp",
+                "contracts/d4-bootstrap-ratification.lisp",
     ] {
         println!("cargo:rerun-if-changed={}", root.join(path).display());
     }
