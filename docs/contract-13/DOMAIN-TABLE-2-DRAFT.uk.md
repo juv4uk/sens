@@ -27,7 +27,7 @@
 
 Приклад: D4:1001 з тілом `(перше (решта x))` живе в D4-таблиці. D3:100 і D3:011 у його `dependencies` — лише точні посилання на потрібні операції D3.
 
-### 1.1. Фактичний стан поточних таблиць (знімок `main@f792246391cd`)
+### 1.2. Фактичний стан поточних таблиць (знімок `main@f792246391cd`)
 
 Цей знімок є інвентарем структури файлів, а не доказом семантичної повноти.
 
@@ -52,7 +52,7 @@
 - 126 непорожніх `semantics` — це описові текстові поля поточного формату, а не ратифіковані law records. D7–D11 поки не мають таких описів.
 - 2 558 структурних рядків не означають, що кожен рядок може бути виконаний або що весь образ уже замкнений на закони, докази, залежності й capabilities.
 
-### 1.2. Поточний ланцюг походження — міграційний, не канонічний
+### 1.3. Поточний ланцюг походження — міграційний, не канонічний
 
 На цьому знімку таблиці мають кілька шарів походження:
 
@@ -75,18 +75,15 @@
   (profile "full")
   (manifest
     (domain-tables
-      ((domain D1) (width 1) (digest "…"))
-      ((domain D2) (width 2) (digest "…"))
-      ((domain D3) (width 3) (digest "…")))
+      ((domain D1) (path "lib/domains/d1.sx") (digest "…"))
+      ((domain D2) (path "lib/domains/d2.sx") (digest "…"))
+      ((domain D3) (path "lib/domains/d3.sx") (digest "…"))
+      ;; Так само D4–D11: окремий шлях і digest для кожної таблиці.
+      )
     (laws (digest "…"))
     (proofs (digest "…"))
     (capabilities (digest "…"))
     (root-digest "…"))
-  (domain-tables
-    (table-ref (domain D1) (path "lib/domains/d1.sx") (digest "…"))
-    (table-ref (domain D2) (path "lib/domains/d2.sx") (digest "…"))
-    (table-ref (domain D3) (path "lib/domains/d3.sx") (digest "…"))
-    ;; Так само D4–D11: окремий шлях і digest для кожної таблиці.
   (capabilities
     (capability
       (id "filesystem.read-bytes/1")
@@ -145,7 +142,9 @@ PR #6643 підтвердив на реальних таблицях, що по�
 Кожен рядок має явну повну ідентичність. Не виводимо домен із ширини, не відкидаємо початкові нулі та не зливаємо однакові payload різних доменів.
 
 ```lisp
-(entry
+; Вміст окремого файла lib/domains/d4.sx
+(domain-table D4 4
+ (entry
   (identity (domain D4) (width 4) (bits "1001"))
   (surfaces
     (ук "друге")
@@ -174,7 +173,7 @@ PR #6643 підтвердив на реальних таблицях, що по�
   (provenance
     (classification migration-overlay)
     (source "lib/domains/semantics/d4.yaml")
-    (generated-view "lib/domains/d4.sx")))
+    (generated-view "lib/domains/d4.sx"))))
 ```
 
 Приклад показує лише форму запису. Він **не** підтверджує закон, proof, canonical provenance або admission для D4:1001. Наявне тіло не можна вважати callable тільки через те, що воно є в таблиці.
