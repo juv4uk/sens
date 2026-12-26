@@ -1,0 +1,43 @@
+name: Remove Python and JSON files
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/remove-python-json.sh"
+      - ".github/workflows/remove-python-json.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: remove-python-json-main
+  cancel-in-progress: false
+
+jobs:
+  remove:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Run the removal script
+        shell: bash
+        run: bash scripts/remove-python-json.sh
+
+      - name: Commit and push deletions
+        shell: bash
+        run: |
+          if git diff --cached --quiet; then
+            echo "No matching files remain."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Remove Python and JSON files"
+          git push origin HEAD:main
