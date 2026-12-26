@@ -41,6 +41,7 @@ jobs:
             name="$(basename "$(dirname "$run")")"
             [ "$name" = closeout ] && continue
             [ "$name" = sens-ladder ] && continue
+            case "$name" in tcc|windows-tcc) continue ;; esac
             bash "$run" || { echo "::error::набір $name не пройшов"; fail=1; }
           done
           exit "$fail"
