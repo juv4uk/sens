@@ -266,3 +266,22 @@ D2 пропуск 00, як у mint) мікропроба з двох форм д
   `tests/history/contract-12/demo-tasks/` із маніфестом походження;
   рядки `docs/root-lifecycle-inventory.md` оновлено. Решта Tier-2
   кандидатів має слабкі, але наявні посилання — не рухали.
+
+
+## Виправлення стану артефактів · 2026-12-26
+
+Наведені вище згадки про SENS-native v2 reader, Rust v2 loader, D11-v2 pilot та law/mutant fixtures описують історичний стан/намір цієї підготовки, **не поточні файли main**.
+
+Перевірка GitHub Contents на поточному main `5e95c54c53ddfcbe4a8f7be960e7fc36794fe889` підтвердила, що таких шляхів зараз немає:
+- `lib/domain-table-v2-reader.lisp`
+- `lib/domains/d11-v2.lisp`
+- `crates/sens/src/domain_table_v2.rs`
+- `tests/semantic/domain-table-v2-law.lisp`
+- `tests/semantic/domain-table-v2-mutant.lisp`
+- `scripts/generate-domain-table-v2.py`
+
+Тому наведені вище «53 свідки», локальний прохід корпусу, Rust v2 reader та D11-v2 pilot **не можна зараховувати як поточні виконувані докази на main** без відновлення конкретних артефактів та exact-head CI. Пошуковий індекс або старий текст документа не підтверджує присутність файла в main.
+
+Поточний реально наявний SENS-native reader — `lib/repl-core.lisp`, який перевіряє `domain-table-1` та шість surface-полів. `lib/domains/read-domain-table.lisp` є окремим YAML-reader draft і сам позначає себе як НЕ ВИКОНАНИЙ. Жоден із них наразі не є доведеним Domain Table 2 reader, що читає й перевіряє same-row `definition`, exact dependencies, law/proof та admission.
+
+Це виправлення не змінює production authority: Contract 12.0 лишається чинним, а Contract 13 proposal не ратифікований. Наступна робота повинна починатися з відновлюваного SENS REPL witness у поточному main, а не з посилань на відсутню історичну гілку.
