@@ -56,6 +56,22 @@ Symbolic Expressions and Their Computation by Machine, Part I») у
 
 ## Збірка й запуск
 
+### Windows
+
+Для Windows ядро збирається **лише TinyCC** — без Zig, GCC, GNU assembler
+чи Rust. Скрипт використовує Win64 TinyCC і власні перехідники
+`windows/thunks.S`, щоб з'єднати System V виклики ядра з Windows ABI:
+
+```bash
+TCC=/path/to/tcc.exe bash windows/build-tcc.sh /path/to/mccarthy-kernel.exe
+KERNEL=/path/to/mccarthy-kernel.exe bash tests/kernel-boundaries/run.sh
+KERNEL=/path/to/mccarthy-kernel.exe bash tests/array-feature/run.sh
+```
+
+GitHub Actions завантажує Win64 TinyCC 0.9.27 із перевіркою SHA-256,
+збирає один виконуваний файл і запускає на ньому повний набір перевірок
+відповідності, меж чисел, читача та масивів.
+
 ```bash
 ./build.sh
 ```

@@ -1,24 +1,19 @@
 /* Прокладка між ядром (mccarthy-kernel.s) і Windows.
  *
- * Ядро лишається тим самим асемблером: воно передає аргументи так, як у
- * Linux (System V), і кличе кілька функцій libc. Тут кожна з них має двійника
- * k_*, який приймає виклик по-лінуксовому й виконує його засобами Windows.
- * Імена підмінює препроцесор під час збирання (див. build.sh).
+ * Єдиний Windows-збирач — TinyCC. Ядро викликає k_* за System V ABI;
+ * thunks.S переводить виклики в Windows ABI й передає їх функціям w_* нижче.
+ * build-tcc.sh підмінює імена викликів асемблера під час препроцесування.
  *
  * Шляхи й аргументи всередині ядра -- UTF-8; для Windows вони переводяться
  * в UTF-16, інакше файли з кирилицею в назві не відкриваються.
  */
 #include <windows.h>
-#ifndef __TINYC__
-#include <shellapi.h>
-#endif
 #include <fcntl.h>
 #include <io.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef __TINYC__
 /* TCC не знає sysv_abi: переклад виклику роблять перехідники thunks.S. */
 #define SYSV
 #define K(name) w_##name
@@ -32,19 +27,10 @@ __declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned, unsigned long,
 #ifndef STACK_SIZE_PARAM_IS_A_RESERVATION
 #define STACK_SIZE_PARAM_IS_A_RESERVATION 0x00010000
 #endif
-#else
-#define SYSV __attribute__((sysv_abi, force_align_arg_pointer))
-#define K(name) k_##name
-#endif
 typedef long long i64;
 
 FILE *k_stderr, *k_stdin;
-#ifdef __TINYC__
 extern i64 call_kernel(i64 argc, char **argv);
-#else
-extern SYSV i64 kernel_main(i64 argc, char **argv);
-#define call_kernel kernel_main
-#endif
 
 static wchar_t *wide(const char *s) {
     int n = MultiByteToWideChar(CP_UTF8, 0, s, -1, NULL, 0);
@@ -173,13 +159,9 @@ static int run(void) {
     wchar_t **wargv;
     static char *argv[64];
     static wchar_t self[32768];
-#ifdef __TINYC__
     wchar_t **wenv;
     int newmode = 0;
     __wgetmainargs(&argc, &wargv, &wenv, 0, &newmode);
-#else
-    wargv = CommandLineToArgvW(GetCommandLineW(), &argc);
-#endif
     if (argc > 63) argc = 63;
 
     for (i = 0; i < argc; i++) argv[i] = utf8(wargv[i]);

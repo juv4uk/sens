@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Зібрати ядро під Windows x86-64 самим TCC (без gcc, zig і Rust).
+# Зібрати ядро під Windows x86-64 самим TinyCC; це єдиний шлях збирання ядра для Windows.
 #   bash mccarthy-core/windows/build-tcc.sh [куди.exe]
 # TCC -- з PATH або зі змінної TCC.
 set -euo pipefail

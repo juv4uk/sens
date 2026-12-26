@@ -92,24 +92,13 @@ jobs:
           CC=tcc bash mccarthy-core/tests/isa-baseline/check-isa-baseline.sh
 
   windows:
+    # Цільова ОС ядра: один шлях збирання — TinyCC, без Zig.
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
-      - uses: mlugg/setup-zig@v2
-        with:
-          version: 0.16.0
-      - name: Те саме ядро на Windows проти відповідей sens
-        shell: bash
-        run: |
-          bash mccarthy-core/windows/build.sh "$RUNNER_TEMP/sens-core.exe"
-          KERNEL="$RUNNER_TEMP/sens-core.exe" bash mccarthy-core/tests/sens-ladder/run.sh
-          KERNEL="$RUNNER_TEMP/sens-core.exe" bash mccarthy-core/tests/bytes/run.sh
-          KERNEL="$RUNNER_TEMP/sens-core.exe" bash mccarthy-core/tests/wasm/run.sh
-          KERNEL="$RUNNER_TEMP/sens-core.exe" bash mccarthy-core/tests/kernel-boundaries/run.sh
-          KERNEL="$RUNNER_TEMP/sens-core.exe" bash mccarthy-core/tests/array-feature/run.sh
-      - name: Те саме ядро, зібране самим TCC
+      - name: Зібрати ядро Windows самим TinyCC і перевірити його
         shell: bash
         run: |
           curl -fsSL -o "$RUNNER_TEMP/tcc.zip" https://download.savannah.gnu.org/releases/tinycc/tcc-0.9.27-win64-bin.zip
