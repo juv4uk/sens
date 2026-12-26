@@ -17,7 +17,7 @@
     (or (eq? (stat:type stat) 'directory)
         (member name '("Cargo.toml" "Cargo.lock" "LICENSE"
                        "language-contract.lisp" "config.toml"
-                       "islands-manifest-v1.json"))
+                       "islands-manifest-v1.lisp"))
         (string-contains file "/crates/")
         (string-contains file "/vendor/")
         (string-contains file "/lib/")
