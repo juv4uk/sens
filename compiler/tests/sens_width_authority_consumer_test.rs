@@ -1,22 +1,25 @@
 use sens::{DomainIdentity, parse_binary_source_words, semantic_source_bits};
 
-const WIDTH_CERTIFICATE: &str =
-    include_str!("../../knowledge/domain-width-authority.generated.json");
+const LANGUAGE_CONTRACT: &str =
+    include_str!("../../contracts/language-contract-13-proposal.lisp");
 
 #[test]
-fn cml_consumes_upstream_width_authority_and_program_measure() {
+fn cml_consumes_ratified_exact_width_authority_and_program_measure() {
     assert!(
-        WIDTH_CERTIFICATE.contains("\"generated-projection-non-authoritative\""),
-        "the host-visible certificate must remain a projection, not semantic authority"
+        LANGUAGE_CONTRACT.contains("(domain-identity . (exact-domain exact-width exact-bits))"),
+        "the ratified contract must preserve all three parts of domain identity"
     );
     assert!(
-        WIDTH_CERTIFICATE.contains("\"sens-domain-width-certificate/v2\""),
-        "CML must consume the table-bound SENS width certificate"
+        LANGUAGE_CONTRACT.contains("(width-inference . forbidden)"),
+        "width must never be inferred from a numeric payload"
     );
     assert!(
-        WIDTH_CERTIFICATE
-            .contains("\"canonical_sens_table_key_widths_match_declared_width\": true"),
-        "canonical SENS table coordinates must participate in width authority"
+        LANGUAGE_CONTRACT.contains("(alias-inference . forbidden)"),
+        "same payloads in different domains must not be aliased"
+    );
+    assert!(
+        LANGUAGE_CONTRACT.contains("(duplicate-coordinate . reject)"),
+        "duplicate exact coordinates must be rejected"
     );
 
     let tokens = parse_binary_source_words("10 001 01").expect("canonical SENS source");
