@@ -26,7 +26,7 @@ jobs:
           echo "BENCHMARK_SHA=$(git rev-parse HEAD)"
           test -s crates/sens/examples/d12_ratio_representations_bench.rs
       - name: Format-check Rust benchmark
-        run: rustfmt --check crates/sens/examples/d12_ratio_representations_bench.rs
+        run: rustfmt --edition 2021 --check crates/sens/examples/d12_ratio_representations_bench.rs
       - name: Run production Rust SENS Core and SENS evaluator benchmark
         run: |
           set -euo pipefail
