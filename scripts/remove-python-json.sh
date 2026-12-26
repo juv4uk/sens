@@ -13,6 +13,9 @@ if [[ "$branch" != "main" ]]; then
   exit 2
 fi
 
+tmpdir="$(mktemp -d)"
+trap 'rm -rf "$tmpdir"' EXIT
+
 api_call() {
   curl --fail-with-body -sS \
     -H "Authorization: Bearer $token" \
@@ -36,7 +39,8 @@ for attempt in 1 2 3; do
     exit 3
   fi
 
-  removals="$(jq -c '
+  removals_file="$tmpdir/removals.json"
+  jq -c '
     [
       .tree[]
       | select(
@@ -49,9 +53,9 @@ for attempt in 1 2 3; do
         )
       | {path, mode, type, sha: null}
     ]
-  ' <<<"$tree_json")"
+  ' <<<"$tree_json" > "$removals_file"
 
-  count="$(jq -r 'length' <<<"$removals")"
+  count="$(jq -r 'length' "$removals_file")"
   echo "Found $count tracked Python/JSON-family files on main."
 
   if [[ "$count" == "0" ]]; then
@@ -59,9 +63,11 @@ for attempt in 1 2 3; do
     exit 0
   fi
 
-  tree_payload="$(jq -cn --arg base_tree "$base_tree" --argjson tree "$removals" \
-    '{base_tree: $base_tree, tree: $tree}')"
-  new_tree_json="$(api_call -X POST -d "$tree_payload" "$api/repos/$repo/git/trees")"
+  tree_payload_file="$tmpdir/tree-payload.json"
+  jq -cn --arg base_tree "$base_tree" --slurpfile removals "$removals_file" \
+    '{base_tree: $base_tree, tree: $removals[0]}' > "$tree_payload_file"
+
+  new_tree_json="$(api_call -X POST --data-binary "@$tree_payload_file" "$api/repos/$repo/git/trees")"
   new_tree_sha="$(jq -er '.sha' <<<"$new_tree_json")"
 
   commit_payload="$(jq -cn \

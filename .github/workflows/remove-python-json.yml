@@ -26,7 +26,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
-          curl --fail-with-body -fsSL \
+          curl --fail-with-body -sSL \
             "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/scripts/remove-python-json.sh" \
             -o "$RUNNER_TEMP/remove-python-json.sh"
           bash "$RUNNER_TEMP/remove-python-json.sh"
