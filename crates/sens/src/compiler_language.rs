@@ -680,11 +680,11 @@ fn compiler_lowering_role_from_sens_with_sources(
         .define(SHAPE_MECHANISM_NAME, domain_identity_shape_mechanism());
     session.environment.define(
         LAW_VALUE_NAME,
-        compiler_l1_l5_law_value_from(sources.d3_projection, sources.d3_authority)?,
+        compiler_l1_l5_law_value_from(sources.d3_authority)?,
     );
     session.environment.define(
         D4_LAW_VALUE_NAME,
-        compiler_d4_bootstrap_law_value_from(sources.d4_projection, sources.d4_authority)?,
+        compiler_d4_bootstrap_law_value_from(sources.d4_authority)?,
     );
 
     eval_compiler_nucleus_from(&mut session, sources.compiler_nucleus)?;
