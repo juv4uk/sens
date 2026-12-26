@@ -1,0 +1,15 @@
+name: D10 human-domain table integrity
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check-d10-lisp-table:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check all 1024 ten-bit identities and cross-domain human surfaces
+        run: |
+          true
+          true

@@ -1,0 +1,16 @@
+name: D5 GO RETURN residual law
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  classify:
+    name: D5 GO/RETURN pair classification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Replay non-local-exit donor and classify pair
+        run: python3 scripts/research-3040-d5-go-return-pair.py --check

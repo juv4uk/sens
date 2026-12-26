@@ -1,0 +1,107 @@
+name: SENS physical binary performance measurements
+
+on:
+  workflow_dispatch:
+    inputs:
+      repetitions:
+        description: "Measured process launches per lane, after warmup"
+        type: number
+        default: 21
+      cachegrind:
+        description: "Include actual CPU instruction references via Valgrind"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+
+# One evidence artifact per measured SHA; no cancelled push measurements.
+concurrency:
+  group: physical-binary-perf-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  real-physical-binary:
+    name: physical T5 bytes / startup / execution / p95
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/install-zig
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: sens-physical-performance
+      - name: Capture immutable build environment
+        run: |
+          mkdir -p /tmp/sens-physical-performance
+          git rev-parse HEAD > /tmp/sens-physical-performance/source.sha
+          uname -a > /tmp/sens-physical-performance/host.txt
+          rustc -Vv >> /tmp/sens-physical-performance/host.txt
+          sha256sum \
+            crates/sens-cli/src/main.rs \
+            crates/sens-cli/src/bin/sens-trit.rs \
+            benchmarks/physical-binary-performance/t5_legacy.py \
+            scripts/sens_t5_t5m_codec.py \
+            tests/fixtures/migration-quote-cohort-main/quote-legacy.sens \
+            tests/fixtures/migration-multiform-cohort-main/two-forms.sens \
+            tests/fixtures/migration-d1-cond-cohort/branch.sens \
+            tests/fixtures/migration-pair-cohort-main/pair-cons.sens \
+            tests/fixtures/migration-pair-cohort-main/pair-car-cdr.sens \
+            tests/fixtures/migration-d4-selector-cohort/caar.sens \
+            tests/fixtures/migration-eq-cond-cohort-main/eq-cond-select.sens \
+            tests/fixtures/migration-eq-cond-cohort-main/eq-cond-skip.sens \
+            > /tmp/sens-physical-performance/inputs.sha256
+      - name: Build release binaries that actually run the language
+        run: cargo build --locked --release -p sens-cli --bin sens --bin sens-trit
+      - name: Install instruction-count profiler only when explicitly requested
+        if: ${{ inputs.cachegrind == true }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y valgrind
+          valgrind --version
+      - name: "Benchmark translator scale — native equivalent of the excluded Python harness"
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Замінює виключений Python-вимірювач нативним: чистий bash плюс уже
+          # зібраний `sens-trit`. Жодної іншої мови, жодного нового кодека.
+          #
+          # Міряє ту саму команду `encode` на п'яти справжніх джерелах від 1 КБ
+          # до 240 КБ. Наявні виміри зняті на 17–166 байтах, де час не залежить
+          # від розміру, тобто мірявся запуск процесу, а не переклад.
+          out=/tmp/sens-physical-performance
+          bash benchmarks/translator-scale/run.sh \
+            "$(pwd)/target/release/sens-trit" \
+            "${{ inputs.repetitions }}" \
+            > "$out/translator-scale.tsv"
+          cat "$out/translator-scale.tsv" >> "$GITHUB_STEP_SUMMARY"
+
+          # Зведення по розмірах. Середнє, не медіана: медіана в awk вимагала б
+          # окремого сортування й дала б іншу назву тій самій колонці. Назва
+          # мусить відповідати обчисленню.
+          awk -F'\t' 'NR>1 { n[$1]++; sum[$1]+=$3; if (!($1 in min) || $3<min[$1]) min[$1]=$3; if ($3>max[$1]) max[$1]=$3 }
+            END {
+              printf "\n| source bytes | reps | mean ms | min ms | max ms |\n|---:|---:|---:|---:|---:|\n";
+              for (b in n) printf "%s\t%s\t%.3f\t%.3f\t%.3f\n", b, n[b], sum[b]/n[b], min[b], max[b];
+            }' "$out/translator-scale.tsv" \
+            | sort -n \
+            | awk -F'\t' 'NF==5 { printf "| %s | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5 }' \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show actual medians, p95 and physical size
+        if: always()
+        shell: bash
+        run: |
+          if test -s /tmp/sens-physical-performance/report.md; then
+            cat /tmp/sens-physical-performance/report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Physical benchmark has no successful parity-admitted measurements.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Preserve SHA-bound raw measurements even if benchmark fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: physical-binary-perf-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/sens-physical-performance/
+          retention-days: 21
+          if-no-files-found: warn

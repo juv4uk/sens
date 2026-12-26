@@ -1,0 +1,23 @@
+name: D10 single-stream restoration
+
+on:
+  workflow_dispatch:
+
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: GPU runner identity
+        run: nvidia-smi || true
+      - name: Verify owner correction restoration
+        run: python3 scripts/check-d10-single-stream-restoration-v1.py
+      - name: Verify cleanup-v1 history reversed
+        run: python3 scripts/check-d10-ownership-cleanup-v1.py
+      - name: Verify cleanup-v2 history reversed
+        run: python3 scripts/check-d10-ownership-cleanup-v2.py
+      - name: Verify execution-only archipelago
+        run: python3 scripts/check-archipelago-map-v1.py
+      - name: Verify global D10 inventory
+        run: python3 scripts/check-d10-v1-semantic-inventory.py

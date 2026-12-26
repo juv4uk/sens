@@ -1,0 +1,10 @@
+name: D3 L1-L5 structural projection
+
+on:
+  workflow_dispatch:
+jobs:
+  projection:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 scripts/generate-bija3-l1-l5-structure.py --check
