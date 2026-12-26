@@ -1,26 +1,41 @@
-name: Політика нових Git-гілок SENS — короткоживучі дозволені
+name: Заборона створення нових Git-гілок SENS
 
-# КАРАНТИН АВТОЗАПУСКУ 2026-10-13: create — не автоматичний тест SENS.
-# Цей файл збережено тільки для ручного перегляду політики гілок.
+# Подія create надходить ПІСЛЯ створення ref. Це активний CI-guard і сигнал
+# про порушення, але не заміна серверного GitHub ruleset Restrict creations.
 on:
+  create:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  new-branch-policy:
-    name: Політика нової Git-гілки SENS
+  reject-new-branch:
+    name: Відхилити створення нової гілки
+    if: github.event_name == 'create' && github.event.ref_type == 'branch' && github.event.ref != 'main'
     runs-on: ubuntu-24.04
     steps:
-      - name: Зафіксувати короткоживучу гілку як дозволену
+      - name: Заборонити нову гілку
         env:
+          CREATED_REF: ${{ github.event.ref }}
           ACTOR: ${{ github.actor }}
         run: |
           set -euo pipefail
-          echo "::notice title=Ручний аудит гілок::Автоматичний create-тригер вимкнено; ${ACTOR}, дотримуйтесь AGENTS.md: атомарна зміна, PR та контрольована інтеграція через #5041."
+          echo "::error title=GIT_BRANCH_CREATION_FORBIDDEN::Створення гілки '${CREATED_REF}' заборонено рішенням власника від 26.12.2026. Єдина дозволена гілка — main. Виконавець: ${ACTOR}."
+          exit 1
 
-# Ця подія сигналізує ПІСЛЯ створення ref. Вона більше не відхиляє створення
-# гілки: наказ власника 2026-10-12 дозволяє короткоживучі робочі гілки.
-# Цей job не видаляє ref і не замінює required CI чи branch protection.
-# Ref не видаляється автоматично, щоб не втратити коміти.
+  manual-policy-check:
+    name: Перевірити чинну політику main-only
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Перевірити вибрану гілку
+        env:
+          SELECTED_REF: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "${SELECTED_REF}" != "main" ]]; then
+            echo "::error title=GIT_BRANCH_CREATION_FORBIDDEN::Workflow вручну дозволено запускати лише на main; отримано ${SELECTED_REF}."
+            exit 1
+          fi
+          echo "::notice title=MAIN_ONLY_POLICY::Активна політика: нові гілки заборонені; робота виконується тільки в main."
