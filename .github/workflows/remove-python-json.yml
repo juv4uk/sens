@@ -12,32 +12,21 @@ permissions:
   contents: write
 
 concurrency:
-  group: remove-python-json-main
+  group: remove-python-json-api-main
   cancel-in-progress: false
 
 jobs:
   remove:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Check out main
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          persist-credentials: true
-
-      - name: Run the removal script
-        shell: bash
-        run: bash scripts/remove-python-json.sh
-
-      - name: Commit and push deletions
+      - name: Run removal script on the GitHub Actions runner
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
-          if git diff --cached --quiet; then
-            echo "No matching files remain."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Remove Python and JSON files"
-          git push origin HEAD:main
+          curl --fail-with-body -fsSL \
+            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/scripts/remove-python-json.sh" \
+            -o "$RUNNER_TEMP/remove-python-json.sh"
+          bash "$RUNNER_TEMP/remove-python-json.sh"
