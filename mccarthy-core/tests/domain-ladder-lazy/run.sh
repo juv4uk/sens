@@ -69,7 +69,8 @@ run_and_compare "D4 definition executes with only D4 table present" "$D4_ONLY" \
   "$TEST_DIR/d4-cadr" "$TEST_DIR/d4-cadr.expected"
 
 # Two calls in one process exercise the loaded-domain cache: D4 is connected
-# on first use and the second call reuses the already-loaded definition.
+# on first use and the second call reuses it. d3_run evaluates both forms but,
+# by design, prints only the last top-level result.
 run_and_compare "second D4 call reuses the loaded definition" "$D4_ONLY" \
   "$TEST_DIR/d4-cadr-repeat" "$TEST_DIR/d4-cadr-repeat.expected"
 
