@@ -179,6 +179,8 @@ fn separator_layout_checks() -> usize {
     assert_eq!(signed_range(10), Some((-512, 511)));
     assert_eq!(signed_range(11), Some((-1024, 1023)));
     assert_eq!(signed_range(9), Some((-256, 255)));
+    assert_eq!(unsigned_range(1), Some((1, 1)));
+    assert_eq!(unsigned_range(2), Some((1, 3)));
     assert_eq!(signed_width(1) + SEPARATOR_TRITS + unsigned_width(3), 5);
 
     println!(
