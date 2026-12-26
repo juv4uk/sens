@@ -232,9 +232,6 @@ struct SessionState {
     fs_read_roots: Option<Vec<PathBuf>>,
     /// Optional maximum file-read size. None preserves the trusted historical profile.
     fs_read_byte_limit: Option<usize>,
-    /// Per-operation ceiling for host input materialized as bytes or text.
-    /// None preserves the trusted historical profile.
-    host_input_byte_limit: Option<usize>,
     fs_write_byte_limit: Option<usize>,
     fs_write_roots: Option<Vec<PathBuf>>,
     /// (host-or-bind-address, first-port, last-port), inclusive.
@@ -280,7 +277,6 @@ impl Default for SessionState {
             host_capability_allowlist: None,
             fs_read_roots: None,
             fs_read_byte_limit: None,
-            host_input_byte_limit: None,
             fs_write_byte_limit: None,
             fs_write_roots: None,
             tcp_connect_allowlist: None,
@@ -421,7 +417,6 @@ impl Environment {
         // Рядкова межа не обмежує БАЙТИ: одна строка на 100 МБ проходила
         // повз неї. 4 МіБ — достатньо для діагностики й мало для зловживання.
         const PRINT_BYTES: usize = 4 * 1024 * 1024;
-        const HOST_INPUT_BYTES: usize = 4 * 1024 * 1024;
 
         let mut state = self.2.borrow_mut();
         // Preserve the already-accounted bootstrap allocations: never reset
@@ -429,7 +424,6 @@ impl Environment {
         state.cons_limit = Some(state.cons_count.saturating_add(CONS_ADDITIONAL));
         state.eval_steps_remaining = Some(EVAL_DISPATCHES);
         state.numeric_bit_limit = Some(NUMERIC_BITS);
-        state.host_input_byte_limit = Some(HOST_INPUT_BYTES);
         state.transcript.cap = Some(PRINT_LINES);
         state.transcript.byte_cap = Some(PRINT_BYTES);
     }
@@ -512,20 +506,6 @@ impl Environment {
     pub fn with_fs_read_byte_limit(self, limit: usize) -> Self {
         self.2.borrow_mut().fs_read_byte_limit = Some(limit);
         self
-    }
-
-    /// Opts this session into a separate per-operation host input byte ceiling.
-    /// Trusted roots keep this unset; untrusted runtime activation sets 4 MiB.
-    #[doc(hidden)]
-    pub fn with_host_input_byte_limit(self, limit: usize) -> Self {
-        self.2.borrow_mut().host_input_byte_limit = Some(limit);
-        self
-    }
-
-    /// Configured per-operation host input byte ceiling.
-    #[doc(hidden)]
-    pub fn host_input_byte_limit(&self) -> Option<usize> {
-        self.2.borrow().host_input_byte_limit
     }
 
     /// Opts this session into a maximum number of bytes accepted by one file write.
@@ -616,73 +596,28 @@ impl Environment {
         Ok(EvalDepthGuard { environment: self })
     }
 
-    /// Залишок бюджету комірок CONS у поточному сеансі.
-    ///
-    /// Це лише знімок для обмеження джерела вводу. Остаточне списання все
-    /// одно виконує try_alloc_cons_n після успішного читання списку.
-    #[doc(hidden)]
-    pub fn remaining_cons_budget(&self) -> Option<usize> {
-        let state = self.2.borrow();
-        state.cons_limit.map(|limit| limit.saturating_sub(state.cons_count))
-    }
-
-    /// Побудувати список із потоку, який може повертати помилки.
-    ///
-    /// За скінченного бюджету споживає не більше ніж доступний залишок плюс
-    /// один елемент-свідок переповнення. Комірки списуються один раз після
-    /// успішного завершення джерела й перед побудовою Value.
-    #[doc(hidden)]
-    pub fn try_cons_list<I>(
-        &self,
-        values: I,
-        span: Span,
-    ) -> Result<Value, LanguageError>
-    where
-        I: IntoIterator<Item = Result<Value, LanguageError>>,
-    {
-        let mut values = values.into_iter();
-        let mut items = Vec::new();
-
-        if let Some(remaining) = self.remaining_cons_budget() {
-            loop {
-                match values.next() {
-                    Some(Ok(_)) if items.len() >= remaining => {
-                        return Err(LanguageError::new(
-                            ErrorKind::OutOfMemory,
-                            "list: resource limit reached · dosiahnuto mezhi resursu",
-                            span,
-                        ));
-                    }
-                    Some(Ok(value)) => items.push(value),
-                    Some(Err(error)) => return Err(error),
-                    None => break,
-                }
-            }
-        } else {
-            for value in values {
-                items.push(value?);
-            }
-        }
-
-        self.try_alloc_cons_n(items.len()).map_err(|_| {
-            LanguageError::new(
-                ErrorKind::OutOfMemory,
-                "list: resource limit reached · dosiahnuto mezhi resursu",
-                span,
-            )
-        })?;
-        Ok(Value::list(items))
-    }
-
     /// Побудувати список, **зарядивши** кожну його комірку.
     ///
-    /// Обмежений потік зупиняється на одному елементі понад залишок бюджету;
-    /// довірене необмежене оточення зберігає історичну поведінку.
+    /// **Навіщо окремий метод.** `try_alloc_cons_n` тепер публічний, але його
+    /// легко забути — саме так шість поверхонь усередині крейта й п'ять
+    /// хост-можливостей поза ним обходили ліміт. Цей метод робить
+    /// «побудувати список» і «зарядити ліміт» однією дією, тож обійти межу
+    /// випадково вже не вийде.
+    ///
+    /// Кожен елемент — одна пара, тож заряджається `values.len()`.
     pub fn cons_list<I>(&self, values: I) -> Result<Value, LanguageError>
     where
         I: IntoIterator<Item = Value>,
     {
-        self.try_cons_list(values.into_iter().map(Ok), Span { start: 0, end: 0 })
+        let items: Vec<Value> = values.into_iter().collect();
+        if self.try_alloc_cons_n(items.len()).is_err() {
+            return Err(LanguageError::new(
+                ErrorKind::OutOfMemory,
+                "list: resource limit reached · dosiahnuto mezhi resursu",
+                Span { start: 0, end: 0 },
+            ));
+        }
+        Ok(Value::list(items))
     }
 
     pub(crate) fn try_alloc_cons(&self) -> Result<(), ConsAllocationError> {
@@ -1348,61 +1283,5 @@ mod session_bootstrap_tests {
             .environment
             .get("неіснуюче-ім'я-для-перевірки")
             .is_none());
-    }
-}
-
-
-#[cfg(test)]
-mod bounded_cons_list_tests {
-    use super::*;
-    use std::{cell::Cell, rc::Rc};
-
-    #[test]
-    fn fallible_list_builder_reads_only_one_item_past_the_budget() {
-        let environment = Environment::root().with_cons_limit(5);
-        let pulled = Rc::new(Cell::new(0));
-        let observed = Rc::clone(&pulled);
-        let values = (0..10_000).map(move |_| {
-            observed.set(observed.get() + 1);
-            Ok(Value::Nil)
-        });
-
-        let error = environment
-            .try_cons_list(values, Span::default())
-            .expect_err("the sixth element exceeds a five-cell budget");
-        assert_eq!(error.kind, ErrorKind::OutOfMemory);
-        assert_eq!(pulled.get(), 6);
-    }
-
-    #[test]
-    fn cons_list_accepts_exact_budget_and_rejects_the_next_cell() {
-        let environment = Environment::root().with_cons_limit(5);
-        assert!(matches!(
-            environment.cons_list((0..5).map(|_| Value::Nil)),
-            Ok(Value::Pair(_))
-        ));
-        assert_eq!(environment.remaining_cons_budget(), Some(0));
-        assert_eq!(
-            environment.cons_list([Value::Nil]).expect_err("budget exhausted").kind,
-            ErrorKind::OutOfMemory
-        );
-    }
-
-    #[test]
-    fn trusted_environment_keeps_host_input_unbounded() {
-        let trusted = Environment::root();
-        assert_eq!(trusted.host_input_byte_limit(), None);
-        assert_eq!(trusted.remaining_cons_budget(), None);
-        assert!(matches!(
-            trusted.cons_list((0..600).map(|_| Value::Nil)),
-            Ok(Value::Pair(_))
-        ));
-    }
-
-    #[test]
-    fn untrusted_activation_sets_a_separate_host_input_ceiling() {
-        let environment = Environment::root();
-        environment.activate_untrusted_runtime_limits();
-        assert_eq!(environment.host_input_byte_limit(), Some(4 * 1024 * 1024));
     }
 }
