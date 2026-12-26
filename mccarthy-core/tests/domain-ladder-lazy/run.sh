@@ -29,7 +29,9 @@ D8_PREFIX="$TMP/d8-prefix"
 D8_SEARCH="$TMP/d8-search"
 D9_ONLY="$TMP/d9-only"
 D10_ONLY="$TMP/d10-only"
-mkdir -p "$EMPTY" "$D4_ONLY" "$D5_ONLY" "$D6_ONLY" "$D8_PREFIX" "$D8_SEARCH" "$D9_ONLY" "$D10_ONLY"
+D11_PREFIX="$TMP/d11-prefix"
+D11_SEARCH="$TMP/d11-search"
+mkdir -p "$EMPTY" "$D4_ONLY" "$D5_ONLY" "$D6_ONLY" "$D8_PREFIX" "$D8_SEARCH" "$D9_ONLY" "$D10_ONLY" "$D11_PREFIX" "$D11_SEARCH"
 
 run_and_compare() {
   local label="$1" tables="$2" source="$3" expected_file="$4"
@@ -212,4 +214,37 @@ run_and_compare "D10 definition executes with only D10 table present" "$D10_ONLY
 run_and_compare "second D10 word call reuses the loaded definition" "$D10_ONLY" \
   "$TEST_DIR/d10-cdaaaaaaar-repeat" "$TEST_DIR/d10-cdaaaaaaar-repeat.expected"
 
-echo "Domain ladder lazy-load tests: 19 passed, 0 failed"
+# D11 has no separate word-index file: name lookup reaches it after D4/D5/D6/D8.
+for tables in "$D11_PREFIX" "$D11_SEARCH"; do
+  cp "$ROOT/../lib/domains/programs/d4" "$tables/d4"
+  cp "$ROOT/../lib/domains/programs/d4-слова" "$tables/d4-слова"
+  cp "$ROOT/../lib/domains/programs/d5" "$tables/d5"
+  cp "$ROOT/../lib/domains/programs/d5-слова" "$tables/d5-слова"
+  cp "$ROOT/../lib/domains/programs/d6" "$tables/d6"
+  cp "$ROOT/../lib/domains/programs/d6-слова" "$tables/d6-слова"
+  cp "$ROOT/../lib/domains/programs/d8" "$tables/d8"
+  cp "$ROOT/../lib/domains/programs/d8-слова" "$tables/d8-слова"
+done
+
+set +e
+missing_d11_output="$(cd "$ROOT" && SENS_TABLES="$D11_PREFIX" timeout 15 "$kernel" \
+  "$TEST_DIR/d11-name-cdaaaaaaaar" 2>&1)"
+missing_d11_status=$?
+set -e
+if [[ "$missing_d11_status" -ne 3 ]] || \
+   [[ "$missing_d11_output" != *"Д3: таблиця домену не відкривається"* ]]; then
+  echo "FAIL missing requested D11 table after D4-D6-D8 name search: status=$missing_d11_status" >&2
+  printf '%s\n' "$missing_d11_output" >&2
+  exit 1
+fi
+echo "PASS missing requested D11 table fails after D4-D6-D8 name search"
+
+cp "$ROOT/../lib/domains/programs/d11" "$D11_SEARCH/d11"
+
+run_and_compare "D11 name resolves after D4-D6-D8 search and executes from D11 table" "$D11_SEARCH" \
+  "$TEST_DIR/d11-name-cdaaaaaaaar" "$TEST_DIR/d11-name-cdaaaaaaaar.expected"
+
+run_and_compare "second D11 name call reuses the loaded definition" "$D11_SEARCH" \
+  "$TEST_DIR/d11-name-cdaaaaaaaar-repeat" "$TEST_DIR/d11-name-cdaaaaaaaar-repeat.expected"
+
+echo "Domain ladder lazy-load tests: 22 passed, 0 failed"
