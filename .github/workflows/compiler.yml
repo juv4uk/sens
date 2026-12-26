@@ -26,6 +26,11 @@ jobs:
       - name: Зібрати компілятор і всі його тести
         working-directory: ${{ runner.temp }}
         run: cargo build --all-targets --manifest-path "$GITHUB_WORKSPACE/compiler/Cargo.toml"
+      # Нова регресійна проба має бути справжніми воротами, навіть поки
+      # історичний повний набір тестів лишається звітним.
+      - name: Обов'язкова проба JSON-екранування керівних знаків
+        working-directory: ${{ runner.temp }}
+        run: cargo test --locked --manifest-path "$GITHUB_WORKSPACE/compiler/Cargo.toml" --test native_perf_baseline_test test_baseline_json_escapes_control_characters
       # Тести поки лише звітують: у cml вони падали й до перенесення. Воротами
       # стануть, коли буде збережений список відомих падінь.
       - name: Тести (звіт, не ворота)
