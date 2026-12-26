@@ -12,6 +12,12 @@ use std::time::Instant;
 
 const WIDTH: usize = 12;
 const ROUNDS: usize = 40;
+const SENS_ONE_THIRD: &str = include_str!("../../../benchmarks/d12-ratio-representations/sens/one-third.lisp");
+const SENS_ADD: &str = include_str!("../../../benchmarks/d12-ratio-representations/sens/addition.lisp");
+const SENS_SUBTRACT: &str = include_str!("../../../benchmarks/d12-ratio-representations/sens/subtraction.lisp");
+const SENS_MULTIPLY: &str = include_str!("../../../benchmarks/d12-ratio-representations/sens/multiplication.lisp");
+const SENS_DIVIDE: &str = include_str!("../../../benchmarks/d12-ratio-representations/sens/division.lisp");
+
 const OPS: [(&str, &str); 4] = [
     ("+", "додати"),
     ("-", "відняти"),
@@ -319,15 +325,15 @@ fn operation_source(op_head: &str, left: Rat, right: Rat) -> String {
 
 fn reference_and_sens_checks() -> usize {
     let cases = [
-        ("(частка 1 3)", Rat::new(1, 3)),
-        ("(додати (частка 1 3) (частка 1 6))", Rat::new(1, 2)),
-        ("(відняти (частка 1 3) (частка 1 6))", Rat::new(1, 6)),
-        ("(помножити (частка 2 3) (частка 3 5))", Rat::new(2, 5)),
-        ("(частка (частка 1 3) (частка 2 5))", Rat::new(5, 6)),
+        (SENS_ONE_THIRD, Rat::new(1, 3)),
+        (SENS_ADD, Rat::new(1, 2)),
+        (SENS_SUBTRACT, Rat::new(1, 6)),
+        (SENS_MULTIPLY, Rat::new(2, 5)),
+        (SENS_DIVIDE, Rat::new(5, 6)),
     ];
     for (source, expected) in cases {
         let actual = eval_sens(source);
-        assert_eq!(actual, expected, "SENS exact arithmetic: {source}");
+        assert_eq!(actual, expected, "SENS source fixture exact arithmetic: {source}");
     }
     cases.len()
 }
@@ -510,8 +516,11 @@ fn main() {
         Rat::new(255, 127),
     ];
     let codecs = [
-        Codec::Fixed5x7, Codec::Fixed6x6, Codec::Fixed7x5,
-        Codec::AdaptiveTag, Codec::EliasGamma,
+        Codec::Fixed5x7,
+        Codec::Fixed6x6,
+        Codec::Fixed7x5,
+        Codec::AdaptiveTag,
+        Codec::EliasGamma,
     ];
     println!("ARITHMETIC_BENCHMARK rounds={ROUNDS} ops=+,-,*,/ evaluator=preparsed SENS AST");
     for codec in codecs {
