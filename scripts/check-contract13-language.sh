@@ -10,6 +10,8 @@ set -uo pipefail
 # Профіль змінює лише швидкість виконання, не семантику й не перелік свідків.
 status=0
 
+cargo test --locked --profile ci-meta -p sens --lib domain_table_v2::tests || status=$?
+
 cargo test --locked --profile ci-meta --no-fail-fast -p sens \
   --test contract13_domain_tables \
   --test contract13_table_conformance \

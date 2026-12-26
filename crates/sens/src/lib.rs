@@ -72,6 +72,8 @@ mod compiler_language;
 mod compiler_role;
 mod domain_identity;
 pub mod domain_ladder;
+#[cfg(test)]
+mod domain_table_v2;
 mod domain_words;
 mod program_data;
 pub use domain_ladder::DomainD10;
