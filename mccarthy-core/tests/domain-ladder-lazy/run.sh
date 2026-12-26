@@ -27,7 +27,9 @@ D5_ONLY="$TMP/d5-only"
 D6_ONLY="$TMP/d6-only"
 D8_PREFIX="$TMP/d8-prefix"
 D8_SEARCH="$TMP/d8-search"
-mkdir -p "$EMPTY" "$D4_ONLY" "$D5_ONLY" "$D6_ONLY" "$D8_PREFIX" "$D8_SEARCH"
+D9_ONLY="$TMP/d9-only"
+D10_ONLY="$TMP/d10-only"
+mkdir -p "$EMPTY" "$D4_ONLY" "$D5_ONLY" "$D6_ONLY" "$D8_PREFIX" "$D8_SEARCH" "$D9_ONLY" "$D10_ONLY"
 
 run_and_compare() {
   local label="$1" tables="$2" source="$3" expected_file="$4"
@@ -164,4 +166,50 @@ run_and_compare "D8 name resolves after D4-D6 search and executes from D8 table"
 run_and_compare "second D8 name call reuses the loaded definition" "$D8_SEARCH" \
   "$TEST_DIR/d8-name-cdaaaaar-repeat" "$TEST_DIR/d8-name-cdaaaaar-repeat.expected"
 
-echo "Domain ladder lazy-load tests: 13 passed, 0 failed"
+# D9:011000000 is a numeric domain word in d9-слова; D9 word calls load D9 directly.
+set +e
+missing_d9_output="$(cd "$ROOT" && SENS_TABLES="$EMPTY" timeout 15 "$kernel" \
+  "$TEST_DIR/d9-cdaaaaaar" 2>&1)"
+missing_d9_status=$?
+set -e
+if [[ "$missing_d9_status" -ne 3 ]] || \
+   [[ "$missing_d9_output" != *"Д3: таблиця домену не відкривається"* ]]; then
+  echo "FAIL missing requested D9 table: status=$missing_d9_status" >&2
+  printf '%s\n' "$missing_d9_output" >&2
+  exit 1
+fi
+echo "PASS missing requested D9 table fails explicitly"
+
+cp "$ROOT/../lib/domains/programs/d9" "$D9_ONLY/d9"
+cp "$ROOT/../lib/domains/programs/d9-слова" "$D9_ONLY/d9-слова"
+
+run_and_compare "D9 definition executes with only D9 table present" "$D9_ONLY" \
+  "$TEST_DIR/d9-cdaaaaaar" "$TEST_DIR/d9-cdaaaaaar.expected"
+
+run_and_compare "second D9 word call reuses the loaded definition" "$D9_ONLY" \
+  "$TEST_DIR/d9-cdaaaaaar-repeat" "$TEST_DIR/d9-cdaaaaaar-repeat.expected"
+
+# D10:0110000000 is a numeric domain word in d10-слова; D10 loads independently.
+set +e
+missing_d10_output="$(cd "$ROOT" && SENS_TABLES="$EMPTY" timeout 15 "$kernel" \
+  "$TEST_DIR/d10-cdaaaaaaar" 2>&1)"
+missing_d10_status=$?
+set -e
+if [[ "$missing_d10_status" -ne 3 ]] || \
+   [[ "$missing_d10_output" != *"Д3: таблиця домену не відкривається"* ]]; then
+  echo "FAIL missing requested D10 table: status=$missing_d10_status" >&2
+  printf '%s\n' "$missing_d10_output" >&2
+  exit 1
+fi
+echo "PASS missing requested D10 table fails explicitly"
+
+cp "$ROOT/../lib/domains/programs/d10" "$D10_ONLY/d10"
+cp "$ROOT/../lib/domains/programs/d10-слова" "$D10_ONLY/d10-слова"
+
+run_and_compare "D10 definition executes with only D10 table present" "$D10_ONLY" \
+  "$TEST_DIR/d10-cdaaaaaaar" "$TEST_DIR/d10-cdaaaaaaar.expected"
+
+run_and_compare "second D10 word call reuses the loaded definition" "$D10_ONLY" \
+  "$TEST_DIR/d10-cdaaaaaaar-repeat" "$TEST_DIR/d10-cdaaaaaaar-repeat.expected"
+
+echo "Domain ladder lazy-load tests: 19 passed, 0 failed"
