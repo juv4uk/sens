@@ -128,7 +128,7 @@
 
 ### A11. `zig_transport_root.zig` (корінь репо) — 438 рядків
 - **Мова:** Zig.
-- **Призначення:** корінь `zig build-lib`; імпортує ABI v2 (рядок 6) і додає ~40 `pub export fn ..._bytes_copy`, які віддають **opaque-байти** вбудованих через `@embedFile` ресурсів (`lib/*.sens`, `lib/surface/*.lisp`, `packaging/islands-manifest-v1.json`, `contracts/*`).
+- **Призначення:** корінь `zig build-lib`; імпортує ABI v2 (рядок 6) і додає ~40 `pub export fn ..._bytes_copy`, які віддають **opaque-байти** вбудованих через `@embedFile` ресурсів (`lib/*.sens`, `lib/surface/*.lisp`, `packaging/islands-manifest-v1.lisp`, `contracts/*`).
 - **Проходи:** 0 по програмах; кожен `_bytes_copy` — 1 `@memcpy`.
 - **Копії:** 1 на кожен виклик (копія ресурсу в буфер Rust) — рядки 25, 36, 54, 62-90, 97, 107, 116, 125, 134, 143, 153, 163, 173, 183, 194, 205, 214, 224, 234, 244, 252, 261, 269, 281, 304-331, 377.
 - **Залежності:** `std`, `builtin`, `research/zig-codecs/transport_abi.zig` (рядок 6), `domain_projection_assets.zig` (рядок 278).
