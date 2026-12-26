@@ -1,6 +1,6 @@
 # Профіль сесії SENS для Windows host.
 # Deny-by-default: усе, чого тут немає, — заборонено.
-# Формат перевіряється: python3 scripts/check-host-profile.py <файл>
+# Формат перевіряється нативним Rust-парсером `crates/sens-win-host/src/profile.rs`.
 
 # Дозволені host-можливості (назви мусять збігатися з реєстром).
 capability система-інфо
