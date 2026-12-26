@@ -23,7 +23,8 @@ fi
 
 EMPTY="$TMP/no-domain-tables"
 D4_ONLY="$TMP/d4-only"
-mkdir -p "$EMPTY" "$D4_ONLY"
+D5_ONLY="$TMP/d5-only"
+mkdir -p "$EMPTY" "$D4_ONLY" "$D5_ONLY"
 
 run_and_compare() {
   local label="$1" tables="$2" source="$3" expected_file="$4"
@@ -74,4 +75,29 @@ run_and_compare "D4 definition executes with only D4 table present" "$D4_ONLY" \
 run_and_compare "second D4 call reuses the loaded definition" "$D4_ONLY" \
   "$TEST_DIR/d4-cadr-repeat" "$TEST_DIR/d4-cadr-repeat.expected"
 
-echo "Domain ladder lazy-load tests: 4 passed, 0 failed"
+# D5:01100 is the table-defined CDDAR selector (укр: решта-двох-перших).
+# Its body is composed only from D3 car/cdr operations, so a D5-only directory
+# proves that D5 can be loaded and executed without D4, D6, or later tables.
+set +e
+missing_d5_output="$(cd "$ROOT" && SENS_TABLES="$EMPTY" timeout 15 "$kernel" \
+  "$TEST_DIR/d5-cddar" 2>&1)"
+missing_d5_status=$?
+set -e
+if [[ "$missing_d5_status" -ne 3 ]] || \
+   [[ "$missing_d5_output" != *"Д3: таблиця домену не відкривається"* ]]; then
+  echo "FAIL missing requested D5 table: status=$missing_d5_status" >&2
+  printf '%s\n' "$missing_d5_output" >&2
+  exit 1
+fi
+echo "PASS missing requested D5 table fails explicitly"
+
+cp "$ROOT/../lib/domains/programs/d5" "$D5_ONLY/d5"
+cp "$ROOT/../lib/domains/programs/d5-слова" "$D5_ONLY/d5-слова"
+
+run_and_compare "D5 definition executes with only D5 table present" "$D5_ONLY" \
+  "$TEST_DIR/d5-cddar" "$TEST_DIR/d5-cddar.expected"
+
+run_and_compare "second D5 call reuses the loaded definition" "$D5_ONLY" \
+  "$TEST_DIR/d5-cddar-repeat" "$TEST_DIR/d5-cddar-repeat.expected"
+
+echo "Domain ladder lazy-load tests: 7 passed, 0 failed"
