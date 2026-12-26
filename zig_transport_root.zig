@@ -296,11 +296,7 @@ const compiler_nucleus_asset = @embedFile("lib/compiler-nucleus.lisp");
 const compiler_identity_corpus_asset =
     @embedFile("contracts/compiler-nucleus-identity-corpus-v1.tsv");
 const compiler_contract_asset = @embedFile("language-contract.lisp");
-const compiler_d3_projection_asset =
-    @embedFile("knowledge/bija3-l1-l5-structure-projection.json");
 const compiler_d3_authority_asset = @embedFile("contracts/bija3-l1-l5-ratification.lisp");
-const compiler_d4_projection_asset =
-    @embedFile("knowledge/d4-bootstrap-compiler-structure-projection.json");
 const compiler_d4_authority_asset = @embedFile("contracts/d4-bootstrap-ratification.lisp");
 
 fn copy_compiler_asset(asset: []const u8, dst: [*]u8, capacity: usize) isize {
@@ -326,16 +322,8 @@ pub export fn sens_zig_compiler_contract_bytes_copy(dst: [*]u8, capacity: usize)
     return copy_compiler_asset(compiler_contract_asset, dst, capacity);
 }
 
-pub export fn sens_zig_compiler_d3_projection_bytes_copy(dst: [*]u8, capacity: usize) isize {
-    return copy_compiler_asset(compiler_d3_projection_asset, dst, capacity);
-}
-
 pub export fn sens_zig_compiler_d3_authority_bytes_copy(dst: [*]u8, capacity: usize) isize {
     return copy_compiler_asset(compiler_d3_authority_asset, dst, capacity);
-}
-
-pub export fn sens_zig_compiler_d4_projection_bytes_copy(dst: [*]u8, capacity: usize) isize {
-    return copy_compiler_asset(compiler_d4_projection_asset, dst, capacity);
 }
 
 pub export fn sens_zig_compiler_d4_authority_bytes_copy(dst: [*]u8, capacity: usize) isize {
