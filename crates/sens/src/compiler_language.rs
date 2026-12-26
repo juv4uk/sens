@@ -31,11 +31,6 @@ pub const COMPILER_D3_PROOF_REF: &str = "contracts/bija3-l1-l5-ratification.lisp
 pub const COMPILER_D4_PROOF_REF: &str = "contracts/d4-bootstrap-ratification.lisp";
 pub const COMPILER_AUTHORITY_PATH: &str = "language-contract.lisp";
 pub const COMPILER_CONTRACT_VERSION: &str = "12.0";
-const D3_PROJECTION_SHA256: &str =
-    "a93b29d70be2017c5e8088f51853d30c8c1efe42949aa74624416d3afea8f387";
-const D4_PROJECTION_SHA256: &str =
-    "bb4fc448038b897a48ed3f336c25a5581a56eaadbebc975a5fe4b43616b5af0b";
-
 /// SENS-owned semantic input for one current compiler identity.
 ///
 /// This value contains only language authority facts. It deliberately contains
@@ -83,12 +78,8 @@ pub struct VerifiedCompilerProgramArtifact {
     pub semantic_requests: Value,
     pub requests: Vec<VerifiedCompilerProgramRequest>,
 }
-const LAW_PROJECTION: &str =
-    include_str!("../../../knowledge/bija3-l1-l5-structure-projection.json");
 const LAW_AUTHORITY: &str = include_str!("../../../contracts/bija3-l1-l5-ratification.lisp");
 const LAW_AUTHORITY_SHA256: &str = crate::binary_bootstrap::BIJA3_L1_L5_RATIFICATION_SHA256;
-const D4_LAW_PROJECTION: &str =
-    include_str!("../../../knowledge/d4-bootstrap-compiler-structure-projection.json");
 const D4_LAW_AUTHORITY: &str = include_str!("../../../contracts/d4-bootstrap-ratification.lisp");
 const D4_LAW_AUTHORITY_SHA256: &str = crate::binary_bootstrap::D4_BOOTSTRAP_RATIFICATION_SHA256;
 
@@ -113,9 +104,7 @@ const D4_LAW_VALUE_NAME: &str = "__compiler_d4_bootstrap_law";
 pub struct CompilerLanguageSources<'a> {
     pub compiler_nucleus: &'a str,
     pub language_contract: &'a str,
-    pub d3_projection: &'a str,
     pub d3_authority: &'a str,
-    pub d4_projection: &'a str,
     pub d4_authority: &'a str,
 }
 
@@ -124,9 +113,7 @@ impl CompilerLanguageSources<'static> {
         Self {
             compiler_nucleus: COMPILER_NUCLEUS_SOURCE,
             language_contract: LANGUAGE_CONTRACT,
-            d3_projection: LAW_PROJECTION,
             d3_authority: LAW_AUTHORITY,
-            d4_projection: D4_LAW_PROJECTION,
             d4_authority: D4_LAW_AUTHORITY,
         }
     }
@@ -136,76 +123,49 @@ fn invalid_projection(message: impl Into<String>) -> LanguageError {
     LanguageError::new(ErrorKind::InvalidForm, message, Span::default())
 }
 
-fn quoted_json_string(source: &str, key: &str) -> Result<String, LanguageError> {
-    let marker = format!("\"{key}\": \"");
-    let start = source
-        .find(&marker)
-        .ok_or_else(|| invalid_projection(format!("missing generated law field: {key}")))?
+fn quoted_law_field(source: &str, key: &str) -> Result<String, LanguageError> {
+    let marker = format!("({key} . \"");
+    let start = source.find(&marker)
+        .ok_or_else(|| invalid_projection(format!("ratified law is missing {key}")))?
         + marker.len();
-    let rest = &source[start..];
-    let end = rest
-        .find('"')
-        .ok_or_else(|| invalid_projection(format!("unterminated generated law field: {key}")))?;
-    Ok(rest[..end].to_string())
+    let tail = &source[start..];
+    let end = tail.find('"')
+        .ok_or_else(|| invalid_projection(format!("ratified law field {key} is unterminated")))?;
+    Ok(tail[..end].to_string())
 }
 
-fn projection_width_from(source: &str) -> Result<usize, LanguageError> {
-    let domain = source
-        .find("\"domain\"")
-        .ok_or_else(|| invalid_projection("generated law projection has no domain block"))?;
-    let rest = &source[domain..];
-    let marker = "\"width\": ";
-    let start = rest
-        .find(marker)
-        .ok_or_else(|| invalid_projection("generated law projection has no domain width"))?
-        + marker.len();
-    let digits = rest[start..]
-        .chars()
-        .take_while(|ch| ch.is_ascii_digit())
-        .collect::<String>();
-    if digits.is_empty() {
-        return Err(invalid_projection(
-            "generated law domain width is not numeric",
-        ));
+fn coordinate_for_label(authority: &str, domain: &str, label: &str) -> Result<String, LanguageError> {
+    let prefix = format!("({domain}:");
+    for line in authority.lines() {
+        if let Some(rest) = line.trim().strip_prefix(&prefix) {
+            let (bits, surface) = rest.split_once(' ')
+                .ok_or_else(|| invalid_projection(format!("{domain} authority has a malformed coordinate")))?;
+            if surface.trim_end_matches(')').trim() == label {
+                if bits.is_empty() || !bits.bytes().all(|byte| matches!(byte, b'0' | b'1')) {
+                    return Err(invalid_projection(format!("{domain} authority has invalid coordinate bits")));
+                }
+                return Ok(bits.to_string());
+            }
+        }
     }
-    digits
-        .parse()
-        .map_err(|_| invalid_projection("generated law domain width is invalid"))
+    Err(invalid_projection(format!("{domain} ratification has no coordinate for {label}")))
 }
 
-fn projection_string_array(source: &str, key: &str) -> Result<Vec<String>, LanguageError> {
-    let marker = format!("\"{key}\": [");
-    let start = source.find(&marker).ok_or_else(|| {
-        invalid_projection(format!("generated law projection has no {key} array"))
-    })? + marker.len();
-    let tail = &source[start..];
-    let end = tail
-        .find(']')
-        .ok_or_else(|| invalid_projection(format!("generated {key} array is unterminated")))?;
-    Ok(tail[..end]
-        .split(',')
-        .map(str::trim)
-        .filter(|item| !item.is_empty())
-        .map(|item| item.trim_matches('"').to_string())
-        .collect())
-}
-
-fn projection_spine_from(source: &str) -> Result<Vec<String>, LanguageError> {
-    let marker = "\"L5_spine\": [";
-    let start = source
-        .find(marker)
-        .ok_or_else(|| invalid_projection("generated law projection has no L5 spine"))?
-        + marker.len();
-    let tail = &source[start..];
-    let end = tail
-        .find(']')
-        .ok_or_else(|| invalid_projection("generated L5 spine is unterminated"))?;
-    Ok(tail[..end]
-        .split(',')
-        .map(str::trim)
-        .filter(|item| !item.is_empty())
-        .map(|item| item.trim_matches('"').to_string())
-        .collect())
+fn require_ratified_authority(authority: &str, schema: &str, domain: &str, issue: &str, expected_sha256: &str) -> Result<(), LanguageError> {
+    for required in [
+        format!("(schema . {schema})"),
+        "(status . owner-ratified)".to_string(),
+        format!("(owner-ratification . {issue})"),
+        format!("(domain . {domain})"),
+    ] {
+        if !authority.contains(&required) {
+            return Err(invalid_projection(format!("ratified authority is missing required fact: {required}")));
+        }
+    }
+    if sha256_hex(authority.as_bytes()) != expected_sha256 {
+        return Err(invalid_projection(format!("{domain} owner-ratified authority has a stale or unexpected SHA-256")));
+    }
+    Ok(())
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -223,19 +183,9 @@ fn verify_compiler_sources(sources: &CompilerLanguageSources<'_>) -> Result<(), 
             LANGUAGE_CONTRACT_SHA256,
         ),
         (
-            "D3 compiler projection",
-            sources.d3_projection.as_bytes(),
-            D3_PROJECTION_SHA256,
-        ),
-        (
             "D3 compiler authority",
             sources.d3_authority.as_bytes(),
             LAW_AUTHORITY_SHA256,
-        ),
-        (
-            "D4 compiler projection",
-            sources.d4_projection.as_bytes(),
-            D4_PROJECTION_SHA256,
         ),
         (
             "D4 compiler authority",
@@ -417,24 +367,6 @@ fn verify_compiler_program_request(
     })
 }
 
-fn authority_sha256_from(projection: &str) -> Result<String, LanguageError> {
-    let authority = projection.find("\"semantic_authority\"").ok_or_else(|| {
-        invalid_projection("generated law projection has no authority provenance")
-    })?;
-    quoted_json_string(&projection[authority..], "sha256")
-}
-
-fn verify_projection_authority(projection: &str, authority: &str) -> Result<(), LanguageError> {
-    let expected_authority_sha = authority_sha256_from(projection)?;
-    let actual_authority_sha = sha256_hex(authority.as_bytes());
-    if expected_authority_sha != actual_authority_sha {
-        return Err(invalid_projection(
-            "generated structural projection is stale against its ratified authority",
-        ));
-    }
-    Ok(())
-}
-
 fn bit_list(bits: &str, width: usize) -> Result<Value, LanguageError> {
     if bits.len() != width {
         return Err(invalid_projection(format!(
@@ -455,138 +387,71 @@ fn bit_list(bits: &str, width: usize) -> Result<Value, LanguageError> {
     Ok(Value::list(values))
 }
 
-fn compiler_l1_l5_law_value_from(
-    projection: &str,
-    authority: &str,
-) -> Result<Value, LanguageError> {
-    if !projection.contains("\"status\": \"generated-projection-only\"") {
-        return Err(invalid_projection(
-            "compiler law input is not marked generated-projection-only",
-        ));
+fn compiler_l1_l5_law_value_from(authority: &str) -> Result<Value, LanguageError> {
+    require_ratified_authority(authority, "bija3-l1-l5-ratification/1", "D3", "#3202", LAW_AUTHORITY_SHA256)?;
+    if !authority.contains("(L1 . \"000 is structural empty ()\")") {
+        return Err(invalid_projection("D3 owner ratification is missing exact L1 structural-empty law"));
     }
-    if !projection.contains("\"compiler_role_table\": false") {
-        return Err(invalid_projection(
-            "generated law projection must forbid a compiler role table",
-        ));
+    let l4 = quoted_law_field(authority, "L4")?;
+    let mask_start = l4.find("XOR ")
+        .ok_or_else(|| invalid_projection("D3 L4 law is missing its XOR mask"))? + 4;
+    let mask_tail = &l4[mask_start..];
+    let mask_end = mask_tail.find(';')
+        .ok_or_else(|| invalid_projection("D3 L4 law has no terminating clause"))?;
+    let mask = mask_tail[..mask_end].trim();
+    if !authority.contains("(L5 . \"suffix-0 is the evaluator/metalinguistic spine: EMPTY -> ATOM -> CAR -> COND\")") {
+        return Err(invalid_projection("D3 owner ratification is missing exact L5 spine law"));
     }
-    for forbidden in ["SelectorHead", "SelectorTail", "PairConstruct"] {
-        if projection.contains(forbidden) {
-            return Err(invalid_projection(format!(
-                "generated structural law projection precomputes compiler role {forbidden}"
-            )));
-        }
-    }
-
-    verify_projection_authority(projection, authority)?;
-
-    let width = projection_width_from(projection)?;
-    let empty = quoted_json_string(projection, "L1_empty")?;
-    let mask = quoted_json_string(projection, "L4_dual_xor_mask")?;
-    let spine = projection_spine_from(projection)?;
-    if spine.len() != 4 {
-        return Err(invalid_projection(format!(
-            "generated L5 spine must contain four structural nodes, got {}",
-            spine.len()
-        )));
-    }
-
+    let width = 3usize;
+    let empty = coordinate_for_label(authority, "D3", "EMPTY")?;
+    let spine = ["EMPTY", "ATOM", "CAR", "COND"].into_iter()
+        .map(|label| coordinate_for_label(authority, "D3", label))
+        .collect::<Result<Vec<_>, _>>()?;
     Ok(Value::list([
         Value::Number(width as f64, Exactness::Exact),
         bit_list(&empty, width)?,
-        bit_list(&mask, width)?,
-        Value::list(
-            spine
-                .iter()
-                .map(|bits| bit_list(bits, width))
-                .collect::<Result<Vec<_>, _>>()?,
-        ),
+        bit_list(mask, width)?,
+        Value::list(spine.iter().map(|bits| bit_list(bits, width)).collect::<Result<Vec<_>, _>>()?),
     ]))
 }
 
 fn compiler_l1_l5_law_value() -> Result<Value, LanguageError> {
-    compiler_l1_l5_law_value_from(LAW_PROJECTION, LAW_AUTHORITY)
+    compiler_l1_l5_law_value_from(LAW_AUTHORITY)
 }
 
-fn compiler_d4_bootstrap_law_value_from(
-    projection: &str,
-    authority: &str,
-) -> Result<Value, LanguageError> {
-    if !projection.contains("\"status\": \"generated-projection-only\"") {
-        return Err(invalid_projection(
-            "D4 compiler law input is not marked generated-projection-only",
-        ));
-    }
-    for required_false in [
-        "\"compiler_role_table\": false",
-        "\"backend_mechanism_table\": false",
-        "\"human_name_routing\": false",
-        "\"d8_admission\": false",
-    ] {
-        if !projection.contains(required_false) {
-            return Err(invalid_projection(format!(
-                "D4 structural projection is missing non-authority guard: {required_false}"
-            )));
+fn compiler_d4_bootstrap_law_value_from(authority: &str) -> Result<Value, LanguageError> {
+    require_ratified_authority(authority, "d4-bootstrap-ratification-1", "D4", "#3272", D4_LAW_AUTHORITY_SHA256)?;
+    for forbidden in ["LambdaForm", "DefineForm", "lambda-form", "define-form", "CompilerLoweringRole", "SelectorHead", "SelectorTail", "PairConstruct"] {
+        if authority.contains(forbidden) {
+            return Err(invalid_projection(format!("D4 owner ratification precomputes compiler role {forbidden}")));
         }
     }
-    for forbidden in [
-        "LambdaForm",
-        "DefineForm",
-        "lambda-form",
-        "define-form",
-        "CompilerLoweringRole",
-    ] {
-        if projection.contains(forbidden) {
-            return Err(invalid_projection(format!(
-                "D4 structural projection precomputes compiler role {forbidden}"
-            )));
-        }
+    if !authority.contains("(irreducible-bootstrap LAMBDA DEFINE)") {
+        return Err(invalid_projection("D4 owner ratification is missing its irreducible bootstrap fibre"));
     }
-
-    verify_projection_authority(projection, authority)?;
-
-    let width = projection_width_from(projection)?;
-    if width != 4 {
-        return Err(invalid_projection(format!(
-            "D4 bootstrap projection must have exact width 4, got {width}"
-        )));
-    }
-
-    let parent = quoted_json_string(projection, "parent_bits")?;
-    if parent.len() + 1 != width {
-        return Err(invalid_projection(
-            "D4 bootstrap parent must be the exact one-bit-shorter fibre prefix",
-        ));
-    }
-
-    let children = projection_string_array(projection, "children")?;
-    if children.len() != 2 {
-        return Err(invalid_projection(format!(
-            "D4 bootstrap fibre must have exactly two ordered children, got {}",
-            children.len()
-        )));
+    let width = 4usize;
+    let parent = coordinate_for_label(authority, "D3", "LAMBDA DEFINE")?;
+    let children = vec![
+        coordinate_for_label(authority, "D4", "LAMBDA")?,
+        coordinate_for_label(authority, "D4", "DEFINE")?,
+    ];
+    if parent.len() + 1 != width || children.len() != 2 {
+        return Err(invalid_projection("D4 bootstrap fibre must have one D3 parent and two D4 children"));
     }
     for child in &children {
         if child.len() != width || !child.starts_with(&parent) {
-            return Err(invalid_projection(
-                "D4 bootstrap child does not preserve its exact D3 parent prefix",
-            ));
+            return Err(invalid_projection("D4 bootstrap child does not preserve its exact D3 parent prefix"));
         }
     }
-
     Ok(Value::list([
         Value::Number(width as f64, Exactness::Exact),
         bit_list(&parent, width - 1)?,
-        Value::list(
-            children
-                .iter()
-                .map(|bits| bit_list(bits, width))
-                .collect::<Result<Vec<_>, _>>()?,
-        ),
+        Value::list(children.iter().map(|bits| bit_list(bits, width)).collect::<Result<Vec<_>, _>>()?),
     ]))
 }
 
 fn compiler_d4_bootstrap_law_value() -> Result<Value, LanguageError> {
-    compiler_d4_bootstrap_law_value_from(D4_LAW_PROJECTION, D4_LAW_AUTHORITY)
+    compiler_d4_bootstrap_law_value_from(D4_LAW_AUTHORITY)
 }
 
 /// Return the verified, representation-only bootstrap values required by the
