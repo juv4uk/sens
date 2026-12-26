@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - bench/d12-ratio-representations
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
