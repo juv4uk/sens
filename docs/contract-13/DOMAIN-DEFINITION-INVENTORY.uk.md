@@ -41,6 +41,24 @@
 - `lib/domains/d11.lisp` — blob SHA `f625a4f3d9bd4702736de64ddb701fa11dcb361e` (512 surface rows).
 - `lib/domains/programs/d11.lisp` — blob SHA `a4d50409c909fe61a43612613c8ac6aedc814b55` (512 function bodies).
 
+## Додатковий аудит фізичного розміщення · 2026-12-26
+
+Попередній інвентар фіксував 1 008 legacy тіл і їхню exact identity. Він **не враховував окремо** generated YAML views та центральний реєстр. Це уточнення важливе:
+
+| Шар | Кількість | Фактичне місце |
+|---|---:|---|
+| Legacy тіла D4–D11 | 1 008 | окремі `lib/domains/programs/dN.lisp` |
+| Непорожні `def` у generated `dN.yaml` | 73 | generated view; D4 5, D5 8, D9 30, D10 30 |
+| Глобальні записи `definitions.sens` | 8 | центральний спільний реєстр D4/D5 |
+
+73 YAML `def` записи лежать на координатах, що вже присутні в legacy-інвентарі, але їхній текст не збігається дослівно з тілом `(визначити ...)` у відповідному `programs/dN.lisp`. Семантична еквівалентність не перевірена. YAML-файли прямо називають себе generated views, а `dN.lisp` — джерелом істини; тому ці 73 поля не зараховуються як нормативно перенесені тіла.
+
+Центральний `definitions.sens` містить 8 записів: APPEND D4:1111, ASSOC D5:11100, MEMBER D5:11101, NOT D4:0100, ZEROP D5:01000, GREATERP D5:11011, REVERSE-ONTO D5:10101, REVERSE D5:10100. Шість координат мають legacy тіло, але текст відрізняється; для D5:01000 і D5:11011 відповідного legacy `(визначити ...)` не знайдено.
+
+Отже, фраза «0 тіл перенесено» означає: **жодне з 1 008 legacy тіл не доведено як нормативне same-row визначення у канонічній SENS Domain Table 2**. Вона не заперечує, що generated YAML вже містить 73 координатно прив'язані вирази або що є 8 центральних записів. Усе це окремі джерела/проєкції, а не підтверджений canonical owner row.
+
+Повний опис: [DOMAIN-DEFINITION-PLACEMENT-AUDIT.uk.md](DOMAIN-DEFINITION-PLACEMENT-AUDIT.uk.md). TSV доповнено полями generated YAML `def`, рядком YAML, central-registry координатою та статусом фізичного розміщення (commit `446989182ebfaba97ae43fe3069ba6079844b174`). Placement audit commit: `a011734377a9e07161a9cb82ef7c379e2918d84e`.
+
 ## Межі доказу
 
 1. Exact identity mapping uses the complete domain width and bit string; no payload-only matching or leading-zero trimming.
