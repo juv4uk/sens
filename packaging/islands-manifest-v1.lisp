@@ -1,0 +1,148 @@
+; SENS release-islands manifest v1.
+; This is distribution metadata only. It cannot admit semantic identities.
+; Parsed by the public exact-domain SENS reader; arrays are proper S-expressions.
+
+(islands-manifest
+  (protocol "sens-islands-manifest-1")
+  (release-note "Self-bootstrap prepares independent runtimes; it never admits semantics.")
+  (profiles
+    (profile
+      (key "four-kernel")
+      (islands ("common-lisp" "prolog" "clips" "datalog"))))
+  (islands
+    (island
+      (key "common-lisp")
+      (runtime-version "distro-managed")
+      (license "BSD-2-Clause")
+      (provenance "system package manager")
+      (abi-compatibility "wsm-kernel-c-abi/1")
+      (install-key "common-lisp")
+      (license-acceptance-required false)
+      (platforms
+        (platform
+          (target "linux-x86_64")
+          (provider "apt")
+          (package "sbcl")
+          (probe ("sbcl" "--version"))
+          (probe-expect "SBCL")
+          (entrypoint "sbcl"))
+        (platform
+          (target "macos-x86_64")
+          (provider "brew")
+          (package "sbcl")
+          (probe ("sbcl" "--version"))
+          (probe-expect "SBCL")
+          (entrypoint "sbcl"))
+        (platform
+          (target "macos-aarch64")
+          (provider "brew")
+          (package "sbcl")
+          (probe ("sbcl" "--version"))
+          (probe-expect "SBCL")
+          (entrypoint "sbcl"))
+        (platform
+          (target "windows-x86_64")
+          (provider "release-asset")
+          (package "SBCL")
+          (url "https://sourceforge.net/projects/sbcl/files/sbcl/2.6.8/sbcl-2.6.8-x86-64-windows-binary.msi/download")
+          (sha256 "2cbb0a46d2693084bb3c14fa35d8102ae5635afcd7978425b296ef7542be4b3c")
+          (artifact "msi")
+          (probe ("powershell" "-NoProfile" "-Command" "$env:Path=[Environment]::GetEnvironmentVariable('Path','Machine')+';'+[Environment]::GetEnvironmentVariable('Path','User'); & sbcl.exe --version"))
+          (probe-expect "SBCL")
+          (checksum-algorithm "sha256")
+          (artifact-format "msi")
+          (entrypoint "sbcl"))))
+    (island
+      (key "prolog")
+      (runtime-version "distro-managed")
+      (license "BSD-2-Clause")
+      (provenance "system package manager")
+      (abi-compatibility "wsm-kernel-c-abi/1")
+      (install-key "prolog")
+      (license-acceptance-required false)
+      (platforms
+        (platform
+          (target "linux-x86_64")
+          (provider "apt")
+          (package "swi-prolog")
+          (probe ("swipl" "--version"))
+          (probe-expect "SWI-Prolog")
+          (entrypoint "swipl"))
+        (platform
+          (target "macos-x86_64")
+          (provider "brew")
+          (package "swi-prolog")
+          (probe ("swipl" "--version"))
+          (probe-expect "SWI-Prolog")
+          (entrypoint "swipl"))
+        (platform
+          (target "macos-aarch64")
+          (provider "brew")
+          (package "swi-prolog")
+          (probe ("swipl" "--version"))
+          (probe-expect "SWI-Prolog")
+          (entrypoint "swipl"))
+        (platform
+          (target "windows-x86_64")
+          (provider "release-asset")
+          (package "SWI-Prolog")
+          (url "https://www.swi-prolog.org/download/stable/bin/swipl-10.0.2-1.x64.exe")
+          (sha256 "2ec1f25be0eafb92e559004782b130774c12573fb4b7e8a917e534754a641ad6")
+          (artifact "nsis")
+          (installer-args ("/S"))
+          (probe ("powershell" "-NoProfile" "-Command" "$env:Path=[Environment]::GetEnvironmentVariable('Path','Machine')+';'+[Environment]::GetEnvironmentVariable('Path','User'); & swipl.exe --version"))
+          (probe-expect "SWI-Prolog")
+          (checksum-algorithm "sha256")
+          (artifact-format "nsis")
+          (entrypoint "swipl"))))
+    (island
+      (key "clips")
+      (runtime-version "platform-managed")
+      (license "CLIPS License")
+      (provenance "system package manager or official release asset")
+      (abi-compatibility "wsm-kernel-c-abi/1")
+      (install-key "clips")
+      (license-acceptance-required false)
+      (platforms
+        (platform
+          (target "linux-x86_64")
+          (provider "apt")
+          (package "libclips-dev")
+          (probe ("sh" "-c" "ldconfig -p 2>/dev/null | grep -q 'libclips\\.so' || test -f \"$HOME/.local/lib/libclips.so\""))
+          (entrypoint "clips"))
+        (platform
+          (target "macos-x86_64")
+          (provider "brew")
+          (package "clips")
+          (probe ("sh" "-c" "test -f /usr/local/lib/libclips.dylib || test -f \"$HOME/.local/lib/libclips.dylib\""))
+          (entrypoint "clips"))
+        (platform
+          (target "macos-aarch64")
+          (provider "brew")
+          (package "clips")
+          (probe ("sh" "-c" "test -f /opt/homebrew/lib/libclips.dylib || test -f \"$HOME/.local/lib/libclips.dylib\""))
+          (entrypoint "clips"))
+        (platform
+          (target "windows-x86_64")
+          (provider "release-asset")
+          (package "CLIPS 6.4.2")
+          (url "https://sourceforge.net/projects/clipsrules/files/CLIPS/6.4.2/clips_windows_projects_642.zip/download")
+          (sha256 "f72f93ca8137d773c1f3c77d57c80c2c886b87b0318b6383d29965a45de776f5")
+          (artifact "zip")
+          (probe ("powershell" "-NoProfile" "-NonInteractive" "-Command" "$found=Get-ChildItem -Path '{install_root}' -Filter clips.dll -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1; if($found){exit 0}else{exit 1}"))
+          (checksum-algorithm "sha256")
+          (artifact-format "zip")
+          (entrypoint "clips.dll"))))
+    (island
+      (key "datalog")
+      (runtime-version "builtin")
+      (license "my-lisp distribution")
+      (provenance "embedded kernel")
+      (abi-compatibility "wsm-kernel-c-abi/1")
+      (install-key "datalog")
+      (license-acceptance-required false)
+      (platforms
+        (platform (target "linux-x86_64") (provider "embedded") (probe ()))
+        (platform (target "macos-x86_64") (provider "embedded") (probe ()))
+        (platform (target "macos-aarch64") (provider "embedded") (probe ()))
+        (platform (target "windows-x86_64") (provider "embedded") (probe ()))))))
