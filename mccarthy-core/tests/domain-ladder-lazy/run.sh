@@ -66,7 +66,7 @@ cp "$ROOT/../lib/domains/programs/d4" "$D4_ONLY/d4"
 cp "$ROOT/../lib/domains/programs/d4-слова" "$D4_ONLY/d4-слова"
 
 run_and_compare "D4 definition executes with only D4 table present" "$D4_ONLY" \
-  "$TEST_DIR/d4-cadr.sens" "$TEST_DIR/d4-cadr.expected"
+  "$TEST_DIR/d4-cadr" "$TEST_DIR/d4-cadr.expected"
 
 # Two calls in one process exercise the loaded-domain cache: D4 is connected
 # on first use and the second call reuses the already-loaded definition.
