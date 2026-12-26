@@ -1,0 +1,43 @@
+name: C13 adaptive exact-ratio research
+
+on:
+  push:
+    branches:
+      - research/c13-adaptive-ratio-storage
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  adaptive-ratio-research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Verify exact research checkout
+        run: |
+          set -euo pipefail
+          echo "RESEARCH_SHA=$(git rev-parse HEAD)"
+          test -s crates/sens/examples/c13_adaptive_ratio_research.rs
+      - uses: ./.github/actions/install-zig
+      - name: Run exact-ratio representation and SENS Rational experiments
+        run: |
+          set -euo pipefail
+          cargo run --locked --release -p sens --example c13_adaptive_ratio_research \
+            | tee "$RUNNER_TEMP/c13-adaptive-ratio-results.txt"
+          grep -q 'RESULT=PASS_ADAPTIVE_RATIO_ROUNDTRIP_AND_EXACT_RATIONAL_ORACLE' \
+            "$RUNNER_TEMP/c13-adaptive-ratio-results.txt"
+      - name: Preserve raw experiment output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: c13-adaptive-ratio-${{ github.run_id }}
+          path: ${{ runner.temp }}/c13-adaptive-ratio-results.txt
+          if-no-files-found: warn
+          retention-days: 30
