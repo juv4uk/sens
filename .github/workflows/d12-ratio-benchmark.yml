@@ -1,0 +1,34 @@
+name: D12 ratio representation benchmark
+
+on:
+  push:
+    branches:
+      - bench/d12-ratio-representations
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  d12-ratio-benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify benchmark commit
+        run: |
+          set -euo pipefail
+          echo "BENCHMARK_SHA=$(git rev-parse HEAD)"
+          test -s benchmarks/d12-ratio-representations/run.py
+      - name: Run exhaustive D12 representation and arithmetic benchmark
+        run: python3 benchmarks/d12-ratio-representations/run.py | tee "$RUNNER_TEMP/d12-ratio-results.txt"
+      - name: Preserve raw benchmark output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: d12-ratio-benchmark-${{ github.run_id }}
+          path: ${{ runner.temp }}/d12-ratio-results.txt
+          if-no-files-found: warn
+          retention-days: 30
