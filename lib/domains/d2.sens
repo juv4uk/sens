@@ -1,0 +1,47 @@
+; Канонічна SENS-таблиця другого формату для D2.
+; Структурні маркери не є функціями: definition none задано явно.
+; absent є явним маркером відсутньої людської проєкції.
+
+(визначити таблиця-д2-2
+  (як-є
+    (domain-table-2
+      (schema "sens.domain-table/2")
+      (identity d2 2)
+      (coverage complete)
+      (entries
+        (entry
+          (identity d2 2 "00")
+          (surfaces (ук пропуск) (укр пропуск) (san antarāla) (en separator) (LISP absent) (sym absent))
+          (kind structural)
+          (definition none)
+          (law not-applicable)
+          (proof not-applicable)
+          (dependencies ())
+          (admission not-applicable))
+        (entry
+          (identity d2 2 "01")
+          (surfaces (ук закрити) (укр закрити) (san samāpana) (en close) (LISP absent) (sym absent))
+          (kind structural)
+          (definition none)
+          (law not-applicable)
+          (proof not-applicable)
+          (dependencies ())
+          (admission not-applicable))
+        (entry
+          (identity d2 2 "10")
+          (surfaces (ук відкрити) (укр відкрити) (san udghāṭana) (en open) (LISP absent) (sym absent))
+          (kind structural)
+          (definition none)
+          (law not-applicable)
+          (proof not-applicable)
+          (dependencies ())
+          (admission not-applicable))
+        (entry
+          (identity d2 2 "11")
+          (surfaces (ук крапка) (укр крапка) (san bindu) (en dot) (LISP absent) (sym absent))
+          (kind structural)
+          (definition none)
+          (law not-applicable)
+          (proof not-applicable)
+          (dependencies ())
+          (admission not-applicable))))))
