@@ -5,6 +5,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
+TEST_DIR="$PWD"
 ROOT="$(cd ../.. && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
@@ -41,13 +42,13 @@ run_and_compare() {
 
 # The bootstrap nucleus must not open any domain table for a D1-D3 program.
 run_and_compare "D1-D3 execute with no domain tables" "$EMPTY" \
-  "$PWD/d1-d3-no-tables.sens" "$PWD/d1-d3-no-tables.expected"
+  "$TEST_DIR/d1-d3-no-tables.sens" "$TEST_DIR/d1-d3-no-tables.expected"
 
 # D4:1001 is a table-defined selector. With no D4 table, the kernel must
 # fail at the requested domain boundary, not silently substitute another body.
 set +e
 missing_output="$(cd "$ROOT" && SENS_TABLES="$EMPTY" timeout 15 "$kernel" \
-  "$PWD/d4-cadr.sens" 2>&1)"
+  "$TEST_DIR/d4-cadr.sens" 2>&1)"
 missing_status=$?
 set -e
 if [[ "$missing_status" -ne 3 ]] || \
@@ -64,11 +65,11 @@ cp "$ROOT/../lib/domains/programs/d4" "$D4_ONLY/d4"
 cp "$ROOT/../lib/domains/programs/d4-слова" "$D4_ONLY/d4-слова"
 
 run_and_compare "D4 definition executes with only D4 table present" "$D4_ONLY" \
-  "$PWD/d4-cadr.sens" "$PWD/d4-cadr.expected"
+  "$TEST_DIR/d4-cadr.sens" "$TEST_DIR/d4-cadr.expected"
 
 # Two calls in one process exercise the loaded-domain cache: D4 is connected
 # on first use and the second call reuses the already-loaded definition.
 run_and_compare "second D4 call reuses the loaded definition" "$D4_ONLY" \
-  "$PWD/d4-cadr-repeat.sens" "$PWD/d4-cadr-repeat.expected"
+  "$TEST_DIR/d4-cadr-repeat.sens" "$TEST_DIR/d4-cadr-repeat.expected"
 
 echo "Domain ladder lazy-load tests: 4 passed, 0 failed"
