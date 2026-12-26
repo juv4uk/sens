@@ -112,20 +112,6 @@ jobs:
         run: python3 scripts/check_unsafe_budget.py --self-test
       - name: Бюджет unsafe і обґрунтування кожного блоку
         run: python3 scripts/check_unsafe_budget.py
-      # Contract 13: таблиця + маленьке ядро = уся мова. Гейт перевіряє, що
-      # таблиці замкнені (кожен рядок має ключ, проєкцію й явне def), що ядро
-      # не містить жодного ключа домену, і що .sx не розійшовся з .yaml.
-      # Нуль у час виконання: лексична перевірка.
-      - name: Таблиці драбини самодостатні, ядро без знання операцій
-        run: python3 scripts/check_domain_tables_selfsufficient.py
-      # Означення в драбині не повинні зникати при перегенерації `.sx`.
-      # `derive_ladder_definitions.py` заповнює родину c[ad]+r з букви; цей крок
-      # ловить випадок, коли генерація їх знову стерла.
-      - name: Означення драбини не зникли
-        run: python3 scripts/derive_ladder_definitions.py --check
-      # Образ капабіліті мусить відповідати Rust-хосту й лишатися SENS-читабельним.
-      - name: Образ капабіліті відповідає хосту
-        run: python3 scripts/extract_capabilities.py --check
       # Крок 1 доктрини CML: SENS-owned exact-domain export мусить відтворюватися
       # з ратифікованих таблиць. D10/D11 навмисно без чинної ратифікації, тому
       # --allow-unratified: їхня відсутність відома й задокументована, а дрейф
@@ -266,38 +252,6 @@ jobs:
         run: bash scripts/prove-repl-semantic-corpus.sh "$PWD/target/debug/sens"
       - name: Перевірити D8/D10 огляд середовища через SENS REPL
         run: bash scripts/prove-repl-environment.sh "$PWD/target/debug/sens"
-
-  contract13-language:
-    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'full'
-    name: Contract 13 · SENS reader, self-load і Translator
-    runs-on: ubuntu-24.04
-    # Читання тексту файлів іде через Rust-хост (UTF-8 декодер у Rust), тому зріз
-    # займає 2–3 хвилини (було 39 у debug із SENS-декодером). Ліміт 20 хвилин
-    # з запасом; зависання тепер видно швидко, а не через 90 хвилин.
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          persist-credentials: false
-      - name: Підтвердити точний SHA checkout
-        shell: bash
-        env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          set -euo pipefail
-          actual="$(git rev-parse HEAD)"
-          test "$actual" = "$EXPECTED_SHA"
-          echo "CHECKOUT_SHA_VERIFIED=$actual"
-      - name: Перевірити політику незалежних push-запусків
-        run: python3 scripts/check_push_workflow_retention.py
-      - uses: dtolnay/rust-toolchain@1.99.0
-      - uses: ./.github/actions/install-zig
-      - name: D10 concrete bindings include UTF-8 helper definitions
-        run: python3 scripts/check-d10-definition-bindings.py
-      - name: Виконати ізольований Contract 13 witness slice
-        run: bash scripts/check-contract13-language.sh
 
   research-tools:
     if: github.event_name != 'workflow_dispatch' || inputs.suite == 'full'

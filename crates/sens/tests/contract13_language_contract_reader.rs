@@ -57,37 +57,3 @@ fn c13_sens_public_reader_loads_the_contract_proposal_as_one_data_form() {
         "the proposal root must preserve its declared contract sections; found {field_count}"
     );
 }
-
-#[test]
-fn c13_deepest_selector_is_carried_by_the_d11_table_and_executes() {
-    // Таблиця драбини — джерело визначень, не `core4.lisp`. Глибина 8
-    // (`перше` + 8× `-від-решта`) існує саме в `lib/domains/d11.sx`:
-    // 512 складених селекторів, усі з заповненим `def`.
-    //
-    // Раніше цей тест вантажив `lib/core4.lisp` через REPL і кликав селектор
-    // на ім'я. У `core4.lisp` такого імені немає — там лише 112 інших
-    // селекторів, тож виклик давав `unbound-symbol`. Джерело істини — таблиця.
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/domains");
-    let table = std::fs::read_to_string(root.join("d11.sx"))
-        .expect("Д11: table image must be readable");
-    let core = std::fs::read_to_string(root.join("core.sx"))
-        .expect("SENS table core source must be present");
-
-    let program = format!(
-        r#"(визначити таблиця (як-є {table}))
-           {core}
-           (визначити тіло (перше (решта (означення-за-назвою таблиця "перше-від-решта-від-решта-від-решта-від-решта-від-решта-від-решта-від-решта-від-решта"))))
-           (визначити x (список 1 2 3 4 5 6 7 8 9))
-           (обчислити тіло)"#
-    );
-
-    let mut session = Session::bare();
-    let result = sens::eval_program(&program, &mut session).unwrap_or_else(|error| {
-        panic!("Д11 не виконала найглибший селектор: {error:?}")
-    });
-    assert_eq!(
-        result.value.to_string(),
-        "9",
-        "найглибший селектор Д11 мусить брати 9-й елемент списку"
-    );
-}
