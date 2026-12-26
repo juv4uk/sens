@@ -1277,24 +1277,10 @@ pub fn compiler_language_contract_bytes() -> Result<Vec<u8>, String> {
     )
 }
 
-pub fn compiler_d3_projection_bytes() -> Result<Vec<u8>, String> {
-    opaque_zig_asset(
-        asset_ffi::sens_zig_compiler_d3_projection_bytes_copy,
-        "ZIG_COMPILER_D3_PROJECTION_CARRIER",
-    )
-}
-
 pub fn compiler_d3_authority_bytes() -> Result<Vec<u8>, String> {
     opaque_zig_asset(
         asset_ffi::sens_zig_compiler_d3_authority_bytes_copy,
         "ZIG_COMPILER_D3_AUTHORITY_CARRIER",
-    )
-}
-
-pub fn compiler_d4_projection_bytes() -> Result<Vec<u8>, String> {
-    opaque_zig_asset(
-        asset_ffi::sens_zig_compiler_d4_projection_bytes_copy,
-        "ZIG_COMPILER_D4_PROJECTION_CARRIER",
     )
 }
 
