@@ -12,11 +12,16 @@ use std::time::Instant;
 
 const WIDTH: usize = 12;
 const ROUNDS: usize = 40;
-const SENS_ONE_THIRD: &str = include_str!("../../../benchmarks/d12-ratio-representations/sens/one-third.lisp");
-const SENS_ADD: &str = include_str!("../../../benchmarks/d12-ratio-representations/sens/addition.lisp");
-const SENS_SUBTRACT: &str = include_str!("../../../benchmarks/d12-ratio-representations/sens/subtraction.lisp");
-const SENS_MULTIPLY: &str = include_str!("../../../benchmarks/d12-ratio-representations/sens/multiplication.lisp");
-const SENS_DIVIDE: &str = include_str!("../../../benchmarks/d12-ratio-representations/sens/division.lisp");
+const SENS_ONE_THIRD: &str =
+    include_str!("../../../benchmarks/d12-ratio-representations/sens/one-third.lisp");
+const SENS_ADD: &str =
+    include_str!("../../../benchmarks/d12-ratio-representations/sens/addition.lisp");
+const SENS_SUBTRACT: &str =
+    include_str!("../../../benchmarks/d12-ratio-representations/sens/subtraction.lisp");
+const SENS_MULTIPLY: &str =
+    include_str!("../../../benchmarks/d12-ratio-representations/sens/multiplication.lisp");
+const SENS_DIVIDE: &str =
+    include_str!("../../../benchmarks/d12-ratio-representations/sens/division.lisp");
 
 const OPS: [(&str, &str); 4] = [
     ("+", "додати"),
@@ -333,7 +338,10 @@ fn reference_and_sens_checks() -> usize {
     ];
     for (source, expected) in cases {
         let actual = eval_sens(source);
-        assert_eq!(actual, expected, "SENS source fixture exact arithmetic: {source}");
+        assert_eq!(
+            actual, expected,
+            "SENS source fixture exact arithmetic: {source}"
+        );
     }
     cases.len()
 }
