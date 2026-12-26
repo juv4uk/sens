@@ -1,0 +1,4 @@
+(ARRAY ((GRID (2 2) LIST)))
+(GRID 1)
+(GRID 0 1)
+(GRID 1 1 0)

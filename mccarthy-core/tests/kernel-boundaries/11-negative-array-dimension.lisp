@@ -1,0 +1,1 @@
+(ARRAY ((NEGATIVE (-1) LIST)))

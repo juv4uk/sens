@@ -26,6 +26,12 @@ msg_token_too_long:  .asciz "CONDITION kind=TOKEN-TOO-LONG\n"
 msg_unexpected_eof:  .asciz "CONDITION kind=UNEXPECTED-EOF\n"
 msg_unexpected_close: .asciz "CONDITION kind=UNEXPECTED-CLOSE\n"
 msg_source_too_large: .asciz "CONDITION kind=SOURCE-TOO-LARGE\n"
+msg_source_unreadable: .asciz "CONDITION kind=SOURCE-UNREADABLE\n"
+msg_fixnum_required: .asciz "CONDITION kind=FIXNUM-REQUIRED\n"
+msg_integer_overflow: .asciz "CONDITION kind=INTEGER-OVERFLOW\n"
+msg_division_by_zero: .asciz "CONDITION kind=DIVISION-BY-ZERO\n"
+msg_negative_exponent: .asciz "CONDITION kind=NEGATIVE-EXPONENT\n"
+msg_array_dimension_invalid: .asciz "CONDITION kind=ARRAY-DIMENSION-INVALID\n"
 fmt_str:
     .asciz "%s"
 fmt_int:
@@ -394,6 +400,30 @@ heap_exhausted:
     lea     msg_heap_exhausted(%rip), %rdi
     jmp     fatal_condition
 
+source_unreadable:
+    lea     msg_source_unreadable(%rip), %rdi
+    jmp     fatal_condition
+
+fixnum_required:
+    lea     msg_fixnum_required(%rip), %rdi
+    jmp     fatal_condition
+
+integer_overflow:
+    lea     msg_integer_overflow(%rip), %rdi
+    jmp     fatal_condition
+
+division_by_zero:
+    lea     msg_division_by_zero(%rip), %rdi
+    jmp     fatal_condition
+
+negative_exponent:
+    lea     msg_negative_exponent(%rip), %rdi
+    jmp     fatal_condition
+
+array_dimension_invalid:
+    lea     msg_array_dimension_invalid(%rip), %rdi
+    jmp     fatal_condition
+
 source_too_large:
     lea     msg_source_too_large(%rip), %rdi
     jmp     fatal_condition
@@ -565,15 +595,24 @@ fixnump:
     movzbl   %al, %eax
     ret
 
-/* mkfix(rdi=n) -> rax = tagged fixnum */
+/* mkfix(rdi=n) -> rax = tagged signed 62-bit fixnum. */
 mkfix:
+    movabsq $2305843009213693951, %rcx
+    cmpq    %rcx, %rdi
+    jg      integer_overflow
+    movabsq $-2305843009213693952, %rcx
+    cmpq    %rcx, %rdi
+    jl      integer_overflow
     mov     %rdi, %rax
     shl     $2, %rax
     or      $3, %rax
     ret
 
-/* getfix(rdi=tagged fixnum) -> rax = signed integer, sign-preserving */
+/* getfix(rdi=value) -> rax = signed integer; reject non-fixnum values. */
 getfix:
+    call    fixnump
+    test    %rax, %rax
+    jz      fixnum_required
     mov     %rdi, %rax
     sar     $2, %rax
     ret
@@ -1403,6 +1442,8 @@ dims_product:                      /* rdi=dims list -> rax=tagged fixnum */
     call    car
     mov     %rax, %rdi
     call    getfix
+    test    %rax, %rax
+    js      array_dimension_invalid
     push    %rax
     mov     %r12, %rdi
     call    cdr
@@ -1412,6 +1453,7 @@ dims_product:                      /* rdi=dims list -> rax=tagged fixnum */
     call    getfix
     pop     %rcx
     imul    %rcx, %rax
+    jo      integer_overflow
     mov     %rax, %rdi
     call    mkfix
     jmp     .dims_product_done
@@ -1426,6 +1468,8 @@ make_nil_list:                     /* rdi=n (tagged fixnum) -> rax = list of n N
     push    %r12
     push    %rbx
     call    getfix
+    test    %rax, %rax
+    js      array_dimension_invalid
     mov     %rax, %r12              /* r12 = raw counter */
     mov     $NIL_SYM, %rbx          /* rbx = accumulator */
 .make_nil_list_loop:
@@ -1443,27 +1487,38 @@ make_nil_list:                     /* rdi=n (tagged fixnum) -> rax = list of n N
     pop     %r12
     ret
 
-array_linear_index:                /* rdi=coords, rsi=dims -> rax=raw linear index (row-major) */
+array_linear_index:                /* rdi=coords, rsi=dims -> raw row-major index; -1 = OOB */
     push    %r12
     push    %r13
     push    %r14
-    mov     %rdi, %r12              /* coords walking */
-    mov     %rsi, %r13              /* dims walking */
-    xor     %r14, %r14              /* r14 = raw accumulator */
+    push    %r15
+    mov     %rdi, %r12              /* coordinates */
+    mov     %rsi, %r13              /* dimensions */
+    xor     %r14, %r14              /* linear index */
 .ali_loop:
     cmp     $NIL_SYM, %r12
     je      .ali_done
+    cmp     $NIL_SYM, %r13
+    je      .ali_invalid            /* too many coordinates */
     mov     %r13, %rdi
     call    car
     mov     %rax, %rdi
     call    getfix
-    mov     %rax, %rcx              /* raw this-dim */
-    imul    %rcx, %r14
+    test    %rax, %rax
+    js      array_dimension_invalid
+    mov     %rax, %r15              /* current dimension */
     mov     %r12, %rdi
     call    car
     mov     %rax, %rdi
-    call    getfix                  /* raw this-coord */
+    call    getfix                  /* current coordinate */
+    test    %rax, %rax
+    js      .ali_invalid            /* negative coordinate */
+    cmp     %r15, %rax
+    jae     .ali_invalid            /* coordinate >= dimension */
+    imul    %r15, %r14
+    jo      integer_overflow
     add     %rax, %r14
+    jo      integer_overflow
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %r12
@@ -1472,22 +1527,31 @@ array_linear_index:                /* rdi=coords, rsi=dims -> rax=raw linear ind
     mov     %rax, %r13
     jmp     .ali_loop
 .ali_done:
+    cmp     $NIL_SYM, %r13
+    jne     .ali_invalid            /* too few coordinates */
     mov     %r14, %rax
+    jmp     .ali_return
+.ali_invalid:
+    mov     $-1, %rax               /* array_nth_node converts OOB to NIL */
+.ali_return:
+    pop     %r15
     pop     %r14
     pop     %r13
     pop     %r12
     ret
 
-array_nth_node:                    /* rdi=list, rsi=raw_index -> rax = node at that position
-                                     * (or NIL_SYM if the index runs past the end -- car/cdr's
-                                     * own tag-check already makes this safe to keep walking) */
+array_nth_node:                    /* rdi=list, rsi=raw index -> node or NIL */
     push    %r12
     push    %r13
     mov     %rdi, %r12
     mov     %rsi, %r13
+    test    %r13, %r13
+    js      .ann_oob                /* negative index must not wrap to 2^64 */
 .ann_loop:
     test    %r13, %r13
     jz      .ann_done
+    cmp     $NIL_SYM, %r12
+    je      .ann_oob                /* stop at end instead of walking NIL forever */
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %r12
@@ -1495,6 +1559,10 @@ array_nth_node:                    /* rdi=list, rsi=raw_index -> rax = node at t
     jmp     .ann_loop
 .ann_done:
     mov     %r12, %rax
+    jmp     .ann_return
+.ann_oob:
+    mov     $NIL_SYM, %rax
+.ann_return:
     pop     %r13
     pop     %r12
     ret
@@ -1983,6 +2051,7 @@ eval:
     call    getfix
     pop     %rcx
     imul    %rax, %rcx
+    jo      integer_overflow
     push    %rcx
     mov     %rbx, %rdi
     call    cdr
@@ -2015,6 +2084,7 @@ eval:
     pop     %rcx
     mov     %rcx, %rdi
     sub     %rax, %rdi
+    jo      integer_overflow
     call    mkfix
     jmp     .eval_done
 
@@ -2044,6 +2114,7 @@ eval:
     call    getfix
     pop     %rcx
     add     %rax, %rcx
+    jo      integer_overflow
     push    %rcx
     mov     %rbx, %rdi
     call    cdr
@@ -2355,6 +2426,7 @@ eval:
     mov     %rax, %rdi
     call    getfix
     neg     %rax
+    jo      integer_overflow
     mov     %rax, %rdi
     call    mkfix
     jmp     .eval_done
@@ -2370,6 +2442,7 @@ eval:
     mov     %rax, %rdi
     call    getfix
     inc     %rax
+    jo      integer_overflow
     mov     %rax, %rdi
     call    mkfix
     jmp     .eval_done
@@ -2385,6 +2458,7 @@ eval:
     mov     %rax, %rdi
     call    getfix
     dec     %rax
+    jo      integer_overflow
     mov     %rax, %rdi
     call    mkfix
     jmp     .eval_done
@@ -2486,6 +2560,8 @@ eval:
     call    getfix
     mov     %rax, %rcx
     mov     $1, %rax
+    test    %rcx, %rcx
+    jz      division_by_zero
     cqto
     idiv    %rcx
     mov     %rax, %rdi
@@ -2512,6 +2588,8 @@ eval:
     call    getfix
     mov     %rax, %rcx
     pop     %rax
+    test    %rcx, %rcx
+    jz      division_by_zero
     cqto
     idiv    %rcx
     mov     %rax, %rdi
@@ -2538,6 +2616,8 @@ eval:
     call    getfix
     mov     %rax, %rcx
     pop     %rax
+    test    %rcx, %rcx
+    jz      division_by_zero
     cqto
     idiv    %rcx
     mov     %rdx, %rdi
@@ -2566,6 +2646,8 @@ eval:
     call    getfix
     mov     %rax, %rcx
     pop     %rax
+    test    %rcx, %rcx
+    jz      division_by_zero
     cqto
     idiv    %rcx
     push    %rdx
@@ -2581,8 +2663,7 @@ eval:
     call    cons
     jmp     .eval_done
 
-/* expt[x;y] = x^y, y>=0, iterative multiplication (fixed-point only,
- * exactly as the Manual specifies for this case). */
+/* expt[x;y] = x^y for nonnegative y; fixed-width overflow is explicit. */
 .try_expt:
     cmp     $EXPT_SYM, %r14
     jne     .try_lessp
@@ -2603,15 +2684,39 @@ eval:
     call    getfix
     mov     %rax, %rcx
     pop     %rdx
+    test    %rcx, %rcx
+    js      negative_exponent
+    jz      .expt_result_one
+    cmp     $1, %rdx
+    je      .expt_result_one
+    cmp     $-1, %rdx
+    je      .expt_result_minus_one
+    test    %rdx, %rdx
+    jz      .expt_result_zero
     mov     $1, %rax
 .expt_loop:
     test    %rcx, %rcx
     jz      .expt_done
     imul    %rdx, %rax
+    jo      integer_overflow
     dec     %rcx
     jmp     .expt_loop
 .expt_done:
     mov     %rax, %rdi
+    call    mkfix
+    jmp     .eval_done
+.expt_result_one:
+    mov     $1, %rdi
+    call    mkfix
+    jmp     .eval_done
+.expt_result_minus_one:
+    test    $1, %rcx
+    jz      .expt_result_one
+    mov     $-1, %rdi
+    call    mkfix
+    jmp     .eval_done
+.expt_result_zero:
+    xor     %edi, %edi
     call    mkfix
     jmp     .eval_done
 
@@ -2857,8 +2962,8 @@ eval:
     pop     %rbx
     jmp     .eval_done
 
-/* leftshift[x;n] = x * 2^n; negative n shifts right (Manual's own
- * wording). Variable-count shl/sar via %cl, baseline x86-64. */
+/* leftshift[x;n] = x * 2^n; negative n shifts right.
+ * Do not inherit x86's modulo-64 count masking. */
 .try_leftshift:
     cmp     $LEFTSHIFT_SYM, %r14
     jne     .plain_call
@@ -2881,10 +2986,26 @@ eval:
     pop     %rax
     test    %rcx, %rcx
     js      .leftshift_right
-    shl     %cl, %rax
-    jmp     .leftshift_done
+    cmp     $62, %rcx
+    jae     .leftshift_large
+    mov     %rcx, %r8
+.leftshift_left_loop:
+    test    %r8, %r8
+    jz      .leftshift_done
+    imul    $2, %rax, %rax
+    jo      integer_overflow
+    dec     %r8
+    jmp     .leftshift_left_loop
+.leftshift_large:
+    test    %rax, %rax
+    jz      .leftshift_done
+    jmp     integer_overflow
 .leftshift_right:
     neg     %rcx
+    cmp     $63, %rcx
+    jbe     .leftshift_right_count_ready
+    mov     $63, %rcx
+.leftshift_right_count_ready:
     sar     %cl, %rax
 .leftshift_done:
     mov     %rax, %rdi
@@ -3455,7 +3576,12 @@ parse_int:
     sub     $'0', %al
     movzbq   %al, %rax
     imul    $10, %rsi, %rsi
+    jo      integer_overflow
     add     %rax, %rsi
+    jo      integer_overflow
+    movabsq $2305843009213693952, %rdx
+    cmpq    %rdx, %rsi
+    ja      integer_overflow
     inc     %rdi
     jmp     .pi_digits
 .pi_done:
@@ -3949,6 +4075,8 @@ main:
     mov     8(%rbx), %rdi        /* argv[1] */
     lea     fmt_mode_r(%rip), %rsi
     call    fopen
+    test    %rax, %rax
+    jz      source_unreadable
     mov     %rax, %r12           /* FILE* */
     lea     filebuf(%rip), %rdi
     mov     $1, %rsi

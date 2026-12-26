@@ -1,0 +1,1 @@
+(PLUS (QUOTE A) 0)

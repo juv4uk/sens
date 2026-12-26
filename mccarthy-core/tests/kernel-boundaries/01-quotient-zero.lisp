@@ -1,0 +1,1 @@
+(QUOTIENT 5 0)
