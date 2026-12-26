@@ -9,19 +9,23 @@ use sens::parse_exact_domain_source;
 const REMOTE_MANIFEST_URL: &str =
     "https://github.com/juv4uk/sens/releases/latest/download/islands-manifest-v1.lisp";
 
+#[derive(Debug)]
 struct Manifest {
     protocol: String,
+    release_note: String,
     profiles: Vec<Profile>,
     islands: Vec<Island>,
 }
 
 
+#[derive(Debug)]
 struct Profile {
     key: String,
     islands: Vec<String>,
 }
 
 
+#[derive(Debug)]
 struct Island {
     key: String,
     runtime_version: String,
@@ -35,6 +39,7 @@ struct Island {
 }
 
 
+#[derive(Debug)]
 struct PlatformEntry {
     target: String,
     provider: String,
@@ -481,6 +486,7 @@ fn parse_manifest(source: &str, origin: &str) -> Result<Manifest, String> {
         .collect::<Result<Vec<_>, _>>()?;
     Ok(Manifest {
         protocol: required_text_field(fields, "protocol", origin)?,
+        release_note: required_text_field(fields, "release-note", origin)?,
         profiles,
         islands,
     })
@@ -1669,6 +1675,10 @@ mod manifest_tests {
             .expect("SENS S-expression release manifest must parse");
 
         assert_eq!(manifest.protocol, "sens-islands-manifest-1");
+        assert!(
+            manifest.release_note.contains("never admits semantics"),
+            "release note must survive parsing"
+        );
         assert_eq!(manifest.profiles.len(), 1);
         assert_eq!(manifest.profiles[0].key, "four-kernel");
         assert_eq!(
