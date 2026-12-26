@@ -65,3 +65,8 @@ serde_json = "1"
 name = "dot_bench"
 path = "examples/dot_bench.rs"
 test = false
+
+[[example]]
+name = "d12_ratio_representations_bench"
+path = "examples/d12_ratio_representations_bench.rs"
+test = false
