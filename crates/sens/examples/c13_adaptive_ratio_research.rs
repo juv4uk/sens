@@ -137,6 +137,66 @@ fn enumerate_tagged(tag_bits: usize, splits: &[usize]) -> BTreeSet<Ratio> {
         .collect()
 }
 
+fn best_tagged_layouts(tag_bits: usize) -> (Vec<usize>, usize) {
+    fn visit(
+        tag_bits: usize,
+        payload_bits: usize,
+        mode_count: usize,
+        next_width: usize,
+        chosen: &mut Vec<usize>,
+        best_splits: &mut Vec<usize>,
+        best_count: &mut usize,
+    ) {
+        if chosen.len() == mode_count {
+            let count = enumerate_tagged(tag_bits, chosen).len();
+            if count > *best_count {
+                *best_count = count;
+                *best_splits = chosen.clone();
+            }
+            return;
+        }
+        let remaining_slots = mode_count - chosen.len();
+        let max_width = payload_bits - remaining_slots;
+        for numerator_bits in next_width..=max_width {
+            chosen.push(numerator_bits);
+            visit(
+                tag_bits,
+                payload_bits,
+                mode_count,
+                numerator_bits + 1,
+                chosen,
+                best_splits,
+                best_count,
+            );
+            chosen.pop();
+        }
+    }
+
+    let payload_bits = WORD_BITS - tag_bits;
+    let mode_count = 1_usize << tag_bits;
+    let mut best_splits = Vec::new();
+    let mut best_count = 0;
+    visit(
+        tag_bits,
+        payload_bits,
+        mode_count,
+        1,
+        &mut Vec::new(),
+        &mut best_splits,
+        &mut best_count,
+    );
+    (best_splits, best_count)
+}
+
+fn split_spec(tag_bits: usize, splits: &[usize]) -> String {
+    let payload_bits = WORD_BITS - tag_bits;
+    splits
+        .iter()
+        .map(|numerator_bits| format!("i{}_u{}", numerator_bits, payload_bits - numerator_bits))
+        .collect::<Vec<_>>()
+        .join("+")
+}
+
 fn gamma_encode(value: u128, output: &mut Vec<u8>) {
     assert!(value > 0);
     let significant_bits = (u128::BITS - value.leading_zeros()) as usize;
@@ -228,6 +288,25 @@ fn enumerate_gamma_12bit_budget() -> (BTreeSet<Ratio>, usize, usize) {
     (values, total_bits, max_bits)
 }
 
+fn gamma_all_fixed_6_6_stats() -> (usize, usize, usize) {
+    let mut count = 0;
+    let mut total_bits = 0;
+    let mut max_bits = 0;
+    for n in -32_i128..=31 {
+        for d in 1_i128..=63 {
+            if !is_reduced(n, d) {
+                continue;
+            }
+            let bits = gamma_ratio_encode(n, d).expect("valid reduced ratio");
+            assert_eq!(gamma_ratio_decode(&bits), Some((n, d)));
+            count += 1;
+            total_bits += bits.len();
+            max_bits = max_bits.max(bits.len());
+        }
+    }
+    (count, total_bits, max_bits)
+}
+
 fn signed_width_required(value: i128) -> usize {
     if value >= 0 {
         let magnitude_bits = if value == 0 {
@@ -277,10 +356,11 @@ fn exact_rational_checks() -> usize {
         (rational("-1", "3").checked_add(rational("1", "6")), "-1/6"),
         (Some(rational("0", "63")), "0"),
     ];
+    let case_count = cases.len();
     for (actual, expected) in cases {
         assert_eq!(actual.expect("exact result").to_string(), expected);
     }
-    cases.len()
+    case_count
 }
 
 fn adaptive_growth_and_shrink_check() {
@@ -388,22 +468,27 @@ fn main() {
         best_static.len() as isize - fixed_6_6.len() as isize
     );
 
-    let one_bit_splits = [2_usize, 8_usize]; // payload splits 2/9 and 8/3
-    let one_bit = enumerate_tagged(1, &one_bit_splits);
-    let two_bit_splits = [2_usize, 4_usize, 7_usize, 9_usize]; // 2/8, 4/6, 7/3, 9/1
-    let two_bit = enumerate_tagged(2, &two_bit_splits);
+    let (one_bit_splits, one_bit_count) = best_tagged_layouts(1);
+    let (two_bit_splits, two_bit_count) = best_tagged_layouts(2);
     println!(
-        "TAGGED_ADAPTIVE tag1_splits=i2_u9+i8_u3 values={} tag2_splits=i2_u8+i4_u6+i7_u3+i9_u1 values={}",
-        one_bit.len(),
-        two_bit.len()
+        "TAGGED_ADAPTIVE tag1_splits={} values={} tag2_splits={} values={}",
+        split_spec(1, &one_bit_splits),
+        one_bit_count,
+        split_spec(2, &two_bit_splits),
+        two_bit_count
     );
 
     let (gamma_values, gamma_total_bits, gamma_max_bits) = enumerate_gamma_12bit_budget();
+    let (gamma_all_count, gamma_all_total_bits, gamma_all_max_bits) =
+        gamma_all_fixed_6_6_stats();
     println!(
-        "VARIABLE_LENGTH_SIGNED_GAMMA values_within_12bit_budget={} average_bits={:.3} max_bits={} one_third_bits={}",
+        "VARIABLE_LENGTH_SIGNED_GAMMA values_within_12bit_budget={} avg_bits_within_budget={:.3} max_bits_within_budget={} all_i6_u6_values={} avg_bits_all_values={:.3} max_bits_all_values={} one_third_bits={}",
         gamma_values.len(),
         gamma_total_bits as f64 / gamma_values.len() as f64,
         gamma_max_bits,
+        gamma_all_count,
+        gamma_all_total_bits as f64 / gamma_all_count as f64,
+        gamma_all_max_bits,
         gamma_ratio_encode(1, 3).expect("1/3 code").len()
     );
 
