@@ -44,11 +44,17 @@
         (production . allowed)
         (semantic-decision . no))
        (component
-        (path . "knowledge/bija3-l1-l5-structure-projection.json")
-        (owner . generated-law-data)
-        (role . provenance-bound-structural-projection)
+        (path . "contracts/bija3-l1-l5-ratification.lisp")
+        (owner . owner-ratified-law-authority)
+        (role . SENS-readable-structural-law-source)
         (production . allowed)
-        (compiler-role-table . no))
+        (compiler-role-table . forbidden))
+       (component
+        (path . "contracts/d4-bootstrap-ratification.lisp")
+        (owner . owner-ratified-law-authority)
+        (role . SENS-readable-bootstrap-law-source)
+        (production . allowed)
+        (compiler-role-table . forbidden))
        (component
         (path . "lib/compiler-nucleus.lisp")
         (owner . sens)
