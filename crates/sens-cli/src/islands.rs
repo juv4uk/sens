@@ -10,6 +10,7 @@ const REMOTE_MANIFEST_URL: &str =
     "https://github.com/juv4uk/sens/releases/latest/download/islands-manifest-v1.lisp";
 
 #[derive(Debug)]
+#[derive(Debug)]
 struct Manifest {
     protocol: String,
     release_note: String,
@@ -19,12 +20,14 @@ struct Manifest {
 
 
 #[derive(Debug)]
+#[derive(Debug)]
 struct Profile {
     key: String,
     islands: Vec<String>,
 }
 
 
+#[derive(Debug)]
 #[derive(Debug)]
 struct Island {
     key: String,
@@ -39,6 +42,7 @@ struct Island {
 }
 
 
+#[derive(Debug)]
 #[derive(Debug)]
 struct PlatformEntry {
     target: String,
