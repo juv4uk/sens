@@ -72,13 +72,9 @@ fn main() {
     println!("cargo:rerun-if-changed=../../contracts/compiler-nucleus-identity-corpus-v1.tsv");
     println!("cargo:rerun-if-changed=../../contracts/bija3-l1-l5-ratification.lisp");
     println!("cargo:rerun-if-changed=../../contracts/d4-bootstrap-ratification.lisp");
-    println!("cargo:rerun-if-changed=../../knowledge/bija3-l1-l5-structure-projection.json");
-    println!(
-        "cargo:rerun-if-changed=../../knowledge/d4-bootstrap-compiler-structure-projection.json"
-    );
     // Zig embeds this release artifact into the linked archive; a manifest
     // change must invalidate Cargo's previous Zig build before packaging.
-    println!("cargo:rerun-if-changed=../../packaging/islands-manifest-v1.json");
+    println!("cargo:rerun-if-changed=../../packaging/islands-manifest-v1.lisp");
     // E1 ABI v2 imports the existing Zig physical reader/writer. Rebuild the
     // static corridor archive when its encoding law or CRC mechanism changes.
     println!("cargo:rerun-if-changed=../../research/zig-codecs/transport/e1.zig");
