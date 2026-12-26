@@ -1,0 +1,84 @@
+; Канонічна SENS-таблиця другого формату для D3.
+; Тіла примітивів не вигадуються: непідтверджений binding лишається
+; kernel-binding not-verified і admission not-verified.
+; Відсутні поверхні позначені absent, не порожнім неоднозначним значенням.
+
+(визначити таблиця-д3-2
+  (як-є
+    (domain-table-2
+      (schema "sens.domain-table/2")
+      (identity d3 3)
+      (coverage complete)
+      (entries
+        (entry
+          (identity d3 3 "000")
+          (surfaces (ук absent) (укр absent) (san absent) (en absent) (LISP absent) (sym absent))
+          (kind reserved)
+          (definition none)
+          (law not-applicable)
+          (proof not-applicable)
+          (dependencies ())
+          (admission not-applicable))
+        (entry
+          (identity d3 3 "001")
+          (surfaces (ук як-є) (укр як-є) (san svarūpa) (en quote) (LISP QUOTE) (sym "'"))
+          (kind primitive)
+          (definition (kernel-binding not-verified))
+          (law not-verified)
+          (proof not-verified)
+          (dependencies not-verified)
+          (admission not-verified))
+        (entry
+          (identity d3 3 "010")
+          (surfaces (ук атом?) (укр атом?) (san aṇu) (en atom?) (LISP ATOM) (sym .?))
+          (kind primitive)
+          (definition (kernel-binding not-verified))
+          (law not-verified)
+          (proof not-verified)
+          (dependencies not-verified)
+          (admission not-verified))
+        (entry
+          (identity d3 3 "011")
+          (surfaces (ук решта) (укр решта) (san śeṣa) (en cdr) (LISP CDR) (sym :р))
+          (kind primitive)
+          (definition (kernel-binding not-verified))
+          (law not-verified)
+          (proof not-verified)
+          (dependencies not-verified)
+          (admission not-verified))
+        (entry
+          (identity d3 3 "100")
+          (surfaces (ук перше) (укр перше) (san ādi) (en car) (LISP CAR) (sym :п))
+          (kind primitive)
+          (definition (kernel-binding not-verified))
+          (law not-verified)
+          (proof not-verified)
+          (dependencies not-verified)
+          (admission not-verified))
+        (entry
+          (identity d3 3 "101")
+          (surfaces (ук тотожне?) (укр тотожне?) (san abheda) (en eq?) (LISP EQ) (sym =?))
+          (kind primitive)
+          (definition (kernel-binding not-verified))
+          (law not-verified)
+          (proof not-verified)
+          (dependencies not-verified)
+          (admission not-verified))
+        (entry
+          (identity d3 3 "110")
+          (surfaces (ук за-умовою) (укр за-умовою) (san krama) (en cond) (LISP COND) (sym ?:))
+          (kind primitive)
+          (definition (kernel-binding not-verified))
+          (law not-verified)
+          (proof not-verified)
+          (dependencies not-verified)
+          (admission not-verified))
+        (entry
+          (identity d3 3 "111")
+          (surfaces (ук сполучити) (укр сполучити) (san saṃyuj) (en cons) (LISP CONS) (sym +:))
+          (kind primitive)
+          (definition (kernel-binding not-verified))
+          (law not-verified)
+          (proof not-verified)
+          (dependencies not-verified)
+          (admission not-verified))))))
