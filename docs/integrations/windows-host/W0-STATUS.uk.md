@@ -10,9 +10,9 @@
 | Файл | Що | Перевірено |
 | :--- | :--- | :--- |
 | `crates/sens-win-host/` | `profile.rs`, `system.rs`, `cpu.rs`, `storage.rs`, `capabilities.rs` | **так** — Windows x64, 8/8 тестів; Clippy без попереджень |
-| `examples/windows-host/sens.profile` | приклад профілю | **так** — чекером |
-| `scripts/check-host-profile.py` | розбір і валідація профілю | **так** — 11 випадків |
-| `scripts/check-profile-parity.py` | Rust і Python знають однакові директиви | **так** |
+| `examples/windows-host/sens.profile` | приклад профілю | **так** — читається нативним Rust-парсером |
+| `crates/sens-win-host/fixtures/profile-vectors.tsv` | спільні позитивні й негативні вектори | **так** — використовує Rust regression test |
+| `crates/sens/src/windows_host_profile_parity_tests.rs` | тестує сам Rust parser на shared vectors | **так** — без Python та без другого parser |
 | `crates/sens-cli/` | `--host-profile` для фізичної `.sens`-програми | **так** — deny-by-default та точний allowlist |
 | `crates/sens-cli/tests/windows_host_profile.rs` | фізичний регресійний тест дозволу/відмови | **так** — Windows, 1/1 |
 | `examples/windows-host/system-info-call.*` | джерело SENS → фізичні байти T5M → Windows host-можливість | **так** — дозволений і заборонений запуски |
@@ -75,3 +75,7 @@ cargo clippy --locked -p sens-win-host --all-targets
 sens examples/windows-host/system-info-call.sens --host-profile examples/windows-host/sens.profile
 sens examples/windows-host/system-info-call.sens
 ```
+
+## Уточнення після Python/JSON cleanup · 2026-12-27
+
+Старі `scripts/check-host-profile.py` і `scripts/check-profile-parity.py` видалені разом із Python-джерелами. Вони більше не є чинним джерелом істини й не мають згадуватися як активні чекери. Поточна реалізація — `crates/sens-win-host/src/profile.rs`; спільні вектори — TSV; перевірка в workspace компілює той самий Rust-парсер без окремої host-мовної реалізації. Фізична Windows/MSVC перевірка залишається окремим платформним доказом.
