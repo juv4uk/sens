@@ -3,15 +3,14 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use serde::Deserialize;
+use sens::syntax::{Expr, ExprKind};
+use sens::parse_exact_domain_source;
 
 const REMOTE_MANIFEST_URL: &str =
-    "https://github.com/juv4uk/sens/releases/latest/download/islands-manifest-v1.json";
+    "https://github.com/juv4uk/sens/releases/latest/download/islands-manifest-v1.lisp";
 
-#[derive(Deserialize)]
 struct Manifest {
     protocol: String,
-    #[serde(default)]
     profiles: Vec<Profile>,
     islands: Vec<Island>,
 }
@@ -308,9 +307,198 @@ fn embedded_manifest_via_zig() -> Result<Manifest, String> {
 }
 
 // Manifest validation is distribution contract validation only; it cannot mint semantic authority.
+fn expression_list<'a>(expression: &'a Expr, context: &str) -> Result<&'a [Expr], String> {
+    match &expression.kind {
+        ExprKind::List(items) => Ok(items),
+        other => Err(format!("manifest {context} must be an S-expression list, got {other:?}")),
+    }
+}
+
+fn expression_text(expression: &Expr, context: &str) -> Result<&str, String> {
+    match &expression.kind {
+        ExprKind::String(value) | ExprKind::Symbol(value) => Ok(value.as_ref()),
+        other => Err(format!("manifest {context} must be text, got {other:?}")),
+    }
+}
+
+fn record_fields<'a>(expression: &'a Expr, tag: &str, context: &str) -> Result<&'a [Expr], String> {
+    let items = expression_list(expression, context)?;
+    if items.first().map(|item| expression_text(item, context)).transpose()? != Some(tag) {
+        return Err(format!("manifest {context} must start with {tag}"));
+    }
+    Ok(&items[1..])
+}
+
+fn validate_record_fields(fields: &[Expr], allowed: &[&str], context: &str) -> Result<(), String> {
+    let mut seen = std::collections::HashSet::new();
+    for field in fields {
+        let parts = expression_list(field, context)?;
+        let Some(name_expr) = parts.first() else {
+            return Err(format!("manifest {context} contains an empty field"));
+        };
+        let name = expression_text(name_expr, context)?;
+        if !allowed.contains(&name) {
+            return Err(format!("manifest {context} contains unknown field {name}"));
+        }
+        if !seen.insert(name) {
+            return Err(format!("manifest {context} contains duplicate field {name}"));
+        }
+    }
+    Ok(())
+}
+
+fn field_values<'a>(fields: &'a [Expr], name: &str, context: &str) -> Result<Option<&'a [Expr]>, String> {
+    for field in fields {
+        let parts = expression_list(field, context)?;
+        if parts.first().map(|part| expression_text(part, context)).transpose()? == Some(name) {
+            return Ok(Some(&parts[1..]));
+        }
+    }
+    Ok(None)
+}
+
+fn required_field_value<'a>(fields: &'a [Expr], name: &str, context: &str) -> Result<&'a Expr, String> {
+    let values = field_values(fields, name, context)?
+        .ok_or_else(|| format!("manifest {context} is missing required field {name}"))?;
+    if values.len() != 1 {
+        return Err(format!("manifest {context} field {name} must contain exactly one value"));
+    }
+    Ok(&values[0])
+}
+
+fn required_text_field(fields: &[Expr], name: &str, context: &str) -> Result<String, String> {
+    Ok(expression_text(required_field_value(fields, name, context)?, context)?.to_string())
+}
+
+fn optional_text_field(fields: &[Expr], name: &str, context: &str) -> Result<Option<String>, String> {
+    let Some(values) = field_values(fields, name, context)? else { return Ok(None) };
+    if values.len() != 1 {
+        return Err(format!("manifest {context} optional field {name} must contain exactly one value"));
+    }
+    Ok(Some(expression_text(&values[0], context)?.to_string()))
+}
+
+fn required_bool_field(fields: &[Expr], name: &str, context: &str) -> Result<bool, String> {
+    match expression_text(required_field_value(fields, name, context)?, context)? {
+        "true" => Ok(true),
+        "false" => Ok(false),
+        other => Err(format!("manifest {context} field {name} must be true or false, got {other}")),
+    }
+}
+
+fn required_text_list_field(fields: &[Expr], name: &str, context: &str) -> Result<Vec<String>, String> {
+    let value = required_field_value(fields, name, context)?;
+    expression_list(value, context)?
+        .iter()
+        .map(|item| expression_text(item, context).map(str::to_string))
+        .collect()
+}
+
+fn required_records_field<'a>(fields: &'a [Expr], name: &str, context: &str) -> Result<&'a [Expr], String> {
+    let values = field_values(fields, name, context)?
+        .ok_or_else(|| format!("manifest {context} is missing required field {name}"))?;
+    if values.is_empty() {
+        return Err(format!("manifest {context} field {name} must not be empty"));
+    }
+    Ok(values)
+}
+
+fn parse_profile(expression: &Expr) -> Result<Profile, String> {
+    let fields = record_fields(expression, "profile", "profile")?;
+    validate_record_fields(fields, &["key", "islands"], "profile")?;
+    Ok(Profile {
+        key: required_text_field(fields, "key", "profile")?,
+        islands: required_text_list_field(fields, "islands", "profile")?,
+    })
+}
+
+fn parse_platform(expression: &Expr) -> Result<PlatformEntry, String> {
+    let fields = record_fields(expression, "platform", "platform")?;
+    validate_record_fields(fields, &[
+        "target", "provider", "package", "package-version", "url",
+        "checksum-algorithm", "sha256", "artifact-format", "entrypoint",
+        "reason", "artifact", "installer-args", "probe", "probe-expect",
+    ], "platform")?;
+    let installer_args = match field_values(fields, "installer-args", "platform")? {
+        None => Vec::new(),
+        Some(values) if values.len() == 1 => expression_list(&values[0], "installer-args")?
+            .iter()
+            .map(|item| expression_text(item, "installer-args").map(str::to_string))
+            .collect::<Result<Vec<_>, _>>()?,
+        Some(_) => return Err("manifest platform installer-args must contain one list".into()),
+    };
+    Ok(PlatformEntry {
+        target: required_text_field(fields, "target", "platform")?,
+        provider: required_text_field(fields, "provider", "platform")?,
+        package: optional_text_field(fields, "package", "platform")?,
+        package_version: optional_text_field(fields, "package-version", "platform")?,
+        url: optional_text_field(fields, "url", "platform")?,
+        checksum_algorithm: optional_text_field(fields, "checksum-algorithm", "platform")?,
+        sha256: optional_text_field(fields, "sha256", "platform")?,
+        artifact_format: optional_text_field(fields, "artifact-format", "platform")?,
+        entrypoint: optional_text_field(fields, "entrypoint", "platform")?,
+        reason: optional_text_field(fields, "reason", "platform")?,
+        artifact: optional_text_field(fields, "artifact", "platform")?,
+        installer_args,
+        probe: match field_values(fields, "probe", "platform")? {
+            Some(values) if values.len() == 1 => expression_list(&values[0], "probe")?
+                .iter()
+                .map(|item| expression_text(item, "probe").map(str::to_string))
+                .collect::<Result<Vec<_>, _>>()?,
+            _ => return Err("manifest platform requires exactly one probe list".into()),
+        },
+        probe_expect: optional_text_field(fields, "probe-expect", "platform")?,
+    })
+}
+
+fn parse_island(expression: &Expr) -> Result<Island, String> {
+    let fields = record_fields(expression, "island", "island")?;
+    validate_record_fields(fields, &[
+        "key", "runtime-version", "abi-compatibility", "install-key", "license",
+        "license-acceptance-required", "provenance", "platforms",
+    ], "island")?;
+    let platforms = required_records_field(fields, "platforms", "island")?
+        .iter()
+        .map(parse_platform)
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Island {
+        key: required_text_field(fields, "key", "island")?,
+        runtime_version: required_text_field(fields, "runtime-version", "island")?,
+        abi_compatibility: required_text_field(fields, "abi-compatibility", "island")?,
+        install_key: required_text_field(fields, "install-key", "island")?,
+        license: required_text_field(fields, "license", "island")?,
+        license_acceptance_required: required_bool_field(fields, "license-acceptance-required", "island")?,
+        provenance: required_text_field(fields, "provenance", "island")?,
+        platforms,
+    })
+}
+
+fn parse_manifest(source: &str, origin: &str) -> Result<Manifest, String> {
+    let expressions = parse_exact_domain_source(source)
+        .map_err(|error| format!("invalid S-expression manifest {origin}: {error}"))?;
+    if expressions.len() != 1 {
+        return Err(format!("manifest {origin} must contain exactly one root expression"));
+    }
+    let fields = record_fields(&expressions[0], "islands-manifest", origin)?;
+    validate_record_fields(fields, &["protocol", "release-note", "profiles", "islands"], origin)?;
+    let profiles = required_records_field(fields, "profiles", origin)?
+        .iter()
+        .map(parse_profile)
+        .collect::<Result<Vec<_>, _>>()?;
+    let islands = required_records_field(fields, "islands", origin)?
+        .iter()
+        .map(parse_island)
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Manifest {
+        protocol: required_text_field(fields, "protocol", origin)?,
+        profiles,
+        islands,
+    })
+}
+
+// Manifest validation is distribution contract validation only; it cannot mint semantic authority.
 fn load_manifest_str(source: &str, origin: &str) -> Result<Manifest, String> {
-    let manifest: Manifest = serde_json::from_str(source)
-        .map_err(|error| format!("invalid manifest {origin}: {error}"))?;
+    let manifest = parse_manifest(source, origin)?;
 
     if manifest.protocol != "sens-islands-manifest-1" {
         return Err(format!(
@@ -475,7 +663,7 @@ fn load_manifest(args: &[String]) -> Result<Manifest, String> {
     }
 
     let temporary = std::env::temp_dir().join(format!(
-        "sens-islands-manifest-{}-{}.json",
+        "sens-islands-manifest-{}-{}.lisp",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
