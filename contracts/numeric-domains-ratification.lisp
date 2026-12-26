@@ -94,3 +94,24 @@
   (n-ary . "Existing operator arity laws are unchanged; this amendment concerns only the admitted operands of each binary mathematical operation.")
   (prohibited . "D1-D10 arithmetic coercion, unqualified Number/Rational admission, implicit conversion outside mathematical operators, lossy conversion, and result narrowing remain forbidden.")
 )
+
+; OWNER DIRECTIVE 2026-12-26 — packed rational representation (D12 fraction correction).
+; This amendment corrects the earlier NEG/RATIO composition wording wherever it
+; implies separately allocated full-width numerator and denominator values.
+(
+  (schema . numeric-packed-ratio-1)
+  (status . owner-directed-contract-amendment)
+  (date . "2026-12-26")
+  (owner-decision . "A fraction is represented directly as two integer fields packed into one numeric-domain word; D12 is 6-bit signed numerator / 6-bit unsigned positive denominator.")
+  (scope . "D12, D24, D48, D96, D192, ... packed exact rational values")
+  (representation . "For Dn, split the n-bit payload into equal n/2-bit fields: the high field is a signed two's-complement numerator i(n/2), and the low field is an unsigned denominator u(n/2). The fields are one packed Dn word, not two separately allocated Dn values and not an external NEG/RATIO object.")
+  (D12 . "D12 = i6/u6: numerator range -32..31; denominator range 1..63; zero denominator is invalid.")
+  (successor-domains . "D24=i12/u12, D48=i24/u24, D96=i48/u48, and so on.")
+  (packing . "For an n-bit domain with h=n/2, encode ((numerator modulo 2^h) shifted left by h) OR denominator. Decode the high h bits as two's-complement i(h), and the low h bits as unsigned u(h).")
+  (rational-meaning . "The represented value is numerator/denominator. The denominator is positive. Negative values use the signed numerator field; no separate sign bit or negative-zero representation exists.")
+  (canonicalization . "Reduce numerator and denominator by gcd(abs(numerator), denominator) before selecting the storage domain. Zero is canonicalized to 0/1. A denominator of 1 represents an integer. No rounding or float conversion is permitted.")
+  (domain-growth . "After exact arithmetic and canonical reduction, select the smallest admitted Dn whose signed numerator field and unsigned denominator field both contain the reduced components. If either field does not fit, promote the whole packed fraction to the next domain. Never truncate or wrap.")
+  (arithmetic . "Addition, subtraction, multiplication, division and comparison use ordinary exact rational arithmetic. Intermediate products may use wider temporary precision; normalize the exact result before choosing its storage domain.")
+  (authority-note . "This is an owner-directed correction to the earlier fraction-law/composite-identity text: a rational is not stored as separate full-width Dn numerator and denominator values, nor as a separately allocated NEG/RATIO semantic object. Existing integer-domain, common-domain alignment and transport rules remain applicable only where they do not contradict this packed fraction representation; implementation and tests must be audited before claiming conformance.")
+  (implementation-status . "Contract amendment recorded; implementation, reader/writer, arithmetic and cross-substrate conformance are not yet verified.")
+)
