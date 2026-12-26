@@ -351,3 +351,13 @@ Bootstrap kernel повинен мати обмежені RAM/stack/depth/step b
 7. Компактний byte-sequence або chunked I/O ABI, включно з UTF-8 межами chunk та memory accounting.
 
 **Рекомендований перший merge:** лише цей дизайн-документ і узгоджений sample; після review — схема та SENS public reader D1–D3. Не змінювати чинні production semantics на цьому кроці.
+
+
+## Implementation status on current main · 2026-12-26
+
+Ця схема залишається пропозицією. На поточному main немає інтегрованого Domain Table 2 reader:
+- `lib/repl-core.lisp` читає `domain-table-1` і шість surface fields, але не читає Domain Table 2 `definition`, exact dependencies, law/proof чи admission;
+- `lib/domains/read-domain-table.lisp` — YAML reader draft з власною позначкою НЕ ВИКОНАНО;
+- файли v2 reader / D11-v2 / Rust v2 parser / law-mutant fixtures, названі в історичному `CONTRACT-13-TRANSITION.uk.md`, відсутні на поточному main (див. виправлення в кінці transition doc).
+
+Усі generated YAML `def` fields та `definitions.sens` shared registry описані в `DOMAIN-DEFINITION-PLACEMENT-AUDIT.uk.md`. Вони не є evidence завершеного same-row migration. Не переносити масово 1 008 legacy definitions, доки існуючий SENS REPL не доводить читання точного v2 запису та його explicit states.
