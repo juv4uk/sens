@@ -496,9 +496,18 @@ fn main() {
     );
 
     let samples = [
-        Rat::new(1, 3), Rat::new(1, 6), Rat::new(2, 5), Rat::new(3, 7),
-        Rat::new(5, 11), Rat::new(7, 12), Rat::new(13, 17), Rat::new(17, 19),
-        Rat::new(31, 7), Rat::new(63, 64), Rat::new(127, 255), Rat::new(255, 127),
+        Rat::new(1, 3),
+        Rat::new(1, 6),
+        Rat::new(2, 5),
+        Rat::new(3, 7),
+        Rat::new(5, 11),
+        Rat::new(7, 12),
+        Rat::new(13, 17),
+        Rat::new(17, 19),
+        Rat::new(31, 7),
+        Rat::new(63, 64),
+        Rat::new(127, 255),
+        Rat::new(255, 127),
     ];
     let codecs = [
         Codec::Fixed5x7, Codec::Fixed6x6, Codec::Fixed7x5,
