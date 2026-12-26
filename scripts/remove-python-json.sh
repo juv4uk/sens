@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Remove every tracked Python and JSON-family file from the repository.
+# This script is intended to run from the GitHub Actions runner on main.
 set -euo pipefail
 
 if [[ "${GITHUB_REF_NAME:-main}" != "main" ]]; then
