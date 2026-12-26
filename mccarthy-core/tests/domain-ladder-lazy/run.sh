@@ -24,7 +24,8 @@ fi
 EMPTY="$TMP/no-domain-tables"
 D4_ONLY="$TMP/d4-only"
 D5_ONLY="$TMP/d5-only"
-mkdir -p "$EMPTY" "$D4_ONLY" "$D5_ONLY"
+D6_ONLY="$TMP/d6-only"
+mkdir -p "$EMPTY" "$D4_ONLY" "$D5_ONLY" "$D6_ONLY"
 
 run_and_compare() {
   local label="$1" tables="$2" source="$3" expected_file="$4"
@@ -100,4 +101,28 @@ run_and_compare "D5 definition executes with only D5 table present" "$D5_ONLY" \
 run_and_compare "second D5 call reuses the loaded definition" "$D5_ONLY" \
   "$TEST_DIR/d5-cddar-repeat" "$TEST_DIR/d5-cddar-repeat.expected"
 
-echo "Domain ladder lazy-load tests: 7 passed, 0 failed"
+# D6:011000 is the table-defined CDAAAR selector
+# (укр: решта-перше-перше-перше). Its body is also D3-only.
+set +e
+missing_d6_output="$(cd "$ROOT" && SENS_TABLES="$EMPTY" timeout 15 "$kernel" \
+  "$TEST_DIR/d6-cdaaar" 2>&1)"
+missing_d6_status=$?
+set -e
+if [[ "$missing_d6_status" -ne 3 ]] || \
+   [[ "$missing_d6_output" != *"Д3: таблиця домену не відкривається"* ]]; then
+  echo "FAIL missing requested D6 table: status=$missing_d6_status" >&2
+  printf '%s\n' "$missing_d6_output" >&2
+  exit 1
+fi
+echo "PASS missing requested D6 table fails explicitly"
+
+cp "$ROOT/../lib/domains/programs/d6" "$D6_ONLY/d6"
+cp "$ROOT/../lib/domains/programs/d6-слова" "$D6_ONLY/d6-слова"
+
+run_and_compare "D6 definition executes with only D6 table present" "$D6_ONLY" \
+  "$TEST_DIR/d6-cdaaar" "$TEST_DIR/d6-cdaaar.expected"
+
+run_and_compare "second D6 call reuses the loaded definition" "$D6_ONLY" \
+  "$TEST_DIR/d6-cdaaar-repeat" "$TEST_DIR/d6-cdaaar-repeat.expected"
+
+echo "Domain ladder lazy-load tests: 10 passed, 0 failed"
