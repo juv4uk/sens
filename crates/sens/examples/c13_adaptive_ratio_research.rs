@@ -152,6 +152,10 @@ fn separator_layout_checks() -> usize {
 
     let minus_one_third = encode_ratio_trits(-1, 3).expect("-1/3 encoding");
     assert_eq!(decode_ratio_trits(&minus_one_third), Some((-1, 3)));
+    assert_eq!(minus_one_third.len(), 4);
+    assert_eq!(encode_signed(-1, 1), Some(vec![1]));
+    assert_eq!(signed_width(0), 1);
+    assert_eq!(signed_width(1), 2);
 
     // Exhaust all reduced input pairs inside a safe test range. Values are
     // accepted by length only after charging the separator trit.
