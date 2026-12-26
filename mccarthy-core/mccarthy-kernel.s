@@ -597,10 +597,16 @@ fixnump:
 
 /* mkfix(rdi=n) -> rax = tagged signed 62-bit fixnum. */
 mkfix:
-    movabsq $2305843009213693951, %rcx
+    /* max fixnum = 0x1fffffffffffffff */
+    mov     $0x1fffffff, %ecx
+    shl     $32, %rcx
+    mov     $0xffffffff, %eax
+    or      %rax, %rcx
     cmpq    %rcx, %rdi
     jg      integer_overflow
-    movabsq $-2305843009213693952, %rcx
+    /* min fixnum = 0xe000000000000000 */
+    mov     $0xe0000000, %ecx
+    shl     $32, %rcx
     cmpq    %rcx, %rdi
     jl      integer_overflow
     mov     %rdi, %rax
@@ -3579,7 +3585,8 @@ parse_int:
     jo      integer_overflow
     add     %rax, %rsi
     jo      integer_overflow
-    movabsq $2305843009213693952, %rdx
+    mov     $0x20000000, %edx
+    shl     $32, %rdx
     cmpq    %rdx, %rsi
     ja      integer_overflow
     inc     %rdi
