@@ -25,8 +25,9 @@ EMPTY="$TMP/no-domain-tables"
 D4_ONLY="$TMP/d4-only"
 D5_ONLY="$TMP/d5-only"
 D6_ONLY="$TMP/d6-only"
-D8_ONLY="$TMP/d8-only"
-mkdir -p "$EMPTY" "$D4_ONLY" "$D5_ONLY" "$D6_ONLY" "$D8_ONLY"
+D8_PREFIX="$TMP/d8-prefix"
+D8_SEARCH="$TMP/d8-search"
+mkdir -p "$EMPTY" "$D4_ONLY" "$D5_ONLY" "$D6_ONLY" "$D8_PREFIX" "$D8_SEARCH"
 
 run_and_compare() {
   local label="$1" tables="$2" source="$3" expected_file="$4"
@@ -129,28 +130,38 @@ run_and_compare "D6 definition executes with only D6 table present" "$D6_ONLY" \
 run_and_compare "second D6 call reuses the loaded definition" "$D6_ONLY" \
   "$TEST_DIR/d6-cdaaar-repeat" "$TEST_DIR/d6-cdaaar-repeat.expected"
 
-# D8:01100000 is the first table-defined CDAAAAAR selector.
-# Its body depends only on D3, so it must run with no D4-D6 or D9-D11 tables.
+# D8's CDAAAAAR selector is resolved through the name-search route.
+# Name lookup walks D4, D5, D6, then D8; supply the earlier tables so the
+# lookup can reach D8, but deliberately leave D8 absent for the negative case.
+for tables in "$D8_PREFIX" "$D8_SEARCH"; do
+  cp "$ROOT/../lib/domains/programs/d4" "$tables/d4"
+  cp "$ROOT/../lib/domains/programs/d4-слова" "$tables/d4-слова"
+  cp "$ROOT/../lib/domains/programs/d5" "$tables/d5"
+  cp "$ROOT/../lib/domains/programs/d5-слова" "$tables/d5-слова"
+  cp "$ROOT/../lib/domains/programs/d6" "$tables/d6"
+  cp "$ROOT/../lib/domains/programs/d6-слова" "$tables/d6-слова"
+done
+
 set +e
-missing_d8_output="$(cd "$ROOT" && SENS_TABLES="$EMPTY" timeout 15 "$kernel" \
-  "$TEST_DIR/d8-cdaaaaar" 2>&1)"
+missing_d8_output="$(cd "$ROOT" && SENS_TABLES="$D8_PREFIX" timeout 15 "$kernel" \
+  "$TEST_DIR/d8-name-cdaaaaar" 2>&1)"
 missing_d8_status=$?
 set -e
 if [[ "$missing_d8_status" -ne 3 ]] || \
    [[ "$missing_d8_output" != *"Д3: таблиця домену не відкривається"* ]]; then
-  echo "FAIL missing requested D8 table: status=$missing_d8_status" >&2
+  echo "FAIL missing requested D8 table after D4-D6 name search: status=$missing_d8_status" >&2
   printf '%s\n' "$missing_d8_output" >&2
   exit 1
 fi
-echo "PASS missing requested D8 table fails explicitly"
+echo "PASS missing requested D8 table fails after D4-D6 name search"
 
-cp "$ROOT/../lib/domains/programs/d8" "$D8_ONLY/d8"
-cp "$ROOT/../lib/domains/programs/d8-слова" "$D8_ONLY/d8-слова"
+cp "$ROOT/../lib/domains/programs/d8" "$D8_SEARCH/d8"
+cp "$ROOT/../lib/domains/programs/d8-слова" "$D8_SEARCH/d8-слова"
 
-run_and_compare "D8 definition executes with only D8 table present" "$D8_ONLY" \
-  "$TEST_DIR/d8-cdaaaaar" "$TEST_DIR/d8-cdaaaaar.expected"
+run_and_compare "D8 name resolves after D4-D6 search and executes from D8 table" "$D8_SEARCH" \
+  "$TEST_DIR/d8-name-cdaaaaar" "$TEST_DIR/d8-name-cdaaaaar.expected"
 
-run_and_compare "second D8 call reuses the loaded definition" "$D8_ONLY" \
-  "$TEST_DIR/d8-cdaaaaar-repeat" "$TEST_DIR/d8-cdaaaaar-repeat.expected"
+run_and_compare "second D8 name call reuses the loaded definition" "$D8_SEARCH" \
+  "$TEST_DIR/d8-name-cdaaaaar-repeat" "$TEST_DIR/d8-name-cdaaaaar-repeat.expected"
 
 echo "Domain ladder lazy-load tests: 13 passed, 0 failed"
