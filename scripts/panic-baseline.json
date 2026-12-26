@@ -2,116 +2,116 @@
   "schema": "sens-panic-baseline/v1",
   "note": "Базова лінія поверхні паніки. Кожне нове місце мусить бути або прибране, або внесене сюди з обґрунтуванням у повідомленні коміту.",
   "counts": {
-    "total": 284,
+    "total": 281,
     "by_risk": {
-      "documented": 173,
-      "assert": 63,
-      "unreachable": 30,
-      "explicit": 16
+      "documented": 172,
+      "assert": 65,
+      "unreachable": 29,
+      "explicit": 15
     }
   },
   "sites": [
     {
       "path": "crates/sens-cli/build.rs",
-      "line": 97,
+      "line": 98,
       "kind": "expect",
       "risk": "documented",
       "text": "PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").expect(\"CARGO_MANIFEST_DIR\")).join(\"../..\");"
     },
     {
       "path": "crates/sens-cli/build.rs",
-      "line": 98,
+      "line": 99,
       "kind": "expect",
       "risk": "documented",
       "text": "let out = PathBuf::from(env::var_os(\"OUT_DIR\").expect(\"OUT_DIR\"));"
     },
     {
       "path": "crates/sens-cli/build.rs",
-      "line": 101,
+      "line": 102,
       "kind": "expect",
       "risk": "documented",
       "text": "let target_arch = env::var(\"CARGO_CFG_TARGET_ARCH\").expect(\"CARGO_CFG_TARGET_ARCH\");"
     },
     {
       "path": "crates/sens-cli/build.rs",
-      "line": 102,
+      "line": 103,
       "kind": "assert",
       "risk": "assert",
       "text": "assert!("
     },
     {
       "path": "crates/sens-cli/build.rs",
-      "line": 119,
+      "line": 120,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"zig-transport requires the pinned Zig compiler\");"
     },
     {
       "path": "crates/sens-cli/build.rs",
-      "line": 120,
+      "line": 121,
       "kind": "assert",
       "risk": "assert",
       "text": "assert!("
     },
     {
       "path": "crates/sens-cli/build.rs",
-      "line": 125,
+      "line": 126,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"zig-transport: Zig version output is not UTF-8\")"
     },
     {
       "path": "crates/sens-cli/build.rs",
-      "line": 127,
+      "line": 128,
       "kind": "assert_eq",
       "risk": "assert",
       "text": "assert_eq!("
     },
     {
       "path": "crates/sens-cli/build.rs",
-      "line": 146,
+      "line": 147,
       "kind": "assert_eq",
       "risk": "assert",
       "text": "assert_eq!("
     },
     {
       "path": "crates/sens-cli/build.rs",
-      "line": 150,
+      "line": 151,
       "kind": "assert_eq",
       "risk": "assert",
       "text": "assert_eq!("
     },
     {
       "path": "crates/sens-cli/build.rs",
-      "line": 154,
+      "line": 155,
       "kind": "assert_eq",
       "risk": "assert",
       "text": "assert_eq!("
     },
     {
       "path": "crates/sens-cli/build.rs",
-      "line": 179,
+      "line": 180,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"zig-transport requested: Zig compiler unavailable\");"
     },
     {
       "path": "crates/sens-cli/build.rs",
-      "line": 180,
+      "line": 181,
       "kind": "assert",
       "risk": "assert",
       "text": "assert!("
     },
     {
       "path": "crates/sens-cli/build.rs",
-      "line": 222,
+      "line": 223,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"zig-transport requested: pinned Zig compiler-rt unavailable\");"
     },
     {
       "path": "crates/sens-cli/build.rs",
-      "line": 223,
+      "line": 224,
       "kind": "assert",
       "risk": "assert",
       "text": "assert!("
@@ -160,14 +160,14 @@
     },
     {
       "path": "crates/sens-cli/src/bin/guard-reference-schema-check.rs",
-      "line": 160,
+      "line": 163,
       "kind": "expect",
       "risk": "documented",
       "text": "entries.push(current.take().expect(\"entry is non-empty by the guard above\"));"
     },
     {
       "path": "crates/sens-cli/src/bin/guard-reference-schema-check.rs",
-      "line": 323,
+      "line": 326,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"CARGO_MANIFEST_DIR is <repo>/crates/sens-cli\"); // sens/"
@@ -265,7 +265,7 @@
     },
     {
       "path": "crates/sens-cli/src/zig_transport.rs",
-      "line": 239,
+      "line": 244,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"four-byte width\"),"
@@ -279,14 +279,14 @@
     },
     {
       "path": "crates/sens-embed/src/lib.rs",
-      "line": 238,
+      "line": 240,
       "kind": "expect",
       "risk": "documented",
       "text": "let callback = callback.expect(\"validated above\");"
     },
     {
       "path": "crates/sens-embed/src/lib.rs",
-      "line": 289,
+      "line": 291,
       "kind": "expect",
       "risk": "documented",
       "text": "let callback = callback.expect(\"validated above\");"
@@ -300,14 +300,14 @@
     },
     {
       "path": "crates/sens-host/src/lib.rs",
-      "line": 117,
+      "line": 134,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"the checked 96-bit monotonic observation is an exact D96 word\");"
     },
     {
       "path": "crates/sens-host/src/lib.rs",
-      "line": 176,
+      "line": 193,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"the checked 64-bit RAPL counter is an exact D64 word\");"
@@ -391,21 +391,14 @@
     },
     {
       "path": "crates/sens-wasm/src/lib.rs",
-      "line": 145,
-      "kind": "unreachable",
-      "risk": "unreachable",
-      "text": "unreachable!(\"web surface resolves only Ukrainian or Sanskrit before this match\")"
-    },
-    {
-      "path": "crates/sens-wasm/src/lib.rs",
-      "line": 260,
+      "line": 332,
       "kind": "expect",
       "risk": "documented",
       "text": "let state = guard.as_mut().expect(\"session set by init_if_needed\");"
     },
     {
       "path": "crates/sens-wasm/src/lib.rs",
-      "line": 354,
+      "line": 398,
       "kind": "expect",
       "risk": "documented",
       "text": "let state = guard.as_mut().expect(\"session set by init_if_needed\");"
@@ -594,140 +587,140 @@
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 271,
+      "line": 278,
       "kind": "expect",
       "risk": "documented",
       "text": "fs::remove_dir_all(&cache).expect(\"clear stale Zig T5M bootstrap cache\");"
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 282,
+      "line": 289,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"run pinned Zig T5M bootstrap decoder\");"
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 283,
+      "line": 290,
       "kind": "assert",
       "risk": "assert",
       "text": "assert!("
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 288,
+      "line": 295,
       "kind": "assert",
       "risk": "assert",
       "text": "assert!("
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 293,
+      "line": 300,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"write Zig-restored exact binary bootstrap words\");"
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 317,
+      "line": 324,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"binary bootstrap requires pinned Zig; use ./guix/run dev or set ZIG\");"
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 318,
+      "line": 325,
       "kind": "assert",
       "risk": "assert",
       "text": "assert!("
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 322,
+      "line": 329,
       "kind": "assert_eq",
       "risk": "assert",
       "text": "assert_eq!("
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 324,
+      "line": 331,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"Zig version UTF-8\")"
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 402,
+      "line": 409,
       "kind": "expect",
       "risk": "documented",
       "text": "let target_arch = env::var(\"CARGO_CFG_TARGET_ARCH\").expect(\"CARGO_CFG_TARGET_ARCH\");"
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 431,
+      "line": 438,
       "kind": "assert_eq",
       "risk": "assert",
       "text": "assert_eq!("
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 435,
+      "line": 442,
       "kind": "assert_eq",
       "risk": "assert",
       "text": "assert_eq!("
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 439,
+      "line": 446,
       "kind": "assert_eq",
       "risk": "assert",
       "text": "assert_eq!("
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 461,
+      "line": 468,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"sens core requires the pinned Zig physical packer\");"
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 462,
+      "line": 469,
       "kind": "assert",
       "risk": "assert",
       "text": "assert!("
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 506,
+      "line": 513,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"sens core requires the pinned Zig compiler-rt\");"
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 507,
+      "line": 514,
       "kind": "assert",
       "risk": "assert",
       "text": "assert!("
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 520,
+      "line": 527,
       "kind": "expect",
       "risk": "documented",
       "text": "PathBuf::from(env::var_os(\"CARGO_MANIFEST_DIR\").expect(\"manifest dir\")).join(\"../..\");"
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 521,
+      "line": 528,
       "kind": "expect",
       "risk": "documented",
       "text": "let output = PathBuf::from(env::var_os(\"OUT_DIR\").expect(\"OUT_DIR\"));"
     },
     {
       "path": "crates/sens/build.rs",
-      "line": 529,
+      "line": 536,
       "kind": "expect",
       "risk": "documented",
       "text": "fs::write(destination, generated).expect(\"write generated projection catalog\");"
@@ -769,21 +762,21 @@
     },
     {
       "path": "crates/sens/src/bignum.rs",
-      "line": 553,
+      "line": 544,
       "kind": "expect",
       "risk": "documented",
       "text": "let (quotient, remainder) = remaining.divmod(&ten_to_nine).expect(\"divisor is nonzero\");"
     },
     {
       "path": "crates/sens/src/bignum.rs",
-      "line": 554,
+      "line": 545,
       "kind": "expect",
       "risk": "documented",
       "text": "chunks.push(remainder.to_u64().expect(\"< 10^9 fits in u64\") as u32);"
     },
     {
       "path": "crates/sens/src/bignum.rs",
-      "line": 828,
+      "line": 819,
       "kind": "expect",
       "risk": "documented",
       "text": "let (_, rem) = x.div_rem(&y).expect(\"nonzero divisor\");"
@@ -986,14 +979,14 @@
     },
     {
       "path": "crates/sens/src/compiler_bootstrap.rs",
-      "line": 185,
+      "line": 200,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"canonical compiler evidence length is exactly eight bytes\"),"
     },
     {
       "path": "crates/sens/src/compiler_bootstrap.rs",
-      "line": 258,
+      "line": 273,
       "kind": "unreachable",
       "risk": "unreachable",
       "text": "_ => unreachable!(\"width checked before reading payload\"),"
@@ -1041,29 +1034,22 @@
       "text": "BinaryNumber::from_bits(a.as_bits().to_vec()).expect(\"admitted binary natural\")"
     },
     {
-      "path": "crates/sens/src/domain_words.rs",
-      "line": 247,
-      "kind": "panic",
-      "risk": "explicit",
-      "text": "None => panic!(\"validated D10 carrier invariant\"),"
-    },
-    {
       "path": "crates/sens/src/environment.rs",
-      "line": 1025,
+      "line": 1134,
       "kind": "panic",
       "risk": "explicit",
       "text": "panic!(\"embedded lib/macro.lisp must bootstrap a default Session: {error}\")"
     },
     {
       "path": "crates/sens/src/eval/builtins.rs",
-      "line": 213,
+      "line": 278,
       "kind": "unreachable",
       "risk": "unreachable",
       "text": "unreachable!(\"string-first accepts only strings\")"
     },
     {
       "path": "crates/sens/src/eval/canon.rs",
-      "line": 297,
+      "line": 278,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"one Unicode scalar fits exact D24\");"
@@ -1119,7 +1105,7 @@
     },
     {
       "path": "crates/sens/src/eval/lower.rs",
-      "line": 280,
+      "line": 285,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"admitted D9 string identity keeps its exact core carrier\");"
@@ -1147,42 +1133,42 @@
     },
     {
       "path": "crates/sens/src/eval/mod.rs",
-      "line": 730,
+      "line": 700,
       "kind": "assert",
       "risk": "assert",
       "text": "debug_assert!(is_set || is_setq);"
     },
     {
       "path": "crates/sens/src/eval/mod.rs",
-      "line": 811,
+      "line": 781,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"exact D9 string-mechanism route was checked above\")"
     },
     {
       "path": "crates/sens/src/eval/mod.rs",
-      "line": 864,
+      "line": 834,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"exact selector family was checked above\")"
     },
     {
       "path": "crates/sens/src/eval/mod.rs",
-      "line": 883,
+      "line": 853,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"exact D9 string-mechanism route was checked above\")"
     },
     {
       "path": "crates/sens/src/eval/mod.rs",
-      "line": 980,
+      "line": 950,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"unique ratified D6-D10 selector head\")"
     },
     {
       "path": "crates/sens/src/eval/mod.rs",
-      "line": 1024,
+      "line": 994,
       "kind": "expect",
       "risk": "documented",
       "text": "head_expr.expect(\"a call without a SID head keeps its head expression\"),"
@@ -1399,21 +1385,14 @@
     },
     {
       "path": "crates/sens/src/lib.rs",
-      "line": 585,
-      "kind": "expect",
-      "risk": "documented",
-      "text": "crate::Bit8::new(D8_MODULO).expect(\"the D8 MOD resident has eight bits\"),"
-    },
-    {
-      "path": "crates/sens/src/lib.rs",
-      "line": 604,
+      "line": 541,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"the exact D10 monotonic-nanoseconds coordinate is ten bits\"),"
     },
     {
       "path": "crates/sens/src/lib.rs",
-      "line": 639,
+      "line": 586,
       "kind": "expect",
       "risk": "documented",
       "text": "DomainD10::new(ENVIRONMENT_D10).expect(\"the exact D10 environment coordinate is ten bits\"),"
@@ -1448,7 +1427,7 @@
     },
     {
       "path": "crates/sens/src/mixed_source.rs",
-      "line": 1421,
+      "line": 1505,
       "kind": "assert_eq",
       "risk": "assert",
       "text": "debug_assert_eq!(tokens.len(), 1);"
@@ -1763,14 +1742,14 @@
     },
     {
       "path": "crates/sens/src/value.rs",
-      "line": 743,
+      "line": 741,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"a host boolean always fits the exact one-bit carrier\");"
     },
     {
       "path": "crates/sens/src/value.rs",
-      "line": 962,
+      "line": 988,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"qualified numeric values retain their exact domain width\");"
@@ -1805,7 +1784,7 @@
     },
     {
       "path": "crates/wsm-clips-kernel/src/lib.rs",
-      "line": 602,
+      "line": 640,
       "kind": "expect",
       "risk": "documented",
       "text": "let router_name = std::ffi::CString::new(\"sens-eval-capture\").expect(\"static router name\");"
@@ -1910,7 +1889,7 @@
     },
     {
       "path": "crates/wsm-guard-core/src/lib.rs",
-      "line": 54,
+      "line": 56,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"header_end = offset + 4 is bounds-checked above\"),"
@@ -1987,7 +1966,7 @@
     },
     {
       "path": "crates/xtask/src/external_oracle.rs",
-      "line": 291,
+      "line": 313,
       "kind": "expect",
       "risk": "documented",
       "text": ".expect(\"chunks(64) yields exactly 64 bytes\"),"
