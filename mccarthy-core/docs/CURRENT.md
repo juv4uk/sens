@@ -29,6 +29,10 @@ Compiler / target:
 Provenance:
 - docs/references/SOURCE-BUNDLE.md
 
+## Донорські реалізації
+
+Незмінені джерельні зразки з wsm-my-lisp та wsm-os-lisp: [donors/README.md](../donors/README.md). Там є машинне ядро, компілятор, тести замикань/рекурсії/меж купи, низькорівневий runtime і протокол коренів GC. Це донори механізмів, не активний код і не семантична authority. Точне походження — [donors/SOURCES.md](../donors/SOURCES.md).
+
 ## Authority chain
 
 McCarthy historical sources
@@ -71,6 +75,6 @@ Local snapshots у docs/references/ є convenience copies. Вони зберіг
 
 У реконструкції **кожна мовна функція або форма має historical provenance**. McCarthy 1960 є core layer; LISP I 1960 та LISP 1.5 є окремими historical facility layers. Modern machine/runtime machinery дозволена лише як implementation witness і не може вигадувати нову Lisp semantics.
 
-Див. `docs/HISTORICAL-FUNCTION-LEDGER.md` та issue #22.
+Див. \`docs/HISTORICAL-FUNCTION-LEDGER.md\` та issue #22.
 
-`ENV` **видалено з language surface**: для нього не знайдено достатнього historical provenance. Воно більше не рахується reconstructed Lisp function. Див. merged change #21.
+\`ENV\` **видалено з language surface**: для нього не знайдено достатнього historical provenance. Воно більше не рахується reconstructed Lisp function. Див. merged change #21.
