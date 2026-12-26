@@ -136,7 +136,7 @@ set -e
 if [[ "$missing_d8_status" -ne 3 ]] || \
    [[ "$missing_d8_output" != *"Д3: таблиця домену не відкривається"* ]]; then
   echo "FAIL missing requested D8 table: status=$missing_d8_status" >&2
-  printf '%s\\n' "$missing_d8_output" >&2
+  printf '%s\n' "$missing_d8_output" >&2
   exit 1
 fi
 echo "PASS missing requested D8 table fails explicitly"
@@ -144,10 +144,10 @@ echo "PASS missing requested D8 table fails explicitly"
 cp "$ROOT/../lib/domains/programs/d8" "$D8_ONLY/d8"
 cp "$ROOT/../lib/domains/programs/d8-слова" "$D8_ONLY/d8-слова"
 
-run_and_compare "D8 definition executes with only D8 table present" "$D8_ONLY" \\
+run_and_compare "D8 definition executes with only D8 table present" "$D8_ONLY" \
   "$TEST_DIR/d8-cdaaaaar" "$TEST_DIR/d8-cdaaaaar.expected"
 
-run_and_compare "second D8 call reuses the loaded definition" "$D8_ONLY" \\
+run_and_compare "second D8 call reuses the loaded definition" "$D8_ONLY" \
   "$TEST_DIR/d8-cdaaaaar-repeat" "$TEST_DIR/d8-cdaaaaar-repeat.expected"
 
 echo "Domain ladder lazy-load tests: 13 passed, 0 failed"
