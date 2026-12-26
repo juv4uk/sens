@@ -69,9 +69,14 @@ fn split_decode(word: u16, numerator_bits: usize) -> Option<Ratio> {
 }
 
 fn enumerate_split(numerator_bits: usize) -> BTreeSet<Ratio> {
-    (0..(1_u16 << WORD_BITS))
+    let values: BTreeSet<_> = (0..(1_u16 << WORD_BITS))
         .filter_map(|word| split_decode(word, numerator_bits))
-        .collect()
+        .collect();
+    for &(n, d) in &values {
+        let encoded = split_encode(n, d, numerator_bits).expect("decoded value re-encodes");
+        assert_eq!(split_decode(encoded, numerator_bits), Some((n, d)));
+    }
+    values
 }
 
 fn encode_tagged(
@@ -270,7 +275,7 @@ fn exact_rational_checks() -> usize {
         (rational("2", "3").checked_mul(rational("3", "5")), "2/5"),
         (rational("1", "3").checked_div(rational("2", "5")), "5/6"),
         (rational("-1", "3").checked_add(rational("1", "6")), "-1/6"),
-        (rational("0", "63"), "0"),
+        (Some(rational("0", "63")), "0"),
     ];
     for (actual, expected) in cases {
         assert_eq!(actual.expect("exact result").to_string(), expected);
