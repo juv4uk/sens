@@ -89,6 +89,7 @@ pub(crate) mod eval;
 mod gpu_execution_packet;
 mod language_items;
 mod mixed_source;
+mod domain_table_reader;
 pub mod wasm_backend;
 mod packed_bits;
 mod parser;
