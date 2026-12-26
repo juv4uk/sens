@@ -4,7 +4,7 @@
 
 use sens::{
     domain_numeric_value, eval_lowered_expressions, exact_domain_fraction_parts,
-    lower_program, parse, render_value_for_presentation, source_projection,
+    lower_program, parse, source_projection,
     BinaryNumber, Expr, Session, Value,
 };
 use std::collections::BTreeSet;
@@ -75,11 +75,12 @@ fn gamma_encode_pair(n: u16, d: u16) -> Option<u16> {
     if bits.len() > WIDTH {
         return None;
     }
+    let encoded_length = bits.len();
     let mut word = 0u16;
     for bit in bits {
         word = (word << 1) | bit as u16;
     }
-    word <<= WIDTH - ((u16::BITS - word.leading_zeros()) as usize);
+    word <<= WIDTH - encoded_length;
     Some(word)
 }
 
