@@ -3,9 +3,8 @@
 //! Research only: it does not alter or ratify numeric-domain semantics.
 
 use sens::{
-    domain_numeric_value, eval_lowered_expressions, exact_domain_fraction_parts,
-    lower_program, parse, source_projection,
-    BinaryNumber, Expr, Session, Value,
+    domain_numeric_value, eval_lowered_expressions, exact_domain_fraction_parts, lower_program,
+    parse, source_projection, BinaryNumber, Expr, Session, Value,
 };
 use std::collections::BTreeSet;
 use std::hint::black_box;
@@ -85,9 +84,7 @@ fn gamma_encode_pair(n: u16, d: u16) -> Option<u16> {
 }
 
 fn gamma_decode_one(word: u16, start: usize) -> Option<(u16, usize)> {
-    let bit_at = |position: usize| -> u16 {
-        (word >> (WIDTH - 1 - position)) & 1
-    };
+    let bit_at = |position: usize| -> u16 { (word >> (WIDTH - 1 - position)) & 1 };
     let mut position = start;
     let mut zeroes = 0usize;
     while position < WIDTH && bit_at(position) == 0 {
@@ -120,8 +117,10 @@ fn gamma_decode_pair(word: u16) -> Option<(u16, u16)> {
 
 fn fixed_encode(n: u16, d: u16, numerator_bits: usize) -> Option<u16> {
     let denominator_bits = WIDTH.checked_sub(numerator_bits)?;
-    if numerator_bits == 0 || denominator_bits == 0
-        || n == 0 || d == 0
+    if numerator_bits == 0
+        || denominator_bits == 0
+        || n == 0
+        || d == 0
         || (n as u32) >= (1u32 << numerator_bits)
         || (d as u32) >= (1u32 << denominator_bits)
     {
@@ -147,7 +146,8 @@ const ADAPTIVE_SPLITS: [usize; 4] = [1, 3, 5, 7];
 fn adaptive_encode(n: u16, d: u16) -> Option<u16> {
     for (tag, numerator_bits) in ADAPTIVE_SPLITS.iter().copied().enumerate() {
         let denominator_bits = 10 - numerator_bits;
-        if n > 0 && d > 0
+        if n > 0
+            && d > 0
             && (n as u32) < (1u32 << numerator_bits)
             && (d as u32) < (1u32 << denominator_bits)
         {
@@ -259,14 +259,25 @@ fn value_from_rat(value: Rat) -> Value {
 
 fn value_as_rat(value: &Value) -> Rat {
     match value {
-        Value::BinaryNumber(number) => {
-            Rat::new(number.to_decimal_string().parse().expect("integer projection"), 1)
-        }
+        Value::BinaryNumber(number) => Rat::new(
+            number
+                .to_decimal_string()
+                .parse()
+                .expect("integer projection"),
+            1,
+        ),
         Value::NumericComposition(composition) => {
             let (negative, numerator, denominator) = composition.as_parts();
-            let n: i128 = numerator.to_unsigned_decimal_string().parse().expect("numerator");
+            let n: i128 = numerator
+                .to_unsigned_decimal_string()
+                .parse()
+                .expect("numerator");
             let d: i128 = denominator
-                .map(|item| item.to_unsigned_decimal_string().parse().expect("denominator"))
+                .map(|item| {
+                    item.to_unsigned_decimal_string()
+                        .parse()
+                        .expect("denominator")
+                })
                 .unwrap_or(1);
             Rat::new(if negative { -n } else { n }, d)
         }
@@ -356,9 +367,15 @@ fn arithmetic_benchmark(codec: Codec, samples: &[Rat]) {
     for _ in 0..ROUNDS {
         for program in &programs {
             let result = eval_lowered_expressions(&program.expression, &mut session)
-                .unwrap_or_else(|error| panic!("SENS evaluator failed for {}: {error}", program.source));
+                .unwrap_or_else(|error| {
+                    panic!("SENS evaluator failed for {}: {error}", program.source)
+                });
             let actual = value_as_rat(&result.value);
-            assert_eq!(actual, program.expected, "SENS exact result: {}", program.source);
+            assert_eq!(
+                actual, program.expected,
+                "SENS exact result: {}",
+                program.source
+            );
             checksum = checksum.wrapping_add(actual.n.wrapping_mul(31).wrapping_add(actual.d));
             if encode_sample(codec, actual.n, actual.d).is_some() {
                 accepted_outputs += 1;
@@ -449,14 +466,20 @@ fn main() {
     println!("D12_RATIO_REPRESENTATIONS_RUST_SENS_V2");
     println!("width_bits=12 scope=positive_reduced_input_fractions; signed_results_are_evaluated_but_not_encodable_by_positive_only_codecs");
     println!("runner=Rust production SENS Core + SENS evaluator (D5 arithmetic heads; D12+ exact integer leaves)");
-    println!("one_third_elias_gamma={:?}", gamma_encode_pair(1, 3).map(|word| format!("{word:012b}")));
+    println!(
+        "one_third_elias_gamma={:?}",
+        gamma_encode_pair(1, 3).map(|word| format!("{word:012b}"))
+    );
     println!("EXHAUSTIVE_FIXED_SPLITS");
     for k in 1..WIDTH {
-        println!("fixed_{}_{}={}", k, WIDTH-k, enumerate_fixed_split(k));
+        println!("fixed_{}_{}={}", k, WIDTH - k, enumerate_fixed_split(k));
     }
     println!("VARIABLE_CODE_COUNTS");
     println!("adaptive_2bit_tag={}", enumerate_codec(Codec::AdaptiveTag));
-    println!("elias_gamma_padded_12bit_word={}", enumerate_codec(Codec::EliasGamma));
+    println!(
+        "elias_gamma_padded_12bit_word={}",
+        enumerate_codec(Codec::EliasGamma)
+    );
     println!("UNPACKED_SENS_COMPOSITION_COMPONENTS");
     let mut unpacked_count = 0usize;
     for n in 1..(1u16 << WIDTH) {
@@ -467,7 +490,10 @@ fn main() {
         }
     }
     println!("two_full_D12_magnitude_components_12_plus_12_bits={unpacked_count}");
-    println!("SENS_EXACT_ARITHMETIC_CHECKS={}", reference_and_sens_checks());
+    println!(
+        "SENS_EXACT_ARITHMETIC_CHECKS={}",
+        reference_and_sens_checks()
+    );
 
     let samples = [
         Rat::new(1, 3), Rat::new(1, 6), Rat::new(2, 5), Rat::new(3, 7),
