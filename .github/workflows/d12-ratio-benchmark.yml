@@ -27,6 +27,7 @@ jobs:
           test -s crates/sens/examples/d12_ratio_representations_bench.rs
       - name: Format Rust benchmark source
         run: rustfmt --edition 2021 crates/sens/examples/d12_ratio_representations_bench.rs
+      - uses: ./.github/actions/install-zig
       - name: Run production Rust SENS Core and SENS evaluator benchmark
         run: |
           set -euo pipefail
