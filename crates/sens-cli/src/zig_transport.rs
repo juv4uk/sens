@@ -547,8 +547,8 @@ pub fn uk_surface_bytes() -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
-/// Release distribution JSON is copied as opaque bytes from root Zig 0.16.
-/// Rust may validate the manifest protocol but cannot embed project sources.
+/// Release distribution S-expression is copied as opaque bytes from root Zig 0.16.
+/// The public SENS reader validates the manifest; this edge only carries bytes.
 pub fn islands_manifest_bytes() -> Result<Vec<u8>, String> {
     version()?;
     // SAFETY: passes a non-null dangling pointer with length 0, which the codec documents as a size query; no memory is read or written.
