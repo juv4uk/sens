@@ -304,7 +304,7 @@ fn expression_list<'a>(expression: &'a Expr, context: &str) -> Result<&'a [Expr]
     }
 }
 
-fn expression_text(expression: &Expr, context: &str) -> Result<&str, String> {
+fn expression_text<'a>(expression: &'a Expr, context: &str) -> Result<&'a str, String> {
     match &expression.kind {
         ExprKind::String(value) | ExprKind::Symbol(value) => Ok(value.as_ref()),
         other => Err(format!("manifest {context} must be text, got {other:?}")),
