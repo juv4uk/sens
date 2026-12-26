@@ -107,6 +107,8 @@ jobs:
           KERNEL="$RUNNER_TEMP/sens-core.exe" bash mccarthy-core/tests/sens-ladder/run.sh
           KERNEL="$RUNNER_TEMP/sens-core.exe" bash mccarthy-core/tests/bytes/run.sh
           KERNEL="$RUNNER_TEMP/sens-core.exe" bash mccarthy-core/tests/wasm/run.sh
+          KERNEL="$RUNNER_TEMP/sens-core.exe" bash mccarthy-core/tests/kernel-boundaries/run.sh
+          KERNEL="$RUNNER_TEMP/sens-core.exe" bash mccarthy-core/tests/array-feature/run.sh
       - name: Те саме ядро, зібране самим TCC
         shell: bash
         run: |
@@ -117,3 +119,5 @@ jobs:
           KERNEL="$RUNNER_TEMP/sens-core-tcc.exe" bash mccarthy-core/tests/sens-ladder/run.sh
           KERNEL="$RUNNER_TEMP/sens-core-tcc.exe" bash mccarthy-core/tests/bytes/run.sh
           KERNEL="$RUNNER_TEMP/sens-core-tcc.exe" bash mccarthy-core/tests/wasm/run.sh
+          KERNEL="$RUNNER_TEMP/sens-core-tcc.exe" bash mccarthy-core/tests/kernel-boundaries/run.sh
+          KERNEL="$RUNNER_TEMP/sens-core-tcc.exe" bash mccarthy-core/tests/array-feature/run.sh

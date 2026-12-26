@@ -1,25 +1,31 @@
 #!/usr/bin/env bash
 # Регресійний корпус для array feature (issue #7, "4.4 The Array
 # Feature", ст.27-28) -- перевірено напряму по зображенню сторінки.
-# Реалізовано лише "LIST"-масиви -- манiфест сам каже, що не-LIST
-# масиви "reserved for future developments of the LISP system", тож
-# LIST -- єдиний вид, що колись реально існував.
+# Реалізовано лише "LIST"-масиви: non-LIST arrays у маніфесті
+# зарезервовано для майбутніх розширень.
 #
-# Kernel вантажить startup.lisp за ВІДНОСНИМ шляхом, resolved проти
-# CWD процесу -- запускається з $REPO_ROOT як CWD, як і всі інші
-# tests/*/run.sh у цьому репо.
+# Kernel вантажить startup.lisp відносно CWD, тому запускати з кореня
+# mccarthy-core. KERNEL може вказувати на готовий Linux/Windows executable.
 set -euo pipefail
-cd "$(dirname "$0")"
+TEST_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$TEST_DIR"
 REPO_ROOT="$(cd ../.. && pwd)"
+KERNEL_BIN="${KERNEL:-$REPO_ROOT/mccarthy-kernel}"
 
-bash "$REPO_ROOT/linux/build.sh" "$REPO_ROOT/mccarthy-kernel"
+if [[ -z "${KERNEL:-}" ]]; then
+  bash "$REPO_ROOT/linux/build.sh" "$KERNEL_BIN"
+fi
 
 pass=0
 fail=0
 for fixture in *.lisp; do
   base="${fixture%.lisp}"
   expected_file="${base}.expected"
-  actual="$(cd "$REPO_ROOT" && timeout 5 "$REPO_ROOT/mccarthy-kernel" "$OLDPWD/$fixture" 2>/dev/null)"
+  if command -v timeout >/dev/null 2>&1; then
+    actual="$(cd "$REPO_ROOT" && timeout 5 "$KERNEL_BIN" "$TEST_DIR/$fixture" 2>/dev/null)" || actual=""
+  else
+    actual="$(cd "$REPO_ROOT" && "$KERNEL_BIN" "$TEST_DIR/$fixture" 2>/dev/null)" || actual=""
+  fi
   expected="$(cat "$expected_file")"
   if [[ "$actual" == "$expected" ]]; then
     echo "PASS  $fixture"

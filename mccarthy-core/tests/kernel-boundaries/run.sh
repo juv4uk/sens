@@ -2,13 +2,15 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 CORE_ROOT="$(cd ../.. && pwd)"
-KERNEL="$CORE_ROOT/mccarthy-kernel"
-bash "$CORE_ROOT/linux/build.sh" "$KERNEL"
+KERNEL_BIN="${KERNEL:-$CORE_ROOT/mccarthy-kernel}"
+if [[ -z "${KERNEL:-}" ]]; then
+    bash "$CORE_ROOT/linux/build.sh" "$KERNEL_BIN"
+fi
 pass=0
 fail=0
 run() {
     local output status=0
-    output="$("$KERNEL" "$1" 2>&1)" || status=$?
+    output="$("$KERNEL_BIN" "$1" 2>&1)" || status=$?
     printf '%s\nEXIT=%s\n' "$output" "$status"
 }
 for fixture in [0-9][0-9]-*.lisp; do
