@@ -1,8 +1,6 @@
-[source.crates-io]
-replace-with = "vendored-sources"
-
-[source.vendored-sources]
-directory = "vendor"
+# Registry dependencies are pinned by Cargo.lock.
+# The tracked Python/JSON cleanup removed Cargo vendor checksum manifests,
+# so Cargo must use the lockfile-backed crates.io source instead of vendor/.
 
 [alias]
 xtask = "run -p xtask --"
