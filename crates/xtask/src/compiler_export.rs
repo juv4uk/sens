@@ -15,9 +15,7 @@ struct CompilerSources {
     nucleus: String,
     corpus: String,
     contract: String,
-    d3_projection: String,
     d3_authority: String,
-    d4_projection: String,
     d4_authority: String,
 }
 
@@ -26,9 +24,7 @@ impl CompilerSources {
         CompilerLanguageSources {
             compiler_nucleus: &self.nucleus,
             language_contract: &self.contract,
-            d3_projection: &self.d3_projection,
             d3_authority: &self.d3_authority,
-            d4_projection: &self.d4_projection,
             d4_authority: &self.d4_authority,
         }
     }
@@ -51,17 +47,9 @@ fn compiler_sources() -> Result<CompilerSources, String> {
             sens_cli::zig_transport::compiler_language_contract_bytes(),
             "language contract",
         )?,
-        d3_projection: source(
-            sens_cli::zig_transport::compiler_d3_projection_bytes(),
-            "D3 compiler projection",
-        )?,
         d3_authority: source(
             sens_cli::zig_transport::compiler_d3_authority_bytes(),
             "D3 compiler authority",
-        )?,
-        d4_projection: source(
-            sens_cli::zig_transport::compiler_d4_projection_bytes(),
-            "D4 compiler projection",
         )?,
         d4_authority: source(
             sens_cli::zig_transport::compiler_d4_authority_bytes(),
