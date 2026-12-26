@@ -102,6 +102,13 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Додати SENS-readable release-islands manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s packaging/islands-manifest-v1.lisp
+          cp packaging/islands-manifest-v1.lisp dist/islands-manifest-v1.lisp
+
       - name: Перевірити точний комплект релізних артефактів
         shell: bash
         run: |
@@ -117,7 +124,8 @@ jobs:
             "sens-cli_${version}_macos_arm64" \
             "sens-cli-web.html" \
             "my-lisp-cli-web.html" \
-            "install.sh" | LC_ALL=C sort > "$expected"
+            "install.sh" \\
+            "islands-manifest-v1.lisp" | LC_ALL=C sort > "$expected"
           find dist -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_ALL=C sort > "$actual"
           cmp -- "$expected" "$actual"
           while IFS= read -r name; do
