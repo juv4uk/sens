@@ -1655,3 +1655,94 @@ pub fn run(args: &[String]) -> Result<String, String> {
         _ => Err(format!("unknown islands command: {command}")),
     }
 }
+
+
+#[cfg(test)]
+mod manifest_tests {
+    use super::*;
+
+    const MANIFEST: &str = include_str!("../../../packaging/islands-manifest-v1.lisp");
+
+    #[test]
+    fn s_expression_manifest_preserves_profiles_platforms_and_release_assets() {
+        let manifest = load_manifest_str(MANIFEST, "embedded-test")
+            .expect("SENS S-expression release manifest must parse");
+
+        assert_eq!(manifest.protocol, "sens-islands-manifest-1");
+        assert_eq!(manifest.profiles.len(), 1);
+        assert_eq!(manifest.profiles[0].key, "four-kernel");
+        assert_eq!(
+            manifest.profiles[0].islands,
+            ["common-lisp", "prolog", "clips", "datalog"]
+        );
+        assert_eq!(manifest.islands.len(), 4);
+
+        let clips = manifest
+            .islands
+            .iter()
+            .find(|island| island.key == "clips")
+            .expect("CLIPS island");
+        let windows = clips
+            .platforms
+            .iter()
+            .find(|platform| platform.target == "windows-x86_64")
+            .expect("Windows CLIPS release asset");
+        assert_eq!(
+            windows.sha256.as_deref(),
+            Some("f72f93ca8137d773c1f3c77d57c80c2c886b87b0318b6383d29965a45de776f5")
+        );
+        assert_eq!(windows.artifact_format.as_deref(), Some("zip"));
+        assert_eq!(windows.provider, "release-asset");
+        assert!(windows.probe.iter().any(|part| part.contains("clips.dll")));
+
+        let prolog = manifest
+            .islands
+            .iter()
+            .find(|island| island.key == "prolog")
+            .expect("Prolog island");
+        let windows = prolog
+            .platforms
+            .iter()
+            .find(|platform| platform.target == "windows-x86_64")
+            .expect("Windows Prolog release asset");
+        assert_eq!(windows.installer_args, ["/S"]);
+        assert_eq!(
+            windows.sha256.as_deref(),
+            Some("2ec1f25be0eafb92e559004782b130774c12573fb4b7e8a917e534754a641ad6")
+        );
+    }
+
+    #[test]
+    fn s_expression_manifest_rejects_duplicate_fields() {
+        let duplicated = MANIFEST.replace(
+            "(protocol \"sens-islands-manifest-1\")",
+            "(protocol \"sens-islands-manifest-1\") (protocol \"sens-islands-manifest-1\")",
+        );
+        let error = load_manifest_str(&duplicated, "duplicate-field")
+            .expect_err("duplicate protocol field must fail closed");
+        assert!(error.contains("duplicate field protocol"), "{error}");
+    }
+
+    #[test]
+    fn s_expression_manifest_rejects_unknown_fields() {
+        let extended = MANIFEST.replace(
+            "(release-note \"Self-bootstrap prepares independent runtimes; it never admits semantics.\")",
+            "(release-note \"Self-bootstrap prepares independent runtimes; it never admits semantics.\") (unowned-field value)",
+        );
+        let error = load_manifest_str(&extended, "unknown-field")
+            .expect_err("unrecognised field must fail closed");
+        assert!(error.contains("unknown field unowned-field"), "{error}");
+    }
+
+    #[test]
+    fn s_expression_manifest_rejects_wrongly_typed_probe() {
+        let malformed = MANIFEST.replacen(
+            "(probe (\"sbcl\" \"--version\"))",
+            "(probe \"sbcl\")",
+            1,
+        );
+        let error = load_manifest_str(&malformed, "wrong-probe-type")
+            .expect_err("probe must be a list of command arguments");
+        assert!(error.contains("must be an S-expression list"), "{error}");
+    }
+}
