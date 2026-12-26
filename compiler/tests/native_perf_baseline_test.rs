@@ -188,15 +188,38 @@ fn active_baseline_report_does_not_embed_semantic_answer_keys() {
 
 #[test]
 fn test_baseline_json_escapes_control_characters() {
-    // RFC 8259 forbids a raw control character inside a string. A commit name
-    // or a CPU model with a tab must not make the report unparseable.
-    let report = generate_baseline_report("head\twith\u{0001}control", "pin");
+    let controls: String = (0u32..=0x1f)
+        .map(|code| char::from_u32(code).expect("ASCII control character"))
+        .collect();
+    let input = format!("head{controls}tail");
+    let report = generate_baseline_report(&input, "pin");
     let json = report.to_json();
-    assert!(!json.contains('\t'), "raw tab inside the JSON report");
+
+    let mut escaped = String::new();
+    for code in 0u32..=0x1f {
+        match code {
+            0x08 => escaped.push_str("\\b"),
+            0x09 => escaped.push_str("\\t"),
+            0x0a => escaped.push_str("\\n"),
+            0x0c => escaped.push_str("\\f"),
+            0x0d => escaped.push_str("\\r"),
+            _ => escaped.push_str(&format!("\\u{code:04x}")),
+        }
+    }
+
+    let expected = format!("\"cml_commit\": \"head{escaped}tail\"");
     assert!(
-        !json.contains('\u{0001}'),
-        "raw control character inside the JSON report"
+        json.contains(&expected),
+        "all JSON control characters must use their RFC 8259 escapes"
     );
-    assert!(json.contains("\\t"));
-    assert!(json.contains("\\u0001"));
+
+    let value = json
+        .split("\"cml_commit\": \"")
+        .nth(1)
+        .and_then(|rest| rest.split("\",").next())
+        .expect("the cml_commit string field must exist");
+    assert!(
+        !value.chars().any(|ch| (ch as u32) < 0x20),
+        "the JSON string field must not contain a raw control character"
+    );
 }
