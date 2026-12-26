@@ -198,9 +198,9 @@ pub export fn sens_zig_knowledge_bytes_copy(dst: [*]u8, capacity: usize) isize {
     return @intCast(knowledge_asset.len);
 }
 
-// Release-islands manifest is opaque distribution data. Zig transports
-// exact checked-in bytes; Rust validates the JSON protocol, not the wire.
-const islands_manifest_asset = @embedFile("packaging/islands-manifest-v1.json");
+// Release-islands manifest is opaque S-expression data. Zig transports
+// exact checked-in bytes; the public SENS reader validates its structure.
+const islands_manifest_asset = @embedFile("packaging/islands-manifest-v1.lisp");
 pub export fn sens_zig_islands_manifest_bytes_copy(dst: [*]u8, capacity: usize) isize {
     if (islands_manifest_asset.len == 0) return -1;
     if (capacity == 0) return @intCast(islands_manifest_asset.len);
