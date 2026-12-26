@@ -27,6 +27,7 @@ suites=(
   bytes
   d2-dot
   d9-selectors
+  domain-ladder-lazy
   historical-core
   historical-errata-1959
   historical-facility-extensions
