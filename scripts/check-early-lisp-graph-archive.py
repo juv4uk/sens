@@ -189,6 +189,44 @@ def validate(d, f, d10, d3, transition_history=None):
     for key, path in (("d1_d9_foundation_blob_sha", FOUND), ("d3_table_blob_sha", D3)):
         if snap.get(key) != sha(path):
             errors.append("stale authority hash: " + key)
+    live = d.get("live_authority_check", {})
+    for key, path in (("d1_d9_foundation_blob_sha", FOUND), ("d3_table_blob_sha", D3),
+                      ("d10_inventory_blob_sha", D10)):
+        if live.get(key) != sha(path):
+            errors.append("stale live authority snapshot: " + key)
+    if live.get("d10_selected_research_candidates") != len(d10.get("rows", [])):
+        errors.append("live D10 candidate snapshot mismatch")
+    if live.get("d10_ratified_residents") != d10.get("accounting", {}).get("ratified_d10_residents"):
+        errors.append("live D10 ratification snapshot mismatch")
+    source_map = d.get("sources", {}).get("source_file_sha", {})
+    if len(source_map) != 6:
+        errors.append("source SHA map must pin all six source datasets")
+    for key, source in source_map.items():
+        source_path = ROOT / source.get("path", "")
+        if not source_path.is_file():
+            errors.append("missing pinned source file: " + key)
+        elif sha(source_path) != source.get("blob_sha"):
+            errors.append("pinned source blob mismatch: " + key)
+    branch_sha = d.get("sources", {}).get("research_branch_head_sha", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", branch_sha):
+        errors.append("research source branch HEAD SHA missing or malformed")
+    artifacts = d.get("archive_artifacts", [])
+    if len(artifacts) != 8:
+        errors.append("archive must pin eight bilingual report/run artifacts")
+    for artifact in artifacts:
+        artifact_path = ROOT / artifact.get("archive_path", "")
+        key = artifact.get("key", "unknown")
+        if not artifact_path.is_file():
+            errors.append("missing archived research artifact: " + key)
+        else:
+            if sha(artifact_path) != artifact.get("blob_sha"):
+                errors.append("archived research artifact blob mismatch: " + key)
+            if artifact_path.stat().st_size != artifact.get("bytes"):
+                errors.append("archived research artifact byte-count mismatch: " + key)
+        if artifact.get("status") != "BYTE_IDENTICAL_ARCHIVED":
+            errors.append("research artifact is not marked byte-identical: " + key)
+        if artifact.get("source_commit") != branch_sha:
+            errors.append("research artifact source commit mismatch: " + key)
     if snap.get("d10_inventory_blob_sha") != BASELINE_D10_BLOB:
         errors.append("archive D10 baseline SHA was rewritten")
     try:
@@ -329,6 +367,12 @@ def main():
         bad = copy.deepcopy(d)
         bad["current_d3_crosswalk"]["CAR"]["current_d3_code"] = "101"
         cases.append(("crosswalk", bad))
+        bad = copy.deepcopy(d)
+        bad["sources"]["source_file_sha"]["falsifications"]["blob_sha"] = "0" * 40
+        cases.append(("source-blob", bad))
+        bad = copy.deepcopy(d)
+        bad["archive_artifacts"][0]["blob_sha"] = "0" * 40
+        cases.append(("archive-artifact-blob", bad))
         failures = [label for label, item in cases if not validate(item, f, d10, d3, history)]
         if failures:
             print("FAIL: negative controls accepted: " + ", ".join(failures), file=sys.stderr)

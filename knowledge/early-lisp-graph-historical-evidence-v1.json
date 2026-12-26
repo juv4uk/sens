@@ -24,43 +24,44 @@
       "nodes": {
         "path": "docs/research/1962-lisp1-15-nodes.tsv",
         "blob_sha": "fe34c59fcf2341980cc8dc9f14bfe7d482277227",
-        "url": "https://github.com/juv4uk/sens/blob/research/1962-lisp1-15-domain-graph/docs/research/1962-lisp1-15-nodes.tsv"
+        "url": "https://github.com/juv4uk/sens/blob/main/docs/research/1962-lisp1-15-nodes.tsv"
       },
       "edges": {
         "path": "docs/research/1962-lisp1-15-edges.tsv",
         "blob_sha": "4e4c55bdd5f30ffacaa7d7dae10cdb7baf1dc417",
-        "url": "https://github.com/juv4uk/sens/blob/research/1962-lisp1-15-domain-graph/docs/research/1962-lisp1-15-edges.tsv"
+        "url": "https://github.com/juv4uk/sens/blob/main/docs/research/1962-lisp1-15-edges.tsv"
       },
       "equivalence": {
         "path": "docs/research/1962-equivalence-evidence.tsv",
         "blob_sha": "15bc2bbe7a87613bbb8b627aabc21a5db03c0818",
-        "url": "https://github.com/juv4uk/sens/blob/research/1962-lisp1-15-domain-graph/docs/research/1962-equivalence-evidence.tsv"
+        "url": "https://github.com/juv4uk/sens/blob/main/docs/research/1962-equivalence-evidence.tsv"
       },
       "falsifications": {
-        "path": "docs/research/2017-falsification-ledger.tsv",
+        "path": "docs/research/archive/early-lisp-graph/2017-falsification-ledger.tsv",
         "blob_sha": "2fb026557ae4bdddee95fd9a0b221e6681d95a7d",
-        "url": "https://github.com/juv4uk/sens/blob/research/1962-lisp1-15-domain-graph/docs/research/2017-falsification-ledger.tsv"
+        "url": "https://github.com/juv4uk/sens/blob/main/docs/research/archive/early-lisp-graph/2017-falsification-ledger.tsv"
       },
       "pressure": {
-        "path": "docs/research/2019-bija3-pressure.tsv",
+        "path": "docs/research/archive/early-lisp-graph/2019-bija3-pressure.tsv",
         "blob_sha": "636641fb0afe83226a05204ea3b1a8a1a0de5af0",
-        "url": "https://github.com/juv4uk/sens/blob/research/1962-lisp1-15-domain-graph/docs/research/2019-bija3-pressure.tsv"
+        "url": "https://github.com/juv4uk/sens/blob/main/docs/research/archive/early-lisp-graph/2019-bija3-pressure.tsv"
       },
       "relationKernel": {
         "path": "docs/research/2023-selector-relation-kernel.tsv",
         "blob_sha": "ec19d9e0c56bd203a17ee148386b6d7f63fde132",
-        "url": "https://github.com/juv4uk/sens/blob/research/1962-lisp1-15-domain-graph/docs/research/2023-selector-relation-kernel.tsv"
+        "url": "https://github.com/juv4uk/sens/blob/main/docs/research/2023-selector-relation-kernel.tsv"
       }
     },
     "corrected_main_report": {
       "path": "docs/research/1962-lisp1-15-domain-graph-report.md",
       "blob_sha": "23f7322f0aaf179f7fa0f498363e92d27cfdaaa1"
-    }
+    },
+    "research_branch_head_sha": "14b0c36832a5ed1a3e19a85e4ad3658533d11367"
   },
   "current_authority_snapshot": {
     "d1_d9_foundation_blob_sha": "bed8c18752384c86e582f61f6c497686009e551b",
     "d10_inventory_blob_sha": "73dd518469f972c55411e004b70b054ba8b3ec86",
-    "d3_table_blob_sha": "00a5ab5dbb89e364e31e47cbae5199e978a8d775",
+    "d3_table_blob_sha": "b55dea5c0d363bfd0a95ee3c9f58bcb5e824a68e",
     "d10_selected": 625,
     "d10_ratified": 0
   },
@@ -3161,5 +3162,104 @@
         "ratified": false
       }
     ]
-  }
+  },
+  "live_authority_check": {
+    "measured_at_main_commit": "aef1b370e0f28c9c19514e65ce4ee5101895e251",
+    "d1_d9_foundation_blob_sha": "bed8c18752384c86e582f61f6c497686009e551b",
+    "d3_table_blob_sha": "b55dea5c0d363bfd0a95ee3c9f58bcb5e824a68e",
+    "d10_inventory_blob_sha": "4c803abf0f22582ef8234d9ba60ca4796d433eb5",
+    "d10_status": "RESEARCH-UNRATIFIED-PARTIAL",
+    "d10_selected_research_candidates": 675,
+    "d10_ratified_residents": 0
+  },
+  "archive_artifacts": [
+    {
+      "key": "2011-quote-generator-report.en.md",
+      "original_path": "docs/research/2011-quote-generator-report.md",
+      "archive_path": "docs/research/archive/early-lisp-graph/reports/2011-quote-generator-report.en.md",
+      "blob_sha": "9ff9e6d9ec1c7ef87ec85bcca9d1b0e91f777f64",
+      "bytes": 2239,
+      "kind": "report",
+      "status": "BYTE_IDENTICAL_ARCHIVED",
+      "source_commit": "14b0c36832a5ed1a3e19a85e4ad3658533d11367",
+      "url": "https://github.com/juv4uk/sens/blob/main/docs/research/archive/early-lisp-graph/reports/2011-quote-generator-report.en.md"
+    },
+    {
+      "key": "2011-quote-generator-report.uk.md",
+      "original_path": "docs/research/2011-quote-generator-report.uk.md",
+      "archive_path": "docs/research/archive/early-lisp-graph/reports/2011-quote-generator-report.uk.md",
+      "blob_sha": "057c398403e1cd94fb41e11cae97c5d7fb97e35d",
+      "bytes": 2034,
+      "kind": "report",
+      "status": "BYTE_IDENTICAL_ARCHIVED",
+      "source_commit": "14b0c36832a5ed1a3e19a85e4ad3658533d11367",
+      "url": "https://github.com/juv4uk/sens/blob/main/docs/research/archive/early-lisp-graph/reports/2011-quote-generator-report.uk.md"
+    },
+    {
+      "key": "2011-quote-generator-run.txt",
+      "original_path": "docs/research/2011-quote-generator-run.txt",
+      "archive_path": "docs/research/archive/early-lisp-graph/runs/2011-quote-generator-run.txt",
+      "blob_sha": "23cfb82df5d30d1c64d2d3c14f83b9c3663e510f",
+      "bytes": 960,
+      "kind": "run-output",
+      "status": "BYTE_IDENTICAL_ARCHIVED",
+      "source_commit": "14b0c36832a5ed1a3e19a85e4ad3658533d11367",
+      "url": "https://github.com/juv4uk/sens/blob/main/docs/research/archive/early-lisp-graph/runs/2011-quote-generator-run.txt"
+    },
+    {
+      "key": "2017-falsification-ledger-report.en.md",
+      "original_path": "docs/research/2017-falsification-ledger-report.md",
+      "archive_path": "docs/research/archive/early-lisp-graph/reports/2017-falsification-ledger-report.en.md",
+      "blob_sha": "7bc899a157e036cd13889e74faa117fce4f550d3",
+      "bytes": 2978,
+      "kind": "report",
+      "status": "BYTE_IDENTICAL_ARCHIVED",
+      "source_commit": "14b0c36832a5ed1a3e19a85e4ad3658533d11367",
+      "url": "https://github.com/juv4uk/sens/blob/main/docs/research/archive/early-lisp-graph/reports/2017-falsification-ledger-report.en.md"
+    },
+    {
+      "key": "2017-falsification-ledger-report.uk.md",
+      "original_path": "docs/research/2017-falsification-ledger-report.uk.md",
+      "archive_path": "docs/research/archive/early-lisp-graph/reports/2017-falsification-ledger-report.uk.md",
+      "blob_sha": "38733bb469cd9adf6add158f4dbb13c701e034f9",
+      "bytes": 2279,
+      "kind": "report",
+      "status": "BYTE_IDENTICAL_ARCHIVED",
+      "source_commit": "14b0c36832a5ed1a3e19a85e4ad3658533d11367",
+      "url": "https://github.com/juv4uk/sens/blob/main/docs/research/archive/early-lisp-graph/reports/2017-falsification-ledger-report.uk.md"
+    },
+    {
+      "key": "2017-falsification-ledger-run.txt",
+      "original_path": "docs/research/2017-falsification-ledger-run.txt",
+      "archive_path": "docs/research/archive/early-lisp-graph/runs/2017-falsification-ledger-run.txt",
+      "blob_sha": "c209a6f940922b1680c6cb939d65610e38fa571d",
+      "bytes": 789,
+      "kind": "run-output",
+      "status": "BYTE_IDENTICAL_ARCHIVED",
+      "source_commit": "14b0c36832a5ed1a3e19a85e4ad3658533d11367",
+      "url": "https://github.com/juv4uk/sens/blob/main/docs/research/archive/early-lisp-graph/runs/2017-falsification-ledger-run.txt"
+    },
+    {
+      "key": "2019-bija3-pressure-report.en.md",
+      "original_path": "docs/research/2019-bija3-pressure-report.md",
+      "archive_path": "docs/research/archive/early-lisp-graph/reports/2019-bija3-pressure-report.en.md",
+      "blob_sha": "70ecc4c2c90bab845ab08df365157e2053e0d17f",
+      "bytes": 1730,
+      "kind": "report",
+      "status": "BYTE_IDENTICAL_ARCHIVED",
+      "source_commit": "14b0c36832a5ed1a3e19a85e4ad3658533d11367",
+      "url": "https://github.com/juv4uk/sens/blob/main/docs/research/archive/early-lisp-graph/reports/2019-bija3-pressure-report.en.md"
+    },
+    {
+      "key": "2019-bija3-pressure-report.uk.md",
+      "original_path": "docs/research/2019-bija3-pressure-report.uk.md",
+      "archive_path": "docs/research/archive/early-lisp-graph/reports/2019-bija3-pressure-report.uk.md",
+      "blob_sha": "b7238c0beb905374ae762c317b0923125076e903",
+      "bytes": 2003,
+      "kind": "report",
+      "status": "BYTE_IDENTICAL_ARCHIVED",
+      "source_commit": "14b0c36832a5ed1a3e19a85e4ad3658533d11367",
+      "url": "https://github.com/juv4uk/sens/blob/main/docs/research/archive/early-lisp-graph/reports/2019-bija3-pressure-report.uk.md"
+    }
+  ]
 }

@@ -3,6 +3,17 @@ name: SENS Archive Scanner
 on:
   push:
     branches: [main]
+  pull_request:
+    paths:
+      - 'docs/research/archive/early-lisp-graph/**'
+      - 'docs/research/early-lisp-graph-historical-evidence-20261009.uk.md'
+      - 'knowledge/early-lisp-graph-historical-evidence-v1.json'
+      - 'scripts/check-early-lisp-graph-archive.py'
+      - 'knowledge/d1-d9-foundation.json'
+      - 'knowledge/d10-v1-semantic-inventory.json'
+      - 'knowledge/d10-selection-transition-history.json'
+      - 'lib/domains/d3.lisp'
+      - '.github/workflows/archive-scanner.yml'
   schedule:
     - cron: "17 5 * * *"
   workflow_dispatch:
@@ -38,6 +49,16 @@ jobs:
           set -euo pipefail
           python3 -m py_compile scripts/archive_scanner.py
           python3 scripts/archive_scanner.py --self-test
+
+      - name: Verify early-Lisp graph archive provenance and authority boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/archive-scanner"
+          python3 -m py_compile scripts/check-early-lisp-graph-archive.py
+          python3 scripts/check-early-lisp-graph-archive.py --self-test \
+            | tee "$RUNNER_TEMP/archive-scanner/early-lisp-graph-archive.log"
+          cat "$RUNNER_TEMP/archive-scanner/early-lisp-graph-archive.log" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run read-only repository inventory
         shell: bash
