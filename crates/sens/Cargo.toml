@@ -65,3 +65,9 @@ serde_json = "1"
 name = "dot_bench"
 path = "examples/dot_bench.rs"
 test = false
+
+# Research-only Contract 13 exact-ratio storage/precision experiment.
+[[example]]
+name = "c13_adaptive_ratio_research"
+path = "examples/c13_adaptive_ratio_research.rs"
+test = false
