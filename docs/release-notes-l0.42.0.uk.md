@@ -40,8 +40,7 @@ SENS (СЕНС) — експериментальна двійкова мова, 
   `macos_arm64`.
 - `install.sh` — з релізу; **портативний веб-REPL** — один самодостатній `.html`,
   без встановлення.
-- `islands-manifest-v1.json` містить SHA-256 кожного активу;
-  `release-provenance.json` фіксує тег, commit і контракт.
+- `islands-manifest-v1.lisp` — S-expression manifest островів, який читає публічний SENS parser; у ньому зафіксовано SHA-256 зовнішніх активів.
 
 ## Чого цей реліз НЕ обіцяє
 
