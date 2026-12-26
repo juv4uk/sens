@@ -46,6 +46,8 @@ jobs:
         run: cargo check --locked --workspace
       - name: Зібрати REPL SENS
         run: cargo build --locked -p sens-cli --bin sens
+      - name: Перевірити SENS-reader островів і fail-closed схему manifest
+        run: cargo test --locked -p sens-cli --bin sens islands::manifest_tests -- --nocapture
       - name: Safety baseline — runtime witnesses
         run: cargo test --locked -p sens --lib --test safety_cost_baseline
       - name: Перевірити LSP framing bounds
