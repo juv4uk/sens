@@ -1,58 +1,27 @@
 #!/usr/bin/env bash
-# Гейт критерію 3 з #6383: скорочений набір доменів дає той самий потік тритів.
+# Критерій 3 з #6383: скорочений набір доменів мусить відтворити потік тритів
+# повного транслятора для всіх файлів, які обидва варіанти приймають.
 #
-# Критерій: «для програми, що вкладається в профіль, потік тритів побайтово той
-# самий, що з повним набором». Без нього нарощування доменів — не оптимізація,
-# а зміна поведінки.
+# Генерація subset є fail-closed shell/awk перетворенням translator.zig:
+# зберігаємо індекси D1–D11, замінюємо вилучені таблиці порожніми рядками,
+# додаємо явний пропуск порожньої таблиці в domainSurface.
+# Жодного Python-генератора або JSON-звіту.
 #
-# Метод: згенерувати копію translator.zig із вилученими таблицями
-# (scripts/translator_subset_check.py), зібрати обидва збирання, прогнати на
-# корпусі й порівняти хеші на файлах, які перекладають ОБИДВА.
+# Звіт класифікує:
+#   both        — файли, які обидва варіанти успішно переклали;
+#   mismatch    — різні SHA-256 серед both;
+#   only_full   — повний прийняв, subset відхилив (негативний контроль);
+#   out_of_profile == mismatch.
 #
-# Класифікація навмисно не спирається на DOMAIN-USAGE.tsv: файл належить до
-# профілю тоді й лише тоді, коли його фактично переклали обидва збирання.
-# Так перевірка не залежить від того, чи правильно порахований доменний набір.
-#
-# МЕЖА, ЯКУ ТРЕБА ЗНАТИ. «Розбіжностей немає» означає лише те, що їх немає на
-# файлах, які переклали ОБИДВА збирання. Програма ПОЗА профілем може бути
-# перекладена скороченим збиранням інакше — і це не помилка цього гейта, а
-# властивість скороченого збирання: воно не є fail-closed на чужому вході.
-# Виміряно: набір 1,2,3,4,7 перекладає 436 файлів, з них 3 — іншим потоком,
-# ніж повний набір. Тому гейт друкує out_of_profile=<n>, і його не можна
-# читати як «скорочене збирання безпечне на довільній програмі».
-# Вимога до нарощування доменів інша й сильніша: якщо домену не завантажено,
-# механізм мусить ВІДМОВИТИ, а не перекласти інакше.
-#
-# ДРУГА, ГОЛОВНІША УМОВА — негативний контроль: скорочене збирання мусить
-# відхилити хоча б один файл, який повне приймає. Інакше таблиці насправді не
-# вилучено, обидва збирання однакові за побудовою, і «хеші збігаються» нічого
-# не доводить. Це саме та помилка, якої не видно без явної перевірки.
-#
-# Використання:
-#   bash scripts/check-subset-equivalence.sh [домени]
-#   за замовчуванням домени = 2,3
-#
-# ЧАС. Збирання домінує: набір 2,3 — близько 3,5 хвилини на слабкому
-# x86_64 (виміряно). Чим більше доменів у наборі, тим довше: comptime-робота
-# росте з розміром таблиць (див. #6443 — comptime-розпакування коштує понад
-# 4,5 хв на таблицю). Тому практичний випадок для гейта — саме 2,3;
-# набір 1,2,3,4,5,6 у 250-секундний бюджет не вкладається (перевірено: код 124).
-#
-# Вироджений набір (усі 11 доменів) за побудовою не має негативного контролю —
-# скорочене збирання тотожне повному, only_full = 0, і гейт виходить з кодом 2.
-# Цей випадок НЕ проганявся: збирання з усіма таблицями перевищує бюджет часу.
-#
-# Код виходу:
-#   0 — еквівалентність підтверджена, негативний контроль спрацював
-#   1 — є розбіжність у хешах
-#   2 — помилка середовища або негативний контроль не спрацював
+# Межа: програма поза профілем може бути прийнята скороченим транслятором,
+# тому PASS не означає, що subset є fail-closed для довільного входу.
+
 set -euo pipefail
 
 root_dir="$(git rev-parse --show-toplevel)"
 cd "$root_dir"
 
 domains="${1:-2,3}"
-
 zig_bin="${ZIG:-zig}"
 if ! command -v "$zig_bin" >/dev/null 2>&1; then
   echo "SUBSET_EQUIVALENCE_NO_ZIG: не знайдено '$zig_bin' у PATH" >&2
@@ -60,21 +29,89 @@ if ! command -v "$zig_bin" >/dev/null 2>&1; then
 fi
 
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
-
-# Генератор пише translator_subset.zig у поточний каталог.
-cp translator.zig "$work/translator.zig.orig"
-python3 scripts/translator_subset_check.py "$domains" >/dev/null
-mv translator_subset.zig "$work/translator_subset.zig"
-# Повертаємо робоче дерево до початкового стану негайно: далі працюємо лише
-# з копіями в $work, щоб не залишити по собі згенерований файл.
-cp "$work/translator.zig.orig" translator.zig
-
-# Обидва збирання мусять відбуватися з кореня репозиторію: translator.zig
-# вбудовує lib/domains/*.lisp через @embedFile, а той шлях рахується від
-# каталогу файлу. Копія в $work не збереться — перевірено.
-cp "$work/translator_subset.zig" translator_subset_build.zig
 trap 'rm -rf "$work"; rm -f "$root_dir/translator_subset_build.zig"' EXIT
+
+# Створюємо окрему копію таблиць: позиції D2/D7 залишаються сталими.
+awk -v requested="$domains" '
+BEGIN {
+  count = split(requested, parts, ",")
+  for (i = 1; i <= count; i++) {
+    if (parts[i] !~ /^[0-9]+$/ || parts[i] < 1 || parts[i] > 11) {
+      print "SUBSET_EQUIVALENCE_INVALID_DOMAIN: " parts[i] > "/dev/stderr"
+      exit 2
+    }
+    keep[parts[i] + 0] = 1
+  }
+}
+{
+  if (!inside_array && $0 == "const domain_tables = [_][]const u8{") {
+    arrays++
+    if (arrays != 1) {
+      print "SUBSET_EQUIVALENCE_DUPLICATE_DOMAIN_ARRAY" > "/dev/stderr"
+      exit 2
+    }
+    print
+    for (domain = 1; domain <= 11; domain++) {
+      if (keep[domain]) {
+        printf "    @embedFile(\"lib/domains/d%d.lisp\"),\n", domain
+      } else {
+        print "    \"\","
+      }
+    }
+    inside_array = 1
+    next
+  }
+  if (inside_array) {
+    if ($0 == "};") {
+      print
+      inside_array = 0
+      array_done = 1
+    }
+    next
+  }
+
+  if (index($0, "    for (domain_tables, 0..) |table, domain_index| {") > 0) {
+    loop_count++
+    if (loop_count != 1) {
+      print "SUBSET_EQUIVALENCE_DUPLICATE_DOMAIN_SURFACE_LOOP" > "/dev/stderr"
+      exit 2
+    }
+    in_domain_loop = 1
+    print
+    next
+  }
+
+  if (in_domain_loop && !guard_inserted) {
+    print
+    if (index($0, "continue;") > 0) {
+      print "        if (table.len == 0) continue;"
+      guard_inserted = 1
+    }
+    next
+  }
+
+  print
+}
+END {
+  if (!array_done || inside_array) {
+    print "SUBSET_EQUIVALENCE_DOMAIN_ARRAY_NOT_FOUND_OR_UNTERMINATED" > "/dev/stderr"
+    exit 2
+  }
+  if (loop_count != 1 || !guard_inserted) {
+    print "SUBSET_EQUIVALENCE_DOMAIN_SURFACE_GUARD_INSERTION_FAILED" > "/dev/stderr"
+    exit 2
+  }
+}
+' translator.zig > "$work/translator_subset.zig"
+
+if [[ "$(grep -Fxc '        if (table.len == 0) continue;' "$work/translator_subset.zig")" -ne 1 ]]; then
+  echo "SUBSET_EQUIVALENCE_GUARD_COUNT_INVALID" >&2
+  exit 2
+fi
+
+# Збирання обох варіантів іде з кореня, бо @embedFile шляхи рахуються від
+# translator source. Файл subset тимчасово стоїть поруч, але trap його прибере.
+cp "$work/translator_subset.zig" translator_subset_build.zig
 
 "$zig_bin" build-exe --dep translator \
   -Mroot=scripts/translator_golden_tool.zig \
@@ -92,65 +129,67 @@ if [[ ! -s "$work/corpus.txt" ]]; then
   exit 2
 fi
 
+# Шляхи в цьому корпусі не містять пробілів; map зберігає точну пару SHA/path.
 # shellcheck disable=SC2046
 "$work/full" $(cat "$work/corpus.txt") > "$work/full.tsv" 2>&1 || true
 # shellcheck disable=SC2046
 "$work/subset" $(cat "$work/corpus.txt") > "$work/subset.tsv" 2>&1 || true
 
-report="$work/report.txt"
-python3 - "$work/full.tsv" "$work/subset.tsv" > "$report" <<'PY'
-import sys
+declare -A full_hash=()
+declare -A subset_hash=()
 
-def load(path):
-    rows = {}
-    for line in open(path, encoding="utf-8"):
-        parts = line.rstrip("\n").split("\t")
-        if len(parts) == 2:
-            rows[parts[1]] = parts[0]
-    return rows
+load_results() {
+  local file="$1" destination="$2" value path extra
+  declare -n target="$destination"
+  while IFS=$'\t' read -r value path extra; do
+    [[ -n "$path" ]] || continue
+    if [[ -n "${target[$path]+present}" ]]; then
+      echo "SUBSET_EQUIVALENCE_DUPLICATE_RESULT path=$path file=$file" >&2
+      return 2
+    fi
+    target["$path"]="$value"
+  done < "$file"
+}
 
-full = load(sys.argv[1])
-subset = load(sys.argv[2])
+load_results "$work/full.tsv" full_hash
+load_results "$work/subset.tsv" subset_hash
 
-both = [f for f in subset
-        if not subset[f].startswith("ERROR") and not full.get(f, "ERROR").startswith("ERROR")]
-mismatch = [f for f in both if subset[f] != full[f]]
-only_full = [f for f in full
-             if not full[f].startswith("ERROR")
-             and (f not in subset or subset[f].startswith("ERROR"))]
+both=0
+mismatch=0
+only_full=0
+for path in "${!subset_hash[@]}"; do
+  subset_value="${subset_hash[$path]}"
+  full_value="${full_hash[$path]-ERROR:Missing}"
+  if [[ "$subset_value" == ERROR* || "$full_value" == ERROR* ]]; then
+    continue
+  fi
+  both=$((both + 1))
+  if [[ "$subset_value" != "$full_value" ]]; then
+    mismatch=$((mismatch + 1))
+    printf 'MISMATCH %s full=%s subset=%s\n' "$path" "$full_value" "$subset_value" >&2
+  fi
+done
+for path in "${!full_hash[@]}"; do
+  full_value="${full_hash[$path]}"
+  subset_value="${subset_hash[$path]-ERROR:Missing}"
+  if [[ "$full_value" != ERROR* && "$subset_value" == ERROR* ]]; then
+    only_full=$((only_full + 1))
+  fi
+done
 
-print(
-    f"both={len(both)} mismatch={len(mismatch)} only_full={len(only_full)} "
-    f"out_of_profile={len(mismatch)}"
-)
-for path in mismatch[:20]:
-    print(f"MISMATCH {path}")
-sys.exit(0)
-PY
+printf 'both=%s mismatch=%s only_full=%s out_of_profile=%s\n' "$both" "$mismatch" "$only_full" "$mismatch"
 
-read -r summary < "$report"
-both="$(printf '%s' "$summary" | sed -n 's/.*both=\([0-9]*\).*/\1/p')"
-mismatch="$(printf '%s' "$summary" | sed -n 's/.*mismatch=\([0-9]*\).*/\1/p')"
-only_full="$(printf '%s' "$summary" | sed -n 's/.*only_full=\([0-9]*\).*/\1/p')"
-
-if [[ "${mismatch:-1}" -ne 0 ]]; then
+if [[ "$mismatch" -ne 0 ]]; then
   echo "SUBSET_EQUIVALENCE_MISMATCH domains=$domains both=$both mismatch=$mismatch" >&2
-  grep '^MISMATCH ' "$report" | sed 's/^/  /' >&2
   exit 1
 fi
-
-if [[ "${both:-0}" -eq 0 ]]; then
+if [[ "$both" -eq 0 ]]; then
   echo "SUBSET_EQUIVALENCE_NO_PROFILE_FILES domains=$domains — жоден файл не переклали обидва збирання" >&2
   exit 2
 fi
-
-# Негативний контроль: вилучення таблиць мусить бути видимим.
-if [[ "${only_full:-0}" -eq 0 ]]; then
-  echo "SUBSET_EQUIVALENCE_NO_NEGATIVE_CONTROL domains=$domains — скорочене збирання не відхилило жодного файлу; таблиці, ймовірно, не вилучено" >&2
+if [[ "$only_full" -eq 0 ]]; then
+  echo "SUBSET_EQUIVALENCE_NO_NEGATIVE_CONTROL domains=$domains — скорочене збирання не відхилило жодного файла" >&2
   exit 2
 fi
 
-# out_of_profile дорівнює нулю за побудовою: гейт падає на будь-якій розбіжності.
-# Поле лишається в рядку, щоб формат не змінювався, коли з'явиться профільне
-# порівняння (див. межу в шапці скрипта).
 echo "SUBSET_EQUIVALENCE_OK domains=$domains both=$both mismatch=0 negative_control=$only_full"
