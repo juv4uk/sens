@@ -42,6 +42,12 @@ jobs:
         shell: bash
         run: python3 -m unittest discover -s benchmarks/language-energy-study -p 'test_windows_peak_rss.py' -v
 
+      # Ті самі проби, що й у ci.yml, але на всіх трьох ОС матриці:
+      # на Windows виконуються п'ять Win32-проб, на ubuntu/macos — POSIX-проба.
+      - name: Процес і пам'ять платформи (POSIX і Win32)
+        shell: bash
+        run: python3 -m unittest discover -s benchmarks/language-energy-study -p 'test_process_rss_platform.py' -v
+
       - name: Паритет на цій платформі
         shell: bash
         run: |
