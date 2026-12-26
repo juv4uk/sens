@@ -23,7 +23,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macOS — macos-15-intel, не macos-latest: з 21.12.2026 GitHub
+        # не дає arm64-раннера, і job скасовується після ~15 хв у черзі
+        # без жодного кроку (actions/runner-images#15291). Intel-раннер
+        # дає ту саму macOS-покриву.
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
