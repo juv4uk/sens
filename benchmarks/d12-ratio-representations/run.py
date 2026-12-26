@@ -47,7 +47,7 @@ def fixed_encode(n, d, k):
 def adaptive_encode(n, d):
     # 2-bit selector chooses one of 4 payload splits: 1+9, 3+7, 5+5, 7+3.
     for tag, k in enumerate((1, 3, 5, 7)):
-        payload = fixed_encode(n, d, k) if n < (1 << k) and d < (1 << (10-k)) else None
+        payload = ((n << (10-k)) | d) if n < (1 << k) and d < (1 << (10-k)) else None
         if payload is not None:
             return (tag << 10) | payload
     return None
@@ -115,7 +115,7 @@ def main():
     gamma=set()
     # Gamma is variable-length; leading zero padding is not part of the code.
     for length in range(2, WIDTH+1):
-        for code in range(1<<(length-1), 1<<length):
+        for code in range(0, 1<<length):
             pair=gamma_decode_pair(code,length)
             if pair and pair[0]>0 and pair[1]>0 and gcd(*pair)==1:
                 gamma.add(pair)
