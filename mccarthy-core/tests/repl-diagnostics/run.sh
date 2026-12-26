@@ -9,15 +9,18 @@ set -euo pipefail
 cd "$(dirname "$0")"
 REPO_ROOT="$(cd ../.. && pwd)"
 
-bash "$REPO_ROOT/linux/build.sh" "$REPO_ROOT/mccarthy-kernel"
+kernel="${KERNEL:-$REPO_ROOT/mccarthy-kernel}"
+if [[ -z "${KERNEL:-}" ]]; then
+  bash "$REPO_ROOT/linux/build.sh" "$kernel"
+fi
 
 pass=0
 fail=0
 for fixture in *.lisp; do
   base="${fixture%.lisp}"
   fixture_abs="$(pwd)/$fixture"
-  actual_stdout="$(cd "$REPO_ROOT" && "$REPO_ROOT/mccarthy-kernel" "$fixture_abs" 2>/dev/null)"
-  actual_stderr="$(cd "$REPO_ROOT" && "$REPO_ROOT/mccarthy-kernel" "$fixture_abs" 2>&1 1>/dev/null)"
+  actual_stdout="$(cd "$REPO_ROOT" && "$kernel" "$fixture_abs" 2>/dev/null)"
+  actual_stderr="$(cd "$REPO_ROOT" && "$kernel" "$fixture_abs" 2>&1 1>/dev/null)"
   expected_stdout="$(cat "${base}.expected")"
   expected_stderr="$(cat "${base}.expected-stderr")"
   if [[ "$actual_stdout" == "$expected_stdout" && "$actual_stderr" == "$expected_stderr" ]]; then

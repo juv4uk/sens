@@ -8,12 +8,15 @@ repo_root="$(cd ../.. && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 
-bash "$repo_root/linux/build.sh" "$repo_root/mccarthy-kernel"
+kernel="${KERNEL:-$repo_root/mccarthy-kernel}"
+if [[ -z "${KERNEL:-}" ]]; then
+  bash "$repo_root/linux/build.sh" "$kernel"
+fi
 
 run_and_check() {
   local fixture="$1" expected="$2" evaluated_expected="$3" label="$4"
   local result
-  result="$(cd "$repo_root" && "$repo_root/mccarthy-kernel" "$test_dir/$fixture")"
+  result="$(cd "$repo_root" && "$kernel" "$test_dir/$fixture")"
   if [[ "$result" != "$(cat "$expected")" ]]; then
     printf 'FAIL %s substitution expected=[%s] actual=[%s]\n' \
       "$label" "$(cat "$expected")" "$result" >&2
@@ -21,7 +24,7 @@ run_and_check() {
   fi
   printf '%s\n' "$result" > "$tmp/$label-evaluation.lisp"
   local evaluated
-  evaluated="$(cd "$repo_root" && "$repo_root/mccarthy-kernel" "$tmp/$label-evaluation.lisp")"
+  evaluated="$(cd "$repo_root" && "$kernel" "$tmp/$label-evaluation.lisp")"
   if [[ "$evaluated" != "$(cat "$evaluated_expected")" ]]; then
     printf 'FAIL %s evaluation expected=[%s] actual=[%s]\n' \
       "$label" "$(cat "$evaluated_expected")" "$evaluated" >&2
