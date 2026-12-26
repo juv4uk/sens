@@ -15,34 +15,26 @@ struct Manifest {
     islands: Vec<Island>,
 }
 
-#[derive(Deserialize)]
+
 struct Profile {
     key: String,
     islands: Vec<String>,
 }
 
-#[derive(Deserialize)]
+
 struct Island {
-    #[serde(default)]
     key: String,
-    #[serde(default)]
     runtime_version: String,
-    #[serde(default)]
     abi_compatibility: String,
-    #[serde(default)]
     install_key: String,
-    #[serde(default)]
     license: String,
-    #[serde(default)]
     #[allow(dead_code)]
     license_acceptance_required: bool,
-    #[serde(default)]
     provenance: String,
-    #[serde(default)]
     platforms: Vec<PlatformEntry>,
 }
 
-#[derive(Deserialize)]
+
 struct PlatformEntry {
     target: String,
     provider: String,
@@ -55,9 +47,7 @@ struct PlatformEntry {
     entrypoint: Option<String>,
     reason: Option<String>,
     artifact: Option<String>,
-    #[serde(default)]
     installer_args: Vec<String>,
-    #[serde(default)]
     probe: Vec<String>,
     probe_expect: Option<String>,
 }
