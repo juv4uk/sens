@@ -20,6 +20,27 @@ enum {
 };
 
 uint32_t sens_embed_abi_version(void);
+
+/*
+ * Ownership and thread-affinity contract:
+ * - Every non-NULL session returned by sens_embed_session_new has one owner
+ *   and must be passed to sens_embed_session_free exactly once.
+ * - Calls using one session must stay on the thread that owns that session;
+ *   a session is not safe for concurrent calls.
+ * - A callback must not re-enter sens_embed_* for the same session; the
+ *   evaluator owns that session mutably while the callback is running.
+ * - Every non-NULL string returned by sens_embed_eval or through out_error
+ *   must be released exactly once with sens_embed_free_string.
+ * - A successful sens_embed_eval_binary call transfers ownership of
+ *   (*out_bytes, *out_len) to the caller; release that exact pair once with
+ *   sens_embed_free_bits. Do not free these pointers with another allocator.
+ * - Callback function and context pointers registered on a session must
+ *   remain valid until the session is freed.
+ *
+ * Passing a pointer from a different allocator, freeing the same allocation
+ * twice, using a session after free, or concurrent access to one session is
+ * outside this ABI contract and is undefined behavior.
+ */
 SensEmbedSession *sens_embed_session_new(void);
 int32_t sens_embed_bind_host_handle(
     SensEmbedSession *session,

@@ -83,10 +83,13 @@ fn render_uk(value: &Value) -> String {
         Value::Builtin(builtin) => {
             format!("#<вбудована {}>", uk_operation_name(builtin.name))
         }
-        Value::HostHandle { kind, .. } => match kind.as_ref() {
-            "tcp-connection" => "<tcp-з'єднання>".to_string(),
-            "tcp-listener" => "<tcp-слухач>".to_string(),
-            _ => format!("#<host-об'єкт {kind}>"),
+        Value::HostHandle(_) => {
+            let (kind, _) = value.as_host_handle().expect("host-handle variant has an identity");
+            match kind {
+                "tcp-connection" => "<tcp-з'єднання>".to_string(),
+                "tcp-listener" => "<tcp-слухач>".to_string(),
+                _ => format!("#<host-об'єкт {kind}>"),
+            }
         },
         Value::Vector(vector) => {
             let items = vector.iter().map(render_uk).collect::<Vec<_>>();
