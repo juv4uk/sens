@@ -30,11 +30,14 @@ mkdir -p "$EMPTY" "$D4_ONLY" "$D5_ONLY" "$D6_ONLY" "$D8_ONLY"
 
 run_and_compare() {
   local label="$1" tables="$2" source="$3" expected_file="$4"
-  local actual expected
-  actual="$(cd "$ROOT" && SENS_TABLES="$tables" timeout 15 "$kernel" "$source" 2>&1)" || {
-    echo "FAIL $label: kernel returned non-zero" >&2
+  local actual expected status
+  status=0
+  actual="$(cd "$ROOT" && SENS_TABLES="$tables" timeout 15 "$kernel" "$source" 2>&1)" || status=$?
+  if [[ "$status" -ne 0 ]]; then
+    echo "FAIL $label: kernel returned status $status" >&2
+    printf '%s\n' "$actual" >&2
     return 1
-  }
+  fi
   expected="$(cat "$expected_file")"
   if [[ "$actual" != "$expected" ]]; then
     echo "FAIL $label" >&2
