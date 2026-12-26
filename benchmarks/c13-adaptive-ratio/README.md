@@ -44,6 +44,83 @@ The runner includes exact checks for `+`, `-`, `*`, `/`, negative values,
 zero canonicalization, domain-rung boundaries, and a repeated arithmetic
 timing sample.
 
+## Measured results
+
+Successful hosted run: [GitHub Actions run #51976734582](https://github.com/juv4uk/sens/actions/runs/51976734582).
+The exact checkout was `2ee958fc3f4c93538c3c33970d05bee55bdf9bb3`,
+Rust 1.99.0, Zig 0.16.0, Ubuntu 24.04. The runner ended with
+`RESULT=PASS_ADAPTIVE_RATIO_ROUNDTRIP_AND_EXACT_RATIONAL_ORACLE`.
+
+### Exhaustive fixed 12-bit splits
+
+The count includes distinct reduced signed fractions, denominator positive,
+with `gcd(abs(n), d) = 1`; zero is represented only as `0/1`.
+
+| Fields | Distinct fractions |
+|---|---:|
+| `i1/u11` | 2048 |
+| `i2/u10` | **2559** |
+| `i3/u9` | 2473 |
+| `i4/u8` | 2507 |
+| `i5/u7` | 2453 |
+| `i6/u6` | 2491 |
+| `i7/u5` | 2475 |
+| `i8/u4` | 2397 |
+| `i9/u3` | 2383 |
+| `i10/u2` | 2219 |
+| `i11/u1` | 2048 |
+
+`i2/u10` represents 68 more distinct values than `i6/u6` in this
+capacity-count metric. That is not an overall win: its numerator is restricted
+to -2..1 while the denominator can reach 1023. It favours unit fractions and
+small numerators. The count is not a probability distribution over real
+program inputs.
+
+### Tagged adaptive layouts
+
+The runner exhaustively searched every subset of available split widths for
+the given number of tags, choosing the layout with the largest union of
+canonical fractions:
+
+| Tag overhead | Selected payload layouts | Distinct fractions |
+|---|---|---:|
+| 1 bit | `i2/u9 + i8/u3` | 2453 |
+| 2 bits | `i2/u8 + i4/u6 + i7/u3 + i9/u1` | 2007 |
+
+Both spend the tag inside the same 12-bit carrier. On this objective, neither
+tagged adaptive layout beats the best fixed split or the ratified `i6/u6`.
+The tag buys per-value layout choice, but its cost is real.
+
+### Variable-length exact code
+
+The signed gamma code zigzag-maps the numerator and gamma-codes the positive
+denominator. It is self-delimiting, but it is not a fixed 12-bit word.
+
+- 203 fractions from the `i6/u6` value universe fit within a 12-bit codeword
+  budget; their mean length is 10.729 bits.
+- Encoding the entire 2491-value `i6/u6` universe takes a mean of 18.385 bits
+  per value; the longest code is 24 bits.
+- `1/3` takes 6 bits under this signed code.
+
+So variable-length coding is useful for a sparse workload of small fractions,
+but is not denser over the complete fixed `i6/u6` universe.
+
+### Adaptive exact arithmetic
+
+The existing SENS `Rational` witness reports a 64-byte in-memory struct
+layout; that excludes heap payload. Its `BigInt` magnitudes keep values up to
+64 bits inline and use base-2^32 limbs beyond that.
+
+Two fractions with 131-bit numerators subtract and reduce exactly to `1/3`;
+the result's largest component is 2 bits. This demonstrates exact growth and
+shrink in the existing arbitrary-precision rational path. It does not prove
+that the D12 packed Core representation already behaves this way.
+
+The hosted arithmetic sample executed 32,000 exact `+ - * /` operations in
+0.033492 seconds (about 955,449 operations/second). This is one run on a hosted
+runner, not a statistical benchmark or a portable speed claim. Six exact
+arithmetic checks and eight domain-growth boundary checks passed.
+
 ## Important boundaries
 
 - The 2026-12-26 owner-directed amendment currently specifies packed D12 as
