@@ -26,29 +26,11 @@
                       (CONS
                         (APPEND (QUOTE (A B)) (QUOTE (C D)))
                         NIL)))))))))))
-(CONS
-  (BITS 3 4)
-  (CONS
-  (BITS 3 2)
-  (CONS
-  (BITS 0 4)
-  (CONS
-  (BITS 15 4)
-  (CONS
-  (BITS 1 4)
-  (CONS
-  (BITS 1 1)
-  (CONS
-  (BITS 1023 10)
-  (CONS
-  (BITS 16 4)
-  (CONS
-  (BITS -1 4)
-  (CONS
-  (BITS 3 0)
-  (CONS
-  (BITS (QUOTE A) 4)
-  (CONS
-  (BITS 3 (QUOTE A))
-  NIL))))))))))))
-)
+(LIST
+  (BITS 010)
+  (BITS 00101)
+  (BITS 111)
+  (BITS 0)
+  (BITS 1)
+  (PLUS 010 1)
+  (EQ (BITS 010) (BITS 10)))

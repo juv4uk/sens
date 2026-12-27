@@ -25,4 +25,28 @@ if [[ "$actual" != "$expected" ]]; then
   exit 1
 fi
 
-echo "УСПІХ: ядро Маккарті та точні двійкові списки D4"
+printf -v large_tail '1%.0s' {1..58689}
+large_word="00$large_tail"
+printf '(BITS %s)\n' "$large_word" > "$TMP/large-dim.lisp"
+cat "$ROOT/dim-4.lisp" "$TMP/large-dim.lisp" > "$TMP/large-dim-program.lisp"
+printf '%s\n' "$large_word" > "$TMP/large-dim.expected"
+(cd "$ROOT" && timeout 15 "$kernel" "$TMP/large-dim-program.lisp") > "$TMP/large-dim.actual"
+if ! cmp -s "$TMP/large-dim.expected" "$TMP/large-dim.actual"; then
+  echo "ПОМИЛКА: DIM не зберіг слово завширшки 58691 біт" >&2
+  exit 1
+fi
+
+invalid="$TMP/invalid-bits.lisp"
+cat "$ROOT/dim-4.lisp" > "$invalid"
+printf '\n(BITS 012)\n' >> "$invalid"
+if "$kernel" "$invalid" > "$TMP/invalid-bits.actual" 2>&1; then
+  echo "ПОМИЛКА: BITS прийняла недвійковий запис" >&2
+  exit 1
+fi
+if ! grep -q '^CONDITION kind=INVALID-BITS-FORM$' "$TMP/invalid-bits.actual"; then
+  echo "ПОМИЛКА: BITS не відхилила недвійковий запис належною умовою" >&2
+  cat "$TMP/invalid-bits.actual" >&2
+  exit 1
+fi
+
+echo "УСПІХ: читач DIM, включно зі словом 58691 біт і негативною перевіркою"

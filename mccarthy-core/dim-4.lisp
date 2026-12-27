@@ -125,65 +125,14 @@
             (APPEND (CDR X) Y)))))))
 
 ; ---------------------------------------------------------------------------
-; Двійкове подання доменних значень.
+; DIM — точне двійкове слово.
 ;
-; (BITS N W) створює точний список W бітів від старшого до молодшого.
-; W — ширина, уже задана доменом; у результаті зберігаються лише біти.
-; Наприклад: (BITS 3 4) => (0 0 1 1), (BITS 3 2) => (1 1).
-; Від'ємне число, непозитивна ширина або число, яке не вміщується у W,
-; відхиляються через NIL. Код не обрізається.
-;
-; BITS-FITS, BITS-LOW та BITS-REVERSE — внутрішні кроки побудови.
-; BITS не є вбудованою функцією історичного LISP 1.5 і не є реєстром SENS.
+; Читач ядра розпізнає форму (BITS <слово>) до десяткового parse_int:
+; аргумент читається як суцільна послідовність [01]+ і зберігається як
+; атом DIM. BITS — звичайна Lisp-функція тотожності над таким словом.
+; Початкові нулі й точна ширина зберігаються; список бітів не створюється.
 ; ---------------------------------------------------------------------------
 
-(DEFINE BITS-FITS
-  (LABEL BITS-FITS
-    (LAMBDA (N W)
-      (COND
-        ((EQ W 0)
-          (EQ N 0))
-        (T
-          (BITS-FITS
-            (QUOTIENT N 2)
-            (SUB1 W)))))))
-
-(DEFINE BITS-LOW
-  (LABEL BITS-LOW
-    (LAMBDA (N W)
-      (COND
-        ((EQ W 0) NIL)
-        (T
-          (CONS
-            (REMAINDER N 2)
-            (BITS-LOW
-              (QUOTIENT N 2)
-              (SUB1 W))))))))
-
-(DEFINE BITS-REVERSE
-  (LABEL BITS-REVERSE
-    (LAMBDA (X A)
-      (COND
-        ((EQ X NIL) A)
-        (T
-          (BITS-REVERSE
-            (CDR X)
-            (CONS (CAR X) A)))))))
-
 (DEFINE BITS
-  (LAMBDA (N W)
-    (COND
-      ((FIXP N)
-        (COND
-          ((FIXP W)
-            (COND
-              ((MINUSP N) NIL)
-              ((MINUSP W) NIL)
-              ((EQ W 0) NIL)
-              ((BITS-FITS N W)
-                (BITS-REVERSE
-                  (BITS-LOW N W)
-                  NIL))
-              (T NIL)))
-          (T NIL)))
-      (T NIL))))
+  (LAMBDA (WORD)
+    WORD))

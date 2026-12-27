@@ -23,6 +23,7 @@ msg_heap_exhausted:  .asciz "CONDITION kind=HEAP-EXHAUSTED\n"
 msg_symtab_full:     .asciz "CONDITION kind=SYMTAB-FULL\n"
 msg_strheap_full:    .asciz "CONDITION kind=STRHEAP-FULL\n"
 msg_token_too_long:  .asciz "CONDITION kind=TOKEN-TOO-LONG\n"
+msg_invalid_bits_form: .asciz "CONDITION kind=INVALID-BITS-FORM\n"
 msg_unexpected_eof:  .asciz "CONDITION kind=UNEXPECTED-EOF\n"
 msg_unexpected_close: .asciz "CONDITION kind=UNEXPECTED-CLOSE\n"
 msg_source_too_large: .asciz "CONDITION kind=SOURCE-TOO-LARGE\n"
@@ -61,6 +62,7 @@ fmt_condition_go_notfound:
 
 sym_NIL:    .asciz "NIL"
 sym_T:      .asciz "T"
+sym_BITS:   .asciz "BITS"
 
     .section .bss
 /* Розміри пам'яті (reconstruction-derived, під Intel Core i5-6400):
@@ -1832,8 +1834,15 @@ eval:
     jmp     .eval_done
 .not_fixnum:
     mov     %r12, %rdi
+    call    dim_width
+    test    %rax, %rax
+    jnz     .dim_self
+    mov     %r12, %rdi
     mov     %r13, %rsi
     call    assoc
+    jmp     .eval_done
+.dim_self:
+    mov     %r12, %rax
     jmp     .eval_done
 
 .not_atom:
@@ -3342,6 +3351,38 @@ strlen_z:
 .strlen_done:
     ret
 
+/* dim_width(rdi=value) -> exact width of an interned [01]+ DIM atom;
+ * zero for every other value. The text remains the canonical bit sequence. */
+dim_width:
+    mov     %rdi, %rax
+    and     $3, %rax
+    cmp     $1, %rax
+    jne     .dim_width_no
+    mov     %rdi, %rax
+    shr     $2, %rax
+    mov     symtab(,%rax,8), %rdi
+    xor     %rcx, %rcx
+.dim_width_loop:
+    movzbl  (%rdi,%rcx,1), %eax
+    test    %al, %al
+    jz      .dim_width_end
+    cmp     $'0', %al
+    je      .dim_width_next
+    cmp     $'1', %al
+    jne     .dim_width_no
+.dim_width_next:
+    inc     %rcx
+    jmp     .dim_width_loop
+.dim_width_end:
+    test    %rcx, %rcx
+    jz      .dim_width_no
+    mov     %rcx, %rax
+    ret
+.dim_width_no:
+    xor     %eax, %eax
+    ret
+
+
 /* intern(rdi=name, null-terminated) -> rax = tagged symbol value */
 intern:
     push    %r12
@@ -3422,6 +3463,8 @@ skip_ws:
     je      .skip_ws_adv
     cmp     $'\n', %al
     je      .skip_ws_adv
+    cmp     $'\r', %al
+    je      .skip_ws_adv
     jmp     .skip_ws_done
 .skip_ws_adv:
     inc     %rdi
@@ -3480,6 +3523,56 @@ read_atom:
     lea     tokbuf(%rip), %rdi
     call    intern
     ret
+
+/* read_binary_dim -> interned exact DIM atom from [01]+ at input_ptr.
+ * No decimal conversion, packed integer, width cap, or dropped zeroes. */
+read_binary_dim:
+    push    %rbx
+    push    %r12
+    push    %r13
+    call    skip_ws
+    mov     input_ptr(%rip), %r12
+    mov     %r12, %rsi
+.read_binary_dim_loop:
+    movzbl  (%rsi), %eax
+    cmp     $'0', %al
+    je      .read_binary_dim_digit
+    cmp     $'1', %al
+    je      .read_binary_dim_digit
+    test    %al, %al
+    jz      .read_binary_dim_end
+    cmp     $' ', %al
+    je      .read_binary_dim_end
+    cmp     $9, %al
+    je      .read_binary_dim_end
+    cmp     $10, %al
+    je      .read_binary_dim_end
+    cmp     $13, %al
+    je      .read_binary_dim_end
+    cmp     $')', %al
+    je      .read_binary_dim_end
+    jmp     .read_binary_dim_invalid
+.read_binary_dim_digit:
+    inc     %rsi
+    jmp     .read_binary_dim_loop
+.read_binary_dim_end:
+    cmp     %r12, %rsi
+    je      .read_binary_dim_invalid
+    mov     %rsi, %r13
+    movzbl  (%r13), %ebx
+    movb    $0, (%r13)
+    mov     %r12, %rdi
+    call    intern
+    movb    %bl, (%r13)
+    mov     %r13, input_ptr(%rip)
+    pop     %r13
+    pop     %r12
+    pop     %rbx
+    ret
+.read_binary_dim_invalid:
+    lea     msg_invalid_bits_form(%rip), %rdi
+    jmp     fatal_condition
+
 
 /* looks_sid8_spelling(rdi=text) -> rax=1 only for exact bare [01]{8}.
  * The complete 8-bit binary token space is reserved for function identity.
@@ -3674,6 +3767,8 @@ read_list:
 .read_list_elem:
     call    read_sexpr
     push    %rax                   /* car */
+    cmp     $BITS_SYM, %rax
+    je      .read_list_bits
     call    peek_dot
     test    %rax, %rax
     jz      .read_list_proper
@@ -3704,6 +3799,28 @@ read_list:
     pop     %rdi
     call    cons
     ret
+
+/* (BITS <word>) captures one source token before parse_int sees it,
+ * then builds the ordinary one-argument Lisp call (BITS DIM). */
+.read_list_bits:
+    call    read_binary_dim
+    push    %rax
+    call    skip_ws
+    mov     input_ptr(%rip), %rdi
+    cmpb    $')', (%rdi)
+    jne     .read_list_bits_invalid
+    inc     %rdi
+    mov     %rdi, input_ptr(%rip)
+    pop     %rsi
+    mov     $NIL_SYM, %rdi
+    call    cons
+    mov     %rax, %rsi
+    pop     %rdi
+    call    cons
+    ret
+.read_list_bits_invalid:
+    lea     msg_invalid_bits_form(%rip), %rdi
+    jmp     fatal_condition
 
 /* =================================================================
  * Printer
@@ -3889,6 +4006,7 @@ print_sexpr:
 .set REMFLAG_SYM,    225
 .set ARRAY_SYM,      229
 .set ARRAYOBJ_SYM,   233
+.set BITS_SYM,       237
 
     .text
 
@@ -4024,6 +4142,8 @@ main:
     lea     sym_ARRAY(%rip), %rdi
     call    intern
     lea     sym_ARRAYOBJ(%rip), %rdi
+    call    intern
+    lea     sym_BITS(%rip), %rdi
     call    intern
 
     movq    $NIL_SYM, global_env(%rip)
