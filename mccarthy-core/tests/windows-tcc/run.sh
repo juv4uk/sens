@@ -48,6 +48,15 @@ for name in "${suites[@]}"; do
 done
 
 echo
+echo "=== Окрема збірка насіння Маккарті для Windows x64 ==="
+if bash "$ROOT/tests/seed-machine/run-windows.sh"; then
+  passed=$((passed + 1))
+else
+  echo "ПОМИЛКА: автономне насіння Маккарті (Windows x64)"
+  failed=$((failed + 1))
+fi
+
+echo
 echo "Наборів TCC для Windows: $passed успішно, помилок $failed"
 echo "Пропущено: historical-reclamation (варіант Linux з обмеженням купи), closeout (апаратна перевірка на машині власника), isa-baseline (Linux/QEMU)"
 [[ "$failed" -eq 0 ]]
