@@ -36,6 +36,15 @@ if ! cmp -s "$TMP/large-dim.expected" "$TMP/large-dim.actual"; then
   exit 1
 fi
 
+/* No extension: this file takes the D3/T5M reader path. */
+printf '%s' "$large_word" > "$TMP/dim58691"
+printf '%s\n' "$large_word" > "$TMP/dim58691.expected"
+(cd "$ROOT" && timeout 15 "$kernel" "$TMP/dim58691") > "$TMP/dim58691.actual"
+if ! cmp -s "$TMP/dim58691.expected" "$TMP/dim58691.actual"; then
+  echo "ПОМИЛКА: читач D3/T5M не зберіг DIM-слово завширшки 58691 біт" >&2
+  exit 1
+fi
+
 invalid="$TMP/invalid-bits.lisp"
 cat "$ROOT/dim-4.lisp" > "$invalid"
 printf '\n(BITS 012)\n' >> "$invalid"

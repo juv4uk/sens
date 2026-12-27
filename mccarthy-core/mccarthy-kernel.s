@@ -4311,9 +4311,11 @@ main:
  * (Д4-Д10, файл dN-слова) або трапляється ім'я (Д4, Д5, Д6, Д8, Д11).
  * Слово як значення лишається словом; визначити приймає лише ім'я.
  * Ім'я -- список літер Д7. cons і reclaim -- ті самі, що в Маккарті.
- * Слово = ((ширина<<16 | біти) << 2) | 2; ширина слова -- до 10 біт.
+ * Короткі слова зберігаються в машинному носії; довші — як DIM-атоми
+ * з точним текстом у таблиці символів. Довжина не обмежена тегом.
  * ================================================================= */
-/* Слово = ширина<<16 | біти; значення слова = (слово << 2) | 2. */
+/* Коротке слово: ((ширина<<16 | біти) << 2) | 2.
+ * Довге слово: DIM symbol (tag 01), точні біти зберігаються в рядку. */
 .set D2_PAD,    0x20000
 .set D2_CLOSE,  0x20001
 .set D2_OPEN,   0x20002
@@ -4332,7 +4334,7 @@ main:
 .set D4_LAMBDA, (0x40002 << 2) | 2
 .set D4_DEFINE, (0x40003 << 2) | 2
 .set D3_CLOSURE, (0xF0000 << 2) | 2 /* ширини 15 у словах нема */
-.set D3_MAX_WIDTH, 10              /* ширше слово sens не виконує */
+.set D3_INLINE_MAX_WIDTH, 10         /* лише межа компактного носія, не читача */
 .set D3_TBUF_SIZE, 1048576
 
     .section .bss
@@ -4393,16 +4395,22 @@ d3_m_test:      .asciz "Помилка типу: за-умовою очікує 
 
 /* ---------- читач ---------- */
 
-/* d3_token -> rax = ширина<<16 | біти; 0 на кінці джерела. */
+/* d3_token -> компактний код короткого слова, DIM-атом довгого слова,
+ * або D2 структурний маркер; 0 на кінці джерела. Довжина не обмежена. */
+
 d3_token:
+    push    %rbx
+    push    %r12
+    push    %r13
 .d3_t_ws:
     call    skip_ws
-    mov     input_ptr(%rip), %rsi
-    cmpb    $'\r', (%rsi)
+    mov     input_ptr(%rip), %r12
+    cmpb    $'\r', (%r12)
     jne     .d3_t_start
     incq    input_ptr(%rip)
     jmp     .d3_t_ws
 .d3_t_start:
+    mov     %r12, %rsi
     xor     %eax, %eax
     xor     %ecx, %ecx
 .d3_t_loop:
@@ -4423,18 +4431,39 @@ d3_token:
     je      .d3_t_end
     jmp     .d3_t_bad
 .d3_t_bit:
-    cmp     $D3_MAX_WIDTH, %ecx
-    jae     .d3_t_bad
+    cmp     $D3_INLINE_MAX_WIDTH, %ecx
+    jae     .d3_t_count_only
     shl     $1, %eax
     and     $1, %edx
     or      %edx, %eax
+.d3_t_count_only:
     inc     %ecx
     inc     %rsi
     jmp     .d3_t_loop
 .d3_t_end:
+    test    %ecx, %ecx
+    jz      .d3_t_eof
     mov     %rsi, input_ptr(%rip)
+    cmp     $D3_INLINE_MAX_WIDTH, %ecx
+    ja      .d3_t_dim
     shl     $16, %ecx
     or      %ecx, %eax
+    jmp     .d3_t_done
+.d3_t_dim:
+    mov     %rsi, %r13
+    movzbl  (%r13), %ebx
+    movb    $0, (%r13)
+    mov     %r12, %rdi
+    call    intern
+    movb    %bl, (%r13)
+    mov     %r13, input_ptr(%rip)
+    jmp     .d3_t_done
+.d3_t_eof:
+    xor     %eax, %eax
+.d3_t_done:
+    pop     %r13
+    pop     %r12
+    pop     %rbx
     ret
 .d3_t_bad:
     lea     d3_m_word(%rip), %rdi
@@ -4449,6 +4478,10 @@ d3_form:
     test    %rdi, %rdi
     jz      .d3_f_bad
     mov     %rdi, %rax
+    and     $3, %rax
+    cmp     $1, %rax
+    je      .d3_f_dim
+    mov     %rdi, %rax
     shr     $16, %rax
     cmp     $2, %rax
     je      .d3_f_bad
@@ -4457,6 +4490,9 @@ d3_form:
     mov     %rdi, %rax
     shl     $2, %rax
     or      $2, %rax
+    ret
+.d3_f_dim:
+    mov     %rdi, %rax
     ret
 .d3_f_nil:
     mov     $NIL_SYM, %rax
@@ -4580,21 +4616,30 @@ d3_push:
     ret
 
 /* d3_word_function(rdi=слово) -> rax: функція, яку кличуть цим словом.
- * Слово як значення лишається словом; таблиця його домену (Д4-Д10)
- * читається лише тоді, коли слово викликають, як у sens. */
+ * Ширина читається з компактного коду або тексту DIM-атома. Значення
+ * не обмежене шириною машинного носія; виклик потребує runtime-таблиці
+ * відповідного домену (нині D4..D11). */
 d3_word_function:
-    mov     %rdi, %rax
-    shr     $18, %rax
-    cmp     $4, %rax
-    jb      .d3_ap_bad
-    cmp     $D3_MAX_WIDTH, %rax
-    ja      .d3_ap_bad
-    cmp     $7, %rax               /* Д7 -- літери, таблиці нема */
-    je      .d3_ap_bad
     push    %r12
     push    %r13
     mov     %rdi, %r12
-    mov     %rax, %r13             /* ширина */
+    mov     %rdi, %rax
+    and     $3, %rax
+    cmp     $1, %rax
+    jne     .d3_wf_packed
+    call    dim_width
+    jmp     .d3_wf_width
+.d3_wf_packed:
+    mov     %r12, %rax
+    shr     $18, %rax
+.d3_wf_width:
+    cmp     $4, %rax
+    jb      .d3_ap_bad
+    cmp     $11, %rax               /* таблиці runtime зараз D4..D11 */
+    ja      .d3_ap_bad
+    cmp     $7, %rax                /* Д7 — літери, таблиці немає */
+    je      .d3_ap_bad
+    mov     %rax, %r13              /* точна ширина */
     mov     d3_global(%rip), %rsi
     call    d3_find
     test    %rdx, %rdx
@@ -4942,10 +4987,13 @@ d3_apply:
     je      .d3_ap_apply
     cmp     $D4_EVAL, %rdi
     je      .d3_ap_eval
-    mov     %rdi, %rax             /* інше слово: спершу його функція */
+    mov     %rdi, %rax             /* коротке або DIM-слово */
     and     $3, %rax
+    cmp     $1, %rax
+    je      .d3_ap_word
     cmp     $2, %rax
     jne     .d3_ap_bad
+.d3_ap_word:
     push    %rsi                   /* аргументи: на стеку їх бачить reclaim */
     call    d3_word_function
     pop     %rsi
@@ -5216,7 +5264,11 @@ d3_print:
     je      .d3_p_yes
     cmp     $D1_NO, %r12
     je      .d3_p_no
-    mov     %r12, %r13             /* слово як дане: друкуються його біти */
+    mov     %r12, %rax
+    and     $3, %rax
+    cmp     $1, %rax
+    je      .d3_p_dim
+    mov     %r12, %r13             /* компактне слово: друкуються його біти */
     shr     $18, %r13              /* ширина */
 .d3_p_bit:
     test    %r13, %r13
@@ -5231,6 +5283,14 @@ d3_print:
     lea     d3_fmt_c(%rip), %rdi
     call    d3_emit
     jmp     .d3_p_bit
+.d3_p_dim:
+    mov     %r12, %rax
+    shr     $2, %rax
+    mov     symtab(,%rax,8), %rsi
+    lea     d3_fmt_s(%rip), %rdi
+    call    d3_emit
+    jmp     .d3_p_end
+
 .d3_p_nil:
     lea     d3_fmt_s(%rip), %rdi
     lea     d3_s_nil(%rip), %rsi
