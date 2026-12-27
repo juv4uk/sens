@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Proves per-domain definition ownership and lazy loading in the McCarthy core.
-# Extensionless inputs select the D3 binary-word path in this kernel.
-# D1-D3 must work with no domain tables; a D4 call must load its own D4 table.
-# A D4-only directory must be sufficient even though D5-D11 are absent.
+# Доводить належність означень своїм доменам і відкладене підключення в ядрі Маккарті.
+# Вхідні файли без розширення використовують шлях двійкових слів D3.
+# D1–D3 мають працювати без таблиць доменів; виклик D4 мусить завантажити власну таблицю D4.
+# Для D4 має вистачати лише його теки, навіть коли D5–D11 відсутні.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -17,7 +17,7 @@ if [[ -z "$kernel" ]]; then
   bash "$ROOT/linux/build.sh" "$kernel"
 fi
 if [[ ! -f "$kernel" ]]; then
-  echo "ERROR: kernel executable not found: $kernel" >&2
+  echo "ПОМИЛКА: виконуваний файл ядра не знайдено: $kernel" >&2
   exit 2
 fi
 
@@ -40,25 +40,25 @@ run_and_compare() {
   status=0
   actual="$(cd "$ROOT" && SENS_TABLES="$tables" timeout 15 "$kernel" "$source" 2>&1)" || status=$?
   if [[ "$status" -ne 0 ]]; then
-    echo "FAIL $label: kernel returned status $status" >&2
+    echo "ПОМИЛКА $label: ядро повернуло код $status" >&2
     printf '%s\n' "$actual" >&2
     return 1
   fi
   expected="$(cat "$expected_file")"
   if [[ "$actual" != "$expected" ]]; then
-    echo "FAIL $label" >&2
-    printf 'expected: [%s]\nactual:   [%s]\n' "$expected" "$actual" >&2
+    echo "ПОМИЛКА $label" >&2
+    printf 'очікувалося: [%s]\nотримано:    [%s]\n' "$expected" "$actual" >&2
     return 1
   fi
-  echo "PASS $label"
+  echo "УСПІХ: $label"
 }
 
-# The bootstrap nucleus must not open any domain table for a D1-D3 program.
-run_and_compare "D1-D3 execute with no domain tables" "$EMPTY" \
+# Початкове ядро не повинне відкривати жодної таблиці доменів для програми D1–D3.
+run_and_compare "D1–D3 працюють без таблиць доменів" "$EMPTY" \
   "$TEST_DIR/d1-d3-no-tables" "$TEST_DIR/d1-d3-no-tables.expected"
 
-# D4:1001 is a table-defined selector. With no D4 table, the kernel must
-# fail at the requested domain boundary, not silently substitute another body.
+# D4:1001 — селектор із таблиці. Без таблиці D4 ядро мусить
+# зупинитися на межі запитаного домену, а не підставляти інше означення.
 set +e
 missing_output="$(cd "$ROOT" && SENS_TABLES="$EMPTY" timeout 15 "$kernel" \
   "$TEST_DIR/d4-cadr" 2>&1)"
@@ -66,29 +66,29 @@ missing_status=$?
 set -e
 if [[ "$missing_status" -ne 3 ]] || \
    [[ "$missing_output" != *"Д3: таблиця домену не відкривається"* ]]; then
-  echo "FAIL missing requested D4 table: status=$missing_status" >&2
+  echo "ПОМИЛКА: немає запитаної таблиці D4; код=$missing_status" >&2
   printf '%s\n' "$missing_output" >&2
   exit 1
 fi
-echo "PASS missing requested D4 table fails explicitly"
+echo "УСПІХ: відсутність запитаної таблиці D4 виявлено явно"
 
-# Supply only the D4 definition table and its word index. No D5-D11 files
-# are present: this call must obtain cadr from D4's own table.
+# Подаємо лише таблицю означень D4 та її індекс слів. Файлів D5–D11
+# немає: цей виклик мусить отримати cadr із власної таблиці D4.
 cp "$ROOT/domains/d4" "$D4_ONLY/d4"
 cp "$ROOT/domains/d4-слова" "$D4_ONLY/d4-слова"
 
-run_and_compare "D4 definition executes with only D4 table present" "$D4_ONLY" \
+run_and_compare "означення D4 виконується лише з таблицею D4" "$D4_ONLY" \
   "$TEST_DIR/d4-cadr" "$TEST_DIR/d4-cadr.expected"
 
-# Two calls in one process exercise the loaded-domain cache: D4 is connected
-# on first use and the second call reuses it. d3_run evaluates both forms but,
-# by design, prints only the last top-level result.
-run_and_compare "second D4 call reuses the loaded definition" "$D4_ONLY" \
+# Два виклики в одному процесі перевіряють кеш завантажених доменів:
+# D4 підключається під час першого виклику, а другий використовує його з кешу.
+# d3_run обчислює обидві форми, але друкує лише останній результат верхнього рівня.
+run_and_compare "повторний виклик D4 використовує вже завантажене означення" "$D4_ONLY" \
   "$TEST_DIR/d4-cadr-repeat" "$TEST_DIR/d4-cadr-repeat.expected"
 
-# D5:01100 is the table-defined CDDAR selector (укр: решта-двох-перших).
-# Its body is composed only from D3 car/cdr operations, so a D5-only directory
-# proves that D5 can be loaded and executed without D4, D6, or later tables.
+# D5:01100 — селектор CDDAR, означений у таблиці (українська назва: решта-двох-перших).
+# Його тіло складене лише з операцій «перше» та «решта» домену D3, тому окрема тека D5
+# доводить, що D5 завантажується й виконується без D4, D6 та наступних таблиць.
 set +e
 missing_d5_output="$(cd "$ROOT" && SENS_TABLES="$EMPTY" timeout 15 "$kernel" \
   "$TEST_DIR/d5-cddar" 2>&1)"
@@ -96,23 +96,23 @@ missing_d5_status=$?
 set -e
 if [[ "$missing_d5_status" -ne 3 ]] || \
    [[ "$missing_d5_output" != *"Д3: таблиця домену не відкривається"* ]]; then
-  echo "FAIL missing requested D5 table: status=$missing_d5_status" >&2
+  echo "ПОМИЛКА: немає запитаної таблиці D5; код=$missing_d5_status" >&2
   printf '%s\n' "$missing_d5_output" >&2
   exit 1
 fi
-echo "PASS missing requested D5 table fails explicitly"
+echo "УСПІХ: відсутність запитаної таблиці D5 виявлено явно"
 
 cp "$ROOT/domains/d5" "$D5_ONLY/d5"
 cp "$ROOT/domains/d5-слова" "$D5_ONLY/d5-слова"
 
-run_and_compare "D5 definition executes with only D5 table present" "$D5_ONLY" \
+run_and_compare "означення D5 виконується лише з таблицею D5" "$D5_ONLY" \
   "$TEST_DIR/d5-cddar" "$TEST_DIR/d5-cddar.expected"
 
-run_and_compare "second D5 call reuses the loaded definition" "$D5_ONLY" \
+run_and_compare "повторний виклик D5 використовує вже завантажене означення" "$D5_ONLY" \
   "$TEST_DIR/d5-cddar-repeat" "$TEST_DIR/d5-cddar-repeat.expected"
 
-# D6:011000 is the table-defined CDAAAR selector
-# (укр: решта-перше-перше-перше). Its body is also D3-only.
+# D6:011000 — селектор CDAAAR, означений у таблиці
+# (українська назва: решта-перше-перше-перше). Його тіло також використовує лише D3.
 set +e
 missing_d6_output="$(cd "$ROOT" && SENS_TABLES="$EMPTY" timeout 15 "$kernel" \
   "$TEST_DIR/d6-cdaaar" 2>&1)"
@@ -120,24 +120,24 @@ missing_d6_status=$?
 set -e
 if [[ "$missing_d6_status" -ne 3 ]] || \
    [[ "$missing_d6_output" != *"Д3: таблиця домену не відкривається"* ]]; then
-  echo "FAIL missing requested D6 table: status=$missing_d6_status" >&2
+  echo "ПОМИЛКА: немає запитаної таблиці D6; код=$missing_d6_status" >&2
   printf '%s\n' "$missing_d6_output" >&2
   exit 1
 fi
-echo "PASS missing requested D6 table fails explicitly"
+echo "УСПІХ: відсутність запитаної таблиці D6 виявлено явно"
 
 cp "$ROOT/domains/d6" "$D6_ONLY/d6"
 cp "$ROOT/domains/d6-слова" "$D6_ONLY/d6-слова"
 
-run_and_compare "D6 definition executes with only D6 table present" "$D6_ONLY" \
+run_and_compare "означення D6 виконується лише з таблицею D6" "$D6_ONLY" \
   "$TEST_DIR/d6-cdaaar" "$TEST_DIR/d6-cdaaar.expected"
 
-run_and_compare "second D6 call reuses the loaded definition" "$D6_ONLY" \
+run_and_compare "повторний виклик D6 використовує вже завантажене означення" "$D6_ONLY" \
   "$TEST_DIR/d6-cdaaar-repeat" "$TEST_DIR/d6-cdaaar-repeat.expected"
 
-# D8's CDAAAAAR selector is resolved through the name-search route.
-# Name lookup walks D4, D5, D6, then D8; supply the earlier tables so the
-# lookup can reach D8, but deliberately leave D8 absent for the negative case.
+# Селектор CDAAAAAR домену D8 знаходиться через пошук за назвою.
+# Пошук назви послідовно переглядає D4, D5, D6 і D8; додаємо попередні
+# таблиці, щоб пошук дійшов до D8, але для негативної перевірки не додаємо D8.
 for tables in "$D8_PREFIX" "$D8_SEARCH"; do
   cp "$ROOT/domains/d4" "$tables/d4"
   cp "$ROOT/domains/d4-слова" "$tables/d4-слова"
@@ -154,25 +154,25 @@ missing_d8_status=$?
 set -e
 if [[ "$missing_d8_status" -ne 3 ]] || \
    [[ "$missing_d8_output" != *"Д3: таблиця домену не відкривається"* ]]; then
-  echo "FAIL missing requested D8 table after D4-D6 name search: status=$missing_d8_status" >&2
+  echo "ПОМИЛКА: таблиці D8 немає після пошуку в D4–D6; код=$missing_d8_status" >&2
   printf '%s\n' "$missing_d8_output" >&2
   exit 1
 fi
-echo "PASS missing requested D8 table fails after D4-D6 name search"
+echo "УСПІХ: відсутність таблиці D8 виявлено після пошуку в D4–D6"
 
 cp "$ROOT/domains/d8" "$D8_SEARCH/d8"
 cp "$ROOT/domains/d8-слова" "$D8_SEARCH/d8-слова"
 
-run_and_compare "D8 name resolves after D4-D6 search and executes from D8 table" "$D8_SEARCH" \
+run_and_compare "назву D8 знайдено після пошуку в D4–D6, означення виконано з таблиці D8" "$D8_SEARCH" \
   "$TEST_DIR/d8-name-cdaaaaar" "$TEST_DIR/d8-name-cdaaaaar.expected"
 
-run_and_compare "second D8 name call reuses the loaded definition" "$D8_SEARCH" \
+run_and_compare "повторний виклик D8 за назвою використовує вже завантажене означення" "$D8_SEARCH" \
   "$TEST_DIR/d8-name-cdaaaaar-repeat" "$TEST_DIR/d8-name-cdaaaaar-repeat.expected"
 
-# D8:01100000 is a derived selector identity, not a direct numeric call.
-# Its callable definition is resolved by the D7 name in d8-слова.
-# With both D8 files present, a numeric call must fail as unbound (not as a
-# missing-table error); this protects the name-only route from false promotion.
+# D8:01100000 — координата похідного селектора, а не пряме числове слово для виклику.
+# Викликуване означення знаходиться за назвою D7 в індексі d8-слова.
+# Коли обидва файли D8 наявні, числовий виклик мусить завершитися помилкою
+# невизначеного імені, а не відсутньої таблиці; це захищає маршрут за назвою.
 cp "$ROOT/domains/d8" "$D8_WORD_ONLY/d8"
 cp "$ROOT/domains/d8-слова" "$D8_WORD_ONLY/d8-слова"
 set +e
@@ -182,13 +182,13 @@ direct_d8_status=$?
 set -e
 if [[ "$direct_d8_status" -ne 3 ]] || \
    [[ "$direct_d8_output" != *"Помилка: ім'я або слово без означення"* ]]; then
-  echo "FAIL D8 derived selector must not be a direct numeric word: status=$direct_d8_status" >&2
+  echo "ПОМИЛКА: похідний селектор D8 не може бути прямим числовим словом; код=$direct_d8_status" >&2
   printf '%s\n' "$direct_d8_output" >&2
   exit 1
 fi
-echo "PASS D8 derived selector remains name-callable, not a direct numeric word"
+echo "УСПІХ: похідний селектор D8 викликається за назвою, а не числовим словом"
 
-# D9:011000000 is a numeric domain word in d9-слова; D9 word calls load D9 directly.
+# D9:011000000 — числове слово домену в індексі d9-слова; виклик слова завантажує D9 напряму.
 set +e
 missing_d9_output="$(cd "$ROOT" && SENS_TABLES="$EMPTY" timeout 15 "$kernel" \
   "$TEST_DIR/d9-cdaaaaaar" 2>&1)"
@@ -196,22 +196,22 @@ missing_d9_status=$?
 set -e
 if [[ "$missing_d9_status" -ne 3 ]] || \
    [[ "$missing_d9_output" != *"Д3: таблиця домену не відкривається"* ]]; then
-  echo "FAIL missing requested D9 table: status=$missing_d9_status" >&2
+  echo "ПОМИЛКА: немає запитаної таблиці D9; код=$missing_d9_status" >&2
   printf '%s\n' "$missing_d9_output" >&2
   exit 1
 fi
-echo "PASS missing requested D9 table fails explicitly"
+echo "УСПІХ: відсутність запитаної таблиці D9 виявлено явно"
 
 cp "$ROOT/domains/d9" "$D9_ONLY/d9"
 cp "$ROOT/domains/d9-слова" "$D9_ONLY/d9-слова"
 
-run_and_compare "D9 definition executes with only D9 table present" "$D9_ONLY" \
+run_and_compare "означення D9 виконується лише з таблицею D9" "$D9_ONLY" \
   "$TEST_DIR/d9-cdaaaaaar" "$TEST_DIR/d9-cdaaaaaar.expected"
 
-run_and_compare "second D9 word call reuses the loaded definition" "$D9_ONLY" \
+run_and_compare "повторний числовий виклик D9 використовує вже завантажене означення" "$D9_ONLY" \
   "$TEST_DIR/d9-cdaaaaaar-repeat" "$TEST_DIR/d9-cdaaaaaar-repeat.expected"
 
-# D10:0110000000 is a numeric domain word in d10-слова; D10 loads independently.
+# D10:0110000000 — числове слово домену в індексі d10-слова; D10 завантажується незалежно.
 set +e
 missing_d10_output="$(cd "$ROOT" && SENS_TABLES="$EMPTY" timeout 15 "$kernel" \
   "$TEST_DIR/d10-cdaaaaaaar" 2>&1)"
@@ -219,22 +219,22 @@ missing_d10_status=$?
 set -e
 if [[ "$missing_d10_status" -ne 3 ]] || \
    [[ "$missing_d10_output" != *"Д3: таблиця домену не відкривається"* ]]; then
-  echo "FAIL missing requested D10 table: status=$missing_d10_status" >&2
+  echo "ПОМИЛКА: немає запитаної таблиці D10; код=$missing_d10_status" >&2
   printf '%s\n' "$missing_d10_output" >&2
   exit 1
 fi
-echo "PASS missing requested D10 table fails explicitly"
+echo "УСПІХ: відсутність запитаної таблиці D10 виявлено явно"
 
 cp "$ROOT/domains/d10" "$D10_ONLY/d10"
 cp "$ROOT/domains/d10-слова" "$D10_ONLY/d10-слова"
 
-run_and_compare "D10 definition executes with only D10 table present" "$D10_ONLY" \
+run_and_compare "означення D10 виконується лише з таблицею D10" "$D10_ONLY" \
   "$TEST_DIR/d10-cdaaaaaaar" "$TEST_DIR/d10-cdaaaaaaar.expected"
 
-run_and_compare "second D10 word call reuses the loaded definition" "$D10_ONLY" \
+run_and_compare "повторний числовий виклик D10 використовує вже завантажене означення" "$D10_ONLY" \
   "$TEST_DIR/d10-cdaaaaaaar-repeat" "$TEST_DIR/d10-cdaaaaaaar-repeat.expected"
 
-# D11 has no separate word-index file: name lookup reaches it after D4/D5/D6/D8.
+# D11 не має окремого індексу слів: пошук за назвою доходить до нього після D4/D5/D6/D8.
 for tables in "$D11_PREFIX" "$D11_SEARCH"; do
   cp "$ROOT/domains/d4" "$tables/d4"
   cp "$ROOT/domains/d4-слова" "$tables/d4-слова"
@@ -253,18 +253,18 @@ missing_d11_status=$?
 set -e
 if [[ "$missing_d11_status" -ne 3 ]] || \
    [[ "$missing_d11_output" != *"Д3: таблиця домену не відкривається"* ]]; then
-  echo "FAIL missing requested D11 table after D4-D6-D8 name search: status=$missing_d11_status" >&2
+  echo "ПОМИЛКА: таблиці D11 немає після пошуку в D4–D6–D8; код=$missing_d11_status" >&2
   printf '%s\n' "$missing_d11_output" >&2
   exit 1
 fi
-echo "PASS missing requested D11 table fails after D4-D6-D8 name search"
+echo "УСПІХ: відсутність таблиці D11 виявлено після пошуку в D4–D6–D8"
 
 cp "$ROOT/domains/d11" "$D11_SEARCH/d11"
 
-run_and_compare "D11 name resolves after D4-D6-D8 search and executes from D11 table" "$D11_SEARCH" \
+run_and_compare "назву D11 знайдено після пошуку в D4–D6–D8, означення виконано з таблиці D11" "$D11_SEARCH" \
   "$TEST_DIR/d11-name-cdaaaaaaaar" "$TEST_DIR/d11-name-cdaaaaaaaar.expected"
 
-run_and_compare "second D11 name call reuses the loaded definition" "$D11_SEARCH" \
+run_and_compare "повторний виклик D11 за назвою використовує вже завантажене означення" "$D11_SEARCH" \
   "$TEST_DIR/d11-name-cdaaaaaaaar-repeat" "$TEST_DIR/d11-name-cdaaaaaaaar-repeat.expected"
 
-echo "Domain ladder lazy-load tests: 23 passed, 0 failed"
+echo "Перевірки відкладеного підключення доменів: успішно 23, помилок 0"
