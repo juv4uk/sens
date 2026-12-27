@@ -1,31 +1,26 @@
-/* Win64 межа для автономного насіння Маккарті.
- * Усередині seed лишається System V AMD64; тут лише точки входу та CRT-виклики.
+/* Win64 ↔ System V AMD64 перехідники автономного насіння Маккарті.
+ * Семантика evaluator залишається в одному модулі; тут лише межа ABI.
  */
     .text
 
-    .globl main
-main:
-    push    %rbp
+/* Win64 main calls into the System V seed entry. */
+    .globl call_seed_sysv
+call_seed_sysv:
     push    %rdi
     push    %rsi
-    and     $-16, %rsp
-    sub     $32, %rsp
-    mov     $65001, %ecx
-    call    SetConsoleOutputCP
+    sub     $40, %rsp
     call    seed_sysv_main
-    add     $32, %rsp
+    add     $40, %rsp
     pop     %rsi
     pop     %rdi
-    pop     %rbp
     ret
 
-/* System V printf(format, a, b, ...) -> Win64 printf. */
+/* System V printf(format, ...) -> Win64 w_printf(format, ...).
+ * Reserve 32-byte shadow space plus slots for arguments five and six.
+ */
     .globl k_printf
 k_printf:
-    push    %rbp
-    mov     %rsp, %rbp
-    and     $-16, %rsp
-    sub     $48, %rsp
+    sub     $56, %rsp
     mov     %r8,  32(%rsp)
     mov     %r9,  40(%rsp)
     mov     %rcx, %r9
@@ -33,25 +28,15 @@ k_printf:
     mov     %rsi, %rdx
     mov     %rdi, %rcx
     call    w_printf
-    leave
+    add     $56, %rsp
     ret
 
-/* Win64 CRT entry already receives arguments in the required registers. */
-    .globl w_printf
-w_printf:
-    jmp     printf
-
-/* System V exit(code) -> Win64 exit(code). */
+/* System V exit(code) -> Win64 w_exit(code). */
     .globl k_exit
 k_exit:
-    push    %rbp
-    mov     %rsp, %rbp
-    and     $-16, %rsp
-    sub     $32, %rsp
+    sub     $40, %rsp
     mov     %edi, %ecx
     call    w_exit
     ud2
 
-    .globl w_exit
-w_exit:
-    jmp     exit
+    .section .note.GNU-stack
