@@ -20,11 +20,14 @@
     .section .rodata
 fmt_result:
     .asciz "(%c . %c)\n"
+fmt_heap_oom:
+    .asciz "ПОМИЛКА: купу Маккарті вичерпано або її покажчик пошкоджено\n"
 
     .section .bss
     .align 16
 heap:
     .skip 16 * 4096          /* 4096 cons cells, bump-allocated */
+heap_end:
 heap_ptr:
     .skip 8
 
@@ -39,11 +42,28 @@ heap_ptr:
  * --------------------------------------------------------------- */
 cons:
     mov     heap_ptr(%rip), %rax
+    lea     heap(%rip), %rcx
+    cmp     %rcx, %rax
+    jb      .cons_oom
+    test    $15, %rax
+    jnz     .cons_oom
+    lea     16(%rax), %rdx
+    lea     heap_end(%rip), %rcx
+    cmp     %rcx, %rdx
+    ja      .cons_oom
     mov     %rdi, (%rax)
     mov     %rsi, 8(%rax)
-    lea     16(%rax), %rdx
     mov     %rdx, heap_ptr(%rip)
     ret
+
+.cons_oom:
+    sub     $8, %rsp
+    lea     fmt_heap_oom(%rip), %rdi
+    xor     %eax, %eax
+    call    printf
+    mov     $70, %edi
+    call    exit
+    ud2
 
 car:                            /* car(rdi=ptr) -> rax */
     mov     (%rdi), %rax
@@ -68,36 +88,46 @@ eq_prim:                        /* eq_prim(rdi=a, rsi=b) -> rax (1/0) */
  * cxr helpers -- pure composition of car/cdr
  * --------------------------------------------------------------- */
 cadr:                           /* car(cdr(rdi)) */
+    sub     $8, %rsp
     call    cdr
     mov     %rax, %rdi
+    add     $8, %rsp
     jmp     car
 
 caddr:                          /* car(cdr(cdr(rdi))) */
+    sub     $8, %rsp
     call    cdr
     mov     %rax, %rdi
     call    cdr
     mov     %rax, %rdi
+    add     $8, %rsp
     jmp     car
 
 caar:                           /* car(car(rdi)) */
+    sub     $8, %rsp
     call    car
     mov     %rax, %rdi
+    add     $8, %rsp
     jmp     car
 
 cadar:                          /* car(cdr(car(rdi))) */
+    sub     $8, %rsp
     call    car
     mov     %rax, %rdi
     call    cdr
     mov     %rax, %rdi
+    add     $8, %rsp
     jmp     car
 
 caddar:                         /* car(cdr(cdr(car(rdi)))) */
+    sub     $8, %rsp
     call    car
     mov     %rax, %rdi
     call    cdr
     mov     %rax, %rdi
     call    cdr
     mov     %rax, %rdi
+    add     $8, %rsp
     jmp     car
 
 /* ---------------------------------------------------------------
@@ -127,6 +157,7 @@ pair:
     push    %r12
     push    %r13
     push    %rbx
+    sub     $16, %rsp
     mov     %rdi, %r12
     mov     %rsi, %r13
     cmp     $1, %r12
@@ -139,7 +170,7 @@ pair:
     mov     %rbx, %rdi
     mov     %rax, %rsi
     call    cons                /* head = (car(x) . car(y)) */
-    push    %rax
+    mov     %rax, (%rsp)
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %r12
@@ -150,12 +181,13 @@ pair:
     mov     %r13, %rsi
     call    pair                /* tail = pair(cdr x, cdr y) */
     mov     %rax, %rsi
-    pop     %rdi                /* head */
+    mov     (%rsp), %rdi
     call    cons
     jmp     .pair_done
 .pair_nil:
     mov     $1, %rax
 .pair_done:
+    add     $16, %rsp
     pop     %rbx
     pop     %r13
     pop     %r12
@@ -167,25 +199,27 @@ pair:
 append:
     push    %r12
     push    %r13
+    sub     $24, %rsp
     mov     %rdi, %r12
     mov     %rsi, %r13
     cmp     $1, %r12
     je      .append_base
     mov     %r12, %rdi
     call    car
-    push    %rax
+    mov     %rax, (%rsp)
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    append
     mov     %rax, %rsi
-    pop     %rdi
+    mov     (%rsp), %rdi
     call    cons
     jmp     .append_done
 .append_base:
     mov     %r13, %rax
 .append_done:
+    add     $24, %rsp
     pop     %r13
     pop     %r12
     ret
@@ -196,6 +230,7 @@ append:
 evlis:
     push    %r12
     push    %r13
+    sub     $24, %rsp
     mov     %rdi, %r12
     mov     %rsi, %r13
     cmp     $1, %r12
@@ -205,19 +240,20 @@ evlis:
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
-    push    %rax
+    mov     %rax, (%rsp)
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    evlis
     mov     %rax, %rsi
-    pop     %rdi
+    mov     (%rsp), %rdi
     call    cons
     jmp     .evlis_done
 .evlis_base:
     mov     $1, %rax
 .evlis_done:
+    add     $24, %rsp
     pop     %r13
     pop     %r12
     ret
@@ -229,6 +265,7 @@ eval:
     push    %r12
     push    %r13
     push    %r14
+    sub     $16, %rsp
     mov     %rdi, %r12          /* e */
     mov     %rsi, %r13          /* a */
 
@@ -288,14 +325,14 @@ eval:
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
-    push    %rax
+    mov     %rax, (%rsp)
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
     mov     %rax, %rsi
-    pop     %rdi
+    mov     (%rsp), %rdi
     call    cons
     jmp     .eval_done
 
@@ -310,23 +347,24 @@ eval:
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    evlis               /* evaluated args */
-    push    %rax
+    mov     %rax, (%rsp)
     mov     %r12, %rdi
     call    cadar               /* parameter list */
     mov     %rax, %rdi
-    pop     %rsi
+    mov     (%rsp), %rsi
     call    pair                /* new bindings */
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    append               /* new environment */
-    push    %rax
+    mov     %rax, 8(%rsp)
     mov     %r12, %rdi
     call    caddar               /* lambda body */
     mov     %rax, %rdi
-    pop     %rsi
+    mov     8(%rsp), %rsi
     call    eval                 /* eval[body; new-env] */
 
 .eval_done:
+    add     $16, %rsp
     pop     %r14
     pop     %r13
     pop     %r12
@@ -353,21 +391,23 @@ print_sym:
  * print_pair(rdi=cons cell) -- prints "(car . cdr)\n" via printf
  * --------------------------------------------------------------- */
 print_pair:
-    push    %rbx                /* keeps 16-byte alignment for printf below */
+    push    %rbx
+    sub     $16, %rsp
     mov     %rdi, %rbx
     mov     (%rbx), %rdi
     call    print_sym
-    movzbl  %al, %edx            /* edx = car char, arg2 of "%c . %c" */
-    push    %rdx
+    movzbl  %al, %edx
+    mov     %edx, (%rsp)
     mov     8(%rbx), %rdi
     call    print_sym
-    movzbl  %al, %ecx            /* ecx = cdr char, arg3 */
-    pop     %rdx
+    movzbl  %al, %ecx
+    movzbl  (%rsp), %edx
     lea     fmt_result(%rip), %rdi
     mov     %edx, %esi
     mov     %ecx, %edx
     xor     %eax, %eax
     call    printf
+    add     $16, %rsp
     pop     %rbx
     ret
 
@@ -375,8 +415,28 @@ print_pair:
  * main -- build both traced expressions as real in-memory list
  * structure via cons, run them through eval, print the result.
  * ================================================================= */
+#ifdef MCCARTHY_TEST_HEAP_LIMIT
 main:
-    push    %rbx                /* entry rsp%16==8; this push -> 0, aligned for calls below */
+    push    %r12
+    mov     $4097, %r12d
+    lea     heap(%rip), %rax
+    mov     %rax, heap_ptr(%rip)
+.heap_limit_loop:
+    mov     $3, %rdi
+    mov     $1, %rsi
+    call    cons
+    dec     %r12d
+    jne     .heap_limit_loop
+    pop     %r12
+    xor     %eax, %eax
+    ret
+#else
+main:
+    push    %rbx
+    push    %r12
+    push    %r13
+    push    %r14
+    sub     $8, %rsp
 
     lea     heap(%rip), %rax    /* heap_ptr starts unset (.bss is zeroed) -- point it at heap */
     mov     %rax, heap_ptr(%rip)
@@ -462,8 +522,13 @@ main:
     mov     %rax, %rdi
     call    print_pair           /* prints "(A . A)" */
 
+    add     $8, %rsp
+    pop     %r14
+    pop     %r13
+    pop     %r12
     pop     %rbx
     xor     %eax, %eax
     ret
+#endif
 
     .section .note.GNU-stack,"",@progbits
