@@ -157,7 +157,7 @@
   (LAMBDA (X)
     (COND
       ((EQ X NIL) NIL)
-      (T (BITS-TAIL? X))))
+      (T (BITS-TAIL? X)))))
 
 (DEFINE BITS-LENGTH
   (LABEL BITS-LENGTH
