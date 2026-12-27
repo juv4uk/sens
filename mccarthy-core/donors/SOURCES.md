@@ -8,17 +8,11 @@ Pinned source commit: cc852fb02e0e29ac1a5211ba6c22d85148bc4288
 
 | Скопійовано в SENS | Джерельний blob SHA |
 |---|---|
-| asm/nucleus.s | 443ec6d0b0a51c4372aa463fce2d2a5d5af2e7ec |
-| asm/nucleus-win64.s | d74d221d4910e93931d359fb86aff170443ddd2f |
-| lib/compiler.lisp | 89e5653876cf6dc31242ce0b91bdfbb7cdd36a75 |
 | docs/research/gold-ideas-lisp-to-machine-code-2026-09-14.md | 1a2989c847f1b84139b753a8fc3c9371b12bf0f9 |
 | docs/research/lisp-machine-code-encoder-candidates-2026-09-14.md | b6782c6dc12bdec7ad5bdbe73f405543a6d36bd8 |
 | harness/src/harness_closure.rs | d96acba83114147fe48ea0060e92b632d78f13c7 |
 | harness/src/harness_countdown.rs | 6ab6ea0cc1f0d12fc301976e12cd86f0613d2416 |
-| harness/src/harness_arena_capacity.rs | 491d672295a789ccc3e1c95923cf26a9ec401bcf |
 | harness/tests/type_error_path.rs | 53e47e94640606b2725564020cdc4bc164bf2c3f |
-| harness/tests/semantic_authority.rs | 9709c952b98f127146fd7b8a77f03b54a7e7dd71 |
-| harness/tests/arena_capacity.rs | be121016c856a2a71a708823f46b7bd1b794086d |
 | docs/parity/machine-contract-audit.md | 3519c569e39276601f070468cfb24b0d0ed1eb93 |
 | docs/CURRENT.md | fbbbd86a0ed0261f5f3d88dfac0902fcb5a3ed19 |
 | LICENSE | 9e5d854f1c5d2b26d4b143946917376a06a77f21 |
