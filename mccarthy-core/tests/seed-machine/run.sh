@@ -18,7 +18,7 @@ trap 'rm -rf -- "$TMP"' EXIT
 
 echo "=== ABI насіння: збереження callee-saved регістрів ==="
 cp "$ROOT/mccarthy-eval.s" "$TMP/mccarthy-eval.S"
-"$CC" -c -Dmain=mccarthy_program_main \
+"$CC" -c -DMCCARTHY_TEST_STACK_ALIGNMENT -Dmain=mccarthy_program_main \
   "$TMP/mccarthy-eval.S" -o "$TMP/eval.o"
 "$CC" "$ROOT/tests/seed-machine/abi-probe.S" "$TMP/eval.o" -o "$TMP/abi-probe"
 printf '(A . B)\n(A . A)\n' > "$TMP/expected"
@@ -27,7 +27,7 @@ diff -u "$TMP/expected" "$TMP/actual"
 echo "УСПІХ: точка входу зберігає rbp, rbx та r12–r15"
 
 echo "=== Переповнення купи: контрольована відмова ==="
-"$CC" -DMCCARTHY_TEST_HEAP_LIMIT \
+"$CC" -DMCCARTHY_TEST_STACK_ALIGNMENT -DMCCARTHY_TEST_HEAP_LIMIT \
   "$TMP/mccarthy-eval.S" -o "$TMP/heap-limit"
 set +e
 "$TMP/heap-limit" > "$TMP/oom-output"
