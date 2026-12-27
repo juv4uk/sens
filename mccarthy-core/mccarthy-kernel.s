@@ -621,9 +621,10 @@ mkfix:
 
 /* getfix(rdi=value) -> rax = signed integer; reject non-fixnum values. */
 getfix:
-    call    fixnump
-    test    %rax, %rax
-    jz      fixnum_required
+    mov     %rdi, %rax
+    and     $3, %rax
+    cmp     $3, %rax
+    jne     fixnum_required
     mov     %rdi, %rax
     sar     $2, %rax
     ret
