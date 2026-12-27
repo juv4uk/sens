@@ -27,6 +27,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+      - name: Install TinyCC
+        run: sudo apt-get update -q && sudo apt-get install -y -q tcc && tcc -v
       - name: Numerical and malformed-input boundaries
         run: bash mccarthy-core/tests/kernel-boundaries/run.sh
       - name: Array index bounds and ordinary indexing regressions
