@@ -164,7 +164,7 @@
       (COND
         ((EQ X NIL) 0)
         (T
-          (PLUS 1 (BITS-LENGTH (CDR X)))))))
+          (PLUS 1 (BITS-LENGTH (CDR X))))))))
 
 (DEFINE BITS
   (LAMBDA (X)
@@ -261,7 +261,7 @@
                  (CONS (REMAINDER N 2) NIL))))
            (FIXNUM-TO-BITS-RAW
              (QUOTIENT N 2)
-             (SUB1 W)))))))
+             (SUB1 W))))))))
 
 (DEFINE FIXNUM-TO-BITS
   (LAMBDA (N W)
@@ -275,4 +275,4 @@
              ((ZEROP (CAR R))
                (BITS (CDR R)))
              (T NIL)))
-         (FIXNUM-TO-BITS-RAW N W)))))
+         (FIXNUM-TO-BITS-RAW N W))))))
