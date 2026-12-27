@@ -25,4 +25,4 @@ if [[ "$actual" != "$expected" ]]; then
   exit 1
 fi
 
-echo "УСПІХ: APPLY, APPQ, EVAL, EVCON, EVLIS, ASSOC, PAIR і APPEND"
+echo "УСПІХ: ядро Маккарті та точні двійкові списки D4"
