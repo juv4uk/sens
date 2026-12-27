@@ -29,7 +29,9 @@
   (CONS
     (BITS? (QUOTE (0 1 0 1)))
     (CONS
-      (BITS? (QUOTE (0 2 1)))
+      (BITS? (QUOTE (1)))
+      (CONS
+        (BITS? (QUOTE (0 2 1)))
       (CONS
         (BITS? (QUOTE ()))
         (CONS
