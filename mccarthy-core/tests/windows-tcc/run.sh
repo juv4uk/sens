@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Run platform-neutral regression suites against one prebuilt Windows TCC EXE.
+# Запускає спільні регресійні перевірки на одному готовому виконуваному файлі Windows, зібраному TCC.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 KERNEL_BIN="${KERNEL:-}"
 if [[ -z "$KERNEL_BIN" ]]; then
-  echo "ERROR: pass KERNEL=/path/to/mccarthy-kernel.exe" >&2
+  echo "ПОМИЛКА: передайте KERNEL=/шлях/до/mccarthy-kernel.exe" >&2
   exit 2
 fi
 if [[ ! -f "$KERNEL_BIN" ]]; then
-  echo "ERROR: kernel executable not found: $KERNEL_BIN" >&2
+  echo "ПОМИЛКА: виконуваний файл ядра не знайдено: $KERNEL_BIN" >&2
   exit 2
 fi
 
@@ -46,16 +46,16 @@ passed=0
 failed=0
 for name in "${suites[@]}"; do
   echo
-  echo "=== Windows TCC: $name ==="
+  echo "=== TCC для Windows: $name ==="
   if bash "$ROOT/tests/$name/run.sh"; then
     passed=$((passed + 1))
   else
-    echo "FAIL: $name (Windows TCC kernel)"
+    echo "ПОМИЛКА: $name (ядро для Windows, зібране TCC)"
     failed=$((failed + 1))
   fi
 done
 
 echo
-echo "Windows TCC suites: $passed passed, $failed failed"
-echo "Excluded: historical-reclamation (Linux heap-limit variant), closeout (owner hardware), isa-baseline (Linux QEMU)"
+echo "Наборів TCC для Windows: $passed успішно, помилок $failed"
+echo "Пропущено: historical-reclamation (варіант Linux з обмеженням купи), closeout (апаратна перевірка на машині власника), isa-baseline (Linux/QEMU)"
 [[ "$failed" -eq 0 ]]

@@ -22,8 +22,8 @@
 **Поточна локальна точка входу:** docs/CURRENT.md  
 **Довідник усіх функцій простою українською:** docs/FUNCTION-GUIDE-UA.md  
 **Локальний пакет джерел:** docs/references/SOURCE-BUNDLE.md  
-**Hardware snapshot:** docs/references/hardware/OWNER-HARDWARE-PROFILE.md  
-**Compiler/target snapshots:** docs/references/compiler/ і docs/references/target/
+**Знімок апаратного забезпечення:** docs/references/hardware/OWNER-HARDWARE-PROFILE.md  
+**Знімки компілятора та цільової платформи:** docs/references/compiler/ і docs/references/target/
 
 
 Рукописний переклад реальних `apply`/`eval`/`evcon`/`evlis`
@@ -31,7 +31,7 @@ M-виразів з paper Джона Маккарті 1960 року («Recursive
 Symbolic Expressions and Their Computation by Machine, Part I») у
 справжній, робочий x86_64 асемблер (GNU assembler, синтаксис AT&T) —
 для реального процесора конкретної машини (Intel Core i5-6400), не
-симулятор і не `fpga-lisp`'s власна ISA (це окремий, уже
+симулятор і не власну ISA проєкту `fpga-lisp` (це окремий, уже
 задекларований архітектурний домен `fpga-lisp/isa-contract.my` —
 свідомо не ціль тут; див. розділ «Чому саме цей репозиторій» нижче).
 
@@ -76,9 +76,9 @@ GitHub Actions завантажує Win64 TinyCC 0.9.27 із перевірко�
 ./build.sh
 ```
 
-Очікуваний вивід (**empirically confirmed**, локальний запуск,
+Очікуваний вивід (**підтверджено фактичним запуском**, локальне виконання,
 2026-08-28, `gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1)`, `GNU assembler
-2.42`, реальне виконання на цьому Intel Core i5-6400):
+2.42`, фактичне виконання на Intel Core i5-6400):
 
 ```
 (A . B)
@@ -114,13 +114,13 @@ CC=tcc bash tests/tcc/run.sh
 
 Сценарій перевіряє дві побайтно однакові збірки, статичне компонування та запускає всі придатні набори. \`closeout\` лишається окремим: він прив'язаний до фізичного i5-6400 власника.
 
-На Windows після збирання через TinyCC запускається спільний корпус із 20 наборів на тому самому \`.exe\`:
+На Windows після збирання через TinyCC запускається спільний набір із 22 перевірок на тому самому \`.exe\`:
 
 \`\`\`bash
 KERNEL=/path/to/mccarthy-kernel.exe bash tests/windows-tcc/run.sh
 \`\`\`
 
-Він не перебудовує Linux-ядро. Linux-only перевірка ISA/QEMU виконується окремим кроком CI.
+Він не перебудовує Linux-ядро. Перевірка ISA/QEMU лише для Linux виконується окремим кроком CI.
 
 ### Драбина доменів і відкладене підключення визначень
 
@@ -192,7 +192,7 @@ tokenizer + reader рекурсивного спуску, таблиця сим�
 ./build-kernel.sh
 ```
 
-Очікуваний вивід (**empirically confirmed**, локальний запуск,
+Очікуваний вивід (**підтверджено фактичним запуском**, локальне виконання,
 2026-08-28):
 
 ```

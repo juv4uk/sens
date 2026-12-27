@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Reproducible Linux TCC-only build and regression suite for mccarthy-core.
-# GCC, cc, as and ld are replaced with failing shims before any build/test.
+# Відтворюване збирання ядра Маккарті лише через TCC та набір регресійних перевірок.
+# Перед збиранням і перевірками GCC, cc, as та ld замінюються заглушками, що завершуються помилкою.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -11,34 +11,34 @@ trap 'rm -rf -- "$TMP"' EXIT
 CC="${CC:-tcc}"
 case "$(basename "$CC")" in
   tcc|tcc.exe) ;;
-  *) echo "ERROR: this suite requires TinyCC; got CC=$CC" >&2; exit 2 ;;
+  *) echo "ПОМИЛКА: цей набір потребує TinyCC; отримано CC=$CC" >&2; exit 2 ;;
 esac
 command -v "$CC" >/dev/null 2>&1 || {
-  echo "ERROR: TinyCC not found: $CC" >&2
+  echo "ПОМИЛКА: TinyCC не знайдено: $CC" >&2
   exit 2
 }
 
-echo "=== McCarthy core: TinyCC-only suite ==="
+echo "=== Ядро Маккарті: набір лише з TinyCC ==="
 "$CC" -v 2>&1 | sed -n '1,3p'
 
 DENY="$TMP/deny"
 mkdir -p "$DENY"
 for tool in gcc cc c99 as ld x86_64-linux-gnu-gcc x86_64-linux-gnu-as x86_64-linux-gnu-ld; do
-  printf '#!/bin/sh\necho "forbidden tool: %s" >&2\nexit 99\n' "$tool" > "$DENY/$tool"
+  printf '#!/bin/sh\necho "заборонений інструмент: %s" >&2\nexit 99\n' "$tool" > "$DENY/$tool"
   chmod +x "$DENY/$tool"
 done
 export PATH="$DENY:$PATH" CC
 
 if gcc --version >/dev/null 2>&1; then
-  echo "ERROR: gcc remains reachable" >&2
+  echo "ПОМИЛКА: GCC досі доступний" >&2
   exit 1
 fi
 if as --version >/dev/null 2>&1; then
-  echo "ERROR: GNU as remains reachable" >&2
+  echo "ПОМИЛКА: GNU as досі доступний" >&2
   exit 1
 fi
 if ld --version >/dev/null 2>&1; then
-  echo "ERROR: GNU ld remains reachable" >&2
+  echo "ПОМИЛКА: GNU ld досі доступний" >&2
   exit 1
 fi
 
@@ -48,8 +48,8 @@ cmp "$TMP/kernel-1" "$TMP/kernel-2"
 file "$TMP/kernel-1" | grep -q "statically linked"
 sha256sum "$TMP/kernel-1"
 
-# Reuse this binary in runners that accept KERNEL. Legacy runners that
-# intentionally build their own fixture variant inherit CC=tcc as well.
+# Повторно використовуємо цей виконуваний файл у наборах, що приймають KERNEL.
+# Набори зі своїми тестовими варіантами також успадковують CC=tcc.
 export KERNEL="$TMP/kernel-1"
 export SENS_TABLES="${SENS_TABLES:-$ROOT/domains}"
 
@@ -61,16 +61,16 @@ for runner in "$TEST_ROOT"/*/run.sh; do
     closeout|tcc|windows-tcc) continue ;;
   esac
   echo
-  echo "=== TCC: $name ==="
+  echo "=== Набір TCC: $name ==="
   if bash "$runner"; then
     passed=$((passed + 1))
   else
-    echo "FAIL: $name (TinyCC)"
+    echo "ПОМИЛКА: $name (TinyCC)"
     failed=$((failed + 1))
   fi
 done
 
 echo
-echo "TCC suites: $passed passed, $failed failed"
-echo "Excluded: closeout (owner-hardware gate), windows-tcc (Windows executable required)"
+echo "Наборів TCC: $passed успішно, помилок $failed"
+echo "Пропущено: closeout (апаратна перевірка на машині власника), windows-tcc (потрібен виконуваний файл Windows)"
 [[ "$failed" -eq 0 ]]

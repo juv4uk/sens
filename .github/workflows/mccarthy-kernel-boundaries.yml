@@ -1,4 +1,4 @@
-name: McCarthy kernel boundary regressions
+name: Перевірки граничних випадків ядра Маккарті
 
 on:
   push:
@@ -27,9 +27,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - name: Install TinyCC
+      - name: Встановити TinyCC
         run: sudo apt-get update -q && sudo apt-get install -y -q tcc && tcc -v
-      - name: Numerical and malformed-input boundaries
+      - name: Межі чисел і перевірка некоректних даних
         run: bash mccarthy-core/tests/kernel-boundaries/run.sh
-      - name: Array index bounds and ordinary indexing regressions
+      - name: Межі індексів масивів і перевірки звичайної індексації
         run: bash mccarthy-core/tests/array-feature/run.sh

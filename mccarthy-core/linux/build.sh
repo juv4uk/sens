@@ -11,10 +11,10 @@ cc="${CC:-tcc}"
 
 case "$(basename "$cc")" in
     tcc|tcc.exe) ;;
-    *) echo "ERROR: McCarthy Linux kernel requires TinyCC (TCC); got CC=$cc" >&2; exit 2 ;;
+    *) echo "ПОМИЛКА: ядро Маккарті для Linux потребує TinyCC (TCC); отримано CC=$cc" >&2; exit 2 ;;
 esac
 command -v "$cc" >/dev/null 2>&1 || {
-    echo "ERROR: TinyCC not found: $cc" >&2
+    echo "ПОМИЛКА: TinyCC не знайдено: $cc" >&2
     exit 2
 }
 
