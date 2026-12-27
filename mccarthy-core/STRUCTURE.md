@@ -17,10 +17,15 @@
 | `mccarthy-eval.s` | Ранній демонстраційний етап: дві фіксовані траси eval/apply. Це не повне ядро і не інтерактивний інтерпретатор. |
 | `dim-4.lisp` | Окрема Lisp-проєкція визначень Маккарті 1960 року: APPLY, APPQ, EVAL, EVCON, EVLIS, ASSOC, PAIR, APPEND. Це не SENS-таблиця і не завантажувач доменів. |
 | `startup.lisp` | Початкові Lisp-визначення, які ядро автоматично підключає, якщо файл доступний у поточному каталозі запуску. Тут є допоміжні функції на кшталт DOUBLE, APPEND, PAIR та інші. |
+| `build-kernel.sh` | Збирає повне ядро через Linux/TCC і запускає його на переданому `.lisp`-файлі (за замовчуванням `demo.lisp`). |
 | `build.sh` | Збирає й запускає тільки ранній приклад `mccarthy-eval.s`. Не використовуй його для складання повного ядра. |
+| `demo.lisp`, `factorial.lisp`, `listutils.lisp` | Невеликі приклади програм для файлового режиму: базові форми, рекурсія, списки й функції вищого порядку. |
+| `startup.lisp` | Автозавантажувані початкові визначення; це інший файл, ніж приклади програм. |
+| `tasks.lisp` | Збережений список завдань і контексту робіт; це не програма для звичайного запуску REPL. |
 | `README.md` | Людиночитаний огляд можливостей і основних команд. |
 | `AGENTS.md` | Обов'язкові правила роботи, джерела, межі й порядок приймання змін. |
 | `STRUCTURE.md` | Ця карта дерева. |
+| `.gitignore`, `.gitattributes`, `LICENSE*` | Ігнорування зібраних бінарників і зовнішніх PDF, атрибути та ліцензійні тексти. |
 
 **Не плутати два різні Lisp-шари:** `dim-4.lisp` — історична проєкція D4; `domains/dN.lisp` — виконувані програми/таблиці SENS. Це різні файли з різним призначенням.
 
@@ -53,26 +58,38 @@
 
 Кожен предметний каталог має власний `run.sh`, а часто також вхідні `.lisp`, еталони `.expected` і `PROVENANCE.md`.
 
-Основні групи:
+Каталоги, які зараз є в дереві:
 
-- **Збірка та платформи:** `tcc/` — головний Linux-набір TinyCC; `windows-tcc/` — запуск спільних тестів на готовому Windows EXE; `isa-baseline/` — статична перевірка інструкцій і запуск під QEMU/Conroe.
-- **Ядро та інтерфейс:** `kernel-boundaries/`, `reader-dotted-pairs/`, `repl/`, `repl-diagnostics/`, `bytes/`.
-- **SENS і драбина:** `sens-ladder/`, `apply-define/`, `bare-words/`, `d2-dot/`, `d9-selectors/`, `domain-ladder-lazy/`, `domain-projections/`, `dim-4-projection/`.
-- **Історичні можливості:** `historical-core/`, `historical-errata-1959/`, `historical-facility-extensions/`, `lisp15-library-functions/`, `lisp15-library-primitives/`, `appendix-b-funarg/`, `appendix-b-prog/`, `appendix-b-proplists/`.
-- **Інші окремі можливості:** `array-feature/`, `wasm/`.
+- **Збірка та середовище:** `tcc/`, `windows-tcc/`, `isa-baseline/`, `closeout/`, `historical-reclamation/`.
+- **REPL, читач і межі ядра:** `repl/`, `repl-diagnostics/`, `reader-dotted-pairs/`, `kernel-boundaries/`.
+- **SENS, домени й проєкції:** `sens-ladder/`, `apply-define/`, `bare-words/`, `d2-dot/`, `d9-selectors/`, `domain-ladder-lazy/`, `domain-projections/`, `dim-4-projection/`, `sid8-only/`, `cml-bridge/`.
+- **Історичні шари Lisp:** `historical-core/`, `historical-errata-1959/`, `historical-facility-extensions/`, `lisp15-library-functions/`, `lisp15-library-primitives/`, `appendix-b-funarg/`, `appendix-b-prog/`, `appendix-b-proplists/`.
+- **Окремі можливості:** `array-feature/`, `bytes/`, `wasm/`.
 
 `tests/tcc/run.sh` збирає ядро двічі через TCC, перевіряє побайтну тотожність і запускає придатні `tests/*/run.sh` автоматично. `tests/windows-tcc/run.sh` має явний перелік наборів для Windows — новий спільний тест потрібно додавати і туди. `closeout` — окрема апаратна перевірка на машині власника; не оголошуй її виконаною на GitHub runner.
 
 ### `docs/` — пояснення та докази
 
-- `docs/correspondence/` — транскрипції та розбори історичних першоджерел Маккарті.
-- `docs/references/` — зафіксовані джерела, обладнання, компілятор і контракти цільової платформи.
-- `docs/HISTORICAL-*.md`, `docs/SOURCE-LEDGER.md`, `docs/HISTORICAL-FUNCTION-LEDGER.md` — межі історичних тверджень, аудит функцій і облік джерел.
+- `docs/correspondence/` — транскрипції й покрокові розбори AIM-008 та статті Маккарті 1960 року.
+- `docs/references/` — локальні джерельні знімки: `compiler/` (CML та історичний розрив eval/apply), `hardware/` (профіль фізичного процесора), `target/` (контракт x86-64), `my-lisp/` (пов'язані технічні матеріали) і `SOURCE-BUNDLE.md`.
+- `docs/HISTORICAL-*.md`, `docs/SOURCE-LEDGER.md`, `docs/HISTORICAL-FUNCTION-LEDGER.md`, `docs/RECLAMATION-1960.md` — історичні межі, реєстр функцій, джерел і збирання пам'яті.
+- `docs/archive/` — датовані знімки старих аудитів і рішень.
 - `docs/CURRENT.md`, `KERNEL-WALKTHROUGH.md`, `CODE-WALKTHROUGH.md` — корисні пояснювальні знімки. Частина вмісту датована й може відставати від коду; не вважай їх поточним описом без звірки з `main`, тестами та CI.
+
+### `external-sources/` — покажчики на зовнішні першоджерела
+
+Підтеки `aim-008-1959/`, `history-of-lisp-1979/` і `lisp-manuals/` містять README з описом походження й правил використання зовнішніх матеріалів. PDF не є частиною звичайного дерева сховища: `.gitignore` виключає зовнішні PDF. Транскрипції та робочі посилання дивись у `docs/correspondence/` і `docs/references/SOURCE-BUNDLE.md`.
 
 ### `donors/` — неактивні зразки
 
-Це збережені файли з інших авторських репозиторіїв. Вони не входять до активної збірки й не є другою семантичною основою. Деталі та застереження — у [donors/README.md](donors/README.md) і `donors/SOURCES.md`.
+Це збережені файли з інших авторських репозиторіїв. Вони не входять до активної збірки й не є другою семантичною основою.
+- `wsm-my-lisp/` — приклади asm, бібліотеки, harness-тести та дослідницькі матеріали.
+- `wsm-os-lisp/` — runtime/entry assembly, Pascal heap/core, скрипти й тести.
+- Походження, SHA та межі запозичення: [donors/README.md](donors/README.md) і `donors/SOURCES.md`.
+
+### `.github/` усередині `mccarthy-core/`
+
+Тут є вкладена тека `.github/workflows/` зі збереженими файлами workflow-напрямів. Не плутай її з робочими GitHub Actions цього сховища: чинні workflows GitHub читає з кореневого `.github/workflows/` репозиторію. Для поточного TCC CI дивись кореневий `.github/workflows/mccarthy-core.yml` і `.github/workflows/mccarthy-kernel-boundaries.yml`.
 
 ## Як зібрати й запустити
 
