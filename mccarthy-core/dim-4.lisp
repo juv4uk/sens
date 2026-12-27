@@ -124,88 +124,66 @@
             (CAR X)
             (APPEND (CDR X) Y)))))))
 
-
 ; ---------------------------------------------------------------------------
 ; Двійкове подання доменних значень.
 ;
-; Значення — звичайний список бітів від старшого до молодшого:
-; (0 0 1 1). Ширина вже визначена доменом і в самому списку не дублюється.
-; Код не може бути порожнім: кожен його біт і початковий нуль зберігаються.
+; (BITS N W) створює точний список W бітів від старшого до молодшого.
+; W — ширина, уже задана доменом; у результаті зберігаються лише біти.
+; Наприклад: (BITS 3 4) => (0 0 1 1), (BITS 3 2) => (1 1).
+; Від'ємне число, непозитивна ширина або число, яке не вміщується у W,
+; відхиляються через NIL. Код не обрізається.
 ;
-; Це допоміжні Lisp-визначення, а не вбудовані функції історичного LISP 1.5
-; і не окремий реєстр означень SENS.
+; BITS-FITS, BITS-LOW та BITS-REVERSE — внутрішні кроки побудови.
+; BITS не є вбудованою функцією історичного LISP 1.5 і не є реєстром SENS.
 ; ---------------------------------------------------------------------------
 
-(DEFINE BIT?
-  (LAMBDA (X)
-    (COND
-      ((EQ X 0) T)
-      ((EQ X 1) T)
-      (T NIL))))
-
-(DEFINE BITS-TAIL?
-  (LABEL BITS-TAIL?
-    (LAMBDA (X)
+(DEFINE BITS-FITS
+  (LABEL BITS-FITS
+    (LAMBDA (N W)
       (COND
-        ((EQ X NIL) T)
-        ((ATOM X) NIL)
-        ((BIT? (CAR X))
-          (BITS-TAIL? (CDR X)))
-        (T NIL)))))
-
-(DEFINE BITS?
-  (LAMBDA (X)
-    (COND
-      ((EQ X NIL) NIL)
-      (T (BITS-TAIL? X)))))
-
-(DEFINE BITS-LENGTH
-  (LABEL BITS-LENGTH
-    (LAMBDA (X)
-      (COND
-        ((EQ X NIL) 0)
+        ((EQ W 0)
+          (EQ N 0))
         (T
-          (PLUS 1 (BITS-LENGTH (CDR X))))))))
+          (BITS-FITS
+            (QUOTIENT N 2)
+            (SUB1 W)))))))
+
+(DEFINE BITS-LOW
+  (LABEL BITS-LOW
+    (LAMBDA (N W)
+      (COND
+        ((EQ W 0) NIL)
+        (T
+          (CONS
+            (REMAINDER N 2)
+            (BITS-LOW
+              (QUOTIENT N 2)
+              (SUB1 W))))))))
+
+(DEFINE BITS-REVERSE
+  (LABEL BITS-REVERSE
+    (LAMBDA (X A)
+      (COND
+        ((EQ X NIL) A)
+        (T
+          (BITS-REVERSE
+            (CDR X)
+            (CONS (CAR X) A)))))))
 
 (DEFINE BITS
-  (LAMBDA (X)
+  (LAMBDA (N W)
     (COND
-      ((BITS? X) X)
-      (T NIL))))
-
-(DEFINE BITS-OF-WIDTH?
-  (LAMBDA (X W)
-    (COND
-      ((BITS? X)
-        (EQ (BITS-LENGTH X) W))
-      (T NIL))))
-
-(DEFINE BITS-APPEND
-  (LAMBDA (X Y)
-    (COND
-      ((BITS? X)
+      ((FIXP N)
         (COND
-          ((BITS? Y)
-            (BITS (APPEND X Y)))
-          (T NIL)))
-      (T NIL))))
-
-(DEFINE BITS-LIST-EQUAL?
-  (LABEL BITS-LIST-EQUAL?
-    (LAMBDA (X Y)
-      (COND
-        ((EQ X NIL) (EQ Y NIL))
-        ((EQ Y NIL) NIL)
-        ((EQ (CAR X) (CAR Y))
-          (BITS-LIST-EQUAL? (CDR X) (CDR Y)))
-        (T NIL)))))
-
-(DEFINE BITS-EQUAL?
-  (LAMBDA (X Y)
-    (COND
-      ((BITS? X)
-        (COND
-          ((BITS? Y)
-            (BITS-LIST-EQUAL? X Y))
+          ((FIXP W)
+            (COND
+              ((MINUSP N) NIL)
+              ((MINUSP W) NIL)
+              ((EQ W 0) NIL)
+              ((BITS-FITS N W)
+                (BITS-REVERSE
+                  (BITS-LOW N W)
+                  NIL))
+              (T NIL)))
           (T NIL)))
       (T NIL))))
