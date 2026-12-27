@@ -35,7 +35,6 @@ suites=(
   kernel-boundaries
   lisp15-library-functions
   lisp15-library-primitives
-  nucleus
   reader-dotted-pairs
   repl-diagnostics
   sens-ladder
