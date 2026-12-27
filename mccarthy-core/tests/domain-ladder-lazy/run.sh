@@ -31,7 +31,8 @@ D9_ONLY="$TMP/d9-only"
 D10_ONLY="$TMP/d10-only"
 D11_PREFIX="$TMP/d11-prefix"
 D11_SEARCH="$TMP/d11-search"
-mkdir -p "$EMPTY" "$D4_ONLY" "$D5_ONLY" "$D6_ONLY" "$D8_PREFIX" "$D8_SEARCH" "$D9_ONLY" "$D10_ONLY" "$D11_PREFIX" "$D11_SEARCH"
+D8_WORD_ONLY="$TMP/d8-word-only"
+mkdir -p "$EMPTY" "$D4_ONLY" "$D5_ONLY" "$D6_ONLY" "$D8_PREFIX" "$D8_SEARCH" "$D9_ONLY" "$D10_ONLY" "$D11_PREFIX" "$D11_SEARCH" "$D8_WORD_ONLY"
 
 run_and_compare() {
   local label="$1" tables="$2" source="$3" expected_file="$4"
@@ -168,6 +169,25 @@ run_and_compare "D8 name resolves after D4-D6 search and executes from D8 table"
 run_and_compare "second D8 name call reuses the loaded definition" "$D8_SEARCH" \
   "$TEST_DIR/d8-name-cdaaaaar-repeat" "$TEST_DIR/d8-name-cdaaaaar-repeat.expected"
 
+# D8:01100000 is a derived selector identity, not a direct numeric call.
+# Its callable definition is resolved by the D7 name in d8-слова.
+# With both D8 files present, a numeric call must fail as unbound (not as a
+# missing-table error); this protects the name-only route from false promotion.
+cp "$ROOT/../lib/domains/programs/d8" "$D8_WORD_ONLY/d8"
+cp "$ROOT/../lib/domains/programs/d8-слова" "$D8_WORD_ONLY/d8-слова"
+set +e
+direct_d8_output="$(cd "$ROOT" && SENS_TABLES="$D8_WORD_ONLY" timeout 15 "$kernel" \
+  "$TEST_DIR/d8-direct-cdaaaaar" 2>&1)"
+direct_d8_status=$?
+set -e
+if [[ "$direct_d8_status" -ne 3 ]] || \
+   [[ "$direct_d8_output" != *"Помилка: ім'я або слово без означення"* ]]; then
+  echo "FAIL D8 derived selector must not be a direct numeric word: status=$direct_d8_status" >&2
+  printf '%s\n' "$direct_d8_output" >&2
+  exit 1
+fi
+echo "PASS D8 derived selector remains name-callable, not a direct numeric word"
+
 # D9:011000000 is a numeric domain word in d9-слова; D9 word calls load D9 directly.
 set +e
 missing_d9_output="$(cd "$ROOT" && SENS_TABLES="$EMPTY" timeout 15 "$kernel" \
@@ -247,4 +267,4 @@ run_and_compare "D11 name resolves after D4-D6-D8 search and executes from D11 t
 run_and_compare "second D11 name call reuses the loaded definition" "$D11_SEARCH" \
   "$TEST_DIR/d11-name-cdaaaaaaaar-repeat" "$TEST_DIR/d11-name-cdaaaaaaaar-repeat.expected"
 
-echo "Domain ladder lazy-load tests: 22 passed, 0 failed"
+echo "Domain ladder lazy-load tests: 23 passed, 0 failed"

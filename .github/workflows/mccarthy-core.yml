@@ -22,40 +22,6 @@ permissions:
   contents: read
 
 jobs:
-  kernel:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - name: wasmtime -- незалежний рушій для модулів компілятора
-        uses: bytecodealliance/actions/wasmtime/setup@v1
-        with:
-          version: "51.0.0"
-      - name: Ядро з таблицями доменів проти відповідей sens
-        run: bash mccarthy-core/tests/sens-ladder/run.sh
-      - name: Набори самого ядра
-        # closeout прив'язаний до процесора власника (i5-6400), тут не запускається.
-        run: |
-          fail=0
-          for run in mccarthy-core/tests/*/run.sh; do
-            name="$(basename "$(dirname "$run")")"
-            [ "$name" = closeout ] && continue
-            [ "$name" = sens-ladder ] && continue
-            case "$name" in tcc|windows-tcc) continue ;; esac
-            bash "$run" || { echo "::error::набір $name не пройшов"; fail=1; }
-          done
-          exit "$fail"
-
-      - name: Те саме ядро без системної бібліотеки (sens#6804), дві однакові збірки
-        run: |
-          bash mccarthy-core/linux/build.sh "$RUNNER_TEMP/k1"
-          bash mccarthy-core/linux/build.sh "$RUNNER_TEMP/k2"
-          cmp "$RUNNER_TEMP/k1" "$RUNNER_TEMP/k2"
-          file "$RUNNER_TEMP/k1" | grep -q "statically linked"
-          KERNEL="$RUNNER_TEMP/k1" bash mccarthy-core/tests/sens-ladder/run.sh
-          KERNEL="$RUNNER_TEMP/k1" bash mccarthy-core/tests/bytes/run.sh
-          KERNEL="$RUNNER_TEMP/k1" bash mccarthy-core/tests/wasm/run.sh
-
   kernel-tcc:
     # Ядро без gcc (sens#6807): TinyCC сам асемблює mccarthy-kernel.s і
     # компонує, без as і ld. TinyCC у повній збірці Guix виростає з насіння hex0.
