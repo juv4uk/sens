@@ -37,6 +37,7 @@ suites=(
   lisp15-library-functions
   lisp15-library-primitives
   reader-dotted-pairs
+  repl
   repl-diagnostics
   sens-ladder
   wasm
