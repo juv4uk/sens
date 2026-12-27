@@ -27,4 +27,14 @@ if ! diff -u "$TEST_DIR/expected.txt" "$TMP/actual"; then
   exit 1
 fi
 
-echo "УСПІХ: REPL читає stdin, визначає функцію й викликає її в наступному рядку"
+if ! (cd "$ROOT" && MCCARTHY_SURFACE=ukr timeout 15 "$kernel" < "$TEST_DIR/input-ukr.lisp") > "$TMP/actual-ukr"; then
+  echo "ПОМИЛКА: REPL у проєкції укр завершився з ненульовим кодом" >&2
+  exit 1
+fi
+
+if ! diff -u "$TEST_DIR/expected-ukr.txt" "$TMP/actual-ukr"; then
+  echo "ПОМИЛКА: українська проєкція REPL змінила читання або друк" >&2
+  exit 1
+fi
+
+echo "УСПІХ: REPL перевірено у проєкціях LISP та укр; обчислювач спільний"

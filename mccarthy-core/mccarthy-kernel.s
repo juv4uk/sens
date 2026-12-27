@@ -8,6 +8,9 @@
 
     .section .rodata
 env_gc_stats:        .asciz "MCCARTHY_GC_STATS"
+env_repl_surface:    .asciz "MCCARTHY_SURFACE"
+value_repl_ukr:      .asciz "ukr"
+value_repl_lisp:     .asciz "lisp"
 fmt_gc_stats:        .asciz "GC-STATS cycles=%ld last-reclaimed=%ld used-cells=%ld capacity=%ld\n"
 msg_stack_exhausted: .asciz "CONDITION kind=STACK-EXHAUSTED\n"
 msg_heap_exhausted:  .asciz "CONDITION kind=HEAP-EXHAUSTED\n"
@@ -24,6 +27,7 @@ msg_integer_overflow: .asciz "CONDITION kind=INTEGER-OVERFLOW\n"
 msg_division_by_zero: .asciz "CONDITION kind=DIVISION-BY-ZERO\n"
 msg_negative_exponent: .asciz "CONDITION kind=NEGATIVE-EXPONENT\n"
 msg_array_dimension_invalid: .asciz "CONDITION kind=ARRAY-DIMENSION-INVALID\n"
+msg_invalid_repl_surface: .asciz "CONDITION kind=INVALID-REPL-SURFACE expected=ukr|lisp\n"
 fmt_str:
     .asciz "%s"
 fmt_int:
@@ -42,6 +46,8 @@ fmt_mode_r:
     .asciz "r"
 fmt_prompt:
     .asciz "> "
+fmt_prompt_ukr:
+    .asciz "укр> "
 fname_startup:
     .asciz "startup.lisp"
 fmt_condition_setq_unbound:
@@ -105,6 +111,8 @@ input_ptr:                  /* reader's current position in the source buffer */
 
 linebuf:                    /* one line of REPL input at a time */
     .skip 4096
+repl_surface_ukr:           /* 1 = Ukrainian projection, 0 = LISP */
+    .skip 8
 
     .align 8
 argc_saved:
@@ -1562,6 +1570,36 @@ strcmp_eq:
     mov     $1, %eax
     ret
 
+/* Read the user's projection once, after startup.lisp has been loaded.
+ * The evaluator and startup library always keep their LISP identities. */
+select_repl_surface:
+    push    %rbx
+    lea     env_repl_surface(%rip), %rdi
+    call    getenv
+    test    %rax, %rax
+    jz      .select_repl_lisp
+    mov     %rax, %rbx
+    mov     %rbx, %rdi
+    lea     value_repl_ukr(%rip), %rsi
+    call    strcmp_eq
+    test    %rax, %rax
+    jnz     .select_repl_ukr
+    mov     %rbx, %rdi
+    lea     value_repl_lisp(%rip), %rsi
+    call    strcmp_eq
+    test    %rax, %rax
+    jnz     .select_repl_lisp
+    lea     msg_invalid_repl_surface(%rip), %rdi
+    jmp     fatal_condition
+.select_repl_ukr:
+    movq    $1, repl_surface_ukr(%rip)
+    pop     %rbx
+    ret
+.select_repl_lisp:
+    movq    $0, repl_surface_ukr(%rip)
+    pop     %rbx
+    ret
+
 /* strlen_z(rdi=s) -> rax */
 strlen_z:
     xor     %rax, %rax
@@ -1751,8 +1789,41 @@ read_atom:
     ret
 .read_atom_symbol:
     lea     tokbuf(%rip), %rdi
-    call    intern
+    call    intern_surface
     ret
+
+/* intern_surface maps only admitted Ukrainian names to their existing
+ * LISP symbols. Unknown names remain ordinary user symbols. */
+intern_surface:
+    cmpq    $0, repl_surface_ukr(%rip)
+    je      .intern_surface_raw
+    push    %r12
+    push    %r13
+    mov     %rdi, %r12
+    lea     ukr_lisp_surface_pairs(%rip), %r13
+.intern_surface_loop:
+    mov     0(%r13), %rdi
+    test    %rdi, %rdi
+    jz      .intern_surface_unmatched
+    mov     %r12, %rsi
+    call    strcmp_eq
+    test    %rax, %rax
+    jnz     .intern_surface_match
+    add     $16, %r13
+    jmp     .intern_surface_loop
+.intern_surface_match:
+    mov     8(%r13), %rdi
+    call    intern
+    jmp     .intern_surface_done
+.intern_surface_unmatched:
+    mov     %r12, %rdi
+    call    intern
+.intern_surface_done:
+    pop     %r13
+    pop     %r12
+    ret
+.intern_surface_raw:
+    jmp     intern
 
 /* read_binary_dim -> interned exact DIM atom from [01]+ at input_ptr.
  * No decimal conversion, packed integer, width cap, or dropped zeroes. */
@@ -2033,10 +2104,35 @@ read_list_bits:
 /* =================================================================
  * Printer
  * ================================================================= */
-print_sym_name:                 /* rdi = tagged symbol -> prints its name */
+print_sym_name:                 /* rdi = tagged symbol -> prints its selected projection */
     mov     %rdi, %rax
     shr     $2, %rax
     mov     symtab(,%rax,8), %rsi
+    cmpq    $0, repl_surface_ukr(%rip)
+    je      .print_sym_name_emit
+    push    %r12
+    push    %r13
+    mov     %rsi, %r12
+    lea     ukr_lisp_surface_pairs(%rip), %r13
+.print_sym_name_loop:
+    mov     8(%r13), %rdi
+    test    %rdi, %rdi
+    jz      .print_sym_name_unmatched
+    mov     %r12, %rsi
+    call    strcmp_eq
+    test    %rax, %rax
+    jnz     .print_sym_name_match
+    add     $16, %r13
+    jmp     .print_sym_name_loop
+.print_sym_name_match:
+    mov     0(%r13), %rsi
+    jmp     .print_sym_name_done
+.print_sym_name_unmatched:
+    mov     %r12, %rsi
+.print_sym_name_done:
+    pop     %r13
+    pop     %r12
+.print_sym_name_emit:
     lea     fmt_str(%rip), %rdi
     xor     %eax, %eax
     call    printf
@@ -2305,7 +2401,15 @@ main:
     jmp     .main_done
 
 .repl_mode:
+    call    select_repl_surface
+.repl_loop:
+    cmpq    $0, repl_surface_ukr(%rip)
+    jne     .repl_prompt_ukr
     lea     fmt_prompt(%rip), %rdi
+    jmp     .repl_prompt_ready
+.repl_prompt_ukr:
+    lea     fmt_prompt_ukr(%rip), %rdi
+.repl_prompt_ready:
     xor     %eax, %eax
     call    printf
     xor     %edi, %edi           /* fflush(NULL) -- flush all open streams, so the
@@ -2322,7 +2426,7 @@ main:
     lea     linebuf(%rip), %rax
     mov     %rax, input_ptr(%rip)
     call    process_buffer
-    jmp     .repl_mode
+    jmp     .repl_loop
 
 .repl_eof:
     lea     fmt_newline(%rip), %rdi
@@ -2493,6 +2597,43 @@ sym_FLAG:       .asciz "FLAG"
 sym_REMFLAG:    .asciz "REMFLAG"
 sym_ARRAY:      .asciz "ARRAY"
 sym_ARRAYOBJ:   .asciz "ARRAYOBJ"
+sym_APPEND:     .asciz "APPEND"
+
+/* Exact Ukrainian (укр) spellings from the existing D1, D3 and D4
+ * projection columns. The second field is the existing LISP symbol;
+ * this table changes presentation only, never evaluator identity. */
+ukr_nil:       .asciz "ні"
+ukr_true:      .asciz "так"
+ukr_quote:     .asciz "як-є"
+ukr_atom:      .asciz "атом?"
+ukr_cdr:       .asciz "решта"
+ukr_car:       .asciz "перше"
+ukr_eq:        .asciz "тотожне?"
+ukr_cond:      .asciz "за-умовою"
+ukr_cons:      .asciz "сполучити"
+ukr_lambda:    .asciz "функція"
+ukr_define:    .asciz "визначити"
+ukr_not:       .asciz "хибне?"
+ukr_null:      .asciz "порожній?"
+ukr_list:      .asciz "список"
+ukr_append:    .asciz "приєднати"
+ukr_lisp_surface_pairs:
+    .quad ukr_nil, sym_NIL
+    .quad ukr_true, sym_T
+    .quad ukr_quote, sym_QUOTE
+    .quad ukr_atom, sym_ATOM
+    .quad ukr_cdr, sym_CDR
+    .quad ukr_car, sym_CAR
+    .quad ukr_eq, sym_EQ
+    .quad ukr_cond, sym_COND
+    .quad ukr_cons, sym_CONS
+    .quad ukr_lambda, sym_LAMBDA
+    .quad ukr_define, sym_DEFINE
+    .quad ukr_not, sym_NOT
+    .quad ukr_null, sym_NULL
+    .quad ukr_list, sym_LIST
+    .quad ukr_append, sym_APPEND
+    .quad 0, 0
 
 #ifndef _WIN32
     .section .note.GNU-stack,"",@progbits
