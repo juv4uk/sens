@@ -680,7 +680,7 @@
 
 Попередній нижчеописаний інвентар фіксує кілька історичних прототипів. Поточна фактична картина уточнена окремим [аудитом розміщення визначень](contract-13/DOMAIN-DEFINITION-PLACEMENT-AUDIT.uk.md):
 
-- 1 008 legacy тіл функцій D4–D11 у `lib/domains/programs/dN.lisp`, exact-key зіставлених з власними domain surface rows.
+- 1 008 legacy тіл функцій D4–D11 у `mccarthy-core/domains/dN.lisp`, exact-key зіставлених з власними domain surface rows.
 - 73 непорожніх `def` у generated `lib/domains/dN.yaml`: D4 5, D5 8, D9 30, D10 30. Вони прив'язані до відповідних ключів, але не є підтвердженим same-row canonical SENS definition: YAML прямо позначає себе як generated view, а `dN.lisp` — джерелом істини; тексти `def` не збігаються дослівно з legacy function bodies.
 - 8 записів глобального `lib/domains/definitions.sens` (D4/D5). Це shared registry, який треба рознести по власних таблицях; 6 координат мають legacy body іншого тексту, 2 не мають відповідного legacy function body.
 - `lib/repl-core.lisp` — чинний SENS v1 reader для `domain-table-1`; `lib/domains/read-domain-table.lisp` — незапущений draft.

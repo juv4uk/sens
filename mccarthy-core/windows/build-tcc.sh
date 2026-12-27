@@ -9,7 +9,7 @@ out="${1:-$core/mccarthy-kernel.exe}"
 # KERNEL_SRC -- інший текст ядра (наприклад з меншою купою для тестів).
 src="${KERNEL_SRC:-$core/mccarthy-kernel.s}"
 tcc="${TCC:-tcc}"
-tables="$(cd "$core/../lib/domains/programs" && pwd -W 2>/dev/null || pwd)"
+tables="$core/domains"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 

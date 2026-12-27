@@ -30,10 +30,10 @@
 ; 000001000 (ук захист-невідоме-маршрути) (укр захист-невідоме-маршрути) (san rakṣā-ajñāta-mārga) (en guard-unknown-routes) (LISP GUARD-UNKNOWN-ROUTES) (sym ())
 ; означення в таблиці немає
 
-; 000001001 (ук кодування-юнікод-8-декодувати) (укр кодування-юнікод-8-декодувати) (san utf8-vikodana) (en utf8-decode) (LISP UTF8-DECODE) (sym ())
+; 000001001 (ук кодування-юнікод-8-декодувати) (укр кодування-юнікод-8-декодувати) (san ()) (en utf8-decode) (LISP UTF8-DECODE) (sym ())
 ; означення в таблиці немає
 
-; 000001010 (ук кодування-юнікод-8-декодувати-рядок) (укр кодування-юнікод-8-декодувати-рядок) (san utf8-vikodana-śabda) (en utf8-decode-string) (LISP UTF8-DECODE-STRING) (sym ())
+; 000001010 (ук кодування-юнікод-8-декодувати-рядок) (укр кодування-юнікод-8-декодувати-рядок) (san ()) (en utf8-decode-string) (LISP UTF8-DECODE-STRING) (sym ())
 ; означення в таблиці немає
 
 ; 000001011 (ук розібрати-є) (укр розібрати-є) (san avabodha-asti) (en understand-is) (LISP UNDERSTAND-IS) (sym ())
@@ -66,7 +66,7 @@
 ; 000010100 (ук переклад-джерело) (укр переклад-джерело) (san anuvāda-srotas) (en translation-source) (LISP TRANSLATION-SOURCE) (sym ())
 ; означення в таблиці немає
 
-; 000010101 (ук кодування-юнікод-8-кодувати-рядок) (укр кодування-юнікод-8-кодувати-рядок) (san utf8-saṅkodana-śabda) (en utf8-encode-string) (LISP UTF8-ENCODE-STRING) (sym ())
+; 000010101 (ук кодування-юнікод-8-кодувати-рядок) (укр кодування-юнікод-8-кодувати-рядок) (san ()) (en utf8-encode-string) (LISP UTF8-ENCODE-STRING) (sym ())
 ; означення в таблиці немає
 
 ; 000010110 (ук походження-ціль) (укр походження-ціль) (san udbhava-lakṣya) (en provenance-goal) (LISP PROVENANCE-GOAL) (sym ())
@@ -132,7 +132,7 @@
 ; 000101010 (ук розібрати-запит) (укр розібрати-запит) (san avabodha-praśna) (en understand-query) (LISP UNDERSTAND-QUERY) (sym ())
 ; означення в таблиці немає
 
-; 000101011 (ук кодування-юнікод-8-чинний?) (укр кодування-юнікод-8-чинний?) (san utf8-yukta) (en utf8-valid?) (LISP UTF8-VALID?) (sym ())
+; 000101011 (ук кодування-юнікод-8-чинний?) (укр кодування-юнікод-8-чинний?) (san ()) (en utf8-valid?) (LISP UTF8-VALID?) (sym ())
 ; означення в таблиці немає
 
 ; 000101100 (ук переклад-вид) (укр переклад-вид) (san anuvāda-jāti) (en translation-kind) (LISP TRANSLATION-KIND) (sym ())
@@ -1179,7 +1179,7 @@
 ; 110000111 (ук інтерфейс-зовнішніх-функцій-виклик) (укр інтерфейс-зовнішніх-функцій-виклик) (san ffi-āhvāna) (en ffi-call) (LISP FFI-CALL) (sym ())
 ; означення в таблиці немає
 
-; 110001000 (ук ціла-форма) (укр ціла-форма) (san &whole) (en &whole) (LISP &WHOLE) (sym ())
+; 110001000 (ук ціла-форма) (укр ціла-форма) (san ()) (en &whole) (LISP &WHOLE) (sym ())
 ; означення в таблиці немає
 
 ; 110001001 (ук символ-макрос) (укр символ-макрос) (san saṅketa-macro) (en symbol-macro) (LISP SYMBOL-MACRO) (sym ())
@@ -1227,10 +1227,10 @@
 ; 110010111 (ук визначити-тип) (укр визначити-тип) (san deftype) (en deftype) (LISP DEFTYPE) (sym ())
 ; означення в таблиці немає
 
-; 110011000 (ук зарезервований-слот-110011000) (укр зарезервований-слот-110011000) (san retired-reserved-slot-110011000) (en retired-reserved-slot-110011000) (LISP RETIRED-RESERVED-SLOT-110011000) (sym ())
+; 110011000 (ук зарезервований-слот-110011000) (укр зарезервований-слот-110011000) (san ()) (en retired-reserved-slot-110011000) (LISP RETIRED-RESERVED-SLOT-110011000) (sym ())
 ; означення в таблиці немає
 
-; 110011001 (ук цілий-32-буфер) (укр цілий-32-буфер) (san i32-sañcaya) (en i32-buffer) (LISP I32-BUFFER) (sym ())
+; 110011001 (ук цілий-32-буфер) (укр цілий-32-буфер) (san ()) (en i32-buffer) (LISP I32-BUFFER) (sym ())
 ; означення в таблиці немає
 
 ; 110011010 (ук числовий-буфер-довжина) (укр числовий-буфер-довжина) (san saṅkhyā-sañcaya-pramāṇa) (en numeric-buffer-length) (LISP NUMERIC-BUFFER-LENGTH) (sym ())
@@ -1254,7 +1254,7 @@
 ; 110100000 (ук числовий-буфер-тип) (укр числовий-буфер-тип) (san saṅkhyā-sañcaya-prakāra) (en numeric-buffer-type) (LISP NUMERIC-BUFFER-TYPE) (sym ())
 ; означення в таблиці немає
 
-; 110100001 (ук дійсний-32-буфер) (укр дійсний-32-буфер) (san f32-sañcaya) (en f32-buffer) (LISP F32-BUFFER) (sym ())
+; 110100001 (ук дійсний-32-буфер) (укр дійсний-32-буфер) (san ()) (en f32-buffer) (LISP F32-BUFFER) (sym ())
 ; означення в таблиці немає
 
 ; 110100010 (ук рядок-довжина) (укр рядок-довжина) (san śabda-pramāṇa) (en string-length) (LISP STRING-LENGTH) (sym ())
@@ -1263,7 +1263,7 @@
 ; 110100011 (ук рядок-зріз) (укр рядок-зріз) (san śabda-khaṇḍa) (en string-slice) (LISP STRING-SLICE) (sym ())
 ; означення в таблиці немає
 
-; 110100100 (ук зарезервований-слот-110100100) (укр зарезервований-слот-110100100) (san retired-reserved-slot-110100100) (en retired-reserved-slot-110100100) (LISP RETIRED-RESERVED-SLOT-110100100) (sym ())
+; 110100100 (ук зарезервований-слот-110100100) (укр зарезервований-слот-110100100) (san ()) (en retired-reserved-slot-110100100) (LISP RETIRED-RESERVED-SLOT-110100100) (sym ())
 ; означення в таблиці немає
 
 ; 110100101 (ук числовий-рівність) (укр числовий-рівність) (san saṅkhyā-samatā) (en numeric-equality) (LISP NUMERIC-EQUALITY) (sym ())

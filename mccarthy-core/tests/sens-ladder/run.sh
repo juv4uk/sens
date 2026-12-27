@@ -3,7 +3,7 @@
 # cases      -- програми двійковими словами, по одній на рядок;
 # cases.lisp -- ті самі програми для людини, рядок у рядок;
 # cases.expected -- відповідь sens (ПОМИЛКА = sens зупинився з помилкою).
-# Rust не потрібен: лише gcc і таблиці lib/domains/programs.
+# Rust не потрібен: лише gcc і таблиці mccarthy-core/domains.
 set -euo pipefail
 cd "$(dirname "$0")"
 root="$(cd ../.. && pwd)"
@@ -15,7 +15,7 @@ if [ -z "$kernel" ]; then
     kernel="$tmp/kernel"
     bash "$root/linux/build.sh" "$kernel"
 fi
-export SENS_TABLES="${SENS_TABLES:-$root/../lib/domains/programs}"
+export SENS_TABLES="${SENS_TABLES:-$root/domains}"
 n=0 pass=0 fail=0
 exec 3< cases.expected
 while IFS= read -r words; do

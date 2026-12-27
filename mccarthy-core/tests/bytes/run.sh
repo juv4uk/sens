@@ -11,7 +11,7 @@ if [ -z "$kernel" ]; then
     kernel="$tmp/kernel"
     bash "$root/linux/build.sh" "$kernel"
 fi
-export SENS_TABLES="${SENS_TABLES:-$root/../lib/domains/programs}"
+export SENS_TABLES="${SENS_TABLES:-$root/domains}"
 pass=0 fail=0
 
 check() { # назва, програма, очікуваний код, очікувані байти (формат printf)

@@ -26,6 +26,7 @@ suites=(
   bare-words
   bytes
   d2-dot
+  domain-projections
   d9-selectors
   domain-ladder-lazy
   historical-core

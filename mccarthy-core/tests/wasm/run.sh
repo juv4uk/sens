@@ -17,7 +17,7 @@ if [ -z "$kernel" ]; then
     kernel="$tmp/kernel"
     bash "$root/linux/build.sh" "$kernel"
 fi
-export SENS_TABLES="${SENS_TABLES:-$root/../lib/domains/programs}"
+export SENS_TABLES="${SENS_TABLES:-$root/domains}"
 wasmtime="${WASMTIME:-$(command -v wasmtime || true)}"
 compiler="$(tr -d '\r\n' < "$root/../lib/compiler-wasm")"
 pass=0 fail=0

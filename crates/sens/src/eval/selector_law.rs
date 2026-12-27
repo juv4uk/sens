@@ -2,7 +2,7 @@
 //!
 //! The core is D1-D3 (owner, 22.12.2026): `100` перше and `011` решта stay
 //! here. Every wider resident (D4-D6, D8-D10) is executed by the SENS definition from its
-//! domain table program, `lib/domains/programs/dN.sens`, loaded on first use.
+//! domain table program, `mccarthy-core/domains/dN.sens`, loaded on first use.
 //! Rust only recognises the family shape; it no longer composes the steps.
 
 use super::{closures, special_forms};

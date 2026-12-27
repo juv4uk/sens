@@ -74,8 +74,8 @@ echo "PASS missing requested D4 table fails explicitly"
 
 # Supply only the D4 definition table and its word index. No D5-D11 files
 # are present: this call must obtain cadr from D4's own table.
-cp "$ROOT/../lib/domains/programs/d4" "$D4_ONLY/d4"
-cp "$ROOT/../lib/domains/programs/d4-слова" "$D4_ONLY/d4-слова"
+cp "$ROOT/domains/d4" "$D4_ONLY/d4"
+cp "$ROOT/domains/d4-слова" "$D4_ONLY/d4-слова"
 
 run_and_compare "D4 definition executes with only D4 table present" "$D4_ONLY" \
   "$TEST_DIR/d4-cadr" "$TEST_DIR/d4-cadr.expected"
@@ -102,8 +102,8 @@ if [[ "$missing_d5_status" -ne 3 ]] || \
 fi
 echo "PASS missing requested D5 table fails explicitly"
 
-cp "$ROOT/../lib/domains/programs/d5" "$D5_ONLY/d5"
-cp "$ROOT/../lib/domains/programs/d5-слова" "$D5_ONLY/d5-слова"
+cp "$ROOT/domains/d5" "$D5_ONLY/d5"
+cp "$ROOT/domains/d5-слова" "$D5_ONLY/d5-слова"
 
 run_and_compare "D5 definition executes with only D5 table present" "$D5_ONLY" \
   "$TEST_DIR/d5-cddar" "$TEST_DIR/d5-cddar.expected"
@@ -126,8 +126,8 @@ if [[ "$missing_d6_status" -ne 3 ]] || \
 fi
 echo "PASS missing requested D6 table fails explicitly"
 
-cp "$ROOT/../lib/domains/programs/d6" "$D6_ONLY/d6"
-cp "$ROOT/../lib/domains/programs/d6-слова" "$D6_ONLY/d6-слова"
+cp "$ROOT/domains/d6" "$D6_ONLY/d6"
+cp "$ROOT/domains/d6-слова" "$D6_ONLY/d6-слова"
 
 run_and_compare "D6 definition executes with only D6 table present" "$D6_ONLY" \
   "$TEST_DIR/d6-cdaaar" "$TEST_DIR/d6-cdaaar.expected"
@@ -139,12 +139,12 @@ run_and_compare "second D6 call reuses the loaded definition" "$D6_ONLY" \
 # Name lookup walks D4, D5, D6, then D8; supply the earlier tables so the
 # lookup can reach D8, but deliberately leave D8 absent for the negative case.
 for tables in "$D8_PREFIX" "$D8_SEARCH"; do
-  cp "$ROOT/../lib/domains/programs/d4" "$tables/d4"
-  cp "$ROOT/../lib/domains/programs/d4-слова" "$tables/d4-слова"
-  cp "$ROOT/../lib/domains/programs/d5" "$tables/d5"
-  cp "$ROOT/../lib/domains/programs/d5-слова" "$tables/d5-слова"
-  cp "$ROOT/../lib/domains/programs/d6" "$tables/d6"
-  cp "$ROOT/../lib/domains/programs/d6-слова" "$tables/d6-слова"
+  cp "$ROOT/domains/d4" "$tables/d4"
+  cp "$ROOT/domains/d4-слова" "$tables/d4-слова"
+  cp "$ROOT/domains/d5" "$tables/d5"
+  cp "$ROOT/domains/d5-слова" "$tables/d5-слова"
+  cp "$ROOT/domains/d6" "$tables/d6"
+  cp "$ROOT/domains/d6-слова" "$tables/d6-слова"
 done
 
 set +e
@@ -160,8 +160,8 @@ if [[ "$missing_d8_status" -ne 3 ]] || \
 fi
 echo "PASS missing requested D8 table fails after D4-D6 name search"
 
-cp "$ROOT/../lib/domains/programs/d8" "$D8_SEARCH/d8"
-cp "$ROOT/../lib/domains/programs/d8-слова" "$D8_SEARCH/d8-слова"
+cp "$ROOT/domains/d8" "$D8_SEARCH/d8"
+cp "$ROOT/domains/d8-слова" "$D8_SEARCH/d8-слова"
 
 run_and_compare "D8 name resolves after D4-D6 search and executes from D8 table" "$D8_SEARCH" \
   "$TEST_DIR/d8-name-cdaaaaar" "$TEST_DIR/d8-name-cdaaaaar.expected"
@@ -173,8 +173,8 @@ run_and_compare "second D8 name call reuses the loaded definition" "$D8_SEARCH" 
 # Its callable definition is resolved by the D7 name in d8-слова.
 # With both D8 files present, a numeric call must fail as unbound (not as a
 # missing-table error); this protects the name-only route from false promotion.
-cp "$ROOT/../lib/domains/programs/d8" "$D8_WORD_ONLY/d8"
-cp "$ROOT/../lib/domains/programs/d8-слова" "$D8_WORD_ONLY/d8-слова"
+cp "$ROOT/domains/d8" "$D8_WORD_ONLY/d8"
+cp "$ROOT/domains/d8-слова" "$D8_WORD_ONLY/d8-слова"
 set +e
 direct_d8_output="$(cd "$ROOT" && SENS_TABLES="$D8_WORD_ONLY" timeout 15 "$kernel" \
   "$TEST_DIR/d8-direct-cdaaaaar" 2>&1)"
@@ -202,8 +202,8 @@ if [[ "$missing_d9_status" -ne 3 ]] || \
 fi
 echo "PASS missing requested D9 table fails explicitly"
 
-cp "$ROOT/../lib/domains/programs/d9" "$D9_ONLY/d9"
-cp "$ROOT/../lib/domains/programs/d9-слова" "$D9_ONLY/d9-слова"
+cp "$ROOT/domains/d9" "$D9_ONLY/d9"
+cp "$ROOT/domains/d9-слова" "$D9_ONLY/d9-слова"
 
 run_and_compare "D9 definition executes with only D9 table present" "$D9_ONLY" \
   "$TEST_DIR/d9-cdaaaaaar" "$TEST_DIR/d9-cdaaaaaar.expected"
@@ -225,8 +225,8 @@ if [[ "$missing_d10_status" -ne 3 ]] || \
 fi
 echo "PASS missing requested D10 table fails explicitly"
 
-cp "$ROOT/../lib/domains/programs/d10" "$D10_ONLY/d10"
-cp "$ROOT/../lib/domains/programs/d10-слова" "$D10_ONLY/d10-слова"
+cp "$ROOT/domains/d10" "$D10_ONLY/d10"
+cp "$ROOT/domains/d10-слова" "$D10_ONLY/d10-слова"
 
 run_and_compare "D10 definition executes with only D10 table present" "$D10_ONLY" \
   "$TEST_DIR/d10-cdaaaaaaar" "$TEST_DIR/d10-cdaaaaaaar.expected"
@@ -236,14 +236,14 @@ run_and_compare "second D10 word call reuses the loaded definition" "$D10_ONLY" 
 
 # D11 has no separate word-index file: name lookup reaches it after D4/D5/D6/D8.
 for tables in "$D11_PREFIX" "$D11_SEARCH"; do
-  cp "$ROOT/../lib/domains/programs/d4" "$tables/d4"
-  cp "$ROOT/../lib/domains/programs/d4-слова" "$tables/d4-слова"
-  cp "$ROOT/../lib/domains/programs/d5" "$tables/d5"
-  cp "$ROOT/../lib/domains/programs/d5-слова" "$tables/d5-слова"
-  cp "$ROOT/../lib/domains/programs/d6" "$tables/d6"
-  cp "$ROOT/../lib/domains/programs/d6-слова" "$tables/d6-слова"
-  cp "$ROOT/../lib/domains/programs/d8" "$tables/d8"
-  cp "$ROOT/../lib/domains/programs/d8-слова" "$tables/d8-слова"
+  cp "$ROOT/domains/d4" "$tables/d4"
+  cp "$ROOT/domains/d4-слова" "$tables/d4-слова"
+  cp "$ROOT/domains/d5" "$tables/d5"
+  cp "$ROOT/domains/d5-слова" "$tables/d5-слова"
+  cp "$ROOT/domains/d6" "$tables/d6"
+  cp "$ROOT/domains/d6-слова" "$tables/d6-слова"
+  cp "$ROOT/domains/d8" "$tables/d8"
+  cp "$ROOT/domains/d8-слова" "$tables/d8-слова"
 done
 
 set +e
@@ -259,7 +259,7 @@ if [[ "$missing_d11_status" -ne 3 ]] || \
 fi
 echo "PASS missing requested D11 table fails after D4-D6-D8 name search"
 
-cp "$ROOT/../lib/domains/programs/d11" "$D11_SEARCH/d11"
+cp "$ROOT/domains/d11" "$D11_SEARCH/d11"
 
 run_and_compare "D11 name resolves after D4-D6-D8 search and executes from D11 table" "$D11_SEARCH" \
   "$TEST_DIR/d11-name-cdaaaaaaaar" "$TEST_DIR/d11-name-cdaaaaaaaar.expected"

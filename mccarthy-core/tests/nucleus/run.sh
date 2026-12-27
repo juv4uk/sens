@@ -17,7 +17,7 @@ if [ -z "$kernel" ]; then
     kernel="$tmp/kernel"
     bash "$root/linux/build.sh" "$kernel"
 fi
-export SENS_TABLES="${SENS_TABLES:-$root/../lib/domains/programs}"
+export SENS_TABLES="${SENS_TABLES:-$root/domains}"
 nucleus="$root/../lib/compiler-nucleus"
 table="$root/../sens-exact-domain-export-v1.tsv"
 base="$(tr -d '\r\n' < "$nucleus") 00 $(tr -d '\r\n' < prelude)"

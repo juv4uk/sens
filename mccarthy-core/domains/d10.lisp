@@ -486,10 +486,10 @@
 ; 0010100000 (ук піднятись-до-глибини) (укр піднятись-ланцюгом-світу-до-заданої-глибини) (san jagat-ārohaṇa-prati-gāmbhīrya) (en world-climb-to-depth) (LISP WORLD-CLIMB-TO-DEPTH) (sym ())
 ; означення в таблиці немає
 
-; 0010100001 (ук байт-кодування-юнікод-8?) (укр це-допустимий-байт-кодування-юнікод-8?) (san utf8-bāiṭa-lakṣaṇa) (en utf8-byte?) (LISP UTF8-BYTE?) (sym ())
+; 0010100001 (ук байт-кодування-юнікод-8?) (укр це-допустимий-байт-кодування-юнікод-8?) (san ()) (en utf8-byte?) (LISP UTF8-BYTE?) (sym ())
 ; означення в таблиці немає
 
-; 0010100010 (ук байт-продовження-кодування-юнікод-8?) (укр це-байт-продовження-кодування-юнікод-8?) (san utf8-anubandha-bāiṭa) (en utf8-continuation-byte?) (LISP UTF8-CONTINUATION-BYTE?) (sym ())
+; 0010100010 (ук байт-продовження-кодування-юнікод-8?) (укр це-байт-продовження-кодування-юнікод-8?) (san ()) (en utf8-continuation-byte?) (LISP UTF8-CONTINUATION-BYTE?) (sym ())
 ; означення в таблиці немає
 
 ; 0010100011 (ук огляд-перекладу-коректний?) (укр запис-огляду-перекладу-коректний?) (san anuvāda-samīkṣā-yukta) (en translation-review-valid?) (LISP TRANSLATION-REVIEW-VALID?) (sym ())
@@ -516,7 +516,7 @@
 ; 0010101010 (ук розмірності-коректні?) (укр розмірності-наукових-величин-коректні?) (san vijñāna-āyāmāḥ-yukta) (en science-dimensions-valid?) (LISP SCIENCE-DIMENSIONS-VALID?) (sym ())
 ; означення в таблиці немає
 
-; 0010101011 (ук два-продовження-кодування-юнікод-8?) (укр наявні-два-байти-продовження-кодування-юнікод-8?) (san utf8-dvi-anubandhāḥ) (en utf8-two-continuations?) (LISP UTF8-TWO-CONTINUATIONS?) (sym ())
+; 0010101011 (ук два-продовження-кодування-юнікод-8?) (укр наявні-два-байти-продовження-кодування-юнікод-8?) (san ()) (en utf8-two-continuations?) (LISP UTF8-TWO-CONTINUATIONS?) (sym ())
 ; означення в таблиці немає
 
 ; 0010101100 (ук альтернативи-перекладу-коректні?) (укр альтернативні-варіанти-перекладу-коректні?) (san anuvāda-vikalpāḥ-yukta) (en translation-alternatives-valid?) (LISP TRANSLATION-ALTERNATIVES-VALID?) (sym ())
@@ -528,7 +528,7 @@
 ; 0010101110 (ук пояснити-хибну-форму-результату) (укр пояснити-неприпустиму-структуру-результату) (san varṇana-ayukta-pariṇāma-rūpa) (en narrate-invalid-outcome-shape) (LISP NARRATE-INVALID-OUTCOME-SHAPE) (sym ())
 ; означення в таблиці немає
 
-; 0010101111 (ук усі-байти-кодування-юнікод-8?) (укр усі-елементи-є-байтами-кодування-юнікод-8?) (san utf8-sarva-bāiṭāḥ) (en utf8-all-bytes?) (LISP UTF8-ALL-BYTES?) (sym ())
+; 0010101111 (ук усі-байти-кодування-юнікод-8?) (укр усі-елементи-є-байтами-кодування-юнікод-8?) (san ()) (en utf8-all-bytes?) (LISP UTF8-ALL-BYTES?) (sym ())
 ; означення в таблиці немає
 
 ; 0010110000 (ук статус-перекладу-коректний?) (укр статус-запису-перекладу-коректний?) (san anuvāda-avasthā-yukta) (en translation-status-valid?) (LISP TRANSLATION-STATUS-VALID?) (sym ())
@@ -537,7 +537,7 @@
 ; 0010110001 (ук відновити-фіксацію-фс) (укр відновити-завершену-фіксацію-файлової-системи) (san fs-punaruddhāra-saṅkalpana) (en fs-recover-commit) (LISP FS-RECOVER-COMMIT) (sym ())
 ; означення в таблиці немає
 
-; 0010110010 (ук другий-байт-кодування-юнікод-8-3-коректний?) (укр другий-байт-трибайтової-послідовності-кодування-юнікод-8-коректний?) (san utf8-tri-bāiṭa-dvitīya-yukta) (en utf8-three-byte-second-ok?) (LISP UTF8-THREE-BYTE-SECOND-OK?) (sym ())
+; 0010110010 (ук другий-байт-кодування-юнікод-8-3-коректний?) (укр другий-байт-трибайтової-послідовності-кодування-юнікод-8-коректний?) (san ()) (en utf8-three-byte-second-ok?) (LISP UTF8-THREE-BYTE-SECOND-OK?) (sym ())
 ; означення в таблиці немає
 
 ; 0010110011 (ук заперечити-розмірності) (укр утворити-заперечення-розмірностей) (san vijñāna-niṣedha-āyāmāḥ) (en science-negate-dimensions) (LISP SCIENCE-NEGATE-DIMENSIONS) (sym ())
@@ -564,13 +564,13 @@
 ; 0010111010 (ук кандидат-огляду-перекладу) (укр отримати-кандидата-на-огляд-перекладу) (san anuvāda-samīkṣā-pratyāśin) (en translation-review-candidate) (LISP TRANSLATION-REVIEW-CANDIDATE) (sym ())
 ; означення в таблиці немає
 
-; 0010111011 (ук кодування-юнікод-8-у-діапазоні?) (укр кодова-одиниця-кодування-юнікод-8-у-допустимому-діапазоні?) (san utf8-antar-antara) (en utf8-in-range?) (LISP UTF8-IN-RANGE?) (sym ())
+; 0010111011 (ук кодування-юнікод-8-у-діапазоні?) (укр кодова-одиниця-кодування-юнікод-8-у-допустимому-діапазоні?) (san ()) (en utf8-in-range?) (LISP UTF8-IN-RANGE?) (sym ())
 ; означення в таблиці немає
 
 ; 0010111100 (ук світ-на-глибині) (укр отримати-світ-на-заданій-глибині-від-поточного) (san jagat-stha-gāmbhīrya-tasmāt) (en world-at-depth-from) (LISP WORLD-AT-DEPTH-FROM) (sym ())
 ; означення в таблиці немає
 
-; 0010111101 (ук другий-байт-кодування-юнікод-8-4-коректний?) (укр другий-байт-чотирибайтової-послідовності-кодування-юнікод-8-коректний?) (san utf8-catur-bāiṭa-dvitīya-yukta) (en utf8-four-byte-second-ok?) (LISP UTF8-FOUR-BYTE-SECOND-OK?) (sym ())
+; 0010111101 (ук другий-байт-кодування-юнікод-8-4-коректний?) (укр другий-байт-чотирибайтової-послідовності-кодування-юнікод-8-коректний?) (san ()) (en utf8-four-byte-second-ok?) (LISP UTF8-FOUR-BYTE-SECOND-OK?) (sym ())
 ; означення в таблиці немає
 
 ; 0010111110 (ук статус-огляду-перекладу-коректний?) (укр статус-огляду-кандидата-перекладу-коректний?) (san anuvāda-samīkṣā-avasthā-yukta) (en translation-review-status-valid?) (LISP TRANSLATION-REVIEW-STATUS-VALID?) (sym ())
@@ -1140,7 +1140,7 @@
 ; 0101111010 (ук точне-оновлення-байєса) (укр байєсівське-оновлення-скінченних-гіпотез) (san parimita-beyes-navīkaraṇa-yathārtha) (en finite-bayes-update-exact) (LISP FINITE-BAYES-UPDATE-EXACT) (sym ())
 ; означення в таблиці немає
 
-; 0101111011 (ук найкоротша-лінійна-рекуренція) (укр знайти-мінімальний-порядок-та-коефіцієнти-рекуренції-над-двійкове-поле) (san dvimānika-lfsr-nyūnatama-punarāvṛtti) (en binary-lfsr-minimal-recurrence) (LISP BINARY-LFSR-MINIMAL-RECURRENCE) (sym ())
+; 0101111011 (ук найкоротша-лінійна-рекуренція) (укр знайти-мінімальний-порядок-та-коефіцієнти-рекуренції-над-двійкове-поле) (san ()) (en binary-lfsr-minimal-recurrence) (LISP BINARY-LFSR-MINIMAL-RECURRENCE) (sym ())
 ; означення в таблиці немає
 
 ; 0101111100 (ук вписати-вирівняне-бітове-поле) (укр замінити-бітове-поле-бітами-тих-самих-позицій-джерела) (san nikṣepa-kṣetra) (en deposit-field) (LISP DEPOSIT-FIELD) (sym ())
@@ -2262,7 +2262,7 @@
 ; 1011110000 (ук вільні-змінні-рекурсивне-зв'язування) (укр зібрати-вільні-змінні-з-рекурсивного-зв'язування) (san saṃgraha-mukta-carāḥ-letrec) (en collect-free-vars-letrec) (LISP COLLECT-FREE-VARS-LETREC) (sym ())
 ; означення в таблиці немає
 
-; 1011110001 (ук перше-із-багатьма-значеннями) (укр повернути-всі-значення-першої-форми) (san bahu-mūlya-prog1) (en multiple-value-prog1) (LISP MULTIPLE-VALUE-PROG1) (sym ())
+; 1011110001 (ук перше-із-багатьма-значеннями) (укр повернути-всі-значення-першої-форми) (san ()) (en multiple-value-prog1) (LISP MULTIPLE-VALUE-PROG1) (sym ())
 ; означення в таблиці немає
 
 ; 1011110010 (ук відкласти-та-примусити) (укр створити-й-примусово-обчислити-відкладення) (san vilamba-balāt-nirvāha) (en delay-force) (LISP DELAY-FORCE) (sym ())
@@ -2793,7 +2793,7 @@
 ; 1110100001 (ук вибрати-вузол-пошук-деревом) (укр вибрати-наступний-вузол-методом-пошук-деревом) (san mcts-varaṇa) (en mcts-select) (LISP mcts-select) (sym ())
 ; означення в таблиці немає
 
-; 1110100010 (ук декартові-у-сферичні) (укр перетворити-декартові-координати-на-широту-довготу-радіус) (san kārtēśīya-prati-akṣāṃśa-deśāntara-trijyā-3d) (en cartesian-to-lat-lon-radius-3d) (LISP CARTESIAN-TO-LAT-LON-RADIUS-3D) (sym ())
+; 1110100010 (ук декартові-у-сферичні) (укр перетворити-декартові-координати-на-широту-довготу-радіус) (san ()) (en cartesian-to-lat-lon-radius-3d) (LISP CARTESIAN-TO-LAT-LON-RADIUS-3D) (sym ())
 ; означення в таблиці немає
 
 ; 1110100011 (ук перетворення-фур'є) (укр обчислити-дискретне-перетворення-фур'є) (san phūriye-rūpāntaraṇa) (en fourier-transform) (LISP FOURIER-TRANSFORM) (sym ())
@@ -3021,16 +3021,16 @@
 ; 1111101101 (ук кругова-кореляція) (укр обчислити-раціональну-циклічну-кореляцію) (san parimeya-vṛtta-sahasaṃbandha) (en rational-circular-correlation) (LISP RATIONAL-CIRCULAR-CORRELATION) (sym ())
 ; означення в таблиці немає
 
-; 1111101110 (ук остача-полінома-двійкове-поле) (укр обчислити-остачу-ділення-поліномів-над-двійкове-поле) (san gf2-bahupada-śeṣa) (en gf2-polynomial-remainder) (LISP GF2-POLYNOMIAL-REMAINDER) (sym ())
+; 1111101110 (ук остача-полінома-двійкове-поле) (укр обчислити-остачу-ділення-поліномів-над-двійкове-поле) (san ()) (en gf2-polynomial-remainder) (LISP GF2-POLYNOMIAL-REMAINDER) (sym ())
 ; означення в таблиці немає
 
-; 1111101111 (ук ранг-бітової-матриці) (укр обчислити-ранг-бінарної-матриці-над-двійкове-поле) (san gf2-bit-mātṛkā-kramaṅka) (en gf2-bitmatrix-rank) (LISP GF2-BITMATRIX-RANK) (sym ())
+; 1111101111 (ук ранг-бітової-матриці) (укр обчислити-ранг-бінарної-матриці-над-двійкове-поле) (san ()) (en gf2-bitmatrix-rank) (LISP GF2-BITMATRIX-RANK) (sym ())
 ; означення в таблиці немає
 
-; 1111110000 (ук крок-регістр-зсуву-двійкове-поле) (укр оновити-стан-регістр-зсуву-над-двійкове-поле-із-заданими-відводами) (san gf2-lfsr-pada-saha-saṃyogāḥ) (en gf2-lfsr-step-with-taps) (LISP GF2-LFSR-STEP-WITH-TAPS) (sym ())
+; 1111110000 (ук крок-регістр-зсуву-двійкове-поле) (укр оновити-стан-регістр-зсуву-над-двійкове-поле-із-заданими-відводами) (san ()) (en gf2-lfsr-step-with-taps) (LISP GF2-LFSR-STEP-WITH-TAPS) (sym ())
 ; означення в таблиці немає
 
-; 1111110001 (ук синдром-перевірки-парності) (укр обчислити-синдром-перевірки-парності-над-двійкове-поле) (san gf2-samatā-parīkṣā-lakṣaṇa) (en gf2-parity-check-syndrome) (LISP GF2-PARITY-CHECK-SYNDROME) (sym ())
+; 1111110001 (ук синдром-перевірки-парності) (укр обчислити-синдром-перевірки-парності-над-двійкове-поле) (san ()) (en gf2-parity-check-syndrome) (LISP GF2-PARITY-CHECK-SYNDROME) (sym ())
 ; означення в таблиці немає
 
 ; 1111110010 (ук дробова-фаза) (укр нормалізувати-раціональну-фазу-за-модулем-одиниці) (san parimeya-kalā-śeṣa-eka) (en rational-phase-mod-one) (LISP RATIONAL-PHASE-MOD-ONE) (sym ())

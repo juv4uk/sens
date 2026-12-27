@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Перевіряє розміщення таблиць біля ядра та межі мовних проєкцій.
+set -euo pipefail
+CORE="$(cd "$(dirname "$0")/../.." && pwd)"
+SENS_ROOT="$(cd "$CORE/.." && pwd)"
+
+# Виконувані таблиці й індекси мусять бути поруч із ядром.
+for table in \
+  d4 d4-слова d5 d5-слова d6 d6-слова \
+  d8 d8-слова d9 d9-слова d10 d10-слова d11; do
+  [[ -f "$CORE/domains/$table" ]] || {
+    echo "FAIL missing co-located domain table: $CORE/domains/$table" >&2
+    exit 1
+  }
+done
+
+# Перевіряємо кожну проєкцію окремо, не скануючи сусідні колонки.
+# D7 навмисно не входить: це окрема затверджена клавіатурна карта,
+# де san — IAST-відображення знаків, а не словникова назва функції.
+export LC_ALL=C.UTF-8
+for domain in d4 d5 d6 d8 d9 d10 d11; do
+  table="$SENS_ROOT/lib/domains/$domain.lisp"
+  [[ -f "$table" ]] || {
+    echo "FAIL missing surface table: $table" >&2
+    exit 1
+  }
+  while IFS= read -r line; do
+    [[ "$line" =~ ^[[:space:]]*\([01]+[[:space:]]+\(ук[[:space:]]+([^)]*)\)[[:space:]]+\(укр[[:space:]]+([^)]*)\)[[:space:]]+\(san[[:space:]]+([^)]*)\)[[:space:]]+\(en[[:space:]]+([^)]*)\) ]] || continue
+    uk="${BASH_REMATCH[1]}"
+    ukr="${BASH_REMATCH[2]}"
+    san="${BASH_REMATCH[3]}"
+    en="${BASH_REMATCH[4]}"
+
+    if [[ "$uk$ukr" =~ [A-Za-z] ]]; then
+      echo "FAIL Latin character in Ukrainian projection ($domain): $line" >&2
+      exit 1
+    fi
+    if [[ "$en" =~ [А-Яа-яЁёІіЇїЄєҐґ] ]]; then
+      echo "FAIL Cyrillic character in English projection ($domain): $line" >&2
+      exit 1
+    fi
+    case "$san" in
+      *utf8*|*UTF8*|*gf2*|*GF2*|*lfsr*|*LFSR*|*retired-reserved-slot*|*'&whole'*|*prog1*)
+        echo "FAIL non-Sanskrit technical label in san projection ($domain): $line" >&2
+        exit 1
+        ;;
+    esac
+  done < "$table"
+done
+
+echo "PASS co-located domain tables and clean language projections (D4-D11)"

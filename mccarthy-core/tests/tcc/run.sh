@@ -51,7 +51,7 @@ sha256sum "$TMP/kernel-1"
 # Reuse this binary in runners that accept KERNEL. Legacy runners that
 # intentionally build their own fixture variant inherit CC=tcc as well.
 export KERNEL="$TMP/kernel-1"
-export SENS_TABLES="${SENS_TABLES:-$ROOT/../lib/domains/programs}"
+export SENS_TABLES="${SENS_TABLES:-$ROOT/domains}"
 
 passed=0
 failed=0

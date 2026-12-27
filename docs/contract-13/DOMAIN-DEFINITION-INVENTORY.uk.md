@@ -10,7 +10,7 @@
 - Усі **1008** зіставлено з рядками відповідних `lib/domains/dN.lisp` за повною шириною та бітовим ключем.
 - Дублів exact `(domain,width,bits)` серед кандидатів не виявлено.
 - Залежності, закон/доказ і Contract 13 admission для кожного кандидата залишаються `NOT_VERIFIED`.
-- Усі тіла досі лежать в окремих `lib/domains/programs/dN.lisp`, а не в тому самому записі `lib/domains/dN.lisp`. Отже, вимога ADR-013 ще не виконана.
+- Усі тіла досі лежать в окремих `mccarthy-core/domains/dN.lisp`, а не в тому самому записі `lib/domains/dN.lisp`. Отже, вимога ADR-013 ще не виконана.
 
 ## Лічильники за доменом
 
@@ -27,19 +27,19 @@
 ## Зафіксовані джерела
 
 - `lib/domains/d4.lisp` — blob SHA `276a7934736ae9acdcb91b129dab9fdb9aa85de7` (16 surface rows).
-- `lib/domains/programs/d4.lisp` — blob SHA `95992428d1b4cf8e3bcb03b0559933d5fc0802db` (11 function bodies).
+- `mccarthy-core/domains/d4.lisp` — blob SHA `95992428d1b4cf8e3bcb03b0559933d5fc0802db` (11 function bodies).
 - `lib/domains/d5.lisp` — blob SHA `4d6567bc0b7e53d486f503216ca7dbbb49458e65` (32 surface rows).
-- `lib/domains/programs/d5.lisp` — blob SHA `bf76989063a362ba6e90413c66beceb86b6237fb` (14 function bodies).
+- `mccarthy-core/domains/d5.lisp` — blob SHA `bf76989063a362ba6e90413c66beceb86b6237fb` (14 function bodies).
 - `lib/domains/d6.lisp` — blob SHA `01218302ee4917d4dcb018ad4a60f7ab5b2c7394` (64 surface rows).
-- `lib/domains/programs/d6.lisp` — blob SHA `fce9f0132e8c16bbdce52d26616812f2dc942fb5` (22 function bodies).
+- `mccarthy-core/domains/d6.lisp` — blob SHA `fce9f0132e8c16bbdce52d26616812f2dc942fb5` (22 function bodies).
 - `lib/domains/d8.lisp` — blob SHA `c9f4c56cf3f39f3fadf61dd429115dcbf8e8ebde` (256 surface rows).
-- `lib/domains/programs/d8.lisp` — blob SHA `91770d122837c324869521678dba248e1d31e57f` (65 function bodies).
+- `mccarthy-core/domains/d8.lisp` — blob SHA `91770d122837c324869521678dba248e1d31e57f` (65 function bodies).
 - `lib/domains/d9.lisp` — blob SHA `dd9f7ac30f54e41ab3e3bfb3f40f528a33b8f6ef` (512 surface rows).
-- `lib/domains/programs/d9.lisp` — blob SHA `e56fcb48021b4fa2212d8dc3149a0bd46a1253ba` (128 function bodies).
+- `mccarthy-core/domains/d9.lisp` — blob SHA `e56fcb48021b4fa2212d8dc3149a0bd46a1253ba` (128 function bodies).
 - `lib/domains/d10.lisp` — blob SHA `7a6fd440b712605b40705168b2d9ef8c5a984601` (1024 surface rows).
-- `lib/domains/programs/d10.lisp` — blob SHA `b8ad348979e38441aa0e728597c91f1f191c04f8` (256 function bodies).
+- `mccarthy-core/domains/d10.lisp` — blob SHA `b8ad348979e38441aa0e728597c91f1f191c04f8` (256 function bodies).
 - `lib/domains/d11.lisp` — blob SHA `f625a4f3d9bd4702736de64ddb701fa11dcb361e` (512 surface rows).
-- `lib/domains/programs/d11.lisp` — blob SHA `a4d50409c909fe61a43612613c8ac6aedc814b55` (512 function bodies).
+- `mccarthy-core/domains/d11.lisp` — blob SHA `a4d50409c909fe61a43612613c8ac6aedc814b55` (512 function bodies).
 
 ## Додатковий аудит фізичного розміщення · 2026-12-26
 
@@ -47,7 +47,7 @@
 
 | Шар | Кількість | Фактичне місце |
 |---|---:|---|
-| Legacy тіла D4–D11 | 1 008 | окремі `lib/domains/programs/dN.lisp` |
+| Legacy тіла D4–D11 | 1 008 | окремі `mccarthy-core/domains/dN.lisp` |
 | Непорожні `def` у generated `dN.yaml` | 73 | generated view; D4 5, D5 8, D9 30, D10 30 |
 | Глобальні записи `definitions.sens` | 8 | центральний спільний реєстр D4/D5 |
 

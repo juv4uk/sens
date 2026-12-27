@@ -5,14 +5,16 @@ on:
     branches: [main]
     paths:
       - "mccarthy-core/**"
-      - "lib/domains/programs/**"
+      - "lib/domains/d9.lisp"
+      - "lib/domains/d10.lisp"
       - "lib/compiler-nucleus*"
       - "lib/compiler-wasm*"
       - ".github/workflows/mccarthy-core.yml"
   pull_request:
     paths:
       - "mccarthy-core/**"
-      - "lib/domains/programs/**"
+      - "lib/domains/d9.lisp"
+      - "lib/domains/d10.lisp"
       - "lib/compiler-nucleus*"
       - "lib/compiler-wasm*"
       - ".github/workflows/mccarthy-core.yml"

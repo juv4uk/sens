@@ -4187,7 +4187,7 @@ main:
  * З Д4 у ядрі лише обчислювач: 0000 застосувати (функція і список
  * аргументів), 0001 обчислити, 0010 функція, 0011 визначити (повертає
  * визначене значення). Решта Д4 і ширші домени -- не в ядрі: вони в таблицях
- * lib/domains/programs/d4..d11 і підключаються, коли слово кличуть
+ * mccarthy-core/domains/d4..d11 і підключаються, коли слово кличуть
  * (Д4-Д10, файл dN-слова) або трапляється ім'я (Д4, Д5, Д6, Д8, Д11).
  * Слово як значення лишається словом; визначити приймає лише ім'я.
  * Ім'я -- список літер Д7. cons і reclaim -- ті самі, що в Маккарті.
@@ -4226,7 +4226,7 @@ d3_loaded:      .skip 8          /* біт ширини = таблиця вже 
 d3_fmt_s:       .asciz "%s"
 d3_fmt_c:       .asciz "%c"
 d3_path_fmt:    .asciz "%s/%s"
-d3_path_exe:    .asciz "%.*s/../lib/domains/programs/%s"
+d3_path_exe:    .asciz "%.*s/domains/%s"
 d3_env_name:    .asciz "SENS_TABLES"
 d3_env_bytes:   .asciz "SENS_BYTES"
 d3_dot_dir:     .asciz "."
@@ -4528,7 +4528,7 @@ d3_load_next:
 /* ---------- таблиці ---------- */
 
 /* d3_read_table(rdi=назва файла): у d3_tbuf, input_ptr на початок.
- * Тека: SENS_TABLES, інакше <тека ядра>/../lib/domains/programs. */
+ * Тека: SENS_TABLES, інакше <тека ядра>/domains. */
 d3_read_table:
     push    %rbp
     mov     %rsp, %rbp

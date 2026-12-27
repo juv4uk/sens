@@ -38,7 +38,7 @@
 ## Дослід: чи визначає означення місце · 23.12.2026
 
 `python experiments/function-placement/by_definition.py` читає
-`lib/domains/d{4,5}.lisp` і `lib/domains/programs/d{4,5}.lisp`.
+`lib/domains/d{4,5}.lisp` і `mccarthy-core/domains/d{4,5}.lisp`.
 Правила записано після перегляду означень D4 і до перегляду D5.
 
 | Правило | D4 (звідки гіпотеза) | D5 (перевірка) |

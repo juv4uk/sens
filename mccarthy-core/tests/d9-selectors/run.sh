@@ -5,7 +5,7 @@
 # cases.expected -- відповідь sens (ПОМИЛКА = sens зупинився з помилкою).
 #   Ядро друкує слово як дане його бітами, тож назви з відповіді sens
 #   перед порівнянням міняються на біти Д3 (names).
-# Rust не потрібен: лише gcc і таблиці lib/domains/programs.
+# Rust не потрібен: лише gcc і таблиці mccarthy-core/domains.
 set -euo pipefail
 cd "$(dirname "$0")"
 root="$(cd ../.. && pwd)"
@@ -17,7 +17,7 @@ if [ -z "$kernel" ]; then
     kernel="$tmp/kernel"
     bash "$root/linux/build.sh" "$kernel"
 fi
-export SENS_TABLES="${SENS_TABLES:-$root/../lib/domains/programs}"
+export SENS_TABLES="${SENS_TABLES:-$root/domains}"
 names() { sed -e 's/як-є/001/g' -e 's/атом?/010/g' -e 's/решта/011/g' -e 's/перше/100/g'; }
 n=0 pass=0 fail=0
 exec 3< cases.expected
