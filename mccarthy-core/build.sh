@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Зібрати й запустити історичне початкове насіння eval/apply лише засобами TinyCC.
+# Окремо зібрати й запустити дві історичні траси eval/apply засобами TinyCC.
 # Очікуваний вивід: «(A . B)» і «(A . A)».
 #   bash mccarthy-core/build.sh
 set -euo pipefail
