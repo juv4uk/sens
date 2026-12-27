@@ -23,7 +23,8 @@
 **Довідник усіх функцій простою українською:** docs/FUNCTION-GUIDE-UA.md  
 **Локальний пакет джерел:** docs/references/SOURCE-BUNDLE.md  
 **Знімок апаратного забезпечення:** docs/references/hardware/OWNER-HARDWARE-PROFILE.md  
-**Знімки компілятора та цільової платформи:** docs/references/compiler/ і docs/references/target/
+**Знімки компілятора та цільової платформи:** docs/references/compiler/ і docs/references/target/  
+**Карта тек і файлів:** [STRUCTURE.md](STRUCTURE.md)
 
 
 Рукописний переклад реальних `apply`/`eval`/`evcon`/`evlis`
