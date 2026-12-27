@@ -8,6 +8,7 @@
 |---|---|
 | `mccarthy-kernel.s` | Машинні служби: пам'ять, збирання сміття, комірки, читач, друкар, файловий режим, REPL та запуск. |
 | `mccarthy-eval-runtime.s` | Повний обчислювач Lisp, який компонують із машинними службами ядра. Експортує `eval`. |
+| `dim-4.lisp` | Окрема історична Lisp-проєкція механізмів Маккарті 1960 року; не є канонічною таблицею SENS D4. |
 | `mccarthy-eval.s` | Недоторканна основа: автономний приклад двох трас Маккарті 1960 року з власною точкою входу. Не входить до повного ядра. Змінювати лише з прямого дозволу власника. |
 | `mccarthy-symbols.inc` | Спільні числові ідентичності звичайних Lisp-символів для повного ядра. |
 | `startup.lisp` | Автоматично підключувані визначення бібліотечних функцій, зокрема `BITS`. |
@@ -34,6 +35,7 @@
 
 - **Збірка:** `tests/tcc/`, `tests/windows-tcc/`, `tests/isa-baseline/`.
 - **Читач і REPL:** `tests/repl/`, `tests/repl-diagnostics/`, `tests/reader-dotted-pairs/`, `tests/dim-bits/`.
+- **Історична Lisp-проєкція:** `tests/dim-4-projection/` перевіряє функції з `dim-4.lisp` і точне читання DIM через `BITS`.
 - **Історичний обчислювач:** `tests/historical-core/`, `tests/historical-errata-1959/`, `tests/historical-facility-extensions/`, `tests/historical-reclamation/`.
 - **Функції LISP 1.5:** `tests/lisp15-library-primitives/`, `tests/lisp15-library-functions/`, `tests/appendix-b-funarg/`, `tests/appendix-b-prog/`, `tests/appendix-b-proplists/`.
 - **Можливості runtime:** `tests/array-feature/`, `tests/kernel-boundaries/`, `tests/eval-module/`.
