@@ -20,116 +20,6 @@
  * prog_feature, remflag_prim, remprop_prim, stack_exhausted,
  * stack_limit; повідомлення друкуються через fprintf(stderr, ...).
  */
-.Lme_assoc:
-.Lme_assoc_loop:
-    cmp     $NIL_SYM, %rsi
-    je      .Lme_assoc_nil
-    mov     (%rsi), %rdx
-    mov     (%rdx), %rcx
-    cmp     %rcx, %rdi
-    je      .Lme_assoc_found
-    mov     8(%rsi), %rsi
-    jmp     .Lme_assoc_loop
-.Lme_assoc_found:
-    mov     8(%rdx), %rax
-    ret
-.Lme_assoc_nil:
-    mov     $NIL_SYM, %rax
-    ret
-
-.Lme_pair:
-    push    %r12
-    push    %r13
-    push    %rbx
-    mov     %rdi, %r12
-    mov     %rsi, %r13
-    cmp     $NIL_SYM, %r12
-    je      .Lme_pair_nil
-    mov     %r12, %rdi
-    call    car
-    mov     %rax, %rbx
-    mov     %r13, %rdi
-    call    car
-    mov     %rbx, %rdi
-    mov     %rax, %rsi
-    call    cons
-    push    %rax
-    mov     %r12, %rdi
-    call    cdr
-    mov     %rax, %r12
-    mov     %r13, %rdi
-    call    cdr
-    mov     %rax, %r13
-    mov     %r12, %rdi
-    mov     %r13, %rsi
-    call .Lme_pair
-    mov     %rax, %rsi
-    pop     %rdi
-    call    cons
-    jmp     .Lme_pair_done
-.Lme_pair_nil:
-    mov     $NIL_SYM, %rax
-.Lme_pair_done:
-    pop     %rbx
-    pop     %r13
-    pop     %r12
-    ret
-
-.Lme_append:
-    push    %r12
-    push    %r13
-    mov     %rdi, %r12
-    mov     %rsi, %r13
-    cmp     $NIL_SYM, %r12
-    je      .Lme_append_base
-    mov     %r12, %rdi
-    call    car
-    push    %rax
-    mov     %r12, %rdi
-    call    cdr
-    mov     %rax, %rdi
-    mov     %r13, %rsi
-    call .Lme_append
-    mov     %rax, %rsi
-    pop     %rdi
-    call    cons
-    jmp     .Lme_append_done
-.Lme_append_base:
-    mov     %r13, %rax
-.Lme_append_done:
-    pop     %r13
-    pop     %r12
-    ret
-
-.Lme_evlis:
-    push    %r12
-    push    %r13
-    mov     %rdi, %r12
-    mov     %rsi, %r13
-    cmp     $NIL_SYM, %r12
-    je      .Lme_evlis_base
-    mov     %r12, %rdi
-    call    car
-    mov     %rax, %rdi
-    mov     %r13, %rsi
-    call    eval
-    push    %rax
-    mov     %r12, %rdi
-    call    cdr
-    mov     %rax, %rdi
-    mov     %r13, %rsi
-    call .Lme_evlis
-    mov     %rax, %rsi
-    pop     %rdi
-    call    cons
-    jmp     .Lme_evlis_done
-.Lme_evlis_base:
-    mov     $NIL_SYM, %rax
-.Lme_evlis_done:
-    pop     %r13
-    pop     %r12
-    ret
-
 /* evcon[c;a] = [eval[caar[c];a] -> eval[cadar[c];a]; T -> evcon[cdr[c];a]]
  * Deviation from the 1960 paper, noted honestly: if no clause matches
  * (c reaches NIL), McCarthy leaves this undefined; we return NIL as a
@@ -249,7 +139,7 @@ eval:
     jnz     .Lme_dim_self
     mov     %r12, %rdi
     mov     %r13, %rsi
-    call .Lme_assoc
+    call assoc
     jmp     .Lme_eval_done
 .Lme_dim_self:
     mov     %r12, %rax
@@ -448,7 +338,7 @@ eval:
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
-    call .Lme_evlis
+    call evlis
     mov     %rax, %rbx
     mov     $1, %rax
     push    %rax
@@ -511,7 +401,7 @@ eval:
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
-    call .Lme_evlis
+    call evlis
     mov     %rax, %rbx
     mov     $0, %rax
     push    %rax
@@ -589,7 +479,7 @@ eval:
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
-    call .Lme_evlis
+    call evlis
     jmp     .Lme_eval_done
 
 /* and[x1;...;xn] -- FSUBR, short-circuit (not evlis: must stop at the
@@ -885,7 +775,7 @@ eval:
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
-    call .Lme_evlis
+    call evlis
     mov     %rax, %rbx
     mov     %rbx, %rdi
     call    car
@@ -924,7 +814,7 @@ eval:
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
-    call .Lme_evlis
+    call evlis
     mov     %rax, %rbx
     mov     %rbx, %rdi
     call    car
@@ -1284,7 +1174,7 @@ eval:
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
-    call .Lme_evlis
+    call evlis
     mov     %rax, %rbx
     mov     $0, %rax
     push    %rax
@@ -1316,7 +1206,7 @@ eval:
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
-    call .Lme_evlis
+    call evlis
     mov     %rax, %rbx
     mov     $-1, %rax
     push    %rax
@@ -1348,7 +1238,7 @@ eval:
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
-    call .Lme_evlis
+    call evlis
     mov     %rax, %rbx
     mov     $0, %rax
     push    %rax
@@ -1446,7 +1336,7 @@ eval:
      * unbound-atom case, instead of trying to apply it. */
     mov     %r14, %rdi
     mov     %r13, %rsi
-    call .Lme_assoc
+    call assoc
     cmp     $NIL_SYM, %rax
     jne     .Lme_plain_call_found
     /* Diagnostic only, added 2026-09-22 -- a stderr side-channel, not
@@ -1475,7 +1365,7 @@ eval:
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
-    call .Lme_evlis
+    call evlis
     mov     %rax, %rdi
     call .Lme_appq
     mov     %rax, %rsi
@@ -1530,16 +1420,16 @@ eval:
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
-    call .Lme_evlis
+    call evlis
     push    %rax
     mov     %r12, %rdi
     call    cadar
     mov     %rax, %rdi
     pop     %rsi
-    call .Lme_pair
+    call pair
     mov     %rax, %rdi
     mov     %r13, %rsi
-    call .Lme_append
+    call append
     push    %rax
     mov     %r12, %rdi
     call    caddar
@@ -1577,7 +1467,7 @@ eval:
     call    cdr                 /* raw args */
     mov     %rax, %rdi
     mov     %r13, %rsi          /* evaluate args under CURRENT env */
-    call .Lme_evlis
+    call evlis
     mov     %rax, %rdi
     call .Lme_appq
     mov     %rax, %rsi
@@ -1620,7 +1510,7 @@ eval:
     call    cdr                 /* raw args (appq'd) */
     mov     %rax, %rdi
     mov     %r13, %rsi
-    call .Lme_evlis               /* evaluated args */
+    call evlis               /* evaluated args */
     mov     %rax, %r13          /* r13 = evaluated args (e/env no longer needed) */
     mov     %r13, %rdi
     call    car                 /* first evaluated arg */
@@ -1685,7 +1575,7 @@ eval:
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
-    call .Lme_evlis
+    call evlis
     mov     %rax, %rdi
     call .Lme_appq
     mov     %rax, %rsi
