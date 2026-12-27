@@ -54,8 +54,8 @@ if ld --version >/dev/null 2>&1; then
   exit 1
 fi
 
-bash "$ROOT/linux/build.sh" "$TMP/kernel-1"
-bash "$ROOT/linux/build.sh" "$TMP/kernel-2"
+MCCARTHY_TEST_STACK_ALIGNMENT=1 bash "$ROOT/linux/build.sh" "$TMP/kernel-1"
+MCCARTHY_TEST_STACK_ALIGNMENT=1 bash "$ROOT/linux/build.sh" "$TMP/kernel-2"
 cmp "$TMP/kernel-1" "$TMP/kernel-2"
 file "$TMP/kernel-1" | grep -q "statically linked"
 sha256sum "$TMP/kernel-1"
