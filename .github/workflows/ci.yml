@@ -3,8 +3,14 @@ name: SENS CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "mccarthy-core/**"
+      - ".github/workflows/mccarthy-core.yml"
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "mccarthy-core/**"
+      - ".github/workflows/mccarthy-core.yml"
   workflow_dispatch:
     inputs:
       suite:
