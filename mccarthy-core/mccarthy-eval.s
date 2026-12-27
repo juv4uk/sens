@@ -4,7 +4,7 @@
  * Зовнішній інтерфейс: eval(rdi=вираз, rsi=оточення) -> rax=значення.
  * Допоміжні ASSOC/PAIR/APPEND/EVLIS/EVCON/APPQ локальні для цього модуля.
  */
-.include "mccarthy-symbols.inc"
+#include "mccarthy-symbols.inc"
 
     .section .rodata
 .Lme_fmt_condition_unbound:

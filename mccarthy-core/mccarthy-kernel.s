@@ -4,7 +4,7 @@
  * x86_64 (System V ABI), збирання й компонування виконує TinyCC.
  */
 
-    .include "mccarthy-symbols.inc"
+    #include "mccarthy-symbols.inc"
 
     .section .rodata
 env_gc_stats:        .asciz "MCCARTHY_GC_STATS"
@@ -44,7 +44,6 @@ fmt_prompt:
     .asciz "> "
 fname_startup:
     .asciz "startup.lisp"
-    .asciz "CONDITION kind=UNBOUND name=%s\n"
 fmt_condition_setq_unbound:
     .asciz "CONDITION kind=SETQ-UNBOUND name=%s\n"
 fmt_condition_go_notfound:
