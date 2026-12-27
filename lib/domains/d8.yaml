@@ -184,7 +184,7 @@ rows:
   10101111 | копіювати-структуру | копіювати-структуру | racanā-pratilipi | copy-structure | COPY-STRUCTURE |  |  | 
   10110000 | локальні-рекурсивні | рекурсивні-локальні-функції | paraspara-sthānīya-phalana | labels | LABELS |  |  | 
   10110001 | текст-передує? | текст-передує? | śabda-hīna | string<? | STRING< |  |  | 
-  10110010 | побітове-не | побітове-не | bit-niṣedha | lognot | LOGNOT |  |  | 
+  10110010 | побітове-не | побітове-не | | lognot | LOGNOT |  |  | 
   10110011 | рекурсивні-зв'язки | рекурсивні-локальні-зв'язки | punar-bandha | letrec | LETREC |  |  | 
   10110100 | застосувати-до-всіх | застосувати-до-всіх | sarva-prayoga | mapc | MAPC |  |  | 
   10110101 | арифметично-зсунути | арифметично-зсунути | cihnita-saraṇa | arithmetic-shift | ARITHMETIC-SHIFT |  |  | 
@@ -192,12 +192,12 @@ rows:
   10110111 | округлити-вниз | округлити-вниз | adhaḥ-parimāṇa | floor | FLOOR |  |  | 
   10111000 | залишки+склеїти | відобразити-залишки-й-склеїти | śeṣa-āvartana-saṅkalana | mapcon | MAPCON |  |  | 
   10111001 | згорнути-справа | згорнути-справа | dakṣiṇa-saṅgraha | reduce-right | REDUCE-right |  |  | 
-  10111010 | побітове-і | побітове-і | bit-saṃyoga | logand | LOGAND |  |  | 
+  10111010 | побітове-і | побітове-і | | logand | LOGAND |  |  | 
   10111011 | накопичувати-справа | накопичувати-справа | dakṣiṇa-krama-saṅgraha | scan-right | SCAN-right |  |  | 
   10111100 | зняти-з-початку | зняти-з-початку | ādi-apaharaṇa | pop | POP |  |  | 
   10111101 | отримати-властивість | отримати-властивість | guṇa-grahaṇa | getprop | GETPROP |  |  | 
   10111110 | обчислюваний-вираз | обчислюваний-вираз | mūlya-abhivyakti | expr | EXPR |  |  | 
-  10111111 | бітова-довжина-цілого | бітова-довжина-цілого | pūrṇāṅka-bit-pramāṇa | integer-length | INTEGER-LENGTH |  |  | 
+  10111111 | бітова-довжина-цілого | бітова-довжина-цілого | | integer-length | INTEGER-LENGTH |  |  | 
   11000000 | спеціальна-змінна | спеціальна-змінна | viśeṣa-cala | special | SPECIAL |  |  | 
   11000001 | взяти-справа | взяти-справа | dakṣiṇa-grahaṇa | take-right | TAKE-right |  |  | 
   11000010 | сигналізувати-умову | сигналізувати-умову | avasthā-saṅketa | signal | SIGNAL |  |  | 
@@ -223,7 +223,7 @@ rows:
   11010110 | показати | показати | darśana | princ | PRINC |  |  | 
   11010111 | зв'язати-обробники-умов | зв'язати-обробники-умов | avasthā-pratikriyā-bandha | handler-bind | HANDLER-BIND |  |  | 
   11011000 | ігнорувати-помилку | ігнорувати-помилку | doṣa-upekṣā | ignore-error | IGNORE-ERROR |  |  | 
-  11011001 | побітове-виключне-або | побітове-виключне-або | bit-viśeṣa-vikalpa | logxor | LOGXOR |  |  | 
+  11011001 | побітове-виключне-або | побітове-виключне-або | | logxor | LOGXOR |  |  | 
   11011010 | решта-від-позиції | решта-від-позиції | kramāṅka-śeṣa | nthcdr | NTHCDR |  |  | 
   11011011 | друкувати | друкувати | mudraṇa | print | PRINT |  |  | 
   11011100 | асоціація-решта | знайти-асоціацію-за-рештою | śeṣa-saṃbandha-anveṣaṇa | rassq | RASSQ |  |  | 

@@ -537,7 +537,7 @@
 ; 10110001 (ук текст-передує?) (укр текст-передує?) (san śabda-hīna) (en string<?) (LISP STRING<) (sym ())
 ; означення в таблиці немає
 
-; 10110010 (ук побітове-не) (укр побітове-не) (san bit-niṣedha) (en lognot) (LISP LOGNOT) (sym ())
+; 10110010 (ук побітове-не) (укр побітове-не) (san ()) (en lognot) (LISP LOGNOT) (sym ())
 ; означення в таблиці немає
 
 ; 10110011 (ук рекурсивні-зв'язки) (укр рекурсивні-локальні-зв'язки) (san punar-bandha) (en letrec) (LISP LETREC) (sym ())
@@ -561,7 +561,7 @@
 ; 10111001 (ук згорнути-справа) (укр згорнути-справа) (san dakṣiṇa-saṅgraha) (en reduce-right) (LISP REDUCE-right) (sym ())
 ; означення в таблиці немає
 
-; 10111010 (ук побітове-і) (укр побітове-і) (san bit-saṃyoga) (en logand) (LISP LOGAND) (sym ())
+; 10111010 (ук побітове-і) (укр побітове-і) (san ()) (en logand) (LISP LOGAND) (sym ())
 ; означення в таблиці немає
 
 ; 10111011 (ук накопичувати-справа) (укр накопичувати-справа) (san dakṣiṇa-krama-saṅgraha) (en scan-right) (LISP SCAN-right) (sym ())
@@ -576,7 +576,7 @@
 ; 10111110 (ук обчислюваний-вираз) (укр обчислюваний-вираз) (san mūlya-abhivyakti) (en expr) (LISP EXPR) (sym ())
 ; означення в таблиці немає
 
-; 10111111 (ук бітова-довжина-цілого) (укр бітова-довжина-цілого) (san pūrṇāṅka-bit-pramāṇa) (en integer-length) (LISP INTEGER-LENGTH) (sym ())
+; 10111111 (ук бітова-довжина-цілого) (укр бітова-довжина-цілого) (san ()) (en integer-length) (LISP INTEGER-LENGTH) (sym ())
 ; означення в таблиці немає
 
 ; 11000000 (ук спеціальна-змінна) (укр спеціальна-змінна) (san viśeṣa-cala) (en special) (LISP SPECIAL) (sym ())
@@ -654,7 +654,7 @@
 ; 11011000 (ук ігнорувати-помилку) (укр ігнорувати-помилку) (san doṣa-upekṣā) (en ignore-error) (LISP IGNORE-ERROR) (sym ())
 ; означення в таблиці немає
 
-; 11011001 (ук побітове-виключне-або) (укр побітове-виключне-або) (san bit-viśeṣa-vikalpa) (en logxor) (LISP LOGXOR) (sym ())
+; 11011001 (ук побітове-виключне-або) (укр побітове-виключне-або) (san ()) (en logxor) (LISP LOGXOR) (sym ())
 ; означення в таблиці немає
 
 ; 11011010 (ук решта-від-позиції) (укр решта-від-позиції) (san kramāṅka-śeṣa) (en nthcdr) (LISP NTHCDR) (sym ())

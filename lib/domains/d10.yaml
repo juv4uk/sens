@@ -69,27 +69,27 @@ rows:
   0000111100 | умова-і? | умова-має-форму-кон'юнкції? | śarta-asti-ca | condition-is-and? | CONDITION-IS-AND? |  |  | 
   0000111101 | зіставити-існування | зіставити-умову-існування | melana-asti-śarta | match-exists-condition | MATCH-EXISTS-CONDITION |  |  | 
   0000111110 | умова-для-всіх? | умова-має-загальний-квантор? | śarta-asti-sarveṣām | condition-is-forall? | CONDITION-IS-FORALL? |  |  | 
-  0000111111 | підстановка-стану-система-обґрунтувань | отримати-підстановку-зі-стану-система-обґрунтувань | jtms-avasthā-pratideśa | jtms-state-subst | JTMS-STATE-SUBST |  |  | 
+  0000111111 | підстановка-стану-система-обґрунтувань | отримати-підстановку-зі-стану-система-обґрунтувань | | jtms-state-subst | JTMS-STATE-SUBST |  |  | 
   0001000000 | зіставити-заперечення | зіставити-заперечену-умову-правила | melana-niṣedha-śarta | match-negated-condition | MATCH-NEGATED-CONDITION |  |  | 
   0001000001 | зіставити-умови | зіставити-умови | melana-śartāḥ | match-conditions | MATCH-CONDITIONS |  |  | 
   0001000010 | умова-не? | умова-має-форму-заперечення? | śarta-asti-na | condition-is-not? | CONDITION-IS-NOT? |  |  | 
-  0001000011 | зіставити-умови-система-обґрунтувань | зіставити-умови-система-обґрунтувань | melana-śartāḥ-jtms | match-conditions-jtms | MATCH-CONDITIONS-JTMS |  |  | 
+  0001000011 | зіставити-умови-система-обґрунтувань | зіставити-умови-система-обґрунтувань | | match-conditions-jtms | MATCH-CONDITIONS-JTMS |  |  | 
   0001000100 | зіставити-перевірку | зіставити-тестову-умову | melana-parīkṣā-śarta | match-test-condition | MATCH-TEST-CONDITION |  |  | 
   0001000101 | умова-існує? | умова-має-квантор-існування? | śarta-asti-asti | condition-is-exists? | CONDITION-IS-EXISTS? |  |  | 
   0001000110 | зіставити-з-фактами | зіставити-умову-із-набором-фактів | melana-śarta-prati-tathyāni | match-condition-against-facts | MATCH-CONDITION-AGAINST-FACTS |  |  | 
   0001000111 | зіставити-кон'юнкцію | зіставити-умову-кон'юнкції | melana-ca-śarta | match-and-condition | MATCH-AND-CONDITION |  |  | 
-  0001001000 | зіставити-звичайну-система-обґрунтувань-умову | зіставити-звичайну-умову-з-фактами-система-обґрунтувань | melana-sarala-śarta-jtms | match-plain-condition-jtms | MATCH-PLAIN-CONDITION-JTMS |  |  | 
+  0001001000 | зіставити-звичайну-система-обґрунтувань-умову | зіставити-звичайну-умову-з-фактами-система-обґрунтувань | | match-plain-condition-jtms | MATCH-PLAIN-CONDITION-JTMS |  |  | 
   0001001001 | кожен-задовольняє? | кожен-кандидат-задовольняє-умову? | sarveṣām-pratyeka-pratyāśin-saṃtuṣṭa | forall-every-candidate-satisfies? | FORALL-EVERY-CANDIDATE-SATISFIES? |  |  | 
   0001001010 | застосувати-всі-правила | застосувати-правила-до-всіх-збігів | prayoga-niyamāḥ-bahu | fire-rules-multi | FIRE-RULES-MULTI |  |  | 
-  0001001011 | система-обґрунтувань-створити-стан | система-обґрунтувань-створити-стан | jtms-nirmāṇa-avasthā | jtms-make-state | JTMS-MAKE-STATE |  |  | 
+  0001001011 | система-обґрунтувань-створити-стан | система-обґрунтувань-створити-стан | | jtms-make-state | JTMS-MAKE-STATE |  |  | 
   0001001100 | зіставити-загальну-умову | зіставити-умову-для-всіх-кандидатів | melana-sarveṣām-śarta | match-forall-condition | MATCH-FORALL-CONDITION |  |  | 
-  0001001101 | використані-факти-система-обґрунтувань | отримати-використані-факти-зі-стану-система-обґрунтувань | jtms-avasthā-prayukta | jtms-state-used | JTMS-STATE-USED |  |  | 
-  0001001110 | зіставити-система-обґрунтувань-умову | зіставити-одну-умову-правила-система-обґрунтувань | melana-eka-śarta-jtms | match-one-condition-jtms | MATCH-ONE-CONDITION-JTMS |  |  | 
+  0001001101 | використані-факти-система-обґрунтувань | отримати-використані-факти-зі-стану-система-обґрунтувань | | jtms-state-used | JTMS-STATE-USED |  |  | 
+  0001001110 | зіставити-система-обґрунтувань-умову | зіставити-одну-умову-правила-система-обґрунтувань | | match-one-condition-jtms | MATCH-ONE-CONDITION-JTMS |  |  | 
   0001001111 | умова-тест? | умова-має-тестову-форму? | śarta-asti-parīkṣā | condition-is-test? | CONDITION-IS-TEST? |  |  | 
   0001010000 | застосувати-правило-до-всіх | застосувати-одне-правило-до-всіх-збігів | prayoga-niyama-bahu | fire-rule-multi | FIRE-RULE-MULTI |  |  | 
   0001010001 | зіставити-диз'юнкцію | зіставити-умову-логічного-або | melana-vā-śarta | match-or-condition | MATCH-OR-CONDITION |  |  | 
   0001010010 | виконати-всі-збіги | виконати-багатоваріантне-виведення | cālana-bahu | run-multi | RUN-MULTI |  |  | 
-  0001010011 | зіставити-або-система-обґрунтувань | зіставити-диз'юнкцію-з-фактами-система-обґрунтувань | melana-vā-śarta-jtms | match-or-condition-jtms | MATCH-OR-CONDITION-JTMS |  |  | 
+  0001010011 | зіставити-або-система-обґрунтувань | зіставити-диз'юнкцію-з-фактами-система-обґрунтувань | | match-or-condition-jtms | MATCH-OR-CONDITION-JTMS |  |  | 
   0001010100 | умова-або? | умова-має-форму-диз'юнкції? | śarta-asti-vā | condition-is-or? | CONDITION-IS-OR? |  |  | 
   0001010101 | вилучити-властивість! | вилучити-властивість-на-місці! | guṇa-apanayana | remprop | REMPROP |  |  | 
   0001010110 | заповнити-масив | заповнити-масив | śreṇī-pūraṇa | fillarray | FILLARRAY |  |  | 
@@ -165,14 +165,14 @@ rows:
   0010011100 | значення-пролог-у-факти-даталог | перетворити-значення-пролог-на-факти-даталог | prolog-mūlyāni-prati-datalog-tathyāni | prolog-values-to-datalog-facts | PROLOG-VALUES-TO-DATALOG-FACTS |  |  | 
   0010011101 | обгортка-перекладу-коректна? | структура-обгортки-перекладу-коректна? | anuvāda-āvaraṇa-yukta | translation-envelope-valid? | TRANSLATION-ENVELOPE-VALID? |  |  | 
   0010011110 | неоднозначність-перекладу-коректна? | опис-неоднозначності-перекладу-коректний? | anuvāda-anekārthatā-yukta | translation-ambiguity-valid? | TRANSLATION-AMBIGUITY-VALID? |  |  | 
-  0010011111 | адреси-зв'язувань-наявні? | усі-адреси-зв'язувань-у-файловій-системі-наявні? | fs-bandhana-pattāḥ-upasthita | fs-binding-addresses-present? | FS-BINDING-ADDRESSES-PRESENT? |  |  | 
+  0010011111 | адреси-зв'язувань-наявні? | усі-адреси-зв'язувань-у-файловій-системі-наявні? | | fs-binding-addresses-present? | FS-BINDING-ADDRESSES-PRESENT? |  |  | 
   0010100000 | піднятись-до-глибини | піднятись-ланцюгом-світу-до-заданої-глибини | jagat-ārohaṇa-prati-gāmbhīrya | world-climb-to-depth | WORLD-CLIMB-TO-DEPTH |  |  | 
   0010100001 | байт-кодування-юнікод-8? | це-допустимий-байт-кодування-юнікод-8? | utf8-bāiṭa-lakṣaṇa | utf8-byte? | UTF8-BYTE? |  |  | 
   0010100010 | байт-продовження-кодування-юнікод-8? | це-байт-продовження-кодування-юнікод-8? | utf8-anubandha-bāiṭa | utf8-continuation-byte? | UTF8-CONTINUATION-BYTE? |  |  | 
   0010100011 | огляд-перекладу-коректний? | запис-огляду-перекладу-коректний? | anuvāda-samīkṣā-yukta | translation-review-valid? | TRANSLATION-REVIEW-VALID? |  |  | 
   0010100100 | префікс-журналу-світу | отримати-префікс-журналу-світу | jagat-dinapatra-upasarga | world-journal-prefix | WORLD-JOURNAL-PREFIX |  |  | 
   0010100101 | вміст-кандидата-коректний? | вміст-кандидата-перекладу-коректний? | anuvāda-pratyāśin-viṣaya-yukta | translation-candidate-payload-valid? | TRANSLATION-CANDIDATE-PAYLOAD-VALID? |  |  | 
-  0010100110 | усі-адреси-наявні? | усі-адреси-об'єктів-файлової-системи-наявні? | fs-sarva-pattāḥ-upasthita | fs-all-addresses-present? | FS-ALL-ADDRESSES-PRESENT? |  |  | 
+  0010100110 | усі-адреси-наявні? | усі-адреси-об'єктів-файлової-системи-наявні? | | fs-all-addresses-present? | FS-ALL-ADDRESSES-PRESENT? |  |  | 
   0010100111 | група-перекладів-коректна? | пакет-кандидатів-перекладу-коректний? | anuvāda-gaṇa-yukta | translation-batch-valid? | TRANSLATION-BATCH-VALID? |  |  | 
   0010101000 | немає-спільного-предка? | світи-не-мають-спільного-предка? | jagat-vinā-sāmānya-pūrvaja | world-no-common-ancestor? | WORLD-NO-COMMON-ANCESTOR? |  |  | 
   0010101001 | рішення-огляду-перекладу | рішення-на-основі-огляду-перекладу-й-поради | anuvāda-samīkṣā-upadeśa-nirṇaya | translation-review-advice-decision | TRANSLATION-REVIEW-ADVICE-DECISION |  |  | 
@@ -183,13 +183,13 @@ rows:
   0010101110 | пояснити-хибну-форму-результату | пояснити-неприпустиму-структуру-результату | varṇana-ayukta-pariṇāma-rūpa | narrate-invalid-outcome-shape | NARRATE-INVALID-OUTCOME-SHAPE |  |  | 
   0010101111 | усі-байти-кодування-юнікод-8? | усі-елементи-є-байтами-кодування-юнікод-8? | utf8-sarva-bāiṭāḥ | utf8-all-bytes? | UTF8-ALL-BYTES? |  |  | 
   0010110000 | статус-перекладу-коректний? | статус-запису-перекладу-коректний? | anuvāda-avasthā-yukta | translation-status-valid? | TRANSLATION-STATUS-VALID? |  |  | 
-  0010110001 | відновити-фіксацію-фс | відновити-завершену-фіксацію-файлової-системи | fs-punaruddhāra-saṅkalpana | fs-recover-commit | FS-RECOVER-COMMIT |  |  | 
+  0010110001 | відновити-фіксацію-фс | відновити-завершену-фіксацію-файлової-системи | | fs-recover-commit | FS-RECOVER-COMMIT |  |  | 
   0010110010 | другий-байт-кодування-юнікод-8-3-коректний? | другий-байт-трибайтової-послідовності-кодування-юнікод-8-коректний? | utf8-tri-bāiṭa-dvitīya-yukta | utf8-three-byte-second-ok? | UTF8-THREE-BYTE-SECOND-OK? |  |  | 
   0010110011 | заперечити-розмірності | утворити-заперечення-розмірностей | vijñāna-niṣedha-āyāmāḥ | science-negate-dimensions | SCIENCE-NEGATE-DIMENSIONS |  |  | 
   0010110100 | світ-не-предок? | цей-світ-не-є-предком-іншого? | jagat-na-pūrvaja | world-not-ancestor? | WORLD-NOT-ANCESTOR? |  |  | 
   0010110101 | спільний-предок-світів | вирівняний-спільний-предок-двох-світів | jagat-sāmānya-pūrvaja-saṃrekhita | world-common-ancestor-aligned | WORLD-COMMON-ANCESTOR-ALIGNED |  |  | 
-  0010110110 | рішення-кореневого-пакета | рішення-щодо-кореневого-пакета-файлової-системи | fs-mūla-puṭa-nirṇaya | fs-root-package-decision | FS-ROOT-PACKAGE-DECISION |  |  | 
-  0010110111 | рішення-пакета-об'єкта | рішення-щодо-пакета-об'єкта-файлової-системи | fs-vastu-puṭa-nirṇaya | fs-object-package-decision | FS-OBJECT-PACKAGE-DECISION |  |  | 
+  0010110110 | рішення-кореневого-пакета | рішення-щодо-кореневого-пакета-файлової-системи | | fs-root-package-decision | FS-ROOT-PACKAGE-DECISION |  |  | 
+  0010110111 | рішення-пакета-об'єкта | рішення-щодо-пакета-об'єкта-файлової-системи | | fs-object-package-decision | FS-OBJECT-PACKAGE-DECISION |  |  | 
   0010111000 | вид-перекладу-коректний? | вид-кандидата-перекладу-коректний? | anuvāda-jāti-yukta | translation-kind-valid? | TRANSLATION-KIND-VALID? |  |  | 
   0010111001 | підстановки-пролог-у-факти-даталог | перетворити-підстановки-пролог-на-факти-даталог | prolog-pratideśāḥ-prati-datalog-tathyāni | prolog-substitutions-to-datalog-facts | PROLOG-SUBSTITUTIONS-TO-DATALOG-FACTS |  |  | 
   0010111010 | кандидат-огляду-перекладу | отримати-кандидата-на-огляд-перекладу | anuvāda-samīkṣā-pratyāśin | translation-review-candidate | TRANSLATION-REVIEW-CANDIDATE |  |  | 
@@ -197,9 +197,9 @@ rows:
   0010111100 | світ-на-глибині | отримати-світ-на-заданій-глибині-від-поточного | jagat-stha-gāmbhīrya-tasmāt | world-at-depth-from | WORLD-AT-DEPTH-FROM |  |  | 
   0010111101 | другий-байт-кодування-юнікод-8-4-коректний? | другий-байт-чотирибайтової-послідовності-кодування-юнікод-8-коректний? | utf8-catur-bāiṭa-dvitīya-yukta | utf8-four-byte-second-ok? | UTF8-FOUR-BYTE-SECOND-OK? |  |  | 
   0010111110 | статус-огляду-перекладу-коректний? | статус-огляду-кандидата-перекладу-коректний? | anuvāda-samīkṣā-avasthā-yukta | translation-review-status-valid? | TRANSLATION-REVIEW-STATUS-VALID? |  |  | 
-  0010111111 | рішення-події-журналу | рішення-щодо-події-журналу-файлової-системи | fs-dinapatra-ghaṭanā-nirṇaya | fs-journal-event-decision | FS-JOURNAL-EVENT-DECISION |  |  | 
+  0010111111 | рішення-події-журналу | рішення-щодо-події-журналу-файлової-системи | | fs-journal-event-decision | FS-JOURNAL-EVENT-DECISION |  |  | 
   0011000000 | додати-розмірність | додати-розмірність-до-наукової-величини | vijñāna-yojana-āyāma | science-add-dimension | SCIENCE-ADD-DIMENSION |  |  | 
-  0011000001 | відновити-кореневий-пакет | відновити-кореневий-пакет-файлової-системи | fs-punaruddhāra-mūla-puṭa | fs-recover-root-package | FS-RECOVER-ROOT-PACKAGE |  |  | 
+  0011000001 | відновити-кореневий-пакет | відновити-кореневий-пакет-файлової-системи | | fs-recover-root-package | FS-RECOVER-ROOT-PACKAGE |  |  | 
   0011000010 | черга-порожня? | перевірити-чи-черга-порожня? | śūnya-krama | empty-queue? | EMPTY-QUEUE? |  |  | 
   0011000011 | пам'ятка | пам'ятка | smaraṇa | memo | MEMO |  |  | 
   0011000100 | початок | початок | krama-ādi | front | FRONT |  |  | 
@@ -251,7 +251,7 @@ rows:
   0011110010 | булева-функція | булева-функція | būla | boole | BOOLE |  |  | 
   0011110011 | сирі-оголошення-поясу | часовий-пояс-оголошення-сирий | kāla-kṣetra-ghoṣaṇāḥ-asaṃskṛta | timezone-declarations-raw | TIMEZONE-DECLARATIONS-RAW |  |  | 
   0011110100 | компілювати-файл | компілювати-файл | saṃkalana-patra | compile-file | COMPILE-FILE |  |  | 
-  0011110101 | витягти-бітове-поле | витягти-бітове-поле | bit-kṣetra-grahaṇa | ldb | LDB |  |  | 
+  0011110101 | витягти-бітове-поле | витягти-бітове-поле | | ldb | LDB |  |  | 
   0011110110 | монотонний-наносекунди | монотонний-наносекунди | eka-krama-nāno-kṣaṇa | mono-ns | MONO-NS |  |  | 
   0011110111 | маска-поле | маска-поле | āvaraṇa-kṣetra | mask-field | MASK-FIELD |  |  | 
   0011111000 | символ-рядка | символ-рядка | pāṭha-varṇa | schar | SCHAR |  |  | 
@@ -277,15 +277,15 @@ rows:
   0100001100 | список? | список? | sūcī | listp? | LISTP |  |  | 
   0100001101 | відобразити-з-пари | відобразити-з-пари | citraṇa-tasmāt-yugalāni | map-from-pairs | MAP-FROM-PAIRS |  |  | 
   0100001110 | вектор? | вектор? | sadisa | vectorp? | VECTORP |  |  | 
-  0100001111 | екранувати-знак-формат-обміну-даними | екранувати-знак-формат-обміну-даними | json-rakṣaṇa-varṇa | json-escape-char | JSON-ESCAPE-CHAR |  |  | 
-  0100010000 | екранувати-формат-обміну-даними | екранувати-формат-обміну-даними | json-rakṣaṇa | json-escape | JSON-ESCAPE |  |  | 
-  0100010001 | кодувати-рядок-формат-обміну-даними | кодувати-рядок-формат-обміну-даними | json-saṅkodana-pāṭha | json-encode-string | JSON-ENCODE-STRING |  |  | 
+  0100001111 | екранувати-знак-формат-обміну-даними | екранувати-знак-формат-обміну-даними | | json-escape-char | JSON-ESCAPE-CHAR |  |  | 
+  0100010000 | екранувати-формат-обміну-даними | екранувати-формат-обміну-даними | | json-escape | JSON-ESCAPE |  |  | 
+  0100010001 | кодувати-рядок-формат-обміну-даними | кодувати-рядок-формат-обміну-даними | | json-encode-string | JSON-ENCODE-STRING |  |  | 
   0100010010 | об'єкт-формат-обміну-даними? | об'єкт-формат-обміну-даними? | | json-object? | JSON-OBJECT? |  |  | 
-  0100010011 | кодувати-значення-формат-обміну-даними | кодувати-значення-формат-обміну-даними | json-saṅkodana-mūlya | json-encode-value | JSON-ENCODE-VALUE |  |  | 
-  0100010100 | кодувати-об'єкт-формат-обміну-даними | кодувати-об'єкт-формат-обміну-даними | json-saṅkodana-vastu | json-encode-object | JSON-ENCODE-OBJECT |  |  | 
-  0100010101 | кодувати-масив-формат-обміну-даними | кодувати-масив-формат-обміну-даними | json-saṅkodana-śreṇī | json-encode-array | JSON-ENCODE-ARRAY |  |  | 
+  0100010011 | кодувати-значення-формат-обміну-даними | кодувати-значення-формат-обміну-даними | | json-encode-value | JSON-ENCODE-VALUE |  |  | 
+  0100010100 | кодувати-об'єкт-формат-обміну-даними | кодувати-об'єкт-формат-обміну-даними | | json-encode-object | JSON-ENCODE-OBJECT |  |  | 
+  0100010101 | кодувати-масив-формат-обміну-даними | кодувати-масив-формат-обміну-даними | | json-encode-array | JSON-ENCODE-ARRAY |  |  | 
   0100010110 | зміст-повідомлення-формат-обміну-даними | зміст-повідомлення-формат-обміну-даними | | json-message-content | JSON-MESSAGE-CONTENT |  |  | 
-  0100010111 | виклик-із-формат-обміну-даними | виклик-інструмента-з-формат-обміну-даними | json-prati-upakaraṇa-āhvāna | json-to-tool-call | JSON-TO-TOOL-CALL |  |  | 
+  0100010111 | виклик-із-формат-обміну-даними | виклик-інструмента-з-формат-обміну-даними | | json-to-tool-call | JSON-TO-TOOL-CALL |  |  | 
   0100011000 | повідомлення-з-формат-обміну-даними | повідомлення-з-формат-обміну-даними | | json-to-message | JSON-TO-MESSAGE |  |  | 
   0100011001 | витягти-відповідь | витягти-відповідь-помічника | uddharaṇa-sahāyaka-sandeśa | extract-assistant-message | EXTRACT-ASSISTANT-MESSAGE |  |  | 
   0100011010 | кодувати-виклик | кодувати-виклик-інструмента | saṅkodana-upakaraṇa-āhvāna | encode-tool-call | ENCODE-TOOL-CALL |  |  | 
@@ -296,18 +296,18 @@ rows:
   0100011111 | усі-покриті? | усі-ідентифікатори-покриті? | sarva-āvṛta | all-covered? | ALL-COVERED? |  |  | 
   0100100000 | завершено-власними-результатами? | завершується-власними-результатами? | samāpta-saha-svakīya-upakaraṇa-phalāni | ends-with-owned-tool-results? | ENDS-WITH-OWNED-TOOL-RESULTS? |  |  | 
   0100100001 | підсумок-коректний? | припустима-завершальна-відповідь? | yukta-antima | valid-final? | VALID-FINAL? |  |  | 
-  0100100010 | прибрати-префікс-кліпс | прибрати-префікс-модуля-кліпс | clips-apanayana-aṅga-upasarga | clips-strip-module-prefix | CLIPS-STRIP-MODULE-PREFIX |  |  | 
-  0100100011 | значення-поля-кліпс | знайти-значення-слота-кліпс | clips-anveṣaṇa-koṣṭha-mūlya | clips-lookup-slot-value | CLIPS-LOOKUP-SLOT-VALUE |  |  | 
-  0100100100 | позиційні-аргументи-кліпс | позиційні-аргументи-кліпс | clips-sthānika-tarkāḥ | clips-positional-args | CLIPS-POSITIONAL-ARGS |  |  | 
-  0100100101 | розділити-правило-кліпс | розділити-правило-кліпс | clips-vibhajana-stha-śara | clips-split-at-arrow | CLIPS-SPLIT-AT-ARROW |  |  | 
-  0100100110 | твердження-кліпс? | твердження-кліпс? | clips-pratijñā-rūpa | clips-assert-form? | CLIPS-ASSERT-FORM? |  |  | 
-  0100100111 | виведення-кліпс? | виведення-кліпс? | clips-mudraṇa-rūpa | clips-printout-form? | CLIPS-PRINTOUT-FORM? |  |  | 
-  0100101000 | прибрати-виведення-кліпс | прибрати-виведення-кліпс | clips-tyāga-mudraṇa | clips-drop-printouts | CLIPS-DROP-PRINTOUTS |  |  | 
-  0100101001 | усі-твердження-кліпс? | усі-твердження-кліпс? | clips-sarva-pratijñāḥ | clips-all-asserts? | CLIPS-ALL-ASSERTS? |  |  | 
-  0100101010 | зібрати-висновки-кліпс | зібрати-висновки-кліпс | clips-pratijñā-niṣkarṣāḥ | clips-assert-conclusions | CLIPS-ASSERT-CONCLUSIONS |  |  | 
-  0100101011 | клаузи-висновків-кліпс | правила-для-висновків-кліпс | clips-vākyāni-artha-niṣkarṣāḥ | clips-clauses-for-conclusions | CLIPS-CLAUSES-FOR-CONCLUSIONS |  |  | 
-  0100101100 | преамбула-правила-кліпс? | преамбула-правила-кліпс? | clips-niyama-prastāvanā-rūpa | clips-rule-preamble-form? | CLIPS-RULE-PREAMBLE-FORM? |  |  | 
-  0100101101 | прибрати-преамбулу-кліпс | прибрати-преамбулу-кліпс | clips-apanayana-niyama-prastāvanā | clips-strip-rule-preamble | CLIPS-STRIP-RULE-PREAMBLE |  |  | 
+  0100100010 | прибрати-префікс-кліпс | прибрати-префікс-модуля-кліпс | | clips-strip-module-prefix | CLIPS-STRIP-MODULE-PREFIX |  |  | 
+  0100100011 | значення-поля-кліпс | знайти-значення-слота-кліпс | | clips-lookup-slot-value | CLIPS-LOOKUP-SLOT-VALUE |  |  | 
+  0100100100 | позиційні-аргументи-кліпс | позиційні-аргументи-кліпс | | clips-positional-args | CLIPS-POSITIONAL-ARGS |  |  | 
+  0100100101 | розділити-правило-кліпс | розділити-правило-кліпс | | clips-split-at-arrow | CLIPS-SPLIT-AT-ARROW |  |  | 
+  0100100110 | твердження-кліпс? | твердження-кліпс? | | clips-assert-form? | CLIPS-ASSERT-FORM? |  |  | 
+  0100100111 | виведення-кліпс? | виведення-кліпс? | | clips-printout-form? | CLIPS-PRINTOUT-FORM? |  |  | 
+  0100101000 | прибрати-виведення-кліпс | прибрати-виведення-кліпс | | clips-drop-printouts | CLIPS-DROP-PRINTOUTS |  |  | 
+  0100101001 | усі-твердження-кліпс? | усі-твердження-кліпс? | | clips-all-asserts? | CLIPS-ALL-ASSERTS? |  |  | 
+  0100101010 | зібрати-висновки-кліпс | зібрати-висновки-кліпс | | clips-assert-conclusions | CLIPS-ASSERT-CONCLUSIONS |  |  | 
+  0100101011 | клаузи-висновків-кліпс | правила-для-висновків-кліпс | | clips-clauses-for-conclusions | CLIPS-CLAUSES-FOR-CONCLUSIONS |  |  | 
+  0100101100 | преамбула-правила-кліпс? | преамбула-правила-кліпс? | | clips-rule-preamble-form? | CLIPS-RULE-PREAMBLE-FORM? |  |  | 
+  0100101101 | прибрати-преамбулу-кліпс | прибрати-преамбулу-кліпс | | clips-strip-rule-preamble | CLIPS-STRIP-RULE-PREAMBLE |  |  | 
   0100101110 | успішний-результат | власний-результат-успіх | svīya-phala-siddhi | my-result-ok | MY-RESULT-OK |  |  | 
   0100101111 | невдалий-результат | власний-результат-невдача | svīya-phala-viphalatā | my-result-fail | MY-RESULT-FAIL |  |  | 
   0100110000 | невдалий-результат? | це-результат-невдалого-обчислення? | svīya-phala-viphalatā-lakṣaṇa | my-result-fail? | MY-RESULT-FAIL? |  |  | 
@@ -321,7 +321,7 @@ rows:
   0100111000 | групове-замикання? | це-замикання-рекурсивної-групи? | svīya-gaṇa-saṃvṛti | my-group-closure? | MY-GROUP-CLOSURE? |  |  | 
   0100111001 | арність-коректна? | арність-відповідає-аргументам? | svīya-pada-saṃkhyā-yukta | my-arity-ok? | MY-ARITY-OK? |  |  | 
   0100111010 | опис-арності | опис-очікуваної-та-одержаної-арності | svīya-pada-saṃkhyā-vivaraṇa | my-arity-detail | MY-ARITY-DETAIL |  |  | 
-  0100111011 | помилка-параметрів-лямбди | перевірити-параметри-лямбди | svīya-lambda-sūcī-doṣa | my-lambda-list-error | MY-LAMBDA-LIST-ERROR |  |  | 
+  0100111011 | помилка-параметрів-лямбди | перевірити-параметри-лямбди | | my-lambda-list-error | MY-LAMBDA-LIST-ERROR |  |  | 
   0100111100 | створити-лямбда-замикання | створити-лексичне-замикання-або-повернути-структуровану-помилку | svīya-nirmāṇa-saṃvṛti | my-make-closure | MY-MAKE-CLOSURE |  |  | 
   0100111101 | застосувати-з-результатом | застосувати-функцію-з-наслідком | svīya-prayoga-phala | my-apply-result | MY-APPLY-RESULT |  |  | 
   0100111110 | обчислити-з-результатом | обчислити-вираз-з-наслідком | svīya-mūlyāṅkana-phala | my-eval-result | MY-EVAL-RESULT |  |  | 
@@ -331,9 +331,9 @@ rows:
   0101000010 | побудувати-граф-залежностей | побудувати-граф-залежностей-визначень | svīya-nirmāṇa-āśraya-jāla | my-build-dependency-graph | MY-BUILD-DEPENDENCY-GRAPH |  |  | 
   0101000011 | вузол-графа-досяжний? | вузол-графа-досяжний? | svīya-jāla-prāpnoti | my-graph-reaches? | MY-GRAPH-REACHES? |  |  | 
   0101000100 | імена-сильної-компоненти | імена-сильно-зв'язаної-компоненти | svīya-scc-nāmāni | my-scc-names | MY-SCC-NAMES |  |  | 
-  0101000101 | обчислити-лямбда-блок | обчислити-блок-взаємних-визначень | svīya-mūlyāṅkana-lambda-khaṇḍa | my-eval-lambda-block | MY-EVAL-LAMBDA-BLOCK |  |  | 
+  0101000101 | обчислити-лямбда-блок | обчислити-блок-взаємних-визначень | | my-eval-lambda-block | MY-EVAL-LAMBDA-BLOCK |  |  | 
   0101000110 | встановити-групове-оточення | встановити-взаєморекурсивні-замикання | svīya-sthāpana-gaṇa-pariveśa | my-install-group-env | MY-INSTALL-GROUP-ENV |  |  | 
-  0101000111 | лямбда-посилається-на-ім'я? | визначення-посилається-на-ім'я? | svīya-lambda-paribhāṣā-saṃdarbhāḥ-nāma | my-lambda-def-references-name? | MY-LAMBDA-DEF-REFERENCES-NAME? |  |  | 
+  0101000111 | лямбда-посилається-на-ім'я? | визначення-посилається-на-ім'я? | | my-lambda-def-references-name? | MY-LAMBDA-DEF-REFERENCES-NAME? |  |  | 
   0101001000 | вузол-збалансоване-дерево | побудувати-вузол-з-перерахованою-висотою | avl-nirmāṇa-santulita-granthi | avl-make-balanced-node | AVL-MAKE-BALANCED-NODE |  |  | 
   0101001001 | баланс-збалансоване-дерево | обчислити-коефіцієнт-балансу-збалансоване-дерево | avl-santulana-guṇaka | avl-balance-factor | AVL-BALANCE-FACTOR |  |  | 
   0101001010 | обернути-збалансоване-дерево-ліворуч | ліве-обертання-дерева-збалансоване-дерево | avl-parivartana-vāma | avl-rotate-left | AVL-ROTATE-LEFT |  |  | 
@@ -355,8 +355,8 @@ rows:
   0101011010 | створити-помилку | створити-структуровану-помилку | svīya-doṣa | my-error | MY-ERROR |  |  | 
   0101011011 | знайти-у-середовищі | знайти-значення-імені-в-лексичному-середовищі | pariveśa-anveṣaṇa | env-lookup | ENV-LOOKUP |  |  | 
   0101011100 | ім'я-невизначене? | визначити-невирішене-ім'я-в-оточенні? | svīya-asiddha-nāma | my-unresolved-name? | MY-UNRESOLVED-NAME? |  |  | 
-  0101011101 | перевірити-форму-лямбда? | перевірити-форму-лямбда? | svīya-lambda-rūpa | my-lambda-form? | MY-LAMBDA-FORM? |  |  | 
-  0101011110 | це-визначення-лямбди? | визначення-лямбди-на-верхньому-рівні? | svīya-lambda-paribhāṣā-rūpa | my-lambda-def-form? | MY-LAMBDA-DEF-FORM? |  |  | 
+  0101011101 | перевірити-форму-лямбда? | перевірити-форму-лямбда? | | my-lambda-form? | MY-LAMBDA-FORM? |  |  | 
+  0101011110 | це-визначення-лямбди? | визначення-лямбди-на-верхньому-рівні? | | my-lambda-def-form? | MY-LAMBDA-DEF-FORM? |  |  | 
   0101011111 | ланцюг-узгоджений? | усі-сусідні-значення-задовольняють-порівняння? | svīya-tulanā-śṛṅkhalā | my-compare-chain? | MY-COMPARE-CHAIN |  |  | 
   0101100000 | кількість-обов'язкових-параметрів | порахувати-обов'язкові-параметри-лямбди | svīya-sthira-māna-saṃkhyā | my-fixed-param-count | MY-FIXED-PARAM-COUNT |  |  | 
   0101100001 | є-параметр-залишку? | лямбда-має-параметр-залишку? | svīya-śeṣa-māna | my-rest-param? | MY-REST-PARAM? |  |  | 
@@ -375,7 +375,7 @@ rows:
   0101101110 | зібрати-результати-доказу | приєднати-докази-до-кожної-успішної-підстановки | citraṇa-lakṣya-phalāni | map-goal-results | MAP-GOAL-RESULTS |  |  | 
   0101101111 | лічити-використання-правил | порахувати-правила-у-дереві-доказу | saṃkhyā-prayoga | count-usage | COUNT-USAGE |  |  | 
   0101110000 | об'єднати-лічильники-правил | підсумувати-лічильники-використання-правил | saṃmelana-prayoga | merge-usage | MERGE-USAGE |  |  | 
-  0101110001 | вкласти-біти | вкласти-біти | bit-nikṣepa | dpb | DPB |  |  | 
+  0101110001 | вкласти-біти | вкласти-біти | | dpb | DPB |  |  | 
   0101110010 | зсув-масиву | отримати-масив-основу-й-зсув | śreṇī-visthāpana | array-displacement | ARRAY-DISPLACEMENT |  |  | 
   0101110011 | поле-зв'язане? | поле-об'єкта-зв'язане-навіть-із-порожнім-значенням? | koṣṭha-baddha | slot-boundp? | SLOT-BOUNDP |  |  | 
   0101110100 | зняти-значення-комірки | зняти-значення-комірки | koṣṭha-abandhana | slot-makunbound | SLOT-MAKUNBOUND |  |  | 
@@ -671,7 +671,7 @@ rows:
   1010010110 | поєднати-афінні-форми | поєднати-корельовані-афінні-форми | sahasaṃbaddha-āphina-saṃyoga | correlated-affine-combination | CORRELATED-AFFINE-COMBINATION |  |  | 
   1010010111 | охопити-афінний-добуток | обмежити-добуток-афінних-форм | śabda-āphina-guṇana-pariveṣṭana | sound-affine-product-enclosure | SOUND-AFFINE-PRODUCT-ENCLOSURE |  |  | 
   1010011000 | визначити-зв'язок-інтервалів | визначити-зв'язок-інтервалів | allen-antara-saṃbandha | allen-interval-relation | ALLEN-INTERVAL-RELATION |  |  | 
-  1010011001 | мінімізувати-набори-підтримки | мінімізувати-набори-підтримки | atms-saṅgata-cihna-saṃyoga | atms-consistent-label-join | ATMS-CONSISTENT-LABEL-JOIN |  |  | 
+  1010011001 | мінімізувати-набори-підтримки | мінімізувати-набори-підтримки | | atms-consistent-label-join | ATMS-CONSISTENT-LABEL-JOIN |  |  | 
   1010011010 | проєкція-камери-обскури | проєктувати-тривимірну-точку-на-площину | sūkṣma-chidra-citra-prakṣepa | pinhole-image-project | PINHOLE-IMAGE-PROJECT |  |  | 
   1010011011 | промінь-із-пікселя | відновити-напрям-променя-з-пікселя | piksel-prati-yantra-raśmi | pixel-to-camera-ray | PIXEL-TO-CAMERA-RAY |  |  | 
   1010011100 | збіжність-критичних-пар | свідок-конфлікту-критичних-пар-двійкових-правил | parimita-pāṭha-saṅkaṭa-yugala-saṅgama | finite-string-critical-pair-confluence | FINITE-STRING-CRITICAL-PAIR-CONFLUENCE |  |  | 
@@ -763,7 +763,7 @@ rows:
   1011110010 | відкласти-та-примусити | створити-й-примусово-обчислити-відкладення | vilamba-balāt-nirvāha | delay-force | DELAY-FORCE |  |  | 
   1011110011 | зв'язані-ідентифікатори-рівні? | ідентифікатори-позначають-те-саме-зв'язування? | baddha-abhijñā-sama | bound-identifier=? | BOUND-IDENTIFIER=? |  |  | 
   1011110100 | виклик-із-портом | викликати-функцію-з-портом-та-керувати-його-закриттям | āhvāna-saha-dvāra | call-with-port | CALL-WITH-PORT |  |  | 
-  1011110101 | лямбда-за-арністю | вибрати-гілку-лямбди-за-кількістю-аргументів | pakṣa-lambda | case-lambda | CASE-LAMBDA |  |  | 
+  1011110101 | лямбда-за-арністю | вибрати-гілку-лямбди-за-кількістю-аргументів | | case-lambda | CASE-LAMBDA |  |  | 
   1011110110 | перехопити-все | перехопити-будь-яку-сигналізовану-умову | grahaṇa-sarva | catch-all | CATCH-ALL |  |  | 
   1011110111 | дані-у-синтаксис | перенести-дані-у-синтаксичний-контекст | datta-prati-vākyaracanā | datum->syntax | DATUM->SYNTAX |  |  | 
   1011111000 | визначити-кілька-значень | зв'язати-імена-з-кількома-поверненими-значеннями | paribhāṣā-mūlyāni | define-values | DEFINE-VALUES |  |  | 
@@ -771,7 +771,7 @@ rows:
   1011111010 | структурний-хеш | хеш-значення-узгоджений-зі-структурною-рівністю | sama-hāśa | equal-hash | EQUAL-HASH |  |  | 
   1011111011 | знайти-клас | знайти-клас | anveṣaṇa-varga | find-class | FIND-CLASS |  |  | 
   1011111100 | вільні-ідентифікатори-рівні? | ідентифікатори-посилаються-на-ту-саму-лексичну-прив'язку? | mukta-abhijñā-sama | free-identifier=? | FREE-IDENTIFIER=? |  |  | 
-  1011111101 | параметри-функції | отримати-список-параметрів-функції | kārya-lambda-sūcī | function-lambda-list | FUNCTION-LAMBDA-LIST |  |  | 
+  1011111101 | параметри-функції | отримати-список-параметрів-функції | | function-lambda-list | FUNCTION-LAMBDA-LIST |  |  | 
   1011111110 | порівнювач-хештаблиці | отримати-функцію-рівності-ключів-хештаблиці | hāśa-koṣa-tulyatā-kārya | hashtable-equivalence-function | HASHTABLE-EQUIVALENCE-FUNCTION |  |  | 
   1011111111 | хешувач-хештаблиці | отримати-хеш-функцію-ключів-хештаблиці | hāśa-koṣa-hāśa-kārya | hashtable-hash-function | HASHTABLE-HASH-FUNCTION |  |  | 
   1100000000 | ключі-хештаблиці | отримати-вектор-ключів-хештаблиці | hāśa-koṣa-kuñjikāḥ | hashtable-keys | HASHTABLE-KEYS |  |  | 
@@ -893,7 +893,7 @@ rows:
   1101110100 | клас-завершений? | визначення-класу-завершене? | varga-samāpta-lakṣaṇa | class-finalized-p? | CLASS-FINALIZED-P |  |  | 
   1101110101 | прототип-класу | отримати-прототипний-об'єкт-класу | varga-ādharūpa | class-prototype | CLASS-PROTOTYPE |  |  | 
   1101110110 | оголошення-узагальненої-функції | отримати-оголошення-узагальненої-функції | sāmānya-kārya-ghoṣaṇāḥ | generic-function-declarations | GENERIC-FUNCTION-DECLARATIONS |  |  | 
-  1101110111 | параметри-узагальненої-функції | отримати-список-параметрів-узагальненої-функції | sāmānya-kārya-lambda-sūcī | generic-function-lambda-list | GENERIC-FUNCTION-LAMBDA-LIST |  |  | 
+  1101110111 | параметри-узагальненої-функції | отримати-список-параметрів-узагальненої-функції | | generic-function-lambda-list | GENERIC-FUNCTION-LAMBDA-LIST |  |  | 
   1101111000 | клас-методів-функції | отримати-клас-методів-узагальненої-функції | sāmānya-kārya-vidhi-varga | generic-function-method-class | GENERIC-FUNCTION-METHOD-CLASS |  |  | 
   1101111001 | спосіб-комбінування-методів | отримати-спосіб-комбінування-методів-функції | sāmānya-kārya-vidhi-saṃyoga | generic-function-method-combination | GENERIC-FUNCTION-METHOD-COMBINATION |  |  | 
   1101111010 | назва-узагальненої-функції | отримати-ім'я-узагальненої-функції | sāmānya-kārya-nāma | generic-function-name | GENERIC-FUNCTION-NAME |  |  | 
@@ -902,12 +902,12 @@ rows:
   1101111101 | рухома-кома? | значення-є-числом-із-рухомою-комою? | calita-saṃkhyā | floatp? | FLOATP |  |  | 
   1101111110 | машинне-ціле? | значення-є-машинним-цілим-числом? | sthira-saṃkhyā | fixp? | FIXP |  |  | 
   1101111111 | цілочисловий-зсув-вліво | цілочисловий-зсув-вліво | pūrṇāṅka-vāma-saraṇa | leftshift | LEFTSHIFT |  |  | 
-  1110000000 | логічне-побітове-або | логічне-побітове-або | bit-vā | logor | LOGOR |  |  | 
+  1110000000 | логічне-побітове-або | логічне-побітове-або | | logor | LOGOR |  |  | 
   1110000001 | найкращий-обмежений-дріб | найточніший-раціональний-дріб-із-обмеженим-знаменником | śreṣṭha-sīmita-parimeya | best-bounded-rational | BEST-BOUNDED-RATIONAL |  |  | 
   1110000010 | дата-у-юліанський-день | перетворити-календарну-дату-на-юліанський-день | pañcāṅga-prati-jūliyan-dina | calendar-to-julian-day | CALENDAR-TO-JULIAN-DAY |  |  | 
   1110000011 | свідок-орієнтованого-циклу | канонічний-свідок-циклу-орієнтованого-графа | niyata-diśita-cakra-sākṣin | canonical-directed-cycle-witness | CANONICAL-DIRECTED-CYCLE-WITNESS |  |  | 
   1110000100 | межі-простору-версій | канонічні-межі-простору-узгоджених-гіпотез | niyata-saṃskaraṇa-ākāśa-sīmāḥ | canonical-version-space-boundaries | CANONICAL-VERSION-SPACE-BOUNDARIES |  |  | 
-  1110000101 | когерентно-розпізнати-біт | визначити-біт-за-когерентною-фазою-сигналу | saṅgata-kalā-bit-nirṇaya | coherent-phase-bit-decision | COHERENT-PHASE-BIT-DECISION |  |  | 
+  1110000101 | когерентно-розпізнати-біт | визначити-біт-за-когерентною-фазою-сигналу | | coherent-phase-bit-decision | COHERENT-PHASE-BIT-DECISION |  |  | 
   1110000110 | енергія-дискретного-тону | обчислити-енергію-заданого-дискретного-тону | vibhakta-svara-ūrjā | discrete-tone-energy | DISCRETE-TONE-ENERGY |  |  | 
   1110000111 | симетрична-квадратична-відстань-шамфера | обчислити-симетричну-квадратичну-відстань-шамфера | yathārtha-samamita-vargita-cāmphera | exact-symmetric-squared-chamfer | EXACT-SYMMETRIC-SQUARED-CHAMFER |  |  | 
   1110001000 | свідок-неоднозначності-коду | знайти-свідок-неоднозначного-декодування-скінченного-коду | parimita-koda-anekārthatā-sākṣin | finite-code-ambiguity-witness | FINITE-CODE-AMBIGUITY-WITNESS |  |  | 
@@ -992,14 +992,14 @@ rows:
   1111010111 | розріджена-матриця-на-вектор | помножити-розріджену-раціональну-матрицю-на-вектор | parimeya-virala-mātṛkā-vektara | rational-sparse-matvec | RATIONAL-SPARSE-MATVEC |  |  | 
   1111011000 | об'єднати-записи-координатна-матриця | згорнути-дублікатні-координати-раціональної-координатна-матриця-матриці | parimeya-coo-saṃghaṭana | rational-coo-coalesce | RATIONAL-COO-COALESCE |  |  | 
   1111011001 | транспонувати-розріджену-матрицю | транспонувати-розріджену-раціональну-матрицю | parimeya-virala-parivartana | rational-sparse-transpose | RATIONAL-SPARSE-TRANSPOSE |  |  | 
-  1111011010 | точна-сума-стандарт-плавучих-чисел | обчислити-точну-суму-скінченних-стандарт-плавучих-чисел-чисел | ieee-parimita-yathārtha-yoga | ieee-finite-exact-sum | IEEE-FINITE-EXACT-SUM |  |  | 
+  1111011010 | точна-сума-стандарт-плавучих-чисел | обчислити-точну-суму-скінченних-стандарт-плавучих-чисел-чисел | | ieee-finite-exact-sum | IEEE-FINITE-EXACT-SUM |  |  | 
   1111011011 | наступне-стандарт-плавучих-чисел-число | найменше-представне-стандарт-плавучих-чисел-число-більше-від-даного | | ieee-finite-nextup | IEEE-FINITE-NEXTUP |  |  | 
   1111011100 | плитки-неперетинні? | перевірити-попарну-неперетинність-плиток? | parimita-khaṇḍa-viyukta-parīkṣā | finite-tile-disjoint-check? | FINITE-TILE-DISJOINT-CHECK |  |  | 
   1111011101 | індекси-найкращих-к | знайти-індекси-к-найкращих-значень-зі-сталим-порядком | parimita-sthira-śreṣṭha-k-anukramaṇikāḥ | finite-stable-topk-indices | FINITE-STABLE-TOPK-INDICES |  |  | 
   1111011110 | звузити-ціле-із-насиченням | звузити-знакове-ціле-до-заданої-ширини-із-насиченням | cihnita-pūrṇāṅka-saṃtṛpta-saṅkocana | signed-integer-saturating-narrow | SIGNED-INTEGER-SATURATING-NARROW |  |  | 
   1111011111 | зібрати-за-перестановкою | зібрати-елементи-скінченного-масиву-за-перестановкою | parimita-kramavyatyaya-saṃgraha | finite-permutation-gather | FINITE-PERMUTATION-GATHER |  |  | 
-  1111100000 | замикання-одиничних-клауз | знайти-наслідки-одиничних-клауз-кнф | cnf-eka-saṃvṛti | cnf-unit-closure | CNF-UNIT-CLOSURE |  |  | 
-  1111100001 | резольвента-за-одним-півотом | побудувати-резольвенту-кнф-за-одним-опорним-літералом | cnf-eka-ādhāra-saṃkalpa | cnf-single-pivot-resolvent | CNF-SINGLE-PIVOT-RESOLVENT |  |  | 
+  1111100000 | замикання-одиничних-клауз | знайти-наслідки-одиничних-клауз-кнф | | cnf-unit-closure | CNF-UNIT-CLOSURE |  |  | 
+  1111100001 | резольвента-за-одним-півотом | побудувати-резольвенту-кнф-за-одним-опорним-літералом | | cnf-single-pivot-resolvent | CNF-SINGLE-PIVOT-RESOLVENT |  |  | 
   1111100010 | мінімальні-покривні-множини | знайти-всі-мінімальні-множини-що-перетинають-сімейство | parimita-nyūnatama-āghāta-samūhāḥ | finite-minimal-hitting-sets | FINITE-MINIMAL-HITTING-SETS |  |  | 
   1111100011 | транзитивне-скорочення-ациклічний-граф | знайти-найменший-граф-зі-збереженою-досяжністю | parimita-dag-saṅkrāmika-saṃkoca | finite-dag-transitive-reduction | FINITE-DAG-TRANSITIVE-REDUCTION |  |  | 
   1111100100 | індекс-таблиці-істинності | отримати-індекс-булевої-таблиці-істинності | parimita-dvividha-satya-anukramaṇikā | finite-boolean-truth-index | FINITE-BOOLEAN-TRUTH-INDEX |  |  | 

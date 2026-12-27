@@ -198,7 +198,7 @@
 ; 001000000 (ук створити-частковий) (укр створити-частковий) (san nirmāṇa-aṃśika) (en make-partial) (LISP MAKE-PARTIAL) (sym ())
 ; означення в таблиці немає
 
-; 001000001 (ук кліпс-імпорт-форми) (укр кліпс-імпорт-форми) (san clips-āyāta-rūpa) (en clips-import-forms) (LISP CLIPS-IMPORT-FORMS) (sym ())
+; 001000001 (ук кліпс-імпорт-форми) (укр кліпс-імпорт-форми) (san ()) (en clips-import-forms) (LISP CLIPS-IMPORT-FORMS) (sym ())
 ; означення в таблиці немає
 
 ; 001000010 (ук канон-закон-стан) (укр канон-закон-стан) (san māna-niyama-avasthā) (en canon-law-status) (LISP CANON-LAW-STATUS) (sym ())
@@ -207,7 +207,7 @@
 ; 001000011 (ук аналіз-глобальні) (укр аналіз-глобальні) (san parīkṣā-viśva) (en lint-globals) (LISP LINT-GLOBALS) (sym ())
 ; означення в таблиці немає
 
-; 001000100 (ук кліпс-імпорт-файл) (укр кліпс-імпорт-файл) (san clips-āyāta-sañcikā) (en clips-import-file) (LISP CLIPS-IMPORT-FILE) (sym ())
+; 001000100 (ук кліпс-імпорт-файл) (укр кліпс-імпорт-файл) (san ()) (en clips-import-file) (LISP CLIPS-IMPORT-FILE) (sym ())
 ; означення в таблиці немає
 
 ; 001000101 (ук додати-нові) (укр додати-нові) (san saṅkalana-nava) (en append-new) (LISP APPEND-NEW) (sym ())
@@ -225,10 +225,10 @@
 ; 001001001 (ук процес-запустити-текст) (укр процес-запустити-текст) (san prakriyā-pravartana-lekha) (en process-run-text) (LISP PROCESS-RUN-TEXT) (sym ())
 ; означення в таблиці немає
 
-; 001001010 (ук фс-журнал-розв'язати-подія) (укр фс-журнал-розв'язати-подія) (san fs-dinacaryā-bandha-mocana-ghaṭanā) (en fs-journal-unbind-event) (LISP FS-JOURNAL-UNBIND-EVENT) (sym ())
+; 001001010 (ук фс-журнал-розв'язати-подія) (укр фс-журнал-розв'язати-подія) (san ()) (en fs-journal-unbind-event) (LISP FS-JOURNAL-UNBIND-EVENT) (sym ())
 ; означення в таблиці немає
 
-; 001001011 (ук відкликати-факт-система-істини!) (укр відкликати-факт-система-істини!) (san tathya-tms-pratyāharaṇa-parivartana) (en retract-fact-tms!) (LISP RETRACT-FACT-TMS!) (sym ())
+; 001001011 (ук відкликати-факт-система-істини!) (укр відкликати-факт-система-істини!) (san ()) (en retract-fact-tms!) (LISP RETRACT-FACT-TMS!) (sym ())
 ; означення в таблиці немає
 
 ; 001001100 (ук запустити-правила-на-робоча-пам'ять) (укр запустити-правила-на-робоча-пам'ять) (san pravartana-niyamāḥ-upari-kārya-smṛti) (en fire-rules-on-working-memory) (LISP FIRE-RULES-ON-WORKING-MEMORY) (sym ())
@@ -237,46 +237,46 @@
 ; 001001101 (ук запустити-система-обґрунтувань!) (укр запустити-система-обґрунтувань!) (san ()) (en run-jtms!) (LISP RUN-JTMS!) (sym ())
 ; означення в таблиці немає
 
-; 001001110 (ук запустити-правила-на-факти-система-обґрунтувань) (укр запустити-правила-на-факти-система-обґрунтувань) (san pravartana-niyamāḥ-upari-tathyāni-jtms) (en fire-rules-on-facts-jtms) (LISP FIRE-RULES-ON-FACTS-JTMS) (sym ())
+; 001001110 (ук запустити-правила-на-факти-система-обґрунтувань) (укр запустити-правила-на-факти-система-обґрунтувань) (san ()) (en fire-rules-on-facts-jtms) (LISP FIRE-RULES-ON-FACTS-JTMS) (sym ())
 ; означення в таблиці немає
 
-; 001001111 (ук запустити-правила-система-обґрунтувань-мульти) (укр запустити-правила-система-обґрунтувань-мульти) (san pravartana-niyamāḥ-jtms-bahu) (en fire-rules-jtms-multi) (LISP FIRE-RULES-JTMS-MULTI) (sym ())
+; 001001111 (ук запустити-правила-система-обґрунтувань-мульти) (укр запустити-правила-система-обґрунтувань-мульти) (san ()) (en fire-rules-jtms-multi) (LISP FIRE-RULES-JTMS-MULTI) (sym ())
 ; означення в таблиці немає
 
-; 001010000 (ук фс-об'єкти) (укр фс-об'єкти) (san fs-vastūni) (en fs-objects) (LISP FS-OBJECTS) (sym ())
+; 001010000 (ук фс-об'єкти) (укр фс-об'єкти) (san ()) (en fs-objects) (LISP FS-OBJECTS) (sym ())
 ; означення в таблиці немає
 
 ; 001010001 (ук процес-публічний-вихід-код) (укр процес-публічний-вихід-код) (san prakriyā-sārvajanika-niṣkramaṇa-koda) (en process-public-exit-code) (LISP PROCESS-PUBLIC-EXIT-CODE) (sym ())
 ; означення в таблиці немає
 
-; 001010010 (ук ствердити-факт-система-обґрунтувань!) (укр ствердити-факт-система-обґрунтувань!) (san pratijñā-tathya-jtms) (en assert-fact-jtms!) (LISP ASSERT-FACT-JTMS!) (sym ())
+; 001010010 (ук ствердити-факт-система-обґрунтувань!) (укр ствердити-факт-система-обґрунтувань!) (san ()) (en assert-fact-jtms!) (LISP ASSERT-FACT-JTMS!) (sym ())
 ; означення в таблиці немає
 
-; 001010011 (ук кліпс-шаблони-з-форми) (укр кліпс-шаблони-з-форми) (san clips-rūpāṇi-tasmāt-rūpa) (en clips-templates-from-forms) (LISP CLIPS-TEMPLATES-FROM-FORMS) (sym ())
+; 001010011 (ук кліпс-шаблони-з-форми) (укр кліпс-шаблони-з-форми) (san ()) (en clips-templates-from-forms) (LISP CLIPS-TEMPLATES-FROM-FORMS) (sym ())
 ; означення в таблиці немає
 
-; 001010100 (ук фс-об'єкт-адреси) (укр фс-об'єкт-адреси) (san fs-vastu-pattāḥ) (en fs-object-addresses) (LISP FS-OBJECT-ADDRESSES) (sym ())
+; 001010100 (ук фс-об'єкт-адреси) (укр фс-об'єкт-адреси) (san ()) (en fs-object-addresses) (LISP FS-OBJECT-ADDRESSES) (sym ())
 ; означення в таблиці немає
 
-; 001010101 (ук кліпс-шаблон-слот-порядок) (укр кліпс-шаблон-слот-порядок) (san clips-rūpa-sthāna-krama) (en clips-template-slot-order) (LISP CLIPS-TEMPLATE-SLOT-ORDER) (sym ())
+; 001010101 (ук кліпс-шаблон-слот-порядок) (укр кліпс-шаблон-слот-порядок) (san ()) (en clips-template-slot-order) (LISP CLIPS-TEMPLATE-SLOT-ORDER) (sym ())
 ; означення в таблиці немає
 
-; 001010110 (ук фс-зв'язки-з-список) (укр фс-зв'язки-з-список) (san fs-bandhāḥ-tasmāt-śreṇī) (en fs-bindings-from-list) (LISP FS-BINDINGS-FROM-LIST) (sym ())
+; 001010110 (ук фс-зв'язки-з-список) (укр фс-зв'язки-з-список) (san ()) (en fs-bindings-from-list) (LISP FS-BINDINGS-FROM-LIST) (sym ())
 ; означення в таблиці немає
 
 ; 001010111 (ук канон-закон-порушений) (укр канон-закон-порушений) (san māna-niyama-laṅghita) (en canon-law-violated) (LISP CANON-LAW-VIOLATED) (sym ())
 ; означення в таблиці немає
 
-; 001011000 (ук кліпс-імпорт) (укр кліпс-імпорт) (san clips-āyāta) (en clips-import) (LISP CLIPS-IMPORT) (sym ())
+; 001011000 (ук кліпс-імпорт) (укр кліпс-імпорт) (san ()) (en clips-import) (LISP CLIPS-IMPORT) (sym ())
 ; означення в таблиці немає
 
-; 001011001 (ук фс-журнал-додати) (укр фс-журнал-додати) (san fs-dinacaryā-saṅkalana) (en fs-journal-append) (LISP FS-JOURNAL-APPEND) (sym ())
+; 001011001 (ук фс-журнал-додати) (укр фс-журнал-додати) (san ()) (en fs-journal-append) (LISP FS-JOURNAL-APPEND) (sym ())
 ; означення в таблиці немає
 
-; 001011010 (ук відкликати-факти-система-обґрунтувань) (укр відкликати-факти-система-обґрунтувань) (san pratyāharaṇa-tathyāni-jtms) (en retract-facts-jtms) (LISP RETRACT-FACTS-JTMS) (sym ())
+; 001011010 (ук відкликати-факти-система-обґрунтувань) (укр відкликати-факти-система-обґрунтувань) (san ()) (en retract-facts-jtms) (LISP RETRACT-FACTS-JTMS) (sym ())
 ; означення в таблиці немає
 
-; 001011011 (ук фс-порожній) (укр фс-порожній) (san fs-śūnya) (en fs-empty) (LISP FS-EMPTY) (sym ())
+; 001011011 (ук фс-порожній) (укр фс-порожній) (san ()) (en fs-empty) (LISP FS-EMPTY) (sym ())
 ; означення в таблиці немає
 
 ; 001011100 (ук залежні-від) (укр залежні-від) (san āśritāḥ-asya) (en dependents-of) (LISP DEPENDENTS-OF) (sym ())
@@ -288,7 +288,7 @@
 ; 001011110 (ук кліпс-змінна-терм) (укр кліпс-змінна-терм) (san ()) (en clips-var-term) (LISP CLIPS-VAR-TERM) (sym ())
 ; означення в таблиці немає
 
-; 001011111 (ук фс-корінь-пакет) (укр фс-корінь-пакет) (san fs-mūla-puṭa) (en fs-root-package) (LISP FS-ROOT-PACKAGE) (sym ())
+; 001011111 (ук фс-корінь-пакет) (укр фс-корінь-пакет) (san ()) (en fs-root-package) (LISP FS-ROOT-PACKAGE) (sym ())
 ; означення в таблиці немає
 
 ; 001100000 (ук фс-розв'язати) (укр фс-розв'язати) (san ()) (en fs-unbind) (LISP FS-UNBIND) (sym ())
@@ -297,43 +297,43 @@
 ; 001100001 (ук аналіз-розмір) (укр аналіз-розмір) (san parīkṣā-pramāṇa) (en lint-size) (LISP LINT-SIZE) (sym ())
 ; означення в таблиці немає
 
-; 001100010 (ук додати-нові-записи-система-обґрунтувань) (укр додати-нові-записи-система-обґрунтувань) (san yoga-nava-praveśāḥ-jtms) (en add-new-entries-jtms) (LISP ADD-NEW-ENTRIES-JTMS) (sym ())
+; 001100010 (ук додати-нові-записи-система-обґрунтувань) (укр додати-нові-записи-система-обґрунтувань) (san ()) (en add-new-entries-jtms) (LISP ADD-NEW-ENTRIES-JTMS) (sym ())
 ; означення в таблиці немає
 
-; 001100011 (ук кліпс-слот-ім'я) (укр кліпс-слот-ім'я) (san clips-sthāna-nāma) (en clips-slot-name) (LISP CLIPS-SLOT-NAME) (sym ())
+; 001100011 (ук кліпс-слот-ім'я) (укр кліпс-слот-ім'я) (san ()) (en clips-slot-name) (LISP CLIPS-SLOT-NAME) (sym ())
 ; означення в таблиці немає
 
-; 001100100 (ук фс-побудувати-об'єкт-сховище) (укр фс-побудувати-об'єкт-сховище) (san fs-nirmāṇa-vastu-kośa) (en fs-build-object-store) (LISP FS-BUILD-OBJECT-STORE) (sym ())
+; 001100100 (ук фс-побудувати-об'єкт-сховище) (укр фс-побудувати-об'єкт-сховище) (san ()) (en fs-build-object-store) (LISP FS-BUILD-OBJECT-STORE) (sym ())
 ; означення в таблиці немає
 
-; 001100101 (ук фс-журнал-корінь-коміт-подія) (укр фс-журнал-корінь-коміт-подія) (san fs-dinacaryā-mūla-sthāpana-ghaṭanā) (en fs-journal-root-commit-event) (LISP FS-JOURNAL-ROOT-COMMIT-EVENT) (sym ())
+; 001100101 (ук фс-журнал-корінь-коміт-подія) (укр фс-журнал-корінь-коміт-подія) (san ()) (en fs-journal-root-commit-event) (LISP FS-JOURNAL-ROOT-COMMIT-EVENT) (sym ())
 ; означення в таблиці немає
 
-; 001100110 (ук кліпс-визначити-шаблон-слоти) (укр кліпс-визначити-шаблон-слоти) (san clips-deftemplate-sthānāni) (en clips-deftemplate-slots) (LISP CLIPS-DEFTEMPLATE-SLOTS) (sym ())
+; 001100110 (ук кліпс-визначити-шаблон-слоти) (укр кліпс-визначити-шаблон-слоти) (san ()) (en clips-deftemplate-slots) (LISP CLIPS-DEFTEMPLATE-SLOTS) (sym ())
 ; означення в таблиці немає
 
-; 001100111 (ук фс-журнал-записати-подія) (укр фс-журнал-записати-подія) (san fs-dinacaryā-lekhana-ghaṭanā) (en fs-journal-write-event) (LISP FS-JOURNAL-WRITE-EVENT) (sym ())
+; 001100111 (ук фс-журнал-записати-подія) (укр фс-журнал-записати-подія) (san ()) (en fs-journal-write-event) (LISP FS-JOURNAL-WRITE-EVENT) (sym ())
 ; означення в таблиці немає
 
 ; 001101000 (ук запустити-система-істини) (укр запустити-система-істини) (san ()) (en run-tms) (LISP RUN-TMS) (sym ())
 ; означення в таблиці немає
 
-; 001101001 (ук протокол-передавання-читати-байти-текст) (укр протокол-передавання-читати-байти-текст) (san tcp-paṭhana-byte-lekha) (en tcp-read-bytes->text) (LISP TCP-READ-BYTES->TEXT) (sym ())
+; 001101001 (ук протокол-передавання-читати-байти-текст) (укр протокол-передавання-читати-байти-текст) (san ()) (en tcp-read-bytes->text) (LISP TCP-READ-BYTES->TEXT) (sym ())
 ; означення в таблиці немає
 
-; 001101010 (ук кліпс-визначити-шаблон-ім'я) (укр кліпс-визначити-шаблон-ім'я) (san clips-deftemplate-nāma) (en clips-deftemplate-name) (LISP CLIPS-DEFTEMPLATE-NAME) (sym ())
+; 001101010 (ук кліпс-визначити-шаблон-ім'я) (укр кліпс-визначити-шаблон-ім'я) (san ()) (en clips-deftemplate-name) (LISP CLIPS-DEFTEMPLATE-NAME) (sym ())
 ; означення в таблиці немає
 
-; 001101011 (ук фс-журнал-подія) (укр фс-журнал-подія) (san fs-dinacaryā-ghaṭanā) (en fs-journal-event) (LISP FS-JOURNAL-EVENT) (sym ())
+; 001101011 (ук фс-журнал-подія) (укр фс-журнал-подія) (san ()) (en fs-journal-event) (LISP FS-JOURNAL-EVENT) (sym ())
 ; означення в таблиці немає
 
-; 001101100 (ук відкликати-факти-система-істини) (укр відкликати-факти-система-істини) (san pratyāharaṇa-tathyāni-tms) (en retract-facts-tms) (LISP RETRACT-FACTS-TMS) (sym ())
+; 001101100 (ук відкликати-факти-система-істини) (укр відкликати-факти-система-істини) (san ()) (en retract-facts-tms) (LISP RETRACT-FACTS-TMS) (sym ())
 ; означення в таблиці немає
 
 ; 001101101 (ук запустити-система-обґрунтувань-мульти!) (укр запустити-система-обґрунтувань-мульти!) (san ()) (en run-jtms-multi!) (LISP RUN-JTMS-MULTI!) (sym ())
 ; означення в таблиці немає
 
-; 001101110 (ук видалити-запис-система-обґрунтувань) (укр видалити-запис-система-обґрунтувань) (san apanayana-praveśa-jtms) (en remove-entry-jtms) (LISP REMOVE-ENTRY-JTMS) (sym ())
+; 001101110 (ук видалити-запис-система-обґрунтувань) (укр видалити-запис-система-обґрунтувань) (san ()) (en remove-entry-jtms) (LISP REMOVE-ENTRY-JTMS) (sym ())
 ; означення в таблиці немає
 
 ; 001101111 (ук ствердити-факт!) (укр ствердити-факт!) (san pratijñā-tathya) (en assert-fact!) (LISP ASSERT-FACT!) (sym ())
@@ -342,13 +342,13 @@
 ; 001110000 (ук обрізати-обґрунтування) (укр обрізати-обґрунтування) (san cheda-hetavaḥ) (en prune-justifications) (LISP PRUNE-JUSTIFICATIONS) (sym ())
 ; означення в таблиці немає
 
-; 001110001 (ук кліпс-факти-клаузи) (укр кліпс-факти-клаузи) (san clips-tathyāni-vākya) (en clips-facts->clauses) (LISP CLIPS-FACTS->CLAUSES) (sym ())
+; 001110001 (ук кліпс-факти-клаузи) (укр кліпс-факти-клаузи) (san ()) (en clips-facts->clauses) (LISP CLIPS-FACTS->CLAUSES) (sym ())
 ; означення в таблиці немає
 
 ; 001110010 (ук канон-закон-рівність-рефлексивний-атом) (укр канон-закон-рівність-рефлексивний-атом) (san māna-niyama-samatā-svātma-aṇu) (en canon-law-eq-reflexive-atom) (LISP CANON-LAW-EQ-REFLEXIVE-ATOM) (sym ())
 ; означення в таблиці немає
 
-; 001110011 (ук фс-десеріалізувати-корінь) (укр фс-десеріалізувати-корінь) (san fs-pratyanukrama-mūla) (en fs-deserialize-root) (LISP FS-DESERIALIZE-ROOT) (sym ())
+; 001110011 (ук фс-десеріалізувати-корінь) (укр фс-десеріалізувати-корінь) (san ()) (en fs-deserialize-root) (LISP FS-DESERIALIZE-ROOT) (sym ())
 ; означення в таблиці немає
 
 ; 001110100 (ук кліпс-змінна?) (укр кліпс-змінна?) (san ()) (en clips-var?) (LISP CLIPS-VAR?) (sym ())
@@ -360,7 +360,7 @@
 ; 001110110 (ук канон-закон-решта-неправильний) (укр канон-закон-решта-неправильний) (san māna-niyama-śeṣa-asamyak) (en canon-law-cdr-improper) (LISP CANON-LAW-CDR-IMPROPER) (sym ())
 ; означення в таблиці немає
 
-; 001110111 (ук кліпс-слот-імена) (укр кліпс-слот-імена) (san clips-sthāna-nāmāni) (en clips-slot-names) (LISP CLIPS-SLOT-NAMES) (sym ())
+; 001110111 (ук кліпс-слот-імена) (укр кліпс-слот-імена) (san ()) (en clips-slot-names) (LISP CLIPS-SLOT-NAMES) (sym ())
 ; означення в таблиці немає
 
 ; 001111000 (ук канон-закон-символьний-поверхня) (укр канон-закон-символьний-поверхня) (san māna-niyama-saṅketika-rūpa) (en canon-law-symbolic-surface) (LISP CANON-LAW-SYMBOLIC-SURFACE) (sym ())
@@ -375,22 +375,22 @@
 ; 001111011 (ук аксіома) (укр аксіома) (san svataḥsiddha) (en axiom) (LISP AXIOM) (sym ())
 ; означення в таблиці немає
 
-; 001111100 (ук фс-серіалізувати-журнал) (укр фс-серіалізувати-журнал) (san fs-anukrama-dinacaryā) (en fs-serialize-journal) (LISP FS-SERIALIZE-JOURNAL) (sym ())
+; 001111100 (ук фс-серіалізувати-журнал) (укр фс-серіалізувати-журнал) (san ()) (en fs-serialize-journal) (LISP FS-SERIALIZE-JOURNAL) (sym ())
 ; означення в таблиці немає
 
 ; 001111101 (ук ствердити-факти!) (укр ствердити-факти!) (san pratijñā-tathyāni) (en assert-facts!) (LISP ASSERT-FACTS!) (sym ())
 ; означення в таблиці немає
 
-; 001111110 (ук запустити-правило-на-факти-система-обґрунтувань) (укр запустити-правило-на-факти-система-обґрунтувань) (san pravartana-niyama-upari-tathyāni-jtms) (en fire-rule-on-facts-jtms) (LISP FIRE-RULE-ON-FACTS-JTMS) (sym ())
+; 001111110 (ук запустити-правило-на-факти-система-обґрунтувань) (укр запустити-правило-на-факти-система-обґрунтувань) (san ()) (en fire-rule-on-facts-jtms) (LISP FIRE-RULE-ON-FACTS-JTMS) (sym ())
 ; означення в таблиці немає
 
-; 001111111 (ук фс-журнал-зв'язати-подія) (укр фс-журнал-зв'язати-подія) (san fs-dinacaryā-bandha-ghaṭanā) (en fs-journal-bind-event) (LISP FS-JOURNAL-BIND-EVENT) (sym ())
+; 001111111 (ук фс-журнал-зв'язати-подія) (укр фс-журнал-зв'язати-подія) (san ()) (en fs-journal-bind-event) (LISP FS-JOURNAL-BIND-EVENT) (sym ())
 ; означення в таблиці немає
 
 ; 010000000 (ук канон-закон-решта-правильний) (укр канон-закон-решта-правильний) (san māna-niyama-śeṣa-samyak) (en canon-law-cdr-proper) (LISP CANON-LAW-CDR-PROPER) (sym ())
 ; означення в таблиці немає
 
-; 010000001 (ук фс-зв'язки) (укр фс-зв'язки) (san fs-bandhāḥ) (en fs-bindings) (LISP FS-BINDINGS) (sym ())
+; 010000001 (ук фс-зв'язки) (укр фс-зв'язки) (san ()) (en fs-bindings) (LISP FS-BINDINGS) (sym ())
 ; означення в таблиці немає
 
 ; 010000010 (ук фс-записати) (укр фс-записати) (san ()) (en fs-write) (LISP FS-WRITE) (sym ())
@@ -414,7 +414,7 @@
 ; 010001000 (ук процес-результат-текст) (укр процес-результат-текст) (san prakriyā-phala-lekha) (en process-result->text) (LISP PROCESS-RESULT->TEXT) (sym ())
 ; означення в таблиці немає
 
-; 010001001 (ук кліпс-визначити-правило-клаузи) (укр кліпс-визначити-правило-клаузи) (san clips-defrule-vākya) (en clips-defrule->clauses) (LISP CLIPS-DEFRULE->CLAUSES) (sym ())
+; 010001001 (ук кліпс-визначити-правило-клаузи) (укр кліпс-визначити-правило-клаузи) (san ()) (en clips-defrule->clauses) (LISP CLIPS-DEFRULE->CLAUSES) (sym ())
 ; означення в таблиці немає
 
 ; 010001010 (ук підтримки-від) (укр підтримки-від) (san ādhāra-asya) (en supports-of) (LISP SUPPORTS-OF) (sym ())
@@ -423,19 +423,19 @@
 ; 010001011 (ук запустити) (укр запустити) (san pravartana) (en run) (LISP RUN) (sym ())
 ; означення в таблиці немає
 
-; 010001100 (ук фс-корінь-адреса) (укр фс-корінь-адреса) (san fs-mūla-pattā) (en fs-root-address) (LISP FS-ROOT-ADDRESS) (sym ())
+; 010001100 (ук фс-корінь-адреса) (укр фс-корінь-адреса) (san ()) (en fs-root-address) (LISP FS-ROOT-ADDRESS) (sym ())
 ; означення в таблиці немає
 
-; 010001101 (ук кліпс-перетворити-шаблон-список) (укр кліпс-перетворити-шаблон-список) (san clips-parivartana-rūpa-śreṇī) (en clips-convert-template-list) (LISP CLIPS-CONVERT-TEMPLATE-LIST) (sym ())
+; 010001101 (ук кліпс-перетворити-шаблон-список) (укр кліпс-перетворити-шаблон-список) (san ()) (en clips-convert-template-list) (LISP CLIPS-CONVERT-TEMPLATE-LIST) (sym ())
 ; означення в таблиці немає
 
 ; 010001110 (ук аналіз-всі) (укр аналіз-всі) (san parīkṣā-sarva) (en lint-all) (LISP LINT-ALL) (sym ())
 ; означення в таблиці немає
 
-; 010001111 (ук кліпс-перетворити-шаблон) (укр кліпс-перетворити-шаблон) (san clips-parivartana-rūpa) (en clips-convert-template) (LISP CLIPS-CONVERT-TEMPLATE) (sym ())
+; 010001111 (ук кліпс-перетворити-шаблон) (укр кліпс-перетворити-шаблон) (san ()) (en clips-convert-template) (LISP CLIPS-CONVERT-TEMPLATE) (sym ())
 ; означення в таблиці немає
 
-; 010010000 (ук кліпс-визначити-факти-клаузи) (укр кліпс-визначити-факти-клаузи) (san clips-deffacts-vākya) (en clips-deffacts->clauses) (LISP CLIPS-DEFFACTS->CLAUSES) (sym ())
+; 010010000 (ук кліпс-визначити-факти-клаузи) (укр кліпс-визначити-факти-клаузи) (san ()) (en clips-deffacts->clauses) (LISP CLIPS-DEFFACTS->CLAUSES) (sym ())
 ; означення в таблиці немає
 
 ; 010010001 (ук додати-нові-обґрунтований) (укр додати-нові-обґрунтований) (san yoga-nava-sādhita) (en add-new-justified) (LISP ADD-NEW-JUSTIFIED) (sym ())
@@ -450,16 +450,16 @@
 ; 010010100 (ук канон-відповідність-з) (укр канон-відповідність-з) (san māna-anurūpatā-tasmāt) (en canon-conformance-from) (LISP CANON-CONFORMANCE-FROM) (sym ())
 ; означення в таблиці немає
 
-; 010010101 (ук фс-ревізія) (укр фс-ревізія) (san fs-pariśodhana) (en fs-revision) (LISP FS-REVISION) (sym ())
+; 010010101 (ук фс-ревізія) (укр фс-ревізія) (san ()) (en fs-revision) (LISP FS-REVISION) (sym ())
 ; означення в таблиці немає
 
-; 010010110 (ук фс-список) (укр фс-список) (san fs-śreṇī) (en fs-list) (LISP FS-LIST) (sym ())
+; 010010110 (ук фс-список) (укр фс-список) (san ()) (en fs-list) (LISP FS-LIST) (sym ())
 ; означення в таблиці немає
 
 ; 010010111 (ук фс-серіалізувати-об'єкт) (укр фс-серіалізувати-об'єкт) (san ()) (en fs-serialize-object) (LISP FS-SERIALIZE-OBJECT) (sym ())
 ; означення в таблиці немає
 
-; 010011000 (ук фс-серіалізувати-корінь) (укр фс-серіалізувати-корінь) (san fs-anukrama-mūla) (en fs-serialize-root) (LISP FS-SERIALIZE-ROOT) (sym ())
+; 010011000 (ук фс-серіалізувати-корінь) (укр фс-серіалізувати-корінь) (san ()) (en fs-serialize-root) (LISP FS-SERIALIZE-ROOT) (sym ())
 ; означення в таблиці немає
 
 ; 010011001 (ук мапа-факт-від) (укр мапа-факт-від) (san māpa-tathya-asya) (en map-fact-of) (LISP MAP-FACT-OF) (sym ())
@@ -483,13 +483,13 @@
 ; 010011111 (ук запустити-правило-система-істини) (укр запустити-правило-система-істини) (san ()) (en fire-rule-tms) (LISP FIRE-RULE-TMS) (sym ())
 ; означення в таблиці немає
 
-; 010100000 (ук кліпс-форма-клаузи) (укр кліпс-форма-клаузи) (san clips-rūpa-vākya) (en clips-form->clauses) (LISP CLIPS-FORM->CLAUSES) (sym ())
+; 010100000 (ук кліпс-форма-клаузи) (укр кліпс-форма-клаузи) (san ()) (en clips-form->clauses) (LISP CLIPS-FORM->CLAUSES) (sym ())
 ; означення в таблиці немає
 
-; 010100001 (ук фс-містить?) (укр фс-містить?) (san fs-antarbhāva) (en fs-contains?) (LISP FS-CONTAINS?) (sym ())
+; 010100001 (ук фс-містить?) (укр фс-містить?) (san ()) (en fs-contains?) (LISP FS-CONTAINS?) (sym ())
 ; означення в таблиці немає
 
-; 010100010 (ук фс-об'єкт-пакет) (укр фс-об'єкт-пакет) (san fs-vastu-puṭa) (en fs-object-package) (LISP FS-OBJECT-PACKAGE) (sym ())
+; 010100010 (ук фс-об'єкт-пакет) (укр фс-об'єкт-пакет) (san ()) (en fs-object-package) (LISP FS-OBJECT-PACKAGE) (sym ())
 ; означення в таблиці немає
 
 ; 010100011 (ук обрізати-всі-записи) (укр обрізати-всі-записи) (san cheda-sarva-praveśāḥ) (en prune-all-entries) (LISP PRUNE-ALL-ENTRIES) (sym ())
@@ -501,13 +501,13 @@
 ; 010100101 (ук запустити-система-істини!) (укр запустити-система-істини!) (san ()) (en run-tms!) (LISP RUN-TMS!) (sym ())
 ; означення в таблиці немає
 
-; 010100110 (ук протокол-передавання-слухати-на) (укр протокол-передавання-слухати-на) (san tcp-śravaṇa-upari) (en tcp-listen-on) (LISP TCP-LISTEN-ON) (sym ())
+; 010100110 (ук протокол-передавання-слухати-на) (укр протокол-передавання-слухати-на) (san ()) (en tcp-listen-on) (LISP TCP-LISTEN-ON) (sym ())
 ; означення в таблиці немає
 
-; 010100111 (ук відкликати-факт-система-істини) (укр відкликати-факт-система-істини) (san pratyāharaṇa-tathya-tms) (en retract-fact-tms) (LISP RETRACT-FACT-TMS) (sym ())
+; 010100111 (ук відкликати-факт-система-істини) (укр відкликати-факт-система-істини) (san ()) (en retract-fact-tms) (LISP RETRACT-FACT-TMS) (sym ())
 ; означення в таблиці немає
 
-; 010101000 (ук фс-відновити-корінь) (укр фс-відновити-корінь) (san fs-punarnirmāṇa-mūla) (en fs-reconstruct-root) (LISP FS-RECONSTRUCT-ROOT) (sym ())
+; 010101000 (ук фс-відновити-корінь) (укр фс-відновити-корінь) (san ()) (en fs-reconstruct-root) (LISP FS-RECONSTRUCT-ROOT) (sym ())
 ; означення в таблиці немає
 
 ; 010101001 (ук видалити-обґрунтований) (укр видалити-обґрунтований) (san apanayana-sādhita) (en remove-justified) (LISP REMOVE-JUSTIFIED) (sym ())
@@ -528,7 +528,7 @@
 ; 010101110 (ук відкинути-непідтримані) (укр відкинути-непідтримані) (san tyāga-anādhṛta) (en drop-unsupported) (LISP DROP-UNSUPPORTED) (sym ())
 ; означення в таблиці немає
 
-; 010101111 (ук фс-пакет-поле) (укр фс-пакет-поле) (san fs-puṭa-kṣetra) (en fs-package-field) (LISP FS-PACKAGE-FIELD) (sym ())
+; 010101111 (ук фс-пакет-поле) (укр фс-пакет-поле) (san ()) (en fs-package-field) (LISP FS-PACKAGE-FIELD) (sym ())
 ; означення в таблиці немає
 
 ; 010110000 (ук запустити-правило-на-факти) (укр запустити-правило-на-факти) (san pravartana-niyama-upari-tathyāni) (en fire-rule-on-facts) (LISP FIRE-RULE-ON-FACTS) (sym ())
@@ -540,28 +540,28 @@
 ; 010110010 (ук запустити-система-обґрунтувань-мульти) (укр запустити-система-обґрунтувань-мульти) (san ()) (en run-jtms-multi) (LISP RUN-JTMS-MULTI) (sym ())
 ; означення в таблиці немає
 
-; 010110011 (ук фс-читати) (укр фс-читати) (san fs-paṭhana) (en fs-read) (LISP FS-READ) (sym ())
+; 010110011 (ук фс-читати) (укр фс-читати) (san ()) (en fs-read) (LISP FS-READ) (sym ())
 ; означення в таблиці немає
 
-; 010110100 (ук кліпс-визначити-шаблон-форма?) (укр кліпс-визначити-шаблон-форма?) (san clips-deftemplate-rūpa) (en clips-deftemplate-form?) (LISP CLIPS-DEFTEMPLATE-FORM?) (sym ())
+; 010110100 (ук кліпс-визначити-шаблон-форма?) (укр кліпс-визначити-шаблон-форма?) (san ()) (en clips-deftemplate-form?) (LISP CLIPS-DEFTEMPLATE-FORM?) (sym ())
 ; означення в таблиці немає
 
-; 010110101 (ук запустити-правило-на-факти-система-істини) (укр запустити-правило-на-факти-система-істини) (san pravartana-niyama-upari-tathyāni-tms) (en fire-rule-on-facts-tms) (LISP FIRE-RULE-ON-FACTS-TMS) (sym ())
+; 010110101 (ук запустити-правило-на-факти-система-істини) (укр запустити-правило-на-факти-система-істини) (san ()) (en fire-rule-on-facts-tms) (LISP FIRE-RULE-ON-FACTS-TMS) (sym ())
 ; означення в таблиці немає
 
 ; 010110110 (ук протокол-передавання-записати-текст-байти) (укр протокол-передавання-записати-текст-байти) (san ()) (en tcp-write-text->bytes) (LISP TCP-WRITE-TEXT->BYTES) (sym ())
 ; означення в таблиці немає
 
-; 010110111 (ук фс-журнал-повторити) (укр фс-журнал-повторити) (san fs-dinacaryā-punarāvṛtti) (en fs-journal-replay) (LISP FS-JOURNAL-REPLAY) (sym ())
+; 010110111 (ук фс-журнал-повторити) (укр фс-журнал-повторити) (san ()) (en fs-journal-replay) (LISP FS-JOURNAL-REPLAY) (sym ())
 ; означення в таблиці немає
 
-; 010111000 (ук кліпс-факт-клауза) (укр кліпс-факт-клауза) (san clips-tathya-vākya) (en clips-fact-clause) (LISP CLIPS-FACT-CLAUSE) (sym ())
+; 010111000 (ук кліпс-факт-клауза) (укр кліпс-факт-клауза) (san ()) (en clips-fact-clause) (LISP CLIPS-FACT-CLAUSE) (sym ())
 ; означення в таблиці немає
 
-; 010111001 (ук відкликати-факт-система-обґрунтувань) (укр відкликати-факт-система-обґрунтувань) (san pratyāharaṇa-tathya-jtms) (en retract-fact-jtms) (LISP RETRACT-FACT-JTMS) (sym ())
+; 010111001 (ук відкликати-факт-система-обґрунтувань) (укр відкликати-факт-система-обґрунтувань) (san ()) (en retract-fact-jtms) (LISP RETRACT-FACT-JTMS) (sym ())
 ; означення в таблиці немає
 
-; 010111010 (ук фс-десеріалізувати-журнал) (укр фс-десеріалізувати-журнал) (san fs-pratyanukrama-dinacaryā) (en fs-deserialize-journal) (LISP FS-DESERIALIZE-JOURNAL) (sym ())
+; 010111010 (ук фс-десеріалізувати-журнал) (укр фс-десеріалізувати-журнал) (san ()) (en fs-deserialize-journal) (LISP FS-DESERIALIZE-JOURNAL) (sym ())
 ; означення в таблиці немає
 
 ; 010111011 (ук канон-закон-порожній-список) (укр канон-закон-порожній-список) (san māna-niyama-śūnya-śreṇī) (en canon-law-empty-list) (LISP CANON-LAW-EMPTY-LIST) (sym ())
@@ -570,7 +570,7 @@
 ; 010111100 (ук канон-закон-цитування-пригнічує-обчислення) (укр канон-закон-цитування-пригнічує-обчислення) (san māna-niyama-svarūpa-nirodha-vicāraṇa) (en canon-law-quote-suppresses-evaluation) (LISP CANON-LAW-QUOTE-SUPPRESSES-EVALUATION) (sym ())
 ; означення в таблиці немає
 
-; 010111101 (ук відкликати-факт-система-обґрунтувань!) (укр відкликати-факт-система-обґрунтувань!) (san tathya-jtms-pratyāharaṇa-parivartana) (en retract-fact-jtms!) (LISP RETRACT-FACT-JTMS!) (sym ())
+; 010111101 (ук відкликати-факт-система-обґрунтувань!) (укр відкликати-факт-система-обґрунтувань!) (san ()) (en retract-fact-jtms!) (LISP RETRACT-FACT-JTMS!) (sym ())
 ; означення в таблиці немає
 
 ; 010111110 (ук канон-відповідає?) (укр канон-відповідає?) (san māna-anurūpa) (en canon-conforms?) (LISP CANON-CONFORMS?) (sym ())
@@ -969,28 +969,28 @@
 ; 101000001 (ук аналіз-складність) (укр аналіз-складність) (san parīkṣā-jaṭilatā) (en lint-complexity) (LISP LINT-COMPLEXITY) (sym ())
 ; означення в таблиці немає
 
-; 101000010 (ук запустити-правила-на-факти-система-істини) (укр запустити-правила-на-факти-система-істини) (san pravartana-niyamāḥ-upari-tathyāni-tms) (en fire-rules-on-facts-tms) (LISP FIRE-RULES-ON-FACTS-TMS) (sym ())
+; 101000010 (ук запустити-правила-на-факти-система-істини) (укр запустити-правила-на-факти-система-істини) (san ()) (en fire-rules-on-facts-tms) (LISP FIRE-RULES-ON-FACTS-TMS) (sym ())
 ; означення в таблиці немає
 
-; 101000011 (ук ствердити-факт-система-істини!) (укр ствердити-факт-система-істини!) (san pratijñā-tathya-tms) (en assert-fact-tms!) (LISP ASSERT-FACT-TMS!) (sym ())
+; 101000011 (ук ствердити-факт-система-істини!) (укр ствердити-факт-система-істини!) (san ()) (en assert-fact-tms!) (LISP ASSERT-FACT-TMS!) (sym ())
 ; означення в таблиці немає
 
 ; 101000100 (ук канон-закон-виконаний) (укр канон-закон-виконаний) (san māna-niyama-siddha) (en canon-law-satisfied) (LISP CANON-LAW-SATISFIED) (sym ())
 ; означення в таблиці немає
 
-; 101000101 (ук протокол-передавання-записати-через-сирий) (укр протокол-передавання-записати-через-сирий) (san tcp-lekhana-mārgeṇa-akṛta) (en tcp-write-via-raw) (LISP TCP-WRITE-VIA-RAW) (sym ())
+; 101000101 (ук протокол-передавання-записати-через-сирий) (укр протокол-передавання-записати-через-сирий) (san ()) (en tcp-write-via-raw) (LISP TCP-WRITE-VIA-RAW) (sym ())
 ; означення в таблиці немає
 
-; 101000110 (ук фс-десеріалізувати-об'єкт) (укр фс-десеріалізувати-об'єкт) (san fs-pratyanukrama-vastu) (en fs-deserialize-object) (LISP FS-DESERIALIZE-OBJECT) (sym ())
+; 101000110 (ук фс-десеріалізувати-об'єкт) (укр фс-десеріалізувати-об'єкт) (san ()) (en fs-deserialize-object) (LISP FS-DESERIALIZE-OBJECT) (sym ())
 ; означення в таблиці немає
 
-; 101000111 (ук кліпс-перетворити-змінні) (укр кліпс-перетворити-змінні) (san clips-parivartana-calāḥ) (en clips-convert-vars) (LISP CLIPS-CONVERT-VARS) (sym ())
+; 101000111 (ук кліпс-перетворити-змінні) (укр кліпс-перетворити-змінні) (san ()) (en clips-convert-vars) (LISP CLIPS-CONVERT-VARS) (sym ())
 ; означення в таблиці немає
 
 ; 101001000 (ук запустити-правило) (укр запустити-правило) (san pravartana-niyama) (en fire-rule) (LISP FIRE-RULE) (sym ())
 ; означення в таблиці немає
 
-; 101001001 (ук запустити-правило-система-обґрунтувань) (укр запустити-правило-система-обґрунтувань) (san pravartana-niyama-jtms) (en fire-rule-jtms) (LISP FIRE-RULE-JTMS) (sym ())
+; 101001001 (ук запустити-правило-система-обґрунтувань) (укр запустити-правило-система-обґрунтувань) (san ()) (en fire-rule-jtms) (LISP FIRE-RULE-JTMS) (sym ())
 ; означення в таблиці немає
 
 ; 101001010 (ук крайній-час-після-нс) (укр крайній-час-після-нс) (san ()) (en deadline-after-ns) (LISP DEADLINE-AFTER-NS) (sym ())
@@ -1182,19 +1182,19 @@
 ; 110001000 (ук ціла-форма) (укр ціла-форма) (san ()) (en &whole) (LISP &WHOLE) (sym ())
 ; означення в таблиці немає
 
-; 110001001 (ук символ-макрос) (укр символ-макрос) (san saṅketa-macro) (en symbol-macro) (LISP SYMBOL-MACRO) (sym ())
+; 110001001 (ук символ-макрос) (укр символ-макрос) (san ()) (en symbol-macro) (LISP SYMBOL-MACRO) (sym ())
 ; означення в таблиці немає
 
 ; 110001010 (ук макрос-функція) (укр макрос-функція) (san ()) (en macro-function) (LISP MACRO-FUNCTION) (sym ())
 ; означення в таблиці немає
 
-; 110001011 (ук компілятор-макрос) (укр компілятор-макрос) (san saṅkalaka-macro) (en compiler-macro) (LISP COMPILER-MACRO) (sym ())
+; 110001011 (ук компілятор-макрос) (укр компілятор-макрос) (san ()) (en compiler-macro) (LISP COMPILER-MACRO) (sym ())
 ; означення в таблиці немає
 
 ; 110001100 (ук об'єднання-на-місці) (укр об'єднання-на-місці) (san ()) (en nunion) (LISP NUNION) (sym ())
 ; означення в таблиці немає
 
-; 110001101 (ук визначити-компілятор-макрос) (укр визначити-компілятор-макрос) (san nirvacana-saṅkalaka-macro) (en define-compiler-macro) (LISP DEFINE-COMPILER-MACRO) (sym ())
+; 110001101 (ук визначити-компілятор-макрос) (укр визначити-компілятор-макрос) (san ()) (en define-compiler-macro) (LISP DEFINE-COMPILER-MACRO) (sym ())
 ; означення в таблиці немає
 
 ; 110001110 (ук з-відкрити-файл) (укр з-відкрити-файл) (san saha-udghāṭana-sañcikā) (en with-open-file) (LISP WITH-OPEN-FILE) (sym ())
@@ -1206,7 +1206,7 @@
 ; 110010000 (ук рядок-головний-елемент-масиву) (укр рядок-головний-елемент-масиву) (san paṅkti-mukhya-aref) (en row-major-aref) (LISP ROW-MAJOR-AREF) (sym ())
 ; означення в таблиці немає
 
-; 110010001 (ук визначити-символ-макрос) (укр визначити-символ-макрос) (san nirvacana-saṅketa-macro) (en define-symbol-macro) (LISP DEFINE-SYMBOL-MACRO) (sym ())
+; 110010001 (ук визначити-символ-макрос) (укр визначити-символ-макрос) (san ()) (en define-symbol-macro) (LISP DEFINE-SYMBOL-MACRO) (sym ())
 ; означення в таблиці немає
 
 ; 110010010 (ук помилка-якщо-не-помилка) (укр помилка-якщо-не-помилка) (san doṣa-yadi-na-doṣa) (en error-if-not-error) (LISP ERROR-IF-NOT-ERROR) (sym ())
@@ -1338,10 +1338,10 @@
 ; 110111100 (ук записати-файл) (укр записати-файл) (san lekhana-sañcikā) (en write-file) (LISP WRITE-FILE) (sym ())
 ; означення в таблиці немає
 
-; 110111101 (ук протокол-передавання-слухати) (укр протокол-передавання-слухати) (san tcp-śravaṇa) (en tcp-listen) (LISP TCP-LISTEN) (sym ())
+; 110111101 (ук протокол-передавання-слухати) (укр протокол-передавання-слухати) (san ()) (en tcp-listen) (LISP TCP-LISTEN) (sym ())
 ; означення в таблиці немає
 
-; 110111110 (ук протокол-передавання-читати) (укр протокол-передавання-читати) (san tcp-paṭhana) (en tcp-read) (LISP TCP-READ) (sym ())
+; 110111110 (ук протокол-передавання-читати) (укр протокол-передавання-читати) (san ()) (en tcp-read) (LISP TCP-READ) (sym ())
 ; означення в таблиці немає
 
 ; 110111111 (ук частка-остача) (укр частка-остача) (san bhāga-saha-śeṣa) (en divmod) (LISP DIVMOD) (sym ())

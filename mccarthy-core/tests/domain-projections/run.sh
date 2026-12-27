@@ -46,7 +46,7 @@ for domain in d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11; do
     done
     if [[ "$domain" != d7 ]]; then
       case "$san" in
-        *utf8*|*UTF8*|*gf2*|*GF2*|*lfsr*|*LFSR*|*retired-reserved-slot*|*'&whole'*|*prog1*|*jtms*|*clips*|*fs-*|*tcp*|*tms*|*-ns|*-ms|*dehandler*|*nunion*|*nreconc*|*dribble*|*defstruct*|*deftype*|*gensym*|*defmodule*|*macro*|*lambda*|*json*|*cnf*|*stack*|*leapfrog*|*perft*|*ieee*|*allan*|*hadamard*|*eco-*|*it-lopya*|*bit-*)
+        *utf8*|*UTF8*|*gf2*|*GF2*|*lfsr*|*LFSR*|*retired-reserved-slot*|*'&whole'*|*prog1*|*jtms*|*clips*|*fs-*|*tcp*|*tms*|*-ns|*-ms|*dehandler*|*nunion*|*nreconc*|*dribble*|*defstruct*|*deftype*|*gensym*|*defmodule*|*macro*|*lambda*|*json*|*cnf*|*stack*|*leapfrog*|*perft*|*ieee*|*allan*|*hadamard*|*eco-*|*it-lopya*|*bit-*|*atms*)
           echo "FAIL non-Sanskrit technical label in san projection ($domain): $line" >&2
           exit 1
           ;;

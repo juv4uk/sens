@@ -71,71 +71,71 @@ rows:
   000111110 | результат-протилежний-ціль | результат-протилежний-ціль | phala-viparīta-lakṣya | result-opposite-goal | RESULT-OPPOSITE-GOAL |  |  | 
   000111111 | вміст-сховище-покласти-світ | вміст-сховище-покласти-світ | viṣaya-kośa-niveśana-jagat | content-store-put-world | CONTENT-STORE-PUT-WORLD |  |  | 
   001000000 | створити-частковий | створити-частковий | nirmāṇa-aṃśika | make-partial | MAKE-PARTIAL |  |  | 
-  001000001 | кліпс-імпорт-форми | кліпс-імпорт-форми | clips-āyāta-rūpa | clips-import-forms | CLIPS-IMPORT-FORMS |  |  | 
+  001000001 | кліпс-імпорт-форми | кліпс-імпорт-форми | | clips-import-forms | CLIPS-IMPORT-FORMS |  |  | 
   001000010 | канон-закон-стан | канон-закон-стан | māna-niyama-avasthā | canon-law-status | CANON-LAW-STATUS |  |  | 
   001000011 | аналіз-глобальні | аналіз-глобальні | parīkṣā-viśva | lint-globals | LINT-GLOBALS |  |  | 
-  001000100 | кліпс-імпорт-файл | кліпс-імпорт-файл | clips-āyāta-sañcikā | clips-import-file | CLIPS-IMPORT-FILE |  |  | 
+  001000100 | кліпс-імпорт-файл | кліпс-імпорт-файл | | clips-import-file | CLIPS-IMPORT-FILE |  |  | 
   001000101 | додати-нові | додати-нові | saṅkalana-nava | append-new | APPEND-NEW |  |  | 
   001000110 | канон-закон-решта-пара | канон-закон-решта-пара | māna-niyama-śeṣa-saṃyoga | canon-law-cdr-cons | CANON-LAW-CDR-CONS |  |  | 
   001000111 | аналіз-форма-голова | аналіз-форма-голова | parīkṣā-rūpa-ādi | lint-form-head | LINT-FORM-HEAD |  |  | 
   001001000 | відкликати-факт | відкликати-факт | pratyāharaṇa-tathya | retract-fact | RETRACT-FACT |  |  | 
   001001001 | процес-запустити-текст | процес-запустити-текст | prakriyā-pravartana-lekha | process-run-text | PROCESS-RUN-TEXT |  |  | 
-  001001010 | фс-журнал-розв'язати-подія | фс-журнал-розв'язати-подія | fs-dinacaryā-bandha-mocana-ghaṭanā | fs-journal-unbind-event | FS-JOURNAL-UNBIND-EVENT |  |  | 
-  001001011 | відкликати-факт-система-істини! | відкликати-факт-система-істини! | tathya-tms-pratyāharaṇa-parivartana | retract-fact-tms! | RETRACT-FACT-TMS! |  |  | 
+  001001010 | фс-журнал-розв'язати-подія | фс-журнал-розв'язати-подія | | fs-journal-unbind-event | FS-JOURNAL-UNBIND-EVENT |  |  | 
+  001001011 | відкликати-факт-система-істини! | відкликати-факт-система-істини! | | retract-fact-tms! | RETRACT-FACT-TMS! |  |  | 
   001001100 | запустити-правила-на-робоча-пам'ять | запустити-правила-на-робоча-пам'ять | pravartana-niyamāḥ-upari-kārya-smṛti | fire-rules-on-working-memory | FIRE-RULES-ON-WORKING-MEMORY |  |  | 
   001001101 | запустити-система-обґрунтувань! | запустити-система-обґрунтувань! | | run-jtms! | RUN-JTMS! |  |  | 
-  001001110 | запустити-правила-на-факти-система-обґрунтувань | запустити-правила-на-факти-система-обґрунтувань | pravartana-niyamāḥ-upari-tathyāni-jtms | fire-rules-on-facts-jtms | FIRE-RULES-ON-FACTS-JTMS |  |  | 
-  001001111 | запустити-правила-система-обґрунтувань-мульти | запустити-правила-система-обґрунтувань-мульти | pravartana-niyamāḥ-jtms-bahu | fire-rules-jtms-multi | FIRE-RULES-JTMS-MULTI |  |  | 
-  001010000 | фс-об'єкти | фс-об'єкти | fs-vastūni | fs-objects | FS-OBJECTS |  |  | 
+  001001110 | запустити-правила-на-факти-система-обґрунтувань | запустити-правила-на-факти-система-обґрунтувань | | fire-rules-on-facts-jtms | FIRE-RULES-ON-FACTS-JTMS |  |  | 
+  001001111 | запустити-правила-система-обґрунтувань-мульти | запустити-правила-система-обґрунтувань-мульти | | fire-rules-jtms-multi | FIRE-RULES-JTMS-MULTI |  |  | 
+  001010000 | фс-об'єкти | фс-об'єкти | | fs-objects | FS-OBJECTS |  |  | 
   001010001 | процес-публічний-вихід-код | процес-публічний-вихід-код | prakriyā-sārvajanika-niṣkramaṇa-koda | process-public-exit-code | PROCESS-PUBLIC-EXIT-CODE |  |  | 
-  001010010 | ствердити-факт-система-обґрунтувань! | ствердити-факт-система-обґрунтувань! | pratijñā-tathya-jtms | assert-fact-jtms! | ASSERT-FACT-JTMS! |  |  | 
-  001010011 | кліпс-шаблони-з-форми | кліпс-шаблони-з-форми | clips-rūpāṇi-tasmāt-rūpa | clips-templates-from-forms | CLIPS-TEMPLATES-FROM-FORMS |  |  | 
-  001010100 | фс-об'єкт-адреси | фс-об'єкт-адреси | fs-vastu-pattāḥ | fs-object-addresses | FS-OBJECT-ADDRESSES |  |  | 
-  001010101 | кліпс-шаблон-слот-порядок | кліпс-шаблон-слот-порядок | clips-rūpa-sthāna-krama | clips-template-slot-order | CLIPS-TEMPLATE-SLOT-ORDER |  |  | 
-  001010110 | фс-зв'язки-з-список | фс-зв'язки-з-список | fs-bandhāḥ-tasmāt-śreṇī | fs-bindings-from-list | FS-BINDINGS-FROM-LIST |  |  | 
+  001010010 | ствердити-факт-система-обґрунтувань! | ствердити-факт-система-обґрунтувань! | | assert-fact-jtms! | ASSERT-FACT-JTMS! |  |  | 
+  001010011 | кліпс-шаблони-з-форми | кліпс-шаблони-з-форми | | clips-templates-from-forms | CLIPS-TEMPLATES-FROM-FORMS |  |  | 
+  001010100 | фс-об'єкт-адреси | фс-об'єкт-адреси | | fs-object-addresses | FS-OBJECT-ADDRESSES |  |  | 
+  001010101 | кліпс-шаблон-слот-порядок | кліпс-шаблон-слот-порядок | | clips-template-slot-order | CLIPS-TEMPLATE-SLOT-ORDER |  |  | 
+  001010110 | фс-зв'язки-з-список | фс-зв'язки-з-список | | fs-bindings-from-list | FS-BINDINGS-FROM-LIST |  |  | 
   001010111 | канон-закон-порушений | канон-закон-порушений | māna-niyama-laṅghita | canon-law-violated | CANON-LAW-VIOLATED |  |  | 
-  001011000 | кліпс-імпорт | кліпс-імпорт | clips-āyāta | clips-import | CLIPS-IMPORT |  |  | 
-  001011001 | фс-журнал-додати | фс-журнал-додати | fs-dinacaryā-saṅkalana | fs-journal-append | FS-JOURNAL-APPEND |  |  | 
-  001011010 | відкликати-факти-система-обґрунтувань | відкликати-факти-система-обґрунтувань | pratyāharaṇa-tathyāni-jtms | retract-facts-jtms | RETRACT-FACTS-JTMS |  |  | 
-  001011011 | фс-порожній | фс-порожній | fs-śūnya | fs-empty | FS-EMPTY |  |  | 
+  001011000 | кліпс-імпорт | кліпс-імпорт | | clips-import | CLIPS-IMPORT |  |  | 
+  001011001 | фс-журнал-додати | фс-журнал-додати | | fs-journal-append | FS-JOURNAL-APPEND |  |  | 
+  001011010 | відкликати-факти-система-обґрунтувань | відкликати-факти-система-обґрунтувань | | retract-facts-jtms | RETRACT-FACTS-JTMS |  |  | 
+  001011011 | фс-порожній | фс-порожній | | fs-empty | FS-EMPTY |  |  | 
   001011100 | залежні-від | залежні-від | āśritāḥ-asya | dependents-of | DEPENDENTS-OF |  |  | 
   001011101 | запустити-правило-на-робоча-пам'ять | запустити-правило-на-робоча-пам'ять | pravartana-niyama-upari-kārya-smṛti | fire-rule-on-working-memory | FIRE-RULE-ON-WORKING-MEMORY |  |  | 
   001011110 | кліпс-змінна-терм | кліпс-змінна-терм | | clips-var-term | CLIPS-VAR-TERM |  |  | 
-  001011111 | фс-корінь-пакет | фс-корінь-пакет | fs-mūla-puṭa | fs-root-package | FS-ROOT-PACKAGE |  |  | 
+  001011111 | фс-корінь-пакет | фс-корінь-пакет | | fs-root-package | FS-ROOT-PACKAGE |  |  | 
   001100000 | фс-розв'язати | фс-розв'язати | | fs-unbind | FS-UNBIND |  |  | 
   001100001 | аналіз-розмір | аналіз-розмір | parīkṣā-pramāṇa | lint-size | LINT-SIZE |  |  | 
-  001100010 | додати-нові-записи-система-обґрунтувань | додати-нові-записи-система-обґрунтувань | yoga-nava-praveśāḥ-jtms | add-new-entries-jtms | ADD-NEW-ENTRIES-JTMS |  |  | 
-  001100011 | кліпс-слот-ім'я | кліпс-слот-ім'я | clips-sthāna-nāma | clips-slot-name | CLIPS-SLOT-NAME |  |  | 
-  001100100 | фс-побудувати-об'єкт-сховище | фс-побудувати-об'єкт-сховище | fs-nirmāṇa-vastu-kośa | fs-build-object-store | FS-BUILD-OBJECT-STORE |  |  | 
-  001100101 | фс-журнал-корінь-коміт-подія | фс-журнал-корінь-коміт-подія | fs-dinacaryā-mūla-sthāpana-ghaṭanā | fs-journal-root-commit-event | FS-JOURNAL-ROOT-COMMIT-EVENT |  |  | 
-  001100110 | кліпс-визначити-шаблон-слоти | кліпс-визначити-шаблон-слоти | clips-deftemplate-sthānāni | clips-deftemplate-slots | CLIPS-DEFTEMPLATE-SLOTS |  |  | 
-  001100111 | фс-журнал-записати-подія | фс-журнал-записати-подія | fs-dinacaryā-lekhana-ghaṭanā | fs-journal-write-event | FS-JOURNAL-WRITE-EVENT |  |  | 
+  001100010 | додати-нові-записи-система-обґрунтувань | додати-нові-записи-система-обґрунтувань | | add-new-entries-jtms | ADD-NEW-ENTRIES-JTMS |  |  | 
+  001100011 | кліпс-слот-ім'я | кліпс-слот-ім'я | | clips-slot-name | CLIPS-SLOT-NAME |  |  | 
+  001100100 | фс-побудувати-об'єкт-сховище | фс-побудувати-об'єкт-сховище | | fs-build-object-store | FS-BUILD-OBJECT-STORE |  |  | 
+  001100101 | фс-журнал-корінь-коміт-подія | фс-журнал-корінь-коміт-подія | | fs-journal-root-commit-event | FS-JOURNAL-ROOT-COMMIT-EVENT |  |  | 
+  001100110 | кліпс-визначити-шаблон-слоти | кліпс-визначити-шаблон-слоти | | clips-deftemplate-slots | CLIPS-DEFTEMPLATE-SLOTS |  |  | 
+  001100111 | фс-журнал-записати-подія | фс-журнал-записати-подія | | fs-journal-write-event | FS-JOURNAL-WRITE-EVENT |  |  | 
   001101000 | запустити-система-істини | запустити-система-істини | | run-tms | RUN-TMS |  |  | 
-  001101001 | протокол-передавання-читати-байти-текст | протокол-передавання-читати-байти-текст | tcp-paṭhana-byte-lekha | tcp-read-bytes->text | TCP-READ-BYTES->TEXT |  |  | 
-  001101010 | кліпс-визначити-шаблон-ім'я | кліпс-визначити-шаблон-ім'я | clips-deftemplate-nāma | clips-deftemplate-name | CLIPS-DEFTEMPLATE-NAME |  |  | 
-  001101011 | фс-журнал-подія | фс-журнал-подія | fs-dinacaryā-ghaṭanā | fs-journal-event | FS-JOURNAL-EVENT |  |  | 
-  001101100 | відкликати-факти-система-істини | відкликати-факти-система-істини | pratyāharaṇa-tathyāni-tms | retract-facts-tms | RETRACT-FACTS-TMS |  |  | 
+  001101001 | протокол-передавання-читати-байти-текст | протокол-передавання-читати-байти-текст | | tcp-read-bytes->text | TCP-READ-BYTES->TEXT |  |  | 
+  001101010 | кліпс-визначити-шаблон-ім'я | кліпс-визначити-шаблон-ім'я | | clips-deftemplate-name | CLIPS-DEFTEMPLATE-NAME |  |  | 
+  001101011 | фс-журнал-подія | фс-журнал-подія | | fs-journal-event | FS-JOURNAL-EVENT |  |  | 
+  001101100 | відкликати-факти-система-істини | відкликати-факти-система-істини | | retract-facts-tms | RETRACT-FACTS-TMS |  |  | 
   001101101 | запустити-система-обґрунтувань-мульти! | запустити-система-обґрунтувань-мульти! | | run-jtms-multi! | RUN-JTMS-MULTI! |  |  | 
-  001101110 | видалити-запис-система-обґрунтувань | видалити-запис-система-обґрунтувань | apanayana-praveśa-jtms | remove-entry-jtms | REMOVE-ENTRY-JTMS |  |  | 
+  001101110 | видалити-запис-система-обґрунтувань | видалити-запис-система-обґрунтувань | | remove-entry-jtms | REMOVE-ENTRY-JTMS |  |  | 
   001101111 | ствердити-факт! | ствердити-факт! | pratijñā-tathya | assert-fact! | ASSERT-FACT! |  |  | 
   001110000 | обрізати-обґрунтування | обрізати-обґрунтування | cheda-hetavaḥ | prune-justifications | PRUNE-JUSTIFICATIONS |  |  | 
-  001110001 | кліпс-факти-клаузи | кліпс-факти-клаузи | clips-tathyāni-vākya | clips-facts->clauses | CLIPS-FACTS->CLAUSES |  |  | 
+  001110001 | кліпс-факти-клаузи | кліпс-факти-клаузи | | clips-facts->clauses | CLIPS-FACTS->CLAUSES |  |  | 
   001110010 | канон-закон-рівність-рефлексивний-атом | канон-закон-рівність-рефлексивний-атом | māna-niyama-samatā-svātma-aṇu | canon-law-eq-reflexive-atom | CANON-LAW-EQ-REFLEXIVE-ATOM |  |  | 
-  001110011 | фс-десеріалізувати-корінь | фс-десеріалізувати-корінь | fs-pratyanukrama-mūla | fs-deserialize-root | FS-DESERIALIZE-ROOT |  |  | 
+  001110011 | фс-десеріалізувати-корінь | фс-десеріалізувати-корінь | | fs-deserialize-root | FS-DESERIALIZE-ROOT |  |  | 
   001110100 | кліпс-змінна? | кліпс-змінна? | | clips-var? | CLIPS-VAR? |  |  | 
   001110101 | канон-закон-результат | канон-закон-результат | māna-niyama-phala | canon-law-result | CANON-LAW-RESULT |  |  | 
   001110110 | канон-закон-решта-неправильний | канон-закон-решта-неправильний | māna-niyama-śeṣa-asamyak | canon-law-cdr-improper | CANON-LAW-CDR-IMPROPER |  |  | 
-  001110111 | кліпс-слот-імена | кліпс-слот-імена | clips-sthāna-nāmāni | clips-slot-names | CLIPS-SLOT-NAMES |  |  | 
+  001110111 | кліпс-слот-імена | кліпс-слот-імена | | clips-slot-names | CLIPS-SLOT-NAMES |  |  | 
   001111000 | канон-закон-символьний-поверхня | канон-закон-символьний-поверхня | māna-niyama-saṅketika-rūpa | canon-law-symbolic-surface | CANON-LAW-SYMBOLIC-SURFACE |  |  | 
   001111001 | канон-порожній-список | канон-порожній-список | māna-śūnya-śreṇī | canon-empty-list | CANON-EMPTY-LIST |  |  | 
   001111010 | створити-обґрунтований | створити-обґрунтований | nirmāṇa-sādhita | make-justified | MAKE-JUSTIFIED |  |  | 
   001111011 | аксіома | аксіома | svataḥsiddha | axiom | AXIOM |  |  | 
-  001111100 | фс-серіалізувати-журнал | фс-серіалізувати-журнал | fs-anukrama-dinacaryā | fs-serialize-journal | FS-SERIALIZE-JOURNAL |  |  | 
+  001111100 | фс-серіалізувати-журнал | фс-серіалізувати-журнал | | fs-serialize-journal | FS-SERIALIZE-JOURNAL |  |  | 
   001111101 | ствердити-факти! | ствердити-факти! | pratijñā-tathyāni | assert-facts! | ASSERT-FACTS! |  |  | 
-  001111110 | запустити-правило-на-факти-система-обґрунтувань | запустити-правило-на-факти-система-обґрунтувань | pravartana-niyama-upari-tathyāni-jtms | fire-rule-on-facts-jtms | FIRE-RULE-ON-FACTS-JTMS |  |  | 
-  001111111 | фс-журнал-зв'язати-подія | фс-журнал-зв'язати-подія | fs-dinacaryā-bandha-ghaṭanā | fs-journal-bind-event | FS-JOURNAL-BIND-EVENT |  |  | 
+  001111110 | запустити-правило-на-факти-система-обґрунтувань | запустити-правило-на-факти-система-обґрунтувань | | fire-rule-on-facts-jtms | FIRE-RULE-ON-FACTS-JTMS |  |  | 
+  001111111 | фс-журнал-зв'язати-подія | фс-журнал-зв'язати-подія | | fs-journal-bind-event | FS-JOURNAL-BIND-EVENT |  |  | 
   010000000 | канон-закон-решта-правильний | канон-закон-решта-правильний | māna-niyama-śeṣa-samyak | canon-law-cdr-proper | CANON-LAW-CDR-PROPER |  |  | 
-  010000001 | фс-зв'язки | фс-зв'язки | fs-bandhāḥ | fs-bindings | FS-BINDINGS |  |  | 
+  010000001 | фс-зв'язки | фс-зв'язки | | fs-bindings | FS-BINDINGS |  |  | 
   010000010 | фс-записати | фс-записати | | fs-write | FS-WRITE |  |  | 
   010000011 | обрізати-запис | обрізати-запис | cheda-praveśa | prune-entry | PRUNE-ENTRY |  |  | 
   010000100 | запустити-система-обґрунтувань | запустити-система-обґрунтувань | | run-jtms | RUN-JTMS |  |  | 
@@ -143,22 +143,22 @@ rows:
   010000110 | аналіз-перевірити | аналіз-перевірити | parīkṣā-parīkṣā | lint-check | LINT-CHECK |  |  | 
   010000111 | канон-закон-атом-пара | канон-закон-атом-пара | māna-niyama-aṇu-saṃyoga | canon-law-atom-cons | CANON-LAW-ATOM-CONS |  |  | 
   010001000 | процес-результат-текст | процес-результат-текст | prakriyā-phala-lekha | process-result->text | PROCESS-RESULT->TEXT |  |  | 
-  010001001 | кліпс-визначити-правило-клаузи | кліпс-визначити-правило-клаузи | clips-defrule-vākya | clips-defrule->clauses | CLIPS-DEFRULE->CLAUSES |  |  | 
+  010001001 | кліпс-визначити-правило-клаузи | кліпс-визначити-правило-клаузи | | clips-defrule->clauses | CLIPS-DEFRULE->CLAUSES |  |  | 
   010001010 | підтримки-від | підтримки-від | ādhāra-asya | supports-of | SUPPORTS-OF |  |  | 
   010001011 | запустити | запустити | pravartana | run | RUN |  |  | 
-  010001100 | фс-корінь-адреса | фс-корінь-адреса | fs-mūla-pattā | fs-root-address | FS-ROOT-ADDRESS |  |  | 
-  010001101 | кліпс-перетворити-шаблон-список | кліпс-перетворити-шаблон-список | clips-parivartana-rūpa-śreṇī | clips-convert-template-list | CLIPS-CONVERT-TEMPLATE-LIST |  |  | 
+  010001100 | фс-корінь-адреса | фс-корінь-адреса | | fs-root-address | FS-ROOT-ADDRESS |  |  | 
+  010001101 | кліпс-перетворити-шаблон-список | кліпс-перетворити-шаблон-список | | clips-convert-template-list | CLIPS-CONVERT-TEMPLATE-LIST |  |  | 
   010001110 | аналіз-всі | аналіз-всі | parīkṣā-sarva | lint-all | LINT-ALL |  |  | 
-  010001111 | кліпс-перетворити-шаблон | кліпс-перетворити-шаблон | clips-parivartana-rūpa | clips-convert-template | CLIPS-CONVERT-TEMPLATE |  |  | 
-  010010000 | кліпс-визначити-факти-клаузи | кліпс-визначити-факти-клаузи | clips-deffacts-vākya | clips-deffacts->clauses | CLIPS-DEFFACTS->CLAUSES |  |  | 
+  010001111 | кліпс-перетворити-шаблон | кліпс-перетворити-шаблон | | clips-convert-template | CLIPS-CONVERT-TEMPLATE |  |  | 
+  010010000 | кліпс-визначити-факти-клаузи | кліпс-визначити-факти-клаузи | | clips-deffacts->clauses | CLIPS-DEFFACTS->CLAUSES |  |  | 
   010010001 | додати-нові-обґрунтований | додати-нові-обґрунтований | yoga-nava-sādhita | add-new-justified | ADD-NEW-JUSTIFIED |  |  | 
   010010010 | аналіз-ефекти | аналіз-ефекти | parīkṣā-prabhāva | lint-effects | LINT-EFFECTS |  |  | 
   010010011 | обґрунтування-від | обґрунтування-від | hetavaḥ-asya | justifications-of | JUSTIFICATIONS-OF |  |  | 
   010010100 | канон-відповідність-з | канон-відповідність-з | māna-anurūpatā-tasmāt | canon-conformance-from | CANON-CONFORMANCE-FROM |  |  | 
-  010010101 | фс-ревізія | фс-ревізія | fs-pariśodhana | fs-revision | FS-REVISION |  |  | 
-  010010110 | фс-список | фс-список | fs-śreṇī | fs-list | FS-LIST |  |  | 
+  010010101 | фс-ревізія | фс-ревізія | | fs-revision | FS-REVISION |  |  | 
+  010010110 | фс-список | фс-список | | fs-list | FS-LIST |  |  | 
   010010111 | фс-серіалізувати-об'єкт | фс-серіалізувати-об'єкт | | fs-serialize-object | FS-SERIALIZE-OBJECT |  |  | 
-  010011000 | фс-серіалізувати-корінь | фс-серіалізувати-корінь | fs-anukrama-mūla | fs-serialize-root | FS-SERIALIZE-ROOT |  |  | 
+  010011000 | фс-серіалізувати-корінь | фс-серіалізувати-корінь | | fs-serialize-root | FS-SERIALIZE-ROOT |  |  | 
   010011001 | мапа-факт-від | мапа-факт-від | māpa-tathya-asya | map-fact-of | MAP-FACT-OF |  |  | 
   010011010 | аналіз-голова | аналіз-голова | parīkṣā-ādi | lint-head | LINT-HEAD |  |  | 
   010011011 | канон-відповідність-результат | канон-відповідність-результат | māna-anurūpatā-phala | canon-conformance-result | CANON-CONFORMANCE-RESULT |  |  | 
@@ -166,36 +166,36 @@ rows:
   010011101 | обґрунтований-член? | обґрунтований-член? | sādhita-sadasya | justified-member? | JUSTIFIED-MEMBER? |  |  | 
   010011110 | відкликати-факт! | відкликати-факт! | tathya-pratyāharaṇa-parivartana | retract-fact! | RETRACT-FACT! |  |  | 
   010011111 | запустити-правило-система-істини | запустити-правило-система-істини | | fire-rule-tms | FIRE-RULE-TMS |  |  | 
-  010100000 | кліпс-форма-клаузи | кліпс-форма-клаузи | clips-rūpa-vākya | clips-form->clauses | CLIPS-FORM->CLAUSES |  |  | 
-  010100001 | фс-містить? | фс-містить? | fs-antarbhāva | fs-contains? | FS-CONTAINS? |  |  | 
-  010100010 | фс-об'єкт-пакет | фс-об'єкт-пакет | fs-vastu-puṭa | fs-object-package | FS-OBJECT-PACKAGE |  |  | 
+  010100000 | кліпс-форма-клаузи | кліпс-форма-клаузи | | clips-form->clauses | CLIPS-FORM->CLAUSES |  |  | 
+  010100001 | фс-містить? | фс-містить? | | fs-contains? | FS-CONTAINS? |  |  | 
+  010100010 | фс-об'єкт-пакет | фс-об'єкт-пакет | | fs-object-package | FS-OBJECT-PACKAGE |  |  | 
   010100011 | обрізати-всі-записи | обрізати-всі-записи | cheda-sarva-praveśāḥ | prune-all-entries | PRUNE-ALL-ENTRIES |  |  | 
   010100100 | аналіз-вкладеність | аналіз-вкладеність | parīkṣā-antarveśa | lint-nesting | LINT-NESTING |  |  | 
   010100101 | запустити-система-істини! | запустити-система-істини! | | run-tms! | RUN-TMS! |  |  | 
-  010100110 | протокол-передавання-слухати-на | протокол-передавання-слухати-на | tcp-śravaṇa-upari | tcp-listen-on | TCP-LISTEN-ON |  |  | 
-  010100111 | відкликати-факт-система-істини | відкликати-факт-система-істини | pratyāharaṇa-tathya-tms | retract-fact-tms | RETRACT-FACT-TMS |  |  | 
-  010101000 | фс-відновити-корінь | фс-відновити-корінь | fs-punarnirmāṇa-mūla | fs-reconstruct-root | FS-RECONSTRUCT-ROOT |  |  | 
+  010100110 | протокол-передавання-слухати-на | протокол-передавання-слухати-на | | tcp-listen-on | TCP-LISTEN-ON |  |  | 
+  010100111 | відкликати-факт-система-істини | відкликати-факт-система-істини | | retract-fact-tms | RETRACT-FACT-TMS |  |  | 
+  010101000 | фс-відновити-корінь | фс-відновити-корінь | | fs-reconstruct-root | FS-RECONSTRUCT-ROOT |  |  | 
   010101001 | видалити-обґрунтований | видалити-обґрунтований | apanayana-sādhita | remove-justified | REMOVE-JUSTIFIED |  |  | 
   010101010 | запустити-правила-на-факти | запустити-правила-на-факти | pravartana-niyamāḥ-upari-tathyāni | fire-rules-on-facts | FIRE-RULES-ON-FACTS |  |  | 
   010101011 | факт-від | факт-від | tathya-asya | fact-of | FACT-OF |  |  | 
   010101100 | канон-закон-умова-перший-збіг-короткий-ланцюг | канон-закон-умова-перший-збіг-короткий-ланцюг | māna-niyama-krama-prathama-sāmyam-hrasva-parikrama | canon-law-cond-first-match-short-circuit | CANON-LAW-COND-FIRST-MATCH-SHORT-CIRCUIT |  |  | 
   010101101 | непідтримані-факти | непідтримані-факти | anādhṛta-tathyāni | unsupported-facts | UNSUPPORTED-FACTS |  |  | 
   010101110 | відкинути-непідтримані | відкинути-непідтримані | tyāga-anādhṛta | drop-unsupported | DROP-UNSUPPORTED |  |  | 
-  010101111 | фс-пакет-поле | фс-пакет-поле | fs-puṭa-kṣetra | fs-package-field | FS-PACKAGE-FIELD |  |  | 
+  010101111 | фс-пакет-поле | фс-пакет-поле | | fs-package-field | FS-PACKAGE-FIELD |  |  | 
   010110000 | запустити-правило-на-факти | запустити-правило-на-факти | pravartana-niyama-upari-tathyāni | fire-rule-on-facts | FIRE-RULE-ON-FACTS |  |  | 
   010110001 | канон-закон-решта-крапковий | канон-закон-решта-крапковий | māna-niyama-śeṣa-bindu | canon-law-cdr-dotted | CANON-LAW-CDR-DOTTED |  |  | 
   010110010 | запустити-система-обґрунтувань-мульти | запустити-система-обґрунтувань-мульти | | run-jtms-multi | RUN-JTMS-MULTI |  |  | 
-  010110011 | фс-читати | фс-читати | fs-paṭhana | fs-read | FS-READ |  |  | 
-  010110100 | кліпс-визначити-шаблон-форма? | кліпс-визначити-шаблон-форма? | clips-deftemplate-rūpa | clips-deftemplate-form? | CLIPS-DEFTEMPLATE-FORM? |  |  | 
-  010110101 | запустити-правило-на-факти-система-істини | запустити-правило-на-факти-система-істини | pravartana-niyama-upari-tathyāni-tms | fire-rule-on-facts-tms | FIRE-RULE-ON-FACTS-TMS |  |  | 
+  010110011 | фс-читати | фс-читати | | fs-read | FS-READ |  |  | 
+  010110100 | кліпс-визначити-шаблон-форма? | кліпс-визначити-шаблон-форма? | | clips-deftemplate-form? | CLIPS-DEFTEMPLATE-FORM? |  |  | 
+  010110101 | запустити-правило-на-факти-система-істини | запустити-правило-на-факти-система-істини | | fire-rule-on-facts-tms | FIRE-RULE-ON-FACTS-TMS |  |  | 
   010110110 | протокол-передавання-записати-текст-байти | протокол-передавання-записати-текст-байти | | tcp-write-text->bytes | TCP-WRITE-TEXT->BYTES |  |  | 
-  010110111 | фс-журнал-повторити | фс-журнал-повторити | fs-dinacaryā-punarāvṛtti | fs-journal-replay | FS-JOURNAL-REPLAY |  |  | 
-  010111000 | кліпс-факт-клауза | кліпс-факт-клауза | clips-tathya-vākya | clips-fact-clause | CLIPS-FACT-CLAUSE |  |  | 
-  010111001 | відкликати-факт-система-обґрунтувань | відкликати-факт-система-обґрунтувань | pratyāharaṇa-tathya-jtms | retract-fact-jtms | RETRACT-FACT-JTMS |  |  | 
-  010111010 | фс-десеріалізувати-журнал | фс-десеріалізувати-журнал | fs-pratyanukrama-dinacaryā | fs-deserialize-journal | FS-DESERIALIZE-JOURNAL |  |  | 
+  010110111 | фс-журнал-повторити | фс-журнал-повторити | | fs-journal-replay | FS-JOURNAL-REPLAY |  |  | 
+  010111000 | кліпс-факт-клауза | кліпс-факт-клауза | | clips-fact-clause | CLIPS-FACT-CLAUSE |  |  | 
+  010111001 | відкликати-факт-система-обґрунтувань | відкликати-факт-система-обґрунтувань | | retract-fact-jtms | RETRACT-FACT-JTMS |  |  | 
+  010111010 | фс-десеріалізувати-журнал | фс-десеріалізувати-журнал | | fs-deserialize-journal | FS-DESERIALIZE-JOURNAL |  |  | 
   010111011 | канон-закон-порожній-список | канон-закон-порожній-список | māna-niyama-śūnya-śreṇī | canon-law-empty-list | CANON-LAW-EMPTY-LIST |  |  | 
   010111100 | канон-закон-цитування-пригнічує-обчислення | канон-закон-цитування-пригнічує-обчислення | māna-niyama-svarūpa-nirodha-vicāraṇa | canon-law-quote-suppresses-evaluation | CANON-LAW-QUOTE-SUPPRESSES-EVALUATION |  |  | 
-  010111101 | відкликати-факт-система-обґрунтувань! | відкликати-факт-система-обґрунтувань! | tathya-jtms-pratyāharaṇa-parivartana | retract-fact-jtms! | RETRACT-FACT-JTMS! |  |  | 
+  010111101 | відкликати-факт-система-обґрунтувань! | відкликати-факт-система-обґрунтувань! | | retract-fact-jtms! | RETRACT-FACT-JTMS! |  |  | 
   010111110 | канон-відповідає? | канон-відповідає? | māna-anurūpa | canon-conforms? | CANON-CONFORMS? |  |  | 
   010111111 | зібрати-вільні-змінні | зібрати-вільні-змінні | saṅgraha-mukta-calāḥ | collect-free-vars | COLLECT-FREE-VARS |  |  | 
   011000000 | р-п-п-п-п-п-п | решта-від-перше-від-перше-від-перше-від-перше-від-перше-від-перше | śeṣa-ādi-ādi-ādi-ādi-ādi-ādi | cdaaaaaar | CDAAAAAAR |  |  | (решта (перше (перше (перше (перше (перше (перше x)))))))
@@ -328,14 +328,14 @@ rows:
   100111111 | п-р-р-р-р-р-р | перше-від-решта-від-решта-від-решта-від-решта-від-решта-від-решта | ādi-śeṣa-śeṣa-śeṣa-śeṣa-śeṣa-śeṣa | caddddddr | CADDDDDDR |  |  | 
   101000000 | додати-обґрунтування | додати-обґрунтування | yoga-hetu | add-justification | ADD-JUSTIFICATION |  |  | 
   101000001 | аналіз-складність | аналіз-складність | parīkṣā-jaṭilatā | lint-complexity | LINT-COMPLEXITY |  |  | 
-  101000010 | запустити-правила-на-факти-система-істини | запустити-правила-на-факти-система-істини | pravartana-niyamāḥ-upari-tathyāni-tms | fire-rules-on-facts-tms | FIRE-RULES-ON-FACTS-TMS |  |  | 
-  101000011 | ствердити-факт-система-істини! | ствердити-факт-система-істини! | pratijñā-tathya-tms | assert-fact-tms! | ASSERT-FACT-TMS! |  |  | 
+  101000010 | запустити-правила-на-факти-система-істини | запустити-правила-на-факти-система-істини | | fire-rules-on-facts-tms | FIRE-RULES-ON-FACTS-TMS |  |  | 
+  101000011 | ствердити-факт-система-істини! | ствердити-факт-система-істини! | | assert-fact-tms! | ASSERT-FACT-TMS! |  |  | 
   101000100 | канон-закон-виконаний | канон-закон-виконаний | māna-niyama-siddha | canon-law-satisfied | CANON-LAW-SATISFIED |  |  | 
-  101000101 | протокол-передавання-записати-через-сирий | протокол-передавання-записати-через-сирий | tcp-lekhana-mārgeṇa-akṛta | tcp-write-via-raw | TCP-WRITE-VIA-RAW |  |  | 
-  101000110 | фс-десеріалізувати-об'єкт | фс-десеріалізувати-об'єкт | fs-pratyanukrama-vastu | fs-deserialize-object | FS-DESERIALIZE-OBJECT |  |  | 
-  101000111 | кліпс-перетворити-змінні | кліпс-перетворити-змінні | clips-parivartana-calāḥ | clips-convert-vars | CLIPS-CONVERT-VARS |  |  | 
+  101000101 | протокол-передавання-записати-через-сирий | протокол-передавання-записати-через-сирий | | tcp-write-via-raw | TCP-WRITE-VIA-RAW |  |  | 
+  101000110 | фс-десеріалізувати-об'єкт | фс-десеріалізувати-об'єкт | | fs-deserialize-object | FS-DESERIALIZE-OBJECT |  |  | 
+  101000111 | кліпс-перетворити-змінні | кліпс-перетворити-змінні | | clips-convert-vars | CLIPS-CONVERT-VARS |  |  | 
   101001000 | запустити-правило | запустити-правило | pravartana-niyama | fire-rule | FIRE-RULE |  |  | 
-  101001001 | запустити-правило-система-обґрунтувань | запустити-правило-система-обґрунтувань | pravartana-niyama-jtms | fire-rule-jtms | FIRE-RULE-JTMS |  |  | 
+  101001001 | запустити-правило-система-обґрунтувань | запустити-правило-система-обґрунтувань | | fire-rule-jtms | FIRE-RULE-JTMS |  |  | 
   101001010 | крайній-час-після-нс | крайній-час-після-нс | | deadline-after-ns | DEADLINE-AFTER-NS |  |  | 
   101001011 | пояснити-доказ | пояснити-доказ | vyākhyā-pramāṇa | explain-proof | EXPLAIN-PROOF |  |  | 
   101001100 | мапа-список | мапа-список | māpa-śreṇī | map->list | MAP->LIST |  |  | 
@@ -399,15 +399,15 @@ rows:
   110000110 | вилучити-внутрішній-обробник | вилучити-внутрішній-обробник | | dehandler | DEHANDLER |  |  | 
   110000111 | інтерфейс-зовнішніх-функцій-виклик | інтерфейс-зовнішніх-функцій-виклик | ffi-āhvāna | ffi-call | FFI-CALL |  |  | 
   110001000 | ціла-форма | ціла-форма | &whole | &whole | &WHOLE |  |  | 
-  110001001 | символ-макрос | символ-макрос | saṅketa-macro | symbol-macro | SYMBOL-MACRO |  |  | 
+  110001001 | символ-макрос | символ-макрос | | symbol-macro | SYMBOL-MACRO |  |  | 
   110001010 | макрос-функція | макрос-функція | | macro-function | MACRO-FUNCTION |  |  | 
-  110001011 | компілятор-макрос | компілятор-макрос | saṅkalaka-macro | compiler-macro | COMPILER-MACRO |  |  | 
+  110001011 | компілятор-макрос | компілятор-макрос | | compiler-macro | COMPILER-MACRO |  |  | 
   110001100 | об'єднання-на-місці | об'єднання-на-місці | | nunion | NUNION |  |  | 
-  110001101 | визначити-компілятор-макрос | визначити-компілятор-макрос | nirvacana-saṅkalaka-macro | define-compiler-macro | DEFINE-COMPILER-MACRO |  |  | 
+  110001101 | визначити-компілятор-макрос | визначити-компілятор-макрос | | define-compiler-macro | DEFINE-COMPILER-MACRO |  |  | 
   110001110 | з-відкрити-файл | з-відкрити-файл | saha-udghāṭana-sañcikā | with-open-file | WITH-OPEN-FILE |  |  | 
   110001111 | аргументи | аргументи | yukti-śreṇī | arglist | ARGLIST |  |  | 
   110010000 | рядок-головний-елемент-масиву | рядок-головний-елемент-масиву | paṅkti-mukhya-aref | row-major-aref | ROW-MAJOR-AREF |  |  | 
-  110010001 | визначити-символ-макрос | визначити-символ-макрос | nirvacana-saṅketa-macro | define-symbol-macro | DEFINE-SYMBOL-MACRO |  |  | 
+  110010001 | визначити-символ-макрос | визначити-символ-макрос | | define-symbol-macro | DEFINE-SYMBOL-MACRO |  |  | 
   110010010 | помилка-якщо-не-помилка | помилка-якщо-не-помилка | doṣa-yadi-na-doṣa | error-if-not-error | ERROR-IF-NOT-ERROR |  |  | 
   110010011 | вести-протокол-сеансу | вести-протокол-сеансу | | dribble | DRIBBLE |  |  | 
   110010100 | обернути-додати-на-місці | обернути-додати-на-місці | | nreconc | NRECONC |  |  | 
@@ -451,8 +451,8 @@ rows:
   110111010 | цілий-корінь | цілий-корінь | pūrṇamūla | isqrt | ISQRT |  |  | 
   110111011 | відповідь-не | відповідь-не | uttara-na | answer-not | ANSWER-NOT |  |  | 
   110111100 | записати-файл | записати-файл | lekhana-sañcikā | write-file | WRITE-FILE |  |  | 
-  110111101 | протокол-передавання-слухати | протокол-передавання-слухати | tcp-śravaṇa | tcp-listen | TCP-LISTEN |  |  | 
-  110111110 | протокол-передавання-читати | протокол-передавання-читати | tcp-paṭhana | tcp-read | TCP-READ |  |  | 
+  110111101 | протокол-передавання-слухати | протокол-передавання-слухати | | tcp-listen | TCP-LISTEN |  |  | 
+  110111110 | протокол-передавання-читати | протокол-передавання-читати | | tcp-read | TCP-READ |  |  | 
   110111111 | частка-остача | частка-остача | bhāga-saha-śeṣa | divmod | DIVMOD |  |  | 
   111000000 | відповідь-атом | відповідь-атом | uttara-aṇu | answer-atom | ANSWER-ATOM |  |  | 
   111000001 | потік-перший | потік-перший | sūtra-prathama | thread-first | THREAD-FIRST |  |  | 
