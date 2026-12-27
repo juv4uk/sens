@@ -51,7 +51,7 @@
 | Непорожні `def` у generated `dN.yaml` | 73 | generated view; D4 5, D5 8, D9 30, D10 30 |
 | Глобальні записи `definitions.sens` | 8 | центральний спільний реєстр D4/D5 |
 
-73 YAML `def` записи лежать на координатах, що вже присутні в legacy-інвентарі, але їхній текст не збігається дослівно з тілом `(визначити ...)` у відповідному `programs/dN.lisp`. Семантична еквівалентність не перевірена. YAML-файли прямо називають себе generated views, а `dN.lisp` — джерелом істини; тому ці 73 поля не зараховуються як нормативно перенесені тіла.
+73 YAML `def` записи лежать на координатах, що вже присутні в legacy-інвентарі, але їхній текст не збігається дослівно з тілом `(визначити ...)` у відповідному `mccarthy-core/domains/dN.lisp`. Семантична еквівалентність не перевірена. YAML-файли прямо називають себе generated views, а `dN.lisp` — джерелом істини; тому ці 73 поля не зараховуються як нормативно перенесені тіла.
 
 Центральний `definitions.sens` містить 8 записів: APPEND D4:1111, ASSOC D5:11100, MEMBER D5:11101, NOT D4:0100, ZEROP D5:01000, GREATERP D5:11011, REVERSE-ONTO D5:10101, REVERSE D5:10100. Шість координат мають legacy тіло, але текст відрізняється; для D5:01000 і D5:11011 відповідного legacy `(визначити ...)` не знайдено.
 
@@ -64,7 +64,7 @@
 1. Exact identity mapping uses the complete domain width and bit string; no payload-only matching or leading-zero trimming.
 2. The inventory records source locations, not copied function bodies. It does not infer dependencies from names or body text.
 3. `NOT_VERIFIED` is retained for dependencies, law/proof and admission until a separate evidence pass supplies exact witnesses.
-4. This is a migration inventory. It does **not** make the separate `programs/dN.lisp` files canonical or permit a shared definition registry.
+4. This is a migration inventory. It does **not** make the separate `mccarthy-core/domains/dN.lisp` files canonical or permit a shared definition registry.
 5. D1–D3 are not included as function-body candidates here: D1/D2 are values/structural markers, and D3 contains the bootstrap nucleus/syntax forms requiring a separate explicit primitive-vs-structural classification in the D1–D3 self-reader slice.
 
 ## Наступний крок
