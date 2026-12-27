@@ -6,11 +6,13 @@ on:
     paths-ignore:
       - "mccarthy-core/**"
       - ".github/workflows/mccarthy-core.yml"
+      - ".github/workflows/ci.yml"
   pull_request:
     branches: [main]
     paths-ignore:
       - "mccarthy-core/**"
       - ".github/workflows/mccarthy-core.yml"
+      - ".github/workflows/ci.yml"
   workflow_dispatch:
     inputs:
       suite:
