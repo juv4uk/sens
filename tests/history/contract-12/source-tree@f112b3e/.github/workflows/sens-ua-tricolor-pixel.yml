@@ -1,0 +1,32 @@
+name: SENS UA Tricolor trit ornament verification
+on:
+  push:
+    branches: [main, "feat/sens-ua-tricolor-pixel-0.2"]
+    paths: ["scripts/sens_ua_tricolor.py","tests/test_sens_ua_tricolor.py","examples/migrated/smoke-atom.sens","examples/binary/d7-first-program.sens",".github/workflows/sens-ua-tricolor-pixel.yml"]
+  pull_request:
+    paths: ["scripts/sens_ua_tricolor.py","tests/test_sens_ua_tricolor.py","examples/migrated/smoke-atom.sens","examples/binary/d7-first-program.sens",".github/workflows/sens-ua-tricolor-pixel.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-trit-ornament:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test ternary codec, symmetry and dynamic geometry
+        run: python -m unittest discover -s tests -p 'test_sens_ua_tricolor.py' -v
+      - name: Round-trip complete SENS source files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          for source in examples/migrated/smoke-atom.sens examples/binary/d7-first-program.sens; do
+            name=$(basename "$source" .sens)
+            python scripts/sens_ua_tricolor.py encode "$source" "build/$name.png"
+            python scripts/sens_ua_tricolor.py decode "build/$name.png" "build/$name.restored.sens"
+            cmp "$source" "build/$name.restored.sens"
+            echo "$source: $(wc -c < "$source") bytes"
+          done

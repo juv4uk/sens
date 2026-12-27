@@ -1,0 +1,16 @@
+name: Native-first execute exact D1 cutover
+
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  direct-d1:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: "Current-domain real bridge execution and negative witnesses"
+        run: cargo test --locked -p sens --test native_first_execute_d1_cutover -- --nocapture

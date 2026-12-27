@@ -1,0 +1,104 @@
+name: SENS Ornament · T5M trits and dynamic PNG
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/sorn-viewer/**"
+      - "docs/SENS-UA-TRICOLOR-0.1.uk.md"
+      - "examples/migrated/smoke-atom.sens"
+      - "examples/binary/d7-first-program.sens"
+      - "examples/ukrainian-greeting.sens"
+      - ".github/workflows/sens-ornament.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "android/sorn-viewer/**"
+      - "docs/SENS-UA-TRICOLOR-0.1.uk.md"
+      - "examples/migrated/smoke-atom.sens"
+      - "examples/binary/d7-first-program.sens"
+      - ".github/workflows/sens-ornament.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  t5m-ornament:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+      - name: Install lossless image encoders
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y webp libavif-bin
+      - name: Encode T5M source and verify byte-exact round trip
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sens-ornament"
+          gradle -p android/sorn-viewer testDebugUnitTest \
+            -PsornRepositoryRoot="$GITHUB_WORKSPACE" \
+            -PsornArtifactsDir="$RUNNER_TEMP/sens-ornament"
+          for name in smoke-atom d7-first-program ukrainian-greeting; do
+            cwebp -lossless -exact -z 9 "$RUNNER_TEMP/sens-ornament/$name.png" \
+              -o "$RUNNER_TEMP/sens-ornament/$name.webp"
+            avifenc --lossless "$RUNNER_TEMP/sens-ornament/$name.png" \
+              "$RUNNER_TEMP/sens-ornament/$name.avif"
+          done
+          file "$RUNNER_TEMP"/sens-ornament/*
+          sha256sum "$RUNNER_TEMP"/sens-ornament/*
+      - name: Upload verified release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: sens-ornament-release-assets
+          path: ${{ runner.temp }}/sens-ornament/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish SENS Ornament release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: t5m-ornament
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified assets
+        uses: actions/download-artifact@v4
+        with:
+          name: sens-ornament-release-assets
+          path: ${{ runner.temp }}/sens-ornament
+      - name: Publish direct format assets (no ZIP)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sens-ornament-t5m-${{ github.sha }}
+          name: SENS Ornament · T5M · ${{ github.sha }}
+          body: |
+            Direct T5M trits: 0=black, 1=red, 2=white.
+            Program begins with 10,2. No in-band length prefix.
+            Outer positions after the final bit are white 2-skip cells.
+            Seven exact mirrored sectors; direct .sens byte round-trip.
+            Direct PNG, WebP lossless, AVIF lossless and native SORN v2 assets; no ZIP.
+          files: |
+            ${{ runner.temp }}/sens-ornament/smoke-atom.png
+            ${{ runner.temp }}/sens-ornament/d7-first-program.png
+            ${{ runner.temp }}/sens-ornament/smoke-atom.sorn
+            ${{ runner.temp }}/sens-ornament/d7-first-program.sorn
+            ${{ runner.temp }}/sens-ornament/smoke-atom.webp
+            ${{ runner.temp }}/sens-ornament/d7-first-program.webp
+            ${{ runner.temp }}/sens-ornament/smoke-atom.avif
+            ${{ runner.temp }}/sens-ornament/d7-first-program.avif
+            ${{ runner.temp }}/sens-ornament/ukrainian-greeting.png
+            ${{ runner.temp }}/sens-ornament/ukrainian-greeting.sorn
+            ${{ runner.temp }}/sens-ornament/ukrainian-greeting.webp
+            ${{ runner.temp }}/sens-ornament/ukrainian-greeting.avif
+          fail_on_unmatched_files: true
+          make_latest: false
