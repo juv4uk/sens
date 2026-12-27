@@ -1,20 +1,9 @@
 /* mccarthy-symbols.inc
  * Єдині числові ідентичності символів для модулів ядра та обчислювача.
- * Порядок узгоджений із початковим заповненням таблиці символів у main.
+ * Значення відповідають звичайному порядку intern у main.
  */
 .set NIL_SYM, 1
 .set T_SYM,   5
-.set SID_QUOTE,  6             /* 00000001 payload, tag 10 */
-.set SID_ATOM,   10             /* 00000010 */
-.set SID_EQ,     14             /* 00000011 */
-.set SID_CONS,   18             /* 00000100 */
-.set SID_CAR,    22             /* 00000101 */
-.set SID_CDR,    26             /* 00000110 */
-.set SID_COND,   30             /* 00000111 */
-.set SID_LAMBDA, 34             /* 00001000 */
-.set SID_DEFINE, 38             /* 00001001 */
-.set SID_LABEL,  682            /* 10101010 — LABEL, sens function table */
-
 .set QUOTE_SYM,  9
 .set ATOM_SYM,   13
 .set EQ_SYM,     17

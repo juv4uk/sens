@@ -15,23 +15,14 @@ fi
 
 cd "$ROOT"
 export KERNEL="$KERNEL_BIN"
-export SENS_TABLES="${SENS_TABLES:-$ROOT/domains}"
-
 suites=(
-  apply-define
   appendix-b-funarg
   appendix-b-prog
   appendix-b-proplists
   array-feature
-  bare-words
-  bytes
-  d2-dot
-  domain-projections
-  d9-selectors
-  domain-ladder-lazy
   historical-core
-  dim-4-projection
   eval-module
+  dim-bits
   historical-errata-1959
   historical-facility-extensions
   kernel-boundaries
@@ -40,8 +31,6 @@ suites=(
   reader-dotted-pairs
   repl
   repl-diagnostics
-  sens-ladder
-  wasm
 )
 
 passed=0

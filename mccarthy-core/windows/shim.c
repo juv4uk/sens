@@ -109,26 +109,6 @@ SYSV char *K(fgets)(char *b, int n, FILE *f) {
     return fgets(b, n, f);
 }
 SYSV void K(exit)(int code) { exit(code); }
-SYSV char *K(strchr)(const char *s, int c) { return strchr(s, c); }
-
-/* Ядро шукає теку програми за останньою '/'; у Windows буває й '\'. */
-SYSV char *K(strrchr)(const char *s, int c) {
-    char *a = strrchr(s, c);
-    if (c == '/') {
-        char *b = strrchr(s, '\\');
-        if (b && (!a || b > a)) return b;
-    }
-    return a;
-}
-
-/* zig записує шлях таблиць у UTF-8, а TCC -- у кодуванні Windows (ANSI):
- * якщо це не UTF-8, перекладаємо. */
-static char *as_utf8(char *s) {
-    wchar_t w[2048];
-    if (MultiByteToWideChar(CP_UTF8, 8 /* відхиляти хибні байти */, s, -1, w, 2048)) return s;
-    if (!MultiByteToWideChar(0 /* CP_ACP */, 0, s, -1, w, 2048)) return s;
-    return utf8(w);
-}
 SYSV char *K(getenv)(const char *name) {
     wchar_t *n = wide(name);
     const wchar_t *v = _wgetenv(n);

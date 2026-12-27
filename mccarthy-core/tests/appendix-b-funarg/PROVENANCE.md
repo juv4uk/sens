@@ -12,13 +12,13 @@ Appendix A (звідки всі інші `tests/lisp15-*/` корпуси) -- Ap
 
 ## Чому це не вигадана семантика
 
-До цієї сесії `docs/S0-SEED-CONTRACT.md` звітував closures/FUNARG як
+До цієї сесії earlier implementation notes звітував closures/FUNARG як
 постійний, свідомо незакритий gap: `LAMBDA` розпізнається лише як
 буквальна голова виклику, ніколи як обчислене значення. Власник
 попросив розкрити саме цей gap. **Реальна історична LISP 1.5 (1962)
 має точно той самий gap і точно той самий, задокументований, офіційний
 спосіб його обійти** -- це не було додано "заради зручності", як
-`docs/S0-SEED-CONTRACT.md` явно забороняє; це реалізація вже наявної
+earlier implementation notes явно забороняє; це реалізація вже наявної
 у джерелі 1962 року конструкції, яку ця реконструкція просто ще не
 торкалась.
 
@@ -93,7 +93,7 @@ dotted-pair alist, як і раніше), жодних нових типів д�
 
 `06-negative-witness-naked-lambda-still-fails.lisp` -- **той самий**
 приклад, що раніше документував gap у
-`docs/S0-SEED-CONTRACT.md` (`((LABEL MAKE-ADDER (LAMBDA (N) (LAMBDA
+earlier implementation notes (`((LABEL MAKE-ADDER (LAMBDA (N) (LAMBDA
 (X) (PLUS X N)))) 5)`, без `FUNCTION`) -- дає `NIL` як і до цієї
 зміни. Це **не залишковий баг**: реальна LISP 1.5 1962 року теж не
 дозволяє повернути голий `(LAMBDA ...)` як значення -- `eval`'s власна

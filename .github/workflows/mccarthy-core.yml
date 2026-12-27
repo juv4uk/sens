@@ -5,11 +5,6 @@ on:
     branches: [main]
     paths:
       - "mccarthy-core/**"
-      - "lib/domains/d9.lisp"
-      - "lib/domains/d10.lisp"
-      - "lib/compiler-nucleus*"
-      - "lib/compiler-wasm*"
-      - "!lib/compiler-nucleus.lisp"
   pull_request:
     paths:
       - "mccarthy-core/**"

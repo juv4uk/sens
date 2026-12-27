@@ -60,7 +60,6 @@ sha256sum "$TMP/kernel-1"
 # Повторно використовуємо цей виконуваний файл у наборах, що приймають KERNEL.
 # Набори зі своїми тестовими варіантами також успадковують CC=tcc.
 export KERNEL="$TMP/kernel-1"
-export SENS_TABLES="${SENS_TABLES:-$ROOT/domains}"
 
 passed=0
 failed=0

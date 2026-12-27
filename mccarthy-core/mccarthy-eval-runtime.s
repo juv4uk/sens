@@ -1,7 +1,5 @@
 /* mccarthy-eval-runtime.s
- * Повний обчислювач, винесений із базового машинного ядра.
- * Не змінює окреме початкове насіння mccarthy-eval.s, яке лишається
- * автономною двотрасовою демонстрацією eval/apply.
+ * Повний обчислювач, винесений в окремий машинний модуль.
  * ABI зовнішньої точки входу: eval(rdi=вираз, rsi=оточення) -> rax=значення.
  */
 #include "mccarthy-symbols.inc"
@@ -19,7 +17,7 @@
  * caddr, cadr, car, cddr, cdr, cons, deflist_prim, dim_width,
  * division_by_zero, eq_prim, equal_prim, fixnump, flag_prim,
  * get_prim, getfix, integer_overflow, mkfix, negative_exponent,
- * prog_feature, remflag_prim, remprop_prim, sidp, stack_exhausted,
+ * prog_feature, remflag_prim, remprop_prim, stack_exhausted,
  * stack_limit; повідомлення друкуються через fprintf(stderr, ...).
  */
 .Lme_assoc:
@@ -208,58 +206,6 @@
     pop     %r12
     ret
 
-/* Historical source names are accepted only before this boundary.
- * After it, Core1 dispatch uses the exact SID8 carrier. */
-.Lme_resolve_core1_callable_sid:
-    push    %r12
-    mov     %rdi, %r12
-    mov     %r12, %rdi
-    call    sidp
-    test    %rax, %rax
-    jz      .Lme_rcs_not_sid
-    mov     %r12, %rax
-    jmp     .Lme_rcs_done
-.Lme_rcs_not_sid:
-    cmp     $QUOTE_SYM, %r12
-    je      .Lme_rcs_quote
-    cmp     $ATOM_SYM, %r12
-    je      .Lme_rcs_atom
-    cmp     $EQ_SYM, %r12
-    je      .Lme_rcs_eq
-    cmp     $COND_SYM, %r12
-    je      .Lme_rcs_cond
-    cmp     $CAR_SYM, %r12
-    je      .Lme_rcs_car
-    cmp     $CDR_SYM, %r12
-    je      .Lme_rcs_cdr
-    cmp     $CONS_SYM, %r12
-    je      .Lme_rcs_cons
-    xor     %eax, %eax
-    jmp     .Lme_rcs_done
-.Lme_rcs_quote:
-    mov     $SID_QUOTE, %rax
-    jmp     .Lme_rcs_done
-.Lme_rcs_atom:
-    mov     $SID_ATOM, %rax
-    jmp     .Lme_rcs_done
-.Lme_rcs_eq:
-    mov     $SID_EQ, %rax
-    jmp     .Lme_rcs_done
-.Lme_rcs_cond:
-    mov     $SID_COND, %rax
-    jmp     .Lme_rcs_done
-.Lme_rcs_car:
-    mov     $SID_CAR, %rax
-    jmp     .Lme_rcs_done
-.Lme_rcs_cdr:
-    mov     $SID_CDR, %rax
-    jmp     .Lme_rcs_done
-.Lme_rcs_cons:
-    mov     $SID_CONS, %rax
-.Lme_rcs_done:
-    pop     %r12
-    ret
-
 /* =================================================================
  * eval(rdi=e, rsi=a) -> rax -- now complete: QUOTE/ATOM/EQ/COND/CAR/
  * CDR/CONS/LABEL/LAMBDA/plain-call, matching the 1960 paper in full.
@@ -278,13 +224,6 @@ eval:
     call    atomp
     test    %rax, %rax
     jz      .Lme_not_atom
-    mov     %r12, %rdi
-    call    sidp
-    test    %rax, %rax
-    jz      .Lme_atom_not_sid
-    mov     %r12, %rax
-    jmp     .Lme_eval_done
-.Lme_atom_not_sid:
     /* T self-evaluates, matching how NIL already, implicitly,
      * self-evaluates via assoc's not-found fallback. Without this,
      * T never appears as a value -- every COND T-clause silently
@@ -325,14 +264,7 @@ eval:
     test    %rax, %rax
     jz      .Lme_head_not_atom
 
-    mov     %r14, %rdi
-    call .Lme_resolve_core1_callable_sid
-    test    %rax, %rax
-    jz      .Lme_core1_head_unresolved
-    mov     %rax, %r14
-.Lme_core1_head_unresolved:
-
-    cmp     $SID_QUOTE, %r14
+    cmp     $QUOTE_SYM, %r14
     jne     .Lme_try_function
     mov     %r12, %rdi
     call    cadr
@@ -382,7 +314,7 @@ eval:
     jmp     .Lme_eval_done
 
 .Lme_try_atom:
-    cmp     $SID_ATOM, %r14
+    cmp     $ATOM_SYM, %r14
     jne     .Lme_try_eq
     mov     %r12, %rdi
     call    cadr
@@ -400,7 +332,7 @@ eval:
     jmp     .Lme_eval_done
 
 .Lme_try_eq:
-    cmp     $SID_EQ, %r14
+    cmp     $EQ_SYM, %r14
     jne     .Lme_try_cond
     mov     %r12, %rdi
     call    cadr
@@ -425,7 +357,7 @@ eval:
     jmp     .Lme_eval_done
 
 .Lme_try_cond:
-    cmp     $SID_COND, %r14
+    cmp     $COND_SYM, %r14
     jne     .Lme_try_car
     mov     %r12, %rdi
     call    cdr
@@ -435,7 +367,7 @@ eval:
     jmp     .Lme_eval_done
 
 .Lme_try_car:
-    cmp     $SID_CAR, %r14
+    cmp     $CAR_SYM, %r14
     jne     .Lme_try_cdr
     mov     %r12, %rdi
     call    cadr
@@ -447,7 +379,7 @@ eval:
     jmp     .Lme_eval_done
 
 .Lme_try_cdr:
-    cmp     $SID_CDR, %r14
+    cmp     $CDR_SYM, %r14
     jne     .Lme_try_cons
     mov     %r12, %rdi
     call    cadr
@@ -459,8 +391,8 @@ eval:
     jmp     .Lme_eval_done
 
 .Lme_try_cons:
-    cmp     $SID_CONS, %r14
-    jne     .Lme_try_core1_sid_unimplemented
+    cmp     $CONS_SYM, %r14
+    jne     .Lme_try_zerop
     mov     %r12, %rdi
     call    cadr
     mov     %rax, %rdi
@@ -475,14 +407,6 @@ eval:
     mov     %rax, %rsi
     pop     %rdi
     call    cons
-    jmp     .Lme_eval_done
-
-.Lme_try_core1_sid_unimplemented:
-    mov     %r14, %rdi
-    call    sidp
-    test    %rax, %rax
-    jz      .Lme_try_zerop
-    mov     $NIL_SYM, %rax
     jmp     .Lme_eval_done
 
 /* Arithmetic, added 2026-08-28 -- not in McCarthy 1960's own seven,
@@ -950,7 +874,7 @@ eval:
     jmp     .Lme_eval_done
 
 /* max/min[x1;...;xn] -- no neutral identity element is defined for
- * these (unlike plus/times), so the first evaluated argument seeds
+ * these (unlike plus/times), so the first evaluated argument initializes
  * the fold; an empty argument list is undefined by the Manual and
  * degrades harmlessly here rather than crashing. */
 .Lme_try_max:
@@ -1565,18 +1489,7 @@ eval:
 .Lme_head_not_atom:
     mov     %r12, %rdi
     call    caar
-    /* Голова функції за точним SID8: історичні імена LABEL/LAMBDA
-     * переводяться в SENS-код (10101010 / 00001000), далі порівняння лише
-     * за кодом — той самий напрямок, що й resolve_core1_callable_sid. */
     cmp     $LABEL_SYM, %rax
-    jne     .Lme_hna_not_label_name
-    mov     $SID_LABEL, %rax
-.Lme_hna_not_label_name:
-    cmp     $LAMBDA_SYM, %rax
-    jne     .Lme_hna_not_lambda_name
-    mov     $SID_LAMBDA, %rax
-.Lme_hna_not_lambda_name:
-    cmp     $SID_LABEL, %rax
     jne     .Lme_try_lambda
     /* eval[cons[caddar[e];cdr[e]]; cons[cons[cadar[e];car[e]];a]]
      * (uses a dotted (name . form) binding, matching this system's
@@ -1611,7 +1524,7 @@ eval:
     jmp     .Lme_eval_done
 
 .Lme_try_lambda:
-    cmp     $SID_LAMBDA, %rax
+    cmp     $LAMBDA_SYM, %rax
     jne     .Lme_try_funarg
     mov     %r12, %rdi
     call    cdr

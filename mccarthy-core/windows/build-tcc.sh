@@ -12,7 +12,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 rename=()
 for name in printf fprintf snprintf fopen fread fclose fflush fgets exit \
-    strchr strrchr getenv getrlimit setrlimit stderr stdin; do rename+=("-D$name=k_$name"); done
+    getenv getrlimit setrlimit stderr stdin; do rename+=("-D$name=k_$name"); done
 cp "$src" "$tmp/kernel.S"; cp "$evalsrc" "$tmp/eval.S"; cp "$core/mccarthy-symbols.inc" "$tmp/mccarthy-symbols.inc"
 (
     cd "$tmp"

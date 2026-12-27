@@ -17,7 +17,6 @@ if [[ ! -f "$kernel" ]]; then
   exit 2
 fi
 
-export SENS_TABLES="${SENS_TABLES:-$ROOT/domains}"
 if ! (cd "$ROOT" && timeout 15 "$kernel" < "$TEST_DIR/input.lisp") > "$TMP/actual"; then
   echo "ПОМИЛКА: REPL завершився з ненульовим кодом" >&2
   exit 1
