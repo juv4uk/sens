@@ -103,7 +103,3 @@
     (COND ((NULL X) Y)
           (T (SUBLIS-SCAN X X Y)))))
 
-
-(DEFINE BITS
-  (LAMBDA (WORD)
-    WORD))
