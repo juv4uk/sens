@@ -59,7 +59,7 @@ pub(super) fn tcp_program() -> Result<PhysicalT5Program, LanguageError> {
     program(TCP_BOOTSTRAP_WORDS)
 }
 
-/// Програма таблиці домену з селекторами цієї ширини (lib/domains/programs).
+/// Програма таблиці домену з селекторами цієї ширини (mccarthy-core/domains).
 pub(super) fn selector_program(width: usize) -> Option<Result<PhysicalT5Program, LanguageError>> {
     Some(program(match width {
         4 => SELECTORS_D4_WORDS,
