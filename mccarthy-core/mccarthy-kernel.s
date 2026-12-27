@@ -1668,6 +1668,7 @@ dim_width:
 intern:
     push    %r12
     push    %r13
+    sub     $8, %rsp
     mov     %rdi, %r12          /* name to look up */
     xor     %r13, %r13          /* index i = 0 */
 .intern_loop:
@@ -1719,6 +1720,7 @@ intern:
     mov     %r13, symtab_count(%rip)
     pop     %rax
 .intern_done:
+    add     $8, %rsp
     pop     %r13
     pop     %r12
     ret
@@ -1768,6 +1770,7 @@ skip_ws:
     ret
 
 read_atom:
+    sub     $8, %rsp
     call    skip_ws
     mov     input_ptr(%rip), %rsi
     lea     tokbuf(%rip), %rdi
@@ -1804,10 +1807,12 @@ read_atom:
     jz      .read_atom_symbol
     lea     tokbuf(%rip), %rdi
     call    parse_int
+    add     $8, %rsp
     ret
 .read_atom_symbol:
     lea     tokbuf(%rip), %rdi
     call    intern_surface
+    add     $8, %rsp
     ret
 
 /* intern_surface maps only admitted Ukrainian names to their existing
@@ -1817,6 +1822,7 @@ intern_surface:
     je      .intern_surface_raw
     push    %r12
     push    %r13
+    sub     $8, %rsp
     mov     %rdi, %r12
     lea     ukr_lisp_surface_pairs(%rip), %r13
 .intern_surface_loop:
@@ -1837,6 +1843,7 @@ intern_surface:
     mov     %r12, %rdi
     call    intern
 .intern_surface_done:
+    add     $8, %rsp
     pop     %r13
     pop     %r12
     ret
@@ -1967,6 +1974,7 @@ parse_int:
     ret
 
 read_sexpr:
+    sub     $8, %rsp
     call    skip_ws
     mov     input_ptr(%rip), %rdi
     movzbl   (%rdi), %eax
@@ -2007,12 +2015,15 @@ read_sexpr:
     add     $4, %rdi
     mov     %rdi, input_ptr(%rip)
     call    read_list_bits
+    add     $8, %rsp
     ret
 .read_sexpr_list:
     call    read_list
+    add     $8, %rsp
     ret
 .read_sexpr_atom:
     call    read_atom
+    add     $8, %rsp
     ret
 .read_sexpr_stray_close:
     lea     msg_unexpected_close(%rip), %rdi
@@ -2059,6 +2070,9 @@ peek_dot:
     ret
 
 read_list:
+    push    %r12
+    push    %r13
+    sub     $8, %rsp
     call    skip_ws
     mov     input_ptr(%rip), %rdi
     movzbl   (%rdi), %eax
@@ -2067,53 +2081,698 @@ read_list:
     inc     %rdi
     mov     %rdi, input_ptr(%rip)
     mov     $NIL_SYM, %rax
-    ret
+    jmp     .read_list_done
 .read_list_elem:
     call    read_sexpr
-    push    %rax                   /* car */
+    mov     %rax, %r12              /* car */
     call    peek_dot
     test    %rax, %rax
     jz      .read_list_proper
-    /* dotted-pair tail: "(A . B)" -- read exactly one more sexpr as
-     * the cdr, matching the printer's own dotted-pair notation
-     * (previously only the printer could produce this syntax; the
-     * reader could not parse it back -- tests/lisp15-library-
-     * functions/PROVENANCE.md documented this asymmetry). */
-    call    read_sexpr             /* cdr */
-    push    %rax
+    /* dotted-pair tail: читаємо один вираз як cdr. */
+    call    read_sexpr
+    mov     %rax, %r13              /* cdr */
     call    skip_ws
     mov     input_ptr(%rip), %rdi
     movzbl   (%rdi), %eax
     cmp     $')', %al
-    jne     .read_list_dot_close   /* malformed: no closing paren --
-                                     * graceful, don't consume, don't
-                                     * crash */
+    jne     .read_list_dot_close
     inc     %rdi
     mov     %rdi, input_ptr(%rip)
 .read_list_dot_close:
-    pop     %rsi                   /* cdr */
-    pop     %rdi                   /* car */
+    mov     %r12, %rdi
+    mov     %r13, %rsi
     call    cons
-    ret
+    jmp     .read_list_done
 .read_list_proper:
     call    read_list
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r12, %rdi
     call    cons
+.read_list_done:
+    add     $8, %rsp
+    pop     %r13
+    pop     %r12
     ret
 
 /* (BITS <word>) is a reader literal: return the exact DIM atom
  * before the ordinary decimal-number parser can consume its leading zeroes. */
 read_list_bits:
+    push    %r12
     call    read_binary_dim
-    push    %rax
+    mov     %rax, %r12
     call    skip_ws
     mov     input_ptr(%rip), %rdi
-    cmpb    $')', (%rdi)
+    cmpb    
+.read_list_bits_invalid:
+    lea     msg_invalid_bits_form(%rip), %rdi
+    jmp     fatal_condition
+
+/* =================================================================
+ * Printer
+ * ================================================================= */
+print_sym_name:                 /* rdi = tagged symbol -> prints its selected projection */
+    mov     %rdi, %rax
+    shr     $2, %rax
+    mov     symtab(,%rax,8), %rsi
+    cmpq    $0, repl_surface_ukr(%rip)
+    je      .print_sym_name_emit
+    push    %r12
+    push    %r13
+    mov     %rsi, %r12
+    lea     ukr_lisp_surface_pairs(%rip), %r13
+.print_sym_name_loop:
+    mov     8(%r13), %rdi
+    test    %rdi, %rdi
+    jz      .print_sym_name_unmatched
+    mov     %r12, %rsi
+    call    strcmp_eq
+    test    %rax, %rax
+    jnz     .print_sym_name_match
+    add     $16, %r13
+    jmp     .print_sym_name_loop
+.print_sym_name_match:
+    mov     0(%r13), %rsi
+    jmp     .print_sym_name_done
+.print_sym_name_unmatched:
+    mov     %r12, %rsi
+.print_sym_name_done:
+    pop     %r13
+    pop     %r12
+.print_sym_name_emit:
+    lea     fmt_str(%rip), %rdi
+    xor     %eax, %eax
+    call    printf
+    ret
+
+print_fixnum:                   /* rdi = tagged fixnum -> prints its decimal value */
+    call    getfix
+    mov     %rax, %rsi
+    lea     fmt_int(%rip), %rdi
+    xor     %eax, %eax
+    call    printf
+    ret
+
+print_sexpr:
+    push    %rbx
+    mov     %rdi, %rbx
+    mov     %rbx, %rdi
+    call    atomp
+    test    %rax, %rax
+    jz      .print_cons
+    mov     %rbx, %rdi
+    call    fixnump
+    test    %rax, %rax
+    jz      .print_symbol
+    mov     %rbx, %rdi
+    call    print_fixnum
+    jmp     .print_done
+.print_symbol:
+    mov     %rbx, %rdi
+    call    print_sym_name
+    jmp     .print_done
+.print_cons:
+    lea     fmt_open(%rip), %rdi
+    xor     %eax, %eax
+    call    printf
+    mov     (%rbx), %rdi
+    call    print_sexpr
+    mov     8(%rbx), %rbx
+.print_tail_loop:
+    mov     %rbx, %rdi
+    call    atomp
+    test    %rax, %rax
+    jnz     .print_tail_end
+    lea     fmt_space(%rip), %rdi
+    xor     %eax, %eax
+    call    printf
+    mov     (%rbx), %rdi
+    call    print_sexpr
+    mov     8(%rbx), %rbx
+    jmp     .print_tail_loop
+.print_tail_end:
+    cmp     $NIL_SYM, %rbx
+    je      .print_close
+    lea     fmt_dot(%rip), %rdi
+    xor     %eax, %eax
+    call    printf
+    mov     %rbx, %rdi
+    call    print_sexpr
+.print_close:
+    lea     fmt_close(%rip), %rdi
+    xor     %eax, %eax
+    call    printf
+.print_done:
+    pop     %rbx
+    ret
+
+/* =================================================================
+ * Top-level driver: read forms from `program`, evaluate each with
+ * an accumulating global_env, print results. (DEFINE name expr)
+ * is handled here, not inside eval -- it is nothing but the same
+ * cons+pair mechanism LAMBDA application already uses internally,
+ * exposed as an explicit top-level operation, not new magic.
+ * ================================================================= */
+    .text
+
+main:
+    push    %rbx
+    mov     %rsp, stack_base(%rip)   /* top of push-down list for reclaim */
+    mov     %rsi, %rbx           /* argv, saved before any other call clobbers rsi */
+    mov     %rdi, argc_saved(%rip)  /* argc, saved to memory (keeps push-count/stack
+                                        alignment simple -- an extra register push
+                                        here would need a matching pad, this doesn't) */
+    call    setup_pushdown_list      /* after argc/argv are saved: it clobbers rdi/rsi */
+
+    lea     heap(%rip), %rax
+    mov     %rax, heap_ptr(%rip)
+    lea     strheap(%rip), %rax
+    mov     %rax, strheap_ptr(%rip)
+    movq    $0, symtab_count(%rip)
+
+    lea     sym_NIL(%rip), %rdi
+    call    intern                /* guarantees NIL_SYM == 1 */
+    lea     sym_T(%rip), %rdi
+    call    intern                /* guarantees T_SYM == 3 */
+    lea     sym_QUOTE(%rip), %rdi
+    call    intern
+    lea     sym_ATOM(%rip), %rdi
+    call    intern
+    lea     sym_EQ(%rip), %rdi
+    call    intern
+    lea     sym_COND(%rip), %rdi
+    call    intern
+    lea     sym_CAR(%rip), %rdi
+    call    intern
+    lea     sym_CDR(%rip), %rdi
+    call    intern
+    lea     sym_CONS(%rip), %rdi
+    call    intern
+    lea     sym_LABEL(%rip), %rdi
+    call    intern
+    lea     sym_LAMBDA(%rip), %rdi
+    call    intern
+    lea     sym_DEFINE(%rip), %rdi
+    call    intern
+    lea     sym_ZEROP(%rip), %rdi
+    call    intern
+    lea     sym_TIMES(%rip), %rdi
+    call    intern
+    lea     sym_DIFFERENCE(%rip), %rdi
+    call    intern
+    lea     sym_PLUS(%rip), %rdi
+    call    intern
+    lea     sym_NULL(%rip), %rdi
+    call    intern
+    lea     sym_EQUAL(%rip), %rdi
+    call    intern
+    lea     sym_LIST(%rip), %rdi
+    call    intern
+    lea     sym_AND(%rip), %rdi
+    call    intern
+    lea     sym_OR(%rip), %rdi
+    call    intern
+    lea     sym_NOT(%rip), %rdi
+    call    intern
+    lea     sym_RPLACA(%rip), %rdi
+    call    intern
+    lea     sym_RPLACD(%rip), %rdi
+    call    intern
+    lea     sym_MINUS(%rip), %rdi
+    call    intern
+    lea     sym_ADD1(%rip), %rdi
+    call    intern
+    lea     sym_SUB1(%rip), %rdi
+    call    intern
+    lea     sym_MAX(%rip), %rdi
+    call    intern
+    lea     sym_MIN(%rip), %rdi
+    call    intern
+    lea     sym_RECIP(%rip), %rdi
+    call    intern
+    lea     sym_QUOTIENT(%rip), %rdi
+    call    intern
+    lea     sym_REMAINDER(%rip), %rdi
+    call    intern
+    lea     sym_DIVIDE(%rip), %rdi
+    call    intern
+    lea     sym_EXPT(%rip), %rdi
+    call    intern
+    lea     sym_LESSP(%rip), %rdi
+    call    intern
+    lea     sym_GREATERP(%rip), %rdi
+    call    intern
+    lea     sym_ONEP(%rip), %rdi
+    call    intern
+    lea     sym_MINUSP(%rip), %rdi
+    call    intern
+    lea     sym_NUMBERP(%rip), %rdi
+    call    intern
+    lea     sym_FIXP(%rip), %rdi
+    call    intern
+    lea     sym_FLOATP(%rip), %rdi
+    call    intern
+    lea     sym_LOGOR(%rip), %rdi
+    call    intern
+    lea     sym_LOGAND(%rip), %rdi
+    call    intern
+    lea     sym_LOGXOR(%rip), %rdi
+    call    intern
+    lea     sym_LEFTSHIFT(%rip), %rdi
+    call    intern
+    lea     sym_FUNCTION(%rip), %rdi
+    call    intern
+    lea     sym_FUNARG(%rip), %rdi
+    call    intern
+    lea     sym_PROG(%rip), %rdi
+    call    intern
+    lea     sym_GO(%rip), %rdi
+    call    intern
+    lea     sym_RETURN(%rip), %rdi
+    call    intern
+    lea     sym_SETQ(%rip), %rdi
+    call    intern
+    lea     sym_SET(%rip), %rdi
+    call    intern
+    lea     sym_GET(%rip), %rdi
+    call    intern
+    lea     sym_DEFLIST(%rip), %rdi
+    call    intern
+    lea     sym_REMPROP(%rip), %rdi
+    call    intern
+    lea     sym_FLAG(%rip), %rdi
+    call    intern
+    lea     sym_REMFLAG(%rip), %rdi
+    call    intern
+    lea     sym_ARRAY(%rip), %rdi
+    call    intern
+    lea     sym_ARRAYOBJ(%rip), %rdi
+    call    intern
+
+    movq    $NIL_SYM, global_env(%rip)
+
+    /* Auto-load startup.lisp, silently, if it exists in the current
+     * directory -- before anything else, so its DEFINEs are already
+     * in global_env for both file mode and the REPL. fopen returning
+     * NULL (no such file) is not an error here, just "no startup
+     * library today" -- skip cleanly, same as any other run. */
+    lea     fname_startup(%rip), %rdi
+    lea     fmt_mode_r(%rip), %rsi
+    call    fopen
+    test    %rax, %rax
+    jz      .no_startup
+    mov     %rax, %r12
+    lea     filebuf(%rip), %rdi
+    mov     $1, %rsi
+    mov     $FILEBUF_SIZE-1, %rdx
+    mov     %r12, %rcx
+    call    fread
+    cmp     $FILEBUF_SIZE-1, %rax
+    jae     source_too_large         /* never silently truncate a program */
+    lea     filebuf(%rip), %rdi
+    movb    $0, (%rdi,%rax,1)
+    mov     %r12, %rdi
+    call    fclose
+    lea     filebuf(%rip), %rax
+    mov     %rax, input_ptr(%rip)
+    call    process_buffer
+.no_startup:
+
+    /* argc < 2 (no file argument) -> interactive REPL on stdin.
+     * argc >= 2 -> load argv[1] and process it in one pass, as before. */
+    cmpq    $2, argc_saved(%rip)
+    jl      .repl_mode
+
+    /* Load the program from the file named in argv[1]. */
+    mov     8(%rbx), %rdi        /* argv[1] */
+    lea     fmt_mode_r(%rip), %rsi
+    call    fopen
+    test    %rax, %rax
+    jz      source_unreadable
+    mov     %rax, %r12           /* FILE* */
+    lea     filebuf(%rip), %rdi
+    mov     $1, %rsi
+    mov     $FILEBUF_SIZE-1, %rdx
+    mov     %r12, %rcx
+    call    fread
+    cmp     $FILEBUF_SIZE-1, %rax
+    jae     source_too_large         /* never silently truncate a program */                /* rax = bytes actually read */
+    lea     filebuf(%rip), %rdi
+    movb    $0, (%rdi,%rax,1)    /* null-terminate the loaded text */
+    mov     %r12, %rdi
+    call    fclose
+
+    lea     filebuf(%rip), %rax
+    mov     %rax, input_ptr(%rip)
+    call    process_buffer
+    jmp     .main_done
+
+.repl_mode:
+    call    select_repl_surface
+.repl_loop:
+    cmpq    $0, repl_surface_ukr(%rip)
+    jne     .repl_prompt_ukr
+    lea     fmt_prompt(%rip), %rdi
+    jmp     .repl_prompt_ready
+.repl_prompt_ukr:
+    lea     fmt_prompt_ukr(%rip), %rdi
+.repl_prompt_ready:
+    xor     %eax, %eax
+    call    printf
+    xor     %edi, %edi           /* fflush(NULL) -- flush all open streams, so the
+                                     prompt appears before fgets blocks for input */
+    call    fflush
+
+    lea     linebuf(%rip), %rdi
+    mov     $4096, %rsi
+    mov     stdin(%rip), %rdx
+    call    fgets
+    test    %rax, %rax
+    jz      .repl_eof            /* NULL = EOF (Ctrl-D) */
+
+    lea     linebuf(%rip), %rax
+    mov     %rax, input_ptr(%rip)
+    call    process_buffer
+    jmp     .repl_loop
+
+.repl_eof:
+    lea     fmt_newline(%rip), %rdi
+    xor     %eax, %eax
+    call    printf
+
+.main_done:
+    /* Необов'язковий звіт про free storage (лише stderr, лише коли задано
+     * MCCARTHY_GC_STATS): кількість циклів reclamation, скільки регістрів
+     * повернуто в FREE останнім циклом, і ємність області. */
+    lea     env_gc_stats(%rip), %rdi
+    call    getenv
+    test    %rax, %rax
+    jz      .main_exit
+    mov     stderr(%rip), %rdi
+    lea     fmt_gc_stats(%rip), %rsi
+    mov     gc_cycles(%rip), %rdx
+    mov     gc_last_reclaimed(%rip), %rcx
+    mov     heap_ptr(%rip), %r8
+    lea     heap(%rip), %rax
+    sub     %rax, %r8
+    shr     $4, %r8
+    mov     $HEAP_CELLS, %r9
+    xor     %eax, %eax
+    call    fprintf
+.main_exit:
+    pop     %rbx
+    xor     %eax, %eax
+    ret
+
+/* process_buffer() -- reads and evaluates every top-level form from
+ * the current input_ptr until a NUL byte, printing each result
+ * (DEFINE prints nothing). Shared by both file mode and REPL mode,
+ * so the two don't silently diverge in behavior. */
+process_buffer:
+    push    %rbx
+.pb_loop:
+    call    skip_ws
+    mov     input_ptr(%rip), %rax
+    movzbl   (%rax), %eax
+    test    %al, %al
+    jz      .pb_done
+
+    call    read_sexpr
+    mov     %rax, %rbx           /* the top-level form just read */
+
+    /* is it (DEFINE name expr)? -- DEFINE is top-level-only. */
+    mov     %rbx, %rdi
+    call    atomp
+    test    %rax, %rax
+    jnz     .pb_eval_plain
+    mov     %rbx, %rdi
+    call    car
+    cmp     $DEFINE_SYM, %rax
+    jne     .pb_try_array
+.pb_is_define:
+
+    /* DEFINE binds name to the RAW, unevaluated form -- not eval[expr].
+     * eval only recognizes LABEL/LAMBDA as the head of a call, never
+     * as a standalone value-producing expression; plain_call's assoc
+     * needs to get the raw (LABEL name (LAMBDA ...)) form back so it
+     * can reconstruct and re-eval the call correctly. This makes
+     * DEFINE a function-definition form (like defun), not a general
+     * evaluated-constant binding -- a scoping choice, not an oversight. */
+    mov     %rbx, %rdi
+    call    cadr                 /* name */
+    push    %rax
+    mov     %rbx, %rdi
+    call    caddr                /* raw definition form, e.g. (LABEL ...) */
+    pop     %rdi                 /* name */
+    mov     %rax, %rsi
+    call    cons                 /* (name . raw-form) */
+    mov     %rax, %rdi
+    mov     global_env(%rip), %rsi
+    call    cons                 /* ((name.value) . global_env) */
+    mov     %rax, global_env(%rip)
+    jmp     .pb_loop            /* DEFINE prints nothing; silent success */
+
+.pb_try_array:
+    /* is it (ARRAY specs)? -- ARRAY is top-level-only for the same
+     * architectural reason as DEFINE (ст.27-28, "4.4 The Array
+     * Feature"): it must mutate global_env directly, and a nested
+     * eval call's local `a` parameter never observes a mid-flight
+     * global_env mutation made deeper in the same call chain -- only
+     * a fresh top-level eval (which re-reads global_env) would.
+     * Prints nothing, matching DEFINE's own silent convention -- a
+     * reconstruction-derived, noted choice (the manual doesn't state
+     * a return value for array[...] itself), not a claimed
+     * historical fact. */
+    cmp     $ARRAY_SYM, %rax
+    jne     .pb_eval_plain
+    mov     %rbx, %rdi
+    call    cadr                 /* specs list */
+    mov     %rax, %rdi
+    call    array_declare_all
+    jmp     .pb_loop
+
+.pb_eval_plain:
+    mov     %rbx, %rdi
+    mov     global_env(%rip), %rsi
+    call    eval
+    mov     %rax, %rdi
+    call    print_sexpr
+    lea     fmt_newline(%rip), %rdi
+    xor     %eax, %eax
+    call    printf
+    jmp     .pb_loop
+
+.pb_done:
+    pop     %rbx
+    ret
+
+    .section .rodata
+sym_QUOTE:  .asciz "QUOTE"
+sym_ATOM:   .asciz "ATOM"
+sym_EQ:     .asciz "EQ"
+sym_COND:   .asciz "COND"
+sym_CAR:    .asciz "CAR"
+sym_CDR:    .asciz "CDR"
+sym_CONS:   .asciz "CONS"
+sym_LABEL:  .asciz "LABEL"
+sym_LAMBDA: .asciz "LAMBDA"
+sym_DEFINE: .asciz "DEFINE"
+sym_ZEROP:      .asciz "ZEROP"
+sym_TIMES:      .asciz "TIMES"
+sym_DIFFERENCE: .asciz "DIFFERENCE"
+sym_PLUS:       .asciz "PLUS"
+sym_NULL:       .asciz "NULL"
+sym_EQUAL:      .asciz "EQUAL"
+sym_LIST:       .asciz "LIST"
+sym_AND:        .asciz "AND"
+sym_OR:         .asciz "OR"
+sym_NOT:        .asciz "NOT"
+sym_RPLACA:     .asciz "RPLACA"
+sym_RPLACD:     .asciz "RPLACD"
+sym_MINUS:      .asciz "MINUS"
+sym_ADD1:       .asciz "ADD1"
+sym_SUB1:       .asciz "SUB1"
+sym_MAX:        .asciz "MAX"
+sym_MIN:        .asciz "MIN"
+sym_RECIP:      .asciz "RECIP"
+sym_QUOTIENT:   .asciz "QUOTIENT"
+sym_REMAINDER:  .asciz "REMAINDER"
+sym_DIVIDE:     .asciz "DIVIDE"
+sym_EXPT:       .asciz "EXPT"
+sym_LESSP:      .asciz "LESSP"
+sym_GREATERP:   .asciz "GREATERP"
+sym_ONEP:       .asciz "ONEP"
+sym_MINUSP:     .asciz "MINUSP"
+sym_NUMBERP:    .asciz "NUMBERP"
+sym_FIXP:       .asciz "FIXP"
+sym_FLOATP:     .asciz "FLOATP"
+sym_LOGOR:      .asciz "LOGOR"
+sym_LOGAND:     .asciz "LOGAND"
+sym_LOGXOR:     .asciz "LOGXOR"
+sym_LEFTSHIFT:  .asciz "LEFTSHIFT"
+sym_FUNCTION:   .asciz "FUNCTION"
+sym_FUNARG:     .asciz "FUNARG"
+sym_PROG:       .asciz "PROG"
+sym_GO:         .asciz "GO"
+sym_RETURN:     .asciz "RETURN"
+sym_SETQ:       .asciz "SETQ"
+sym_SET:        .asciz "SET"
+sym_GET:        .asciz "GET"
+sym_DEFLIST:    .asciz "DEFLIST"
+sym_REMPROP:    .asciz "REMPROP"
+sym_FLAG:       .asciz "FLAG"
+sym_REMFLAG:    .asciz "REMFLAG"
+sym_ARRAY:      .asciz "ARRAY"
+sym_ARRAYOBJ:   .asciz "ARRAYOBJ"
+sym_APPEND:     .asciz "APPEND"
+
+/* Exact Ukrainian (укр) names from current SENS tables for every
+ * McCarthy-core/startup symbol with an existing two-column projection.
+ * The table is only a spelling adapter; evaluator identities stay LISP. */
+lisp_MEMBER: .asciz "MEMBER"
+lisp_REVERSE: .asciz "REVERSE"
+lisp_SUBST: .asciz "SUBST"
+lisp_LENGTH: .asciz "LENGTH"
+lisp_MAPLIST: .asciz "MAPLIST"
+lisp_SUBLIS: .asciz "SUBLIS"
+lisp_PAIR: .asciz "PAIR"
+lisp_SASSOC: .asciz "SASSOC"
+lisp_SEARCH: .asciz "SEARCH"
+ukr_nil: .asciz "ні"
+ukr_t: .asciz "так"
+ukr_quote: .asciz "як-є"
+ukr_atom: .asciz "атом?"
+ukr_cdr: .asciz "решта"
+ukr_car: .asciz "перше"
+ukr_eq: .asciz "тотожне?"
+ukr_cond: .asciz "за-умовою"
+ukr_cons: .asciz "сполучити"
+ukr_lambda: .asciz "функція"
+ukr_define: .asciz "визначити"
+ukr_not: .asciz "хибне?"
+ukr_null: .asciz "порожній?"
+ukr_list: .asciz "список"
+ukr_append: .asciz "приєднати"
+ukr_difference: .asciz "відняти"
+ukr_function: .asciz "функція-значення"
+ukr_go: .asciz "перейти"
+ukr_greaterp: .asciz "більше?"
+ukr_label: .asciz "мітка"
+ukr_lessp: .asciz "менше?"
+ukr_member: .asciz "значення-у-списку?"
+ukr_numberp: .asciz "число?"
+ukr_plus: .asciz "додати"
+ukr_prog: .asciz "програма"
+ukr_quotient: .asciz "частка"
+ukr_return: .asciz "повернути"
+ukr_reverse: .asciz "зворот"
+ukr_set: .asciz "встановити"
+ukr_setq: .asciz "встановити-ім'я"
+ukr_subst: .asciz "замінити"
+ukr_times: .asciz "помножити"
+ukr_zerop: .asciz "нуль?"
+ukr_add1: .asciz "додати-1"
+ukr_expt: .asciz "піднести-до-степеня"
+ukr_length: .asciz "довжина"
+ukr_maplist: .asciz "відобразити-залишки"
+ukr_max: .asciz "найбільше"
+ukr_min: .asciz "найменше"
+ukr_recip: .asciz "обернене"
+ukr_remainder: .asciz "остача"
+ukr_sub1: .asciz "відняти-1"
+ukr_sublis: .asciz "підставити-пари"
+ukr_and: .asciz "та"
+ukr_divide: .asciz "поділити"
+ukr_equal: .asciz "однакові?"
+ukr_get: .asciz "отримати-значення"
+ukr_logand: .asciz "побітове-і"
+ukr_logxor: .asciz "побітове-виключне-або"
+ukr_minusp: .asciz "від'ємне?"
+ukr_onep: .asciz "одиниця?"
+ukr_or: .asciz "або"
+ukr_pair: .asciz "пара"
+ukr_rplaca: .asciz "замінити-перше-пари-на-місці!"
+ukr_rplacd: .asciz "замінити-решту-пари-на-місці!"
+ukr_fixp: .asciz "значення-є-машинним-цілим-числом?"
+ukr_floatp: .asciz "значення-є-числом-із-рухомою-комою?"
+ukr_leftshift: .asciz "цілочисловий-зсув-вліво"
+ukr_logor: .asciz "логічне-побітове-або"
+ukr_remprop: .asciz "вилучити-властивість-на-місці!"
+ukr_sassoc: .asciz "пошук-асоціації"
+ukr_search: .asciz "знайти-початковий-індекс-підпослідовності"
+ukr_lisp_surface_pairs:
+    .quad ukr_nil, sym_NIL
+    .quad ukr_t, sym_T
+    .quad ukr_quote, sym_QUOTE
+    .quad ukr_atom, sym_ATOM
+    .quad ukr_cdr, sym_CDR
+    .quad ukr_car, sym_CAR
+    .quad ukr_eq, sym_EQ
+    .quad ukr_cond, sym_COND
+    .quad ukr_cons, sym_CONS
+    .quad ukr_lambda, sym_LAMBDA
+    .quad ukr_define, sym_DEFINE
+    .quad ukr_not, sym_NOT
+    .quad ukr_null, sym_NULL
+    .quad ukr_list, sym_LIST
+    .quad ukr_append, sym_APPEND
+    .quad ukr_difference, sym_DIFFERENCE
+    .quad ukr_function, sym_FUNCTION
+    .quad ukr_go, sym_GO
+    .quad ukr_greaterp, sym_GREATERP
+    .quad ukr_label, sym_LABEL
+    .quad ukr_lessp, sym_LESSP
+    .quad ukr_member, lisp_MEMBER
+    .quad ukr_numberp, sym_NUMBERP
+    .quad ukr_plus, sym_PLUS
+    .quad ukr_prog, sym_PROG
+    .quad ukr_quotient, sym_QUOTIENT
+    .quad ukr_return, sym_RETURN
+    .quad ukr_reverse, lisp_REVERSE
+    .quad ukr_set, sym_SET
+    .quad ukr_setq, sym_SETQ
+    .quad ukr_subst, lisp_SUBST
+    .quad ukr_times, sym_TIMES
+    .quad ukr_zerop, sym_ZEROP
+    .quad ukr_add1, sym_ADD1
+    .quad ukr_expt, sym_EXPT
+    .quad ukr_length, lisp_LENGTH
+    .quad ukr_maplist, lisp_MAPLIST
+    .quad ukr_max, sym_MAX
+    .quad ukr_min, sym_MIN
+    .quad ukr_recip, sym_RECIP
+    .quad ukr_remainder, sym_REMAINDER
+    .quad ukr_sub1, sym_SUB1
+    .quad ukr_sublis, lisp_SUBLIS
+    .quad ukr_and, sym_AND
+    .quad ukr_divide, sym_DIVIDE
+    .quad ukr_equal, sym_EQUAL
+    .quad ukr_get, sym_GET
+    .quad ukr_logand, sym_LOGAND
+    .quad ukr_logxor, sym_LOGXOR
+    .quad ukr_minusp, sym_MINUSP
+    .quad ukr_onep, sym_ONEP
+    .quad ukr_or, sym_OR
+    .quad ukr_pair, lisp_PAIR
+    .quad ukr_rplaca, sym_RPLACA
+    .quad ukr_rplacd, sym_RPLACD
+    .quad ukr_fixp, sym_FIXP
+    .quad ukr_floatp, sym_FLOATP
+    .quad ukr_leftshift, sym_LEFTSHIFT
+    .quad ukr_logor, sym_LOGOR
+    .quad ukr_remprop, sym_REMPROP
+    .quad ukr_sassoc, lisp_SASSOC
+    .quad ukr_search, lisp_SEARCH
+    .quad 0, 0
+
+#ifndef _WIN32
+    .section .note.GNU-stack,"",@progbits
+#endif
+)', (%rdi)
     jne     .read_list_bits_invalid
     inc     %rdi
     mov     %rdi, input_ptr(%rip)
-    pop     %rax
+    mov     %r12, %rax
+    pop     %r12
     ret
 .read_list_bits_invalid:
     lea     msg_invalid_bits_form(%rip), %rdi
