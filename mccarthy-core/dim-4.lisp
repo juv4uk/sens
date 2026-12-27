@@ -123,3 +123,156 @@
           (CONS
             (CAR X)
             (APPEND (CDR X) Y)))))))
+
+
+; ---------------------------------------------------------------------------
+; Точне бітове подання доменного слова.
+;
+; Це допоміжна Lisp-бібліотека цієї проєкції, НЕ вбудована функція історичного
+; LISP 1.5 і НЕ нове означення домену SENS.
+;
+; BITS створює запис (ширина біт ...). Порядок бітів — від старшого до
+; молодшого. Початкові нулі є частиною слова: (0 0 1 1) не дорівнює (1 1).
+; BITS приймає лише список з елементів 0/1. Порожній список зберігається як
+; носій нульової ширини; це не означає, що він допущений як доменне слово.
+;
+; Спискові операції не мають межі 36/64 біти. Перехід FIXNUM<->BITS є лише
+; допоміжною числовою проєкцією: він приймає ширину 1..62, невміщене число
+; відхиляє через NIL, а не обрізає старші біти.
+; ---------------------------------------------------------------------------
+
+(DEFINE BIT?
+  (LAMBDA (X)
+    (COND
+      ((EQ X 0) T)
+      ((EQ X 1) T)
+      (T NIL))))
+
+(DEFINE BITS?
+  (LABEL BITS?
+    (LAMBDA (X)
+      (COND
+        ((EQ X NIL) T)
+        ((ATOM X) NIL)
+        ((BIT? (CAR X))
+          (BITS? (CDR X)))
+        (T NIL)))))
+
+(DEFINE BITS-LENGTH
+  (LABEL BITS-LENGTH
+    (LAMBDA (X)
+      (COND
+        ((EQ X NIL) 0)
+        (T
+          (PLUS 1 (BITS-LENGTH (CDR X)))))))
+
+(DEFINE BITS
+  (LAMBDA (X)
+    (COND
+      ((BITS? X)
+        (CONS (BITS-LENGTH X) X))
+      (T NIL))))
+
+(DEFINE BITS-WORD?
+  (LAMBDA (X)
+    (COND
+      ((ATOM X) NIL)
+      ((BITS? (CDR X))
+        (EQ (CAR X) (BITS-LENGTH (CDR X))))
+      (T NIL))))
+
+(DEFINE BITS-WIDTH
+  (LAMBDA (X)
+    (COND
+      ((BITS-WORD? X) (CAR X))
+      (T NIL))))
+
+(DEFINE BITS-DATA
+  (LAMBDA (X)
+    (COND
+      ((BITS-WORD? X) (CDR X))
+      (T NIL))))
+
+(DEFINE BITS-APPEND
+  (LAMBDA (X Y)
+    (COND
+      ((BITS-WORD? X)
+        (COND
+          ((BITS-WORD? Y)
+            (BITS (APPEND (CDR X) (CDR Y))))
+          (T NIL)))
+      (T NIL))))
+
+(DEFINE BITS-LIST-EQUAL?
+  (LABEL BITS-LIST-EQUAL?
+    (LAMBDA (X Y)
+      (COND
+        ((EQ X NIL) (EQ Y NIL))
+        ((EQ Y NIL) NIL)
+        ((EQ (CAR X) (CAR Y))
+          (BITS-LIST-EQUAL? (CDR X) (CDR Y)))
+        (T NIL)))))
+
+(DEFINE BITS-EQUAL?
+  (LAMBDA (X Y)
+    (COND
+      ((BITS-WORD? X)
+        (COND
+          ((BITS-WORD? Y)
+            (COND
+              ((EQ (CAR X) (CAR Y))
+                (BITS-LIST-EQUAL? (CDR X) (CDR Y)))
+              (T NIL)))
+          (T NIL)))
+      (T NIL))))
+
+(DEFINE BITS-TO-FIXNUM-STEP
+  (LABEL BITS-TO-FIXNUM-STEP
+    (LAMBDA (X ACC)
+      (COND
+        ((EQ X NIL) ACC)
+        (T
+          (BITS-TO-FIXNUM-STEP
+            (CDR X)
+            (PLUS (LEFTSHIFT ACC 1) (CAR X))))))))
+
+(DEFINE BITS-TO-FIXNUM
+  (LAMBDA (X)
+    (COND
+      ((BITS-WORD? X)
+        (COND
+          ((LESSP (CAR X) 63)
+            (BITS-TO-FIXNUM-STEP (CDR X) 0))
+          (T NIL)))
+      (T NIL))))
+
+(DEFINE FIXNUM-TO-BITS-RAW
+  (LABEL FIXNUM-TO-BITS-RAW
+    (LAMBDA (N W)
+      (COND
+        ((ZEROP W)
+          (CONS N NIL))
+        (T
+          ((LAMBDA (R)
+             (CONS
+               (CAR R)
+               (APPEND
+                 (CDR R)
+                 (CONS (REMAINDER N 2) NIL))))
+           (FIXNUM-TO-BITS-RAW
+             (QUOTIENT N 2)
+             (SUB1 W)))))))
+
+(DEFINE FIXNUM-TO-BITS
+  (LAMBDA (N W)
+    (COND
+      ((LESSP N 0) NIL)
+      ((LESSP W 1) NIL)
+      ((LESSP 62 W) NIL)
+      (T
+        ((LAMBDA (R)
+           (COND
+             ((ZEROP (CAR R))
+               (BITS (CDR R)))
+             (T NIL)))
+         (FIXNUM-TO-BITS-RAW N W)))))
