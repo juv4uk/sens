@@ -152,6 +152,7 @@ gc_markstack:               /* explicit marking stack: each cell pushed at most 
     .text
     .globl main
     .globl eval
+    .globl symtab
     .globl array_linear_index
     .globl array_nth_node
     .globl atomp

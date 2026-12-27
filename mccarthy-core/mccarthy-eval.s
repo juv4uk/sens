@@ -14,6 +14,7 @@
     .globl eval
 
 /* Служби ядра, які використовує обчислювач:
+ * спільний стан даних ядра: symtab (таблиця адрес імен символів, тільки читання).
  * array_linear_index, array_nth_node, atomp, caar, cadar, caddar,
  * caddr, cadr, car, cddr, cdr, cons, deflist_prim, dim_width,
  * division_by_zero, eq_prim, equal_prim, fixnump, flag_prim,
