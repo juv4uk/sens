@@ -9,6 +9,9 @@
 | `mccarthy-kernel.s` | Машинні служби: пам'ять, збирання сміття, комірки, читач, друкар, файловий режим, REPL та запуск. |
 | `mccarthy-eval-runtime.s` | Повний обчислювач Lisp, який компонують із машинними службами ядра. Експортує `eval`. |
 | `dim-4.lisp` | Окрема історична Lisp-проєкція механізмів Маккарті 1960 року; не є канонічною таблицею SENS D4. |
+| `dim-1.lisp` | Виконуваний свідок точного DIM1-слова через `BITS`; не є канонічною таблицею D1. |
+| `dim-2.lisp` | Виконуваний свідок точних DIM2-слів через `BITS`; не є канонічною таблицею D2. |
+| `dim-3.lisp` | Виконуваний свідок точних DIM3-слів і примітивів ядра; не є канонічною таблицею D3. |
 | `mccarthy-eval.s` | Недоторканна основа: автономний приклад двох трас Маккарті 1960 року з власною точкою входу. Не входить до повного ядра. Змінювати лише з прямого дозволу власника. |
 | `mccarthy-symbols.inc` | Спільні числові ідентичності звичайних Lisp-символів для повного ядра. |
 | `startup.lisp` | Автоматично підключувані визначення бібліотечних функцій, зокрема `BITS`. |
@@ -34,7 +37,7 @@
 Кожен предметний каталог має власний сценарій `run.sh` та, за потреби, вхідні програми, еталони й опис походження.
 
 - **Збірка:** `tests/tcc/`, `tests/windows-tcc/`, `tests/isa-baseline/`.
-- **Читач і REPL:** `tests/repl/`, `tests/repl-diagnostics/`, `tests/reader-dotted-pairs/`, `tests/dim-bits/`.
+- **Читач і REPL:** `tests/repl/`, `tests/repl-diagnostics/`, `tests/reader-dotted-pairs/`, `tests/dim-bits/`, `tests/dim-domains/` (виконувані свідки DIM1–DIM3).
 - **Історична Lisp-проєкція:** `tests/dim-4-projection/` перевіряє функції з `dim-4.lisp` і точне читання DIM через `BITS`.
 - **Історичний обчислювач:** `tests/historical-core/`, `tests/historical-errata-1959/`, `tests/historical-facility-extensions/`, `tests/historical-reclamation/`.
 - **Функції LISP 1.5:** `tests/lisp15-library-primitives/`, `tests/lisp15-library-functions/`, `tests/appendix-b-funarg/`, `tests/appendix-b-prog/`, `tests/appendix-b-proplists/`.
