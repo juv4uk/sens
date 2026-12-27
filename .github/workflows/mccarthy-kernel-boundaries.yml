@@ -7,6 +7,7 @@ on:
       - '.github/workflows/mccarthy-kernel-boundaries.yml'
       - 'mccarthy-core/mccarthy-kernel.s'
       - 'mccarthy-core/mccarthy-eval.s'
+      - 'mccarthy-core/mccarthy-eval-runtime.s'
       - 'mccarthy-core/mccarthy-symbols.inc'
       - 'mccarthy-core/linux/**'
       - 'mccarthy-core/tests/kernel-boundaries/**'

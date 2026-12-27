@@ -6,7 +6,7 @@ core="$here/.."
 caller="$PWD"
 out="${1:-$core/mccarthy-kernel}"
 src="${KERNEL_SRC:-$core/mccarthy-kernel.s}"
-evalsrc="${EVAL_SRC:-$core/mccarthy-eval.s}"
+evalsrc="${EVAL_SRC:-$core/mccarthy-eval-runtime.s}"
 cc="${CC:-tcc}"
 resolve_path() { case "$1" in /*) printf '%s\n' "$1";; *) printf '%s/%s\n' "$caller" "$1";; esac; }
 out="$(resolve_path "$out")"; src="$(resolve_path "$src")"; evalsrc="$(resolve_path "$evalsrc")"

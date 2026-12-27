@@ -1,6 +1,6 @@
 /* mccarthy-kernel.s -- базовий машинний модуль: пам'ять, теговані значення,
  * комірки, примітивні операції, читач, друкар, драйвер і служби runtime.
- * Обчислення винесено до окремого модуля mccarthy-eval.s.
+ * Обчислення винесено до окремого модуля mccarthy-eval-runtime.s.
  * x86_64 (System V ABI), збирання й компонування виконує TinyCC.
  */
 
@@ -195,7 +195,7 @@ gc_markstack:               /* explicit marking stack: each cell pushed at most 
  * explicit function-resolution boundary. */
 
 /* =================================================================
- * Primitives (unchanged in spirit from mccarthy-eval.s)
+ * Primitives (unchanged in spirit from mccarthy-eval-runtime.s)
  * ================================================================= */
 cons:
     /* McCarthy 1960, с. 26: «When a word is required to form some additional
