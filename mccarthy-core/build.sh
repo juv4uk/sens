@@ -18,5 +18,7 @@ command -v "$cc" >/dev/null 2>&1 || {
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 cp mccarthy-eval.s "$tmp/mccarthy-eval.S"
-"$cc" -O0 -o mccarthy-eval "$tmp/mccarthy-eval.S"
+cp mccarthy-list-ops.S "$tmp/mccarthy-list-ops.S"
+cp mccarthy-symbols.inc "$tmp/mccarthy-symbols.inc"
+"$cc" -O0 -o mccarthy-eval "$tmp/mccarthy-eval.S" "$tmp/mccarthy-list-ops.S"
 ./mccarthy-eval
