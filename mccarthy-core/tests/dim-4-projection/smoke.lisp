@@ -25,7 +25,7 @@
                       (PAIR (QUOTE (X Y)) (QUOTE (A B)))
                       (CONS
                         (APPEND (QUOTE (A B)) (QUOTE (C D)))
-                        NIL)))))))))))
+                        NIL))))))))))))
 (LIST
   (BITS 010)
   (BITS 00101)
