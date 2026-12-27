@@ -25,14 +25,14 @@ base="$(tr -d '\r\n' < "$nucleus") 00 $(tr -d '\r\n' < prelude)"
 # Кожна функція компілятора мусить мати виклик, а кожна форма -- свій рядок.
 while IFS= read -r name; do
     if ! grep -qF -e "($name " -e "($name)" cases.lisp; then
-        echo "FAIL: у cases.lisp немає виклику $name"
+        echo "ПОМИЛКА: у cases.lisp немає виклику $name"
         exit 1
     fi
 done < <(tr -d '\r' < "$nucleus.lisp" | awk '$1 == "(визначити" { print $2 }')
 forms="$(grep -c '^(' "$nucleus.lisp")"
 total="$(grep -c '^(' cases.lisp)"
 if [ "$total" -lt "$forms" ]; then
-    echo "FAIL: форм у compiler-nucleus $forms, рядків у cases.lisp $total"
+    echo "ПОМИЛКА: форм у ядрі компілятора $forms, рядків у cases.lisp $total"
     exit 1
 fi
 
@@ -54,11 +54,11 @@ while IFS= read -r words; do
         pass=$((pass + 1))
     else
         fail=$((fail + 1))
-        echo "FAIL $n: ${human:0:90}"
-        echo "     sens : ${want:0:160}"
-        echo "     ядро : ${got:0:160}"
+        echo "ПОМИЛКА $n: ${human:0:90}"
+        echo "     SENS : ${want:0:160}"
+        echo "     ЯДРО : ${got:0:160}"
     fi
 done < cases
 echo "---"
-echo "$pass passed, $fail failed"
+echo "Успішно: $pass; помилок: $fail"
 [ "$fail" = 0 ] && [ "$pass" = "$total" ]

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Перезібрати prelude, cases і cases.expected з .lisp (потрібні sens і sens-trit).
+# Оновити двійкові випадки та очікувані відповіді з .lisp за допомогою SENS.
 #   SENS=target/debug/sens SENS_TRIT=target/debug/sens-trit bash mccarthy-core/tests/nucleus/generate.sh
-# Запускати після зміни lib/compiler-nucleus.lisp, prelude.lisp чи cases.lisp.
+# Запускати після зміни lib/compiler-nucleus.lisp, prelude.lisp або cases.lisp.
 set -euo pipefail
 cd "$(dirname "$0")"
 root="$(cd ../../.. && pwd)"
@@ -12,7 +12,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 cd "$root"
 
-# Один верхній запис на рядок; розділювач Д2 `00` між записами відкидається.
+# Кожен запис виводиться окремим рядком; розділювач Д2 `00` відкидається.
 split_forms() {
     awk '{ for (i = 1; i <= NF; i++) {
              w = $i
@@ -35,7 +35,7 @@ split_forms "$tmp/all" > "$tmp/forms"
 
 calls="$(grep -c '^(' "$here/cases.lisp")"
 helpers="$(grep -c '^(' "$here/prelude.lisp")"
-# Вибираємо рядки одним проходом: без tail | head, що обривав потік під pipefail.
+# Вибираємо рядки одним проходом, без конвеєра, який обривав потік.
 awk -v calls="$calls" '
     { rows[NR] = $0 }
     END {
@@ -69,7 +69,7 @@ while IFS= read -r call <&3; do
         printf '%s\n' "$got" | tr -d '\r' | tail -n 1 >> "$here/cases.expected"
     else
         echo "ПОМИЛКА" >> "$here/cases.expected"
-        echo "sens: ${call:0:70}: $(head -c 200 "$tmp/err" 2>/dev/null)" >&2
+        echo "SENS: ${call:0:70}: $(head -c 200 "$tmp/err" 2>/dev/null)" >&2
     fi
 done 3< <(grep '^(' "$here/cases.lisp")
-echo "cases: $(wc -l < "$here/cases"), expected: $(wc -l < "$here/cases.expected")"
+echo "Випадків: $(wc -l < "$here/cases"), очікуваних відповідей: $(wc -l < "$here/cases.expected")"
