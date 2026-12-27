@@ -31,6 +31,7 @@ suites=(
   domain-ladder-lazy
   historical-core
   dim-4-projection
+  eval-module
   historical-errata-1959
   historical-facility-extensions
   kernel-boundaries

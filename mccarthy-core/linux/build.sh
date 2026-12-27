@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
-# Зібрати ядро під Linux x86-64 самим TinyCC, без системної бібліотеки.
-#   CC=tcc bash mccarthy-core/linux/build.sh [куди]
-# Цей шлях навмисно не має запасного компілятора: ядро збирає лише TCC.
+# Окремо зібрати машинне ядро й обчислювач, потім зв'язати їх через TinyCC.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 core="$here/.."
+caller="$PWD"
 out="${1:-$core/mccarthy-kernel}"
 src="${KERNEL_SRC:-$core/mccarthy-kernel.s}"
+evalsrc="${EVAL_SRC:-$core/mccarthy-eval.s}"
 cc="${CC:-tcc}"
-
-case "$(basename "$cc")" in
-    tcc|tcc.exe) ;;
-    *) echo "ПОМИЛКА: ядро Маккарті для Linux потребує TinyCC (TCC); отримано CC=$cc" >&2; exit 2 ;;
-esac
-command -v "$cc" >/dev/null 2>&1 || {
-    echo "ПОМИЛКА: TinyCC не знайдено: $cc" >&2
-    exit 2
-}
-
-exec "$cc" -nostdlib -static -o "$out" "$here/rt.c" "$src"
+resolve_path() { case "$1" in /*) printf '%s\n' "$1";; *) printf '%s/%s\n' "$caller" "$1";; esac; }
+out="$(resolve_path "$out")"; src="$(resolve_path "$src")"; evalsrc="$(resolve_path "$evalsrc")"
+case "$(basename "$cc")" in tcc|tcc.exe) ;; *) echo "ПОМИЛКА: потрібен TinyCC (TCC); отримано CC=$cc" >&2; exit 2;; esac
+command -v "$cc" >/dev/null 2>&1 || { echo "ПОМИЛКА: TinyCC не знайдено: $cc" >&2; exit 2; }
+[[ -f "$src" && -f "$evalsrc" && -f "$core/mccarthy-symbols.inc" ]] || { echo "ПОМИЛКА: немає джерела ядра, обчислювача або спільних символів" >&2; exit 2; }
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "$tmp"' EXIT
+(
+    cd "$core"
+    "$cc" -c -o "$tmp/kernel.o" "$src"
+    "$cc" -c -o "$tmp/eval.o" "$evalsrc"
+    "$cc" -nostdlib -static -o "$out" "$here/rt.c" "$tmp/kernel.o" "$tmp/eval.o"
+)

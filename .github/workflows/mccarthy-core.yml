@@ -26,8 +26,8 @@ permissions:
 
 jobs:
   kernel-tcc:
-    # Ядро без gcc (sens#6807): TinyCC сам асемблює mccarthy-kernel.s і
-    # компонує, без as і ld. TinyCC у повній збірці Guix виростає з насіння hex0.
+    # Ядро без gcc (sens#6807): TinyCC окремо компілює два асемблерні
+    # модулі й компонує їх, без GNU as і ld.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

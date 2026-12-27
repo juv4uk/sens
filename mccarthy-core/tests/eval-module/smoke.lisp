@@ -1,0 +1,2 @@
+(CONS (QUOTE A) (QUOTE B))
+((LAMBDA (X) (CONS X X)) (QUOTE A))

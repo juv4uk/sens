@@ -24,7 +24,7 @@ x86-64 бінарника (`tests/historical-core/run.sh`), не вручну.
   (транскрипція `apply`/`appq`/`eval`/`evcon`/`evlis`, CACM квітень
   1960, ст. 16-18).
 - **Walkthrough** = `docs/correspondence/mccarthy-1960-eval-apply-walkthrough-2026-08-28.md`
-  (дві повні трасі виконання, ті самі, що й у `mccarthy-eval.s`/`build.sh`).
+  (дві повні трасі виконання, ті самі, що й у `tests/eval-module/smoke.lisp`/`build.sh`).
 - **README bugs** = `README.md`, розділ «Два реальні баги тут».
 
 | Fixture | Що перевіряє | Провенанс | Статус |
