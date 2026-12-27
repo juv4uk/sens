@@ -19,17 +19,17 @@ done
 # де san — IAST-відображення знаків, а не словникова назва функції.
 export LC_ALL=C.UTF-8
 for domain in d4 d5 d6 d8 d9 d10 d11; do
-  table="$SENS_ROOT/lib/domains/$domain.lisp"
+  for table in "$SENS_ROOT/lib/domains/$domain.lisp" "$CORE/domains/$domain.lisp"; do
   [[ -f "$table" ]] || {
-    echo "FAIL missing surface table: $table" >&2
+    echo "FAIL missing domain projection/source: $table" >&2
     exit 1
   }
   while IFS= read -r line; do
-    [[ "$line" =~ ^[[:space:]]*\([01]+[[:space:]]+\(ук[[:space:]]+([^)]*)\)[[:space:]]+\(укр[[:space:]]+([^)]*)\)[[:space:]]+\(san[[:space:]]+([^)]*)\)[[:space:]]+\(en[[:space:]]+([^)]*)\) ]] || continue
-    uk="${BASH_REMATCH[1]}"
-    ukr="${BASH_REMATCH[2]}"
-    san="${BASH_REMATCH[3]}"
-    en="${BASH_REMATCH[4]}"
+    [[ "$line" =~ ^[[:space:]]*(\;[[:space:]]*)?\([01]+[[:space:]]+\(ук[[:space:]]+([^)]*)\)[[:space:]]+\(укр[[:space:]]+([^)]*)\)[[:space:]]+\(san[[:space:]]+([^)]*)\)[[:space:]]+\(en[[:space:]]+([^)]*)\) ]] || continue
+    uk="${BASH_REMATCH[2]}"
+    ukr="${BASH_REMATCH[3]}"
+    san="${BASH_REMATCH[4]}"
+    en="${BASH_REMATCH[5]}"
 
     if [[ "$uk$ukr" =~ [A-Za-z] ]]; then
       echo "FAIL Latin character in Ukrainian projection ($domain): $line" >&2
@@ -46,6 +46,7 @@ for domain in d4 d5 d6 d8 d9 d10 d11; do
         ;;
     esac
   done < "$table"
+  done
 done
 
 echo "PASS co-located domain tables and clean language projections (D4-D11)"

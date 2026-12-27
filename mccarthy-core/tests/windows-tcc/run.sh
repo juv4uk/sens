@@ -15,7 +15,7 @@ fi
 
 cd "$ROOT"
 export KERNEL="$KERNEL_BIN"
-export SENS_TABLES="${SENS_TABLES:-$ROOT/../lib/domains/programs}"
+export SENS_TABLES="${SENS_TABLES:-$ROOT/domains}"
 
 suites=(
   apply-define
