@@ -238,14 +238,14 @@ eval:
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r15, %rdi
     call    eq_prim
     test    %rax, %rax
     jz      .Lme_eq_false
@@ -297,14 +297,14 @@ eval:
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r15, %rdi
     call    cons
     jmp     .Lme_eval_done
 
@@ -377,7 +377,7 @@ eval:
     call    eval
     mov     %rax, %rdi
     call    getfix
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
@@ -385,8 +385,7 @@ eval:
     call    eval
     mov     %rax, %rdi
     call    getfix
-    pop     %rcx
-    mov     %rcx, %rdi
+    mov     %r15, %rdi
     sub     %rax, %rdi
     jo      integer_overflow
     call    mkfix
@@ -453,14 +452,14 @@ eval:
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r15, %rdi
     call    equal_prim
     test    %rax, %rax
     jz      .Lme_equal_call_false
@@ -488,7 +487,6 @@ eval:
 .Lme_try_and:
     cmp     $AND_SYM, %r14
     jne     .Lme_try_or
-    push    %rbx
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rbx
@@ -512,13 +510,11 @@ eval:
 .Lme_and_false:
     mov     $NIL_SYM, %rax
 .Lme_and_done:
-    pop     %rbx
     jmp     .Lme_eval_done
 
 .Lme_try_or:
     cmp     $OR_SYM, %r14
     jne     .Lme_try_not
-    push    %rbx
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rbx
@@ -542,7 +538,6 @@ eval:
 .Lme_or_false:
     mov     $NIL_SYM, %rax
 .Lme_or_done:
-    pop     %rbx
     jmp     .Lme_eval_done
 
 .Lme_try_not:
@@ -568,7 +563,6 @@ eval:
 .Lme_try_rplaca:
     cmp     $RPLACA_SYM, %r14
     jne     .Lme_try_rplacd
-    push    %rbx
     mov     %r12, %rdi
     call    cadr
     mov     %rax, %rdi
@@ -588,7 +582,6 @@ eval:
     mov     %rsi, (%rbx)
 .Lme_rplaca_done:
     mov     %rbx, %rax
-    pop     %rbx
     jmp     .Lme_eval_done
 
 .Lme_try_rplacd:
@@ -627,14 +620,14 @@ eval:
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r15, %rdi
     call    get_prim
     jmp     .Lme_eval_done
 
@@ -646,14 +639,14 @@ eval:
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r15, %rdi
     call    deflist_prim
     jmp     .Lme_eval_done
 
@@ -665,14 +658,14 @@ eval:
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r15, %rdi
     call    remprop_prim
     jmp     .Lme_eval_done
 
@@ -684,14 +677,14 @@ eval:
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r15, %rdi
     call    flag_prim
     jmp     .Lme_eval_done
 
@@ -703,14 +696,14 @@ eval:
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r15, %rdi
     call    remflag_prim
     jmp     .Lme_eval_done
 
@@ -869,7 +862,7 @@ eval:
     call    eval
     mov     %rax, %rdi
     call    getfix
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
@@ -878,7 +871,7 @@ eval:
     mov     %rax, %rdi
     call    getfix
     mov     %rax, %rcx
-    pop     %rax
+    mov     %r15, %rax
     test    %rcx, %rcx
     jz      division_by_zero
     cqto
@@ -897,7 +890,7 @@ eval:
     call    eval
     mov     %rax, %rdi
     call    getfix
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
@@ -906,7 +899,7 @@ eval:
     mov     %rax, %rdi
     call    getfix
     mov     %rax, %rcx
-    pop     %rax
+    mov     %r15, %rax
     test    %rcx, %rcx
     jz      division_by_zero
     cqto
@@ -927,7 +920,7 @@ eval:
     call    eval
     mov     %rax, %rdi
     call    getfix
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
@@ -936,21 +929,20 @@ eval:
     mov     %rax, %rdi
     call    getfix
     mov     %rax, %rcx
-    pop     %rax
+    mov     %r15, %rax
     test    %rcx, %rcx
     jz      division_by_zero
     cqto
     idiv    %rcx
-    push    %rdx
-    mov     %rax, %rdi
+    mov     %rdx, %rbx
+    mov     %rax, %r15
+    mov     %r15, %rdi
     call    mkfix
-    mov     %rax, %rdi
-    pop     %rax
-    push    %rdi
-    mov     %rax, %rdi
+    mov     %rax, %r15
+    mov     %rbx, %rdi
     call    mkfix
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r15, %rdi
     call    cons
     jmp     .Lme_eval_done
 
@@ -965,7 +957,7 @@ eval:
     call    eval
     mov     %rax, %rdi
     call    getfix
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
@@ -974,7 +966,7 @@ eval:
     mov     %rax, %rdi
     call    getfix
     mov     %rax, %rcx
-    pop     %rdx
+    mov     %r15, %rdx
     test    %rcx, %rcx
     js      negative_exponent
     jz      .Lme_expt_result_one
@@ -1021,7 +1013,7 @@ eval:
     call    eval
     mov     %rax, %rdi
     call    getfix
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
@@ -1029,7 +1021,7 @@ eval:
     call    eval
     mov     %rax, %rdi
     call    getfix
-    pop     %rcx
+    mov     %r15, %rcx
     cmp     %rax, %rcx
     jl      .Lme_lessp_true
     mov     $NIL_SYM, %rax
@@ -1048,7 +1040,7 @@ eval:
     call    eval
     mov     %rax, %rdi
     call    getfix
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
@@ -1056,7 +1048,7 @@ eval:
     call    eval
     mov     %rax, %rdi
     call    getfix
-    pop     %rcx
+    mov     %r15, %rcx
     cmp     %rax, %rcx
     jg      .Lme_greaterp_true
     mov     $NIL_SYM, %rax
@@ -1250,7 +1242,7 @@ eval:
     call    eval
     mov     %rax, %rdi
     call    getfix
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
@@ -1259,7 +1251,7 @@ eval:
     mov     %rax, %rdi
     call    getfix
     mov     %rax, %rcx
-    pop     %rax
+    mov     %r15, %rax
     test    %rcx, %rcx
     js      .Lme_leftshift_right
     cmp     $62, %rcx
@@ -1336,7 +1328,7 @@ eval:
     mov     $NIL_SYM, %rax
     jmp     .Lme_eval_done
 .Lme_plain_call_found:
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rdi
@@ -1345,7 +1337,7 @@ eval:
     mov     %rax, %rdi
     call .Lme_appq
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r15, %rdi
     call    cons
     mov     %rax, %rdi
     mov     %r13, %rsi
@@ -1365,10 +1357,10 @@ eval:
      * system. A deliberate, noted fix, not a silent deviation.) */
     mov     %r12, %rdi
     call    cadar               /* name */
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    car                 /* car[e] = (LABEL name (LAMBDA...)) */
-    pop     %rdi                /* name */
+    mov     %r15, %rdi          /* name */
     mov     %rax, %rsi
     call    cons                /* (name . car[e]) */
     mov     %rax, %rdi
@@ -1378,11 +1370,11 @@ eval:
 
     mov     %r12, %rdi
     call    caddar              /* (LAMBDA params body) */
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    cdr                 /* raw, unevaluated argument expressions */
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r15, %rdi
     call    cons                /* ((LAMBDA params body) arg1 arg2 ...) */
     mov     %rax, %rdi
     mov     %r13, %rsi
@@ -1397,20 +1389,20 @@ eval:
     mov     %rax, %rdi
     mov     %r13, %rsi
     call evlis
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    cadar
     mov     %rax, %rdi
-    pop     %rsi
+    mov     %r15, %rsi
     call pair
     mov     %rax, %rdi
     mov     %r13, %rsi
     call append
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    caddar
     mov     %rax, %rdi
-    pop     %rsi
+    mov     %r15, %rsi
     call    eval
     jmp     .Lme_eval_done
 
@@ -1433,12 +1425,12 @@ eval:
     call    car                 /* (FUNARG innerfn captured_env) */
     mov     %rax, %rdi
     call    caddr               /* captured_env */
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    car
     mov     %rax, %rdi
     call    cadr                /* innerfn */
-    push    %rax
+    mov     %rax, %rbx
     mov     %r12, %rdi
     call    cdr                 /* raw args */
     mov     %rax, %rdi
@@ -1447,10 +1439,10 @@ eval:
     mov     %rax, %rdi
     call .Lme_appq
     mov     %rax, %rsi
-    pop     %rdi                /* innerfn */
+    mov     %rbx, %rdi          /* innerfn */
     call    cons                /* (innerfn . appq'd-args) */
     mov     %rax, %rdi
-    pop     %rsi                /* captured_env */
+    mov     %r15, %rsi          /* captured_env */
     call    eval
     jmp     .Lme_eval_done
 
@@ -1478,7 +1470,7 @@ eval:
     mov     %rax, %r14          /* r14 = triple */
     mov     %r14, %rdi
     call    cadr                /* storage */
-    push    %rax                /* stack: [storage] */
+    mov     %rax, %r15          /* storage */
     mov     %r14, %rdi
     call    caddr               /* dims */
     mov     %rax, %r14          /* r14 = dims (triple no longer needed) */
@@ -1497,7 +1489,7 @@ eval:
     mov     %r14, %rsi          /* dims */
     call    array_linear_index
     mov     %rax, %rsi
-    pop     %rdi                /* storage */
+    mov     %r15, %rdi          /* storage */
     call    array_nth_node
     mov     %rax, %rdi
     call    car
@@ -1515,11 +1507,11 @@ eval:
     mov     %rax, %rsi
     pop     %rdi                /* storage */
     call    array_nth_node
-    mov     %rax, %rdi          /* node */
-    push    %rdi
+    mov     %rax, %rbx          /* node */
+    mov     %rbx, %rdi
     call    atomp
     test    %rax, %rax
-    pop     %rdi
+    mov     %rbx, %rdi
     jnz     .Lme_arrayobj_set_oob
     mov     %r12, (%rdi)        /* write new value into node's car */
 .Lme_arrayobj_set_oob:
@@ -1546,7 +1538,7 @@ eval:
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
-    push    %rax
+    mov     %rax, %r15
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rdi
@@ -1555,7 +1547,7 @@ eval:
     mov     %rax, %rdi
     call .Lme_appq
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r15, %rdi
     call    cons
     mov     %rax, %rdi
     mov     %r13, %rsi
