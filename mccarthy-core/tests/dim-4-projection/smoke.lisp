@@ -26,33 +26,29 @@
                       (CONS
                         (APPEND (QUOTE (A B)) (QUOTE (C D)))
                         NIL)))))))))))
+(CONS
+  (BITS 3 4)
   (CONS
-    (BITS? (QUOTE (0 1 0 1)))
-    (CONS
-      (BITS? (QUOTE (1)))
-      (CONS
-        (BITS? (QUOTE (0 2 1)))
-        (CONS
-          (BITS? (QUOTE ()))
-          (CONS
-            (BITS (QUOTE ()))
-            (CONS
-              (BITS-OF-WIDTH? (BITS (QUOTE ())) 4)
-              (CONS
-                (BITS (QUOTE (0 0 1 1)))
-                (CONS
-                  (BITS-OF-WIDTH? (BITS (QUOTE (0 0 1 1))) 4)
-                  (CONS
-                    (BITS-OF-WIDTH? (BITS (QUOTE (0 0 1 1))) 3)
-                    (CONS
-                      (BITS-EQUAL? (BITS (QUOTE (0 0 1 1))) (BITS (QUOTE (1 1))))
-                      (CONS
-                        (BITS-EQUAL? (BITS (QUOTE (0 0 1 1))) (BITS (QUOTE (0 0 1 1))))
-                        (CONS
-                          (BITS-APPEND (BITS (QUOTE (0 1))) (BITS (QUOTE (1 0))))
-                          (CONS
-                            (BITS-OF-WIDTH? (BITS (QUOTE (0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0))) 64)
-                            (CONS
-                              (BITS-EQUAL? (BITS (QUOTE (0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0))) (BITS (QUOTE (0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0))))
-                              NIL))))))))))))))
+  (BITS 3 2)
+  (CONS
+  (BITS 0 4)
+  (CONS
+  (BITS 15 4)
+  (CONS
+  (BITS 1 4)
+  (CONS
+  (BITS 1 1)
+  (CONS
+  (BITS 1023 10)
+  (CONS
+  (BITS 16 4)
+  (CONS
+  (BITS -1 4)
+  (CONS
+  (BITS 3 0)
+  (CONS
+  (BITS (QUOTE A) 4)
+  (CONS
+  (BITS 3 (QUOTE A))
+  NIL))))))))))))
 )
