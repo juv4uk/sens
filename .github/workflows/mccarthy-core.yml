@@ -43,7 +43,7 @@ jobs:
           CC=tcc bash mccarthy-core/tests/isa-baseline/check-isa-baseline.sh
 
   windows:
-    # Цільова ОС ядра: один шлях збирання — TinyCC, без Zig.
+    # Цільова ОС ядра: єдиний компілятор — TinyCC.
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
