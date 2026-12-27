@@ -99,8 +99,8 @@ fi
 
 # A DIM atom is not a fixnum: arithmetic must reject it rather than decode
 # the interned symbol index as a number.
-printf '(PLUS (BITS 010) 1)\\n' > "$TMP/dim-is-not-a-number.lisp"
-printf 'CONDITION kind=FIXNUM-REQUIRED\\n' > "$TMP/dim-is-not-a-number.expected"
+printf '%s\n' '(PLUS (BITS 010) 1)' > "$TMP/dim-is-not-a-number.lisp"
+printf '%s\n' 'CONDITION kind=FIXNUM-REQUIRED' > "$TMP/dim-is-not-a-number.expected"
 status=0
 (cd "$ROOT" && "$kernel" "$TMP/dim-is-not-a-number.lisp" > "$TMP/dim-is-not-a-number.stdout" 2> "$TMP/dim-is-not-a-number.stderr") || status=$?
 if [[ "$status" -ne 3 ]] || [[ -s "$TMP/dim-is-not-a-number.stdout" ]] || ! cmp -s "$TMP/dim-is-not-a-number.expected" "$TMP/dim-is-not-a-number.stderr"; then
