@@ -33,6 +33,10 @@ heap_ptr:
 
     .text
     .globl main
+    .globl cons
+    .globl car
+    .globl cdr
+    .globl eval
 
 /* ---- symbol table: tagged immediates (id << 1) | 1 ---- */
 /* NIL=1, A=3, B=5, QUOTE=7, CONS=9, CAR=11, CDR=13, LAMBDA=15, X=17. */
@@ -197,158 +201,6 @@ caddar:                         /* car(cdr(cdr(car(rdi)))) */
     mov     %rax, %rdi
     add     $8, %rsp
     jmp     car
-
-/* ---------------------------------------------------------------
- * assoc(rdi=sym, rsi=alist) -> rax  (tail-iterative)
- * --------------------------------------------------------------- */
-assoc:
-#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
-    mov     %rsp, %r11
-    and     $15, %r11
-    cmp     $8, %r11
-    jne     .stack_alignment_failure
-#endif
-.assoc_loop:
-    cmp     $1, %rsi
-    je      .assoc_nil
-    mov     (%rsi), %rdx        /* pair = car(alist) */
-    mov     (%rdx), %rcx        /* key  = car(pair)  */
-    cmp     %rcx, %rdi
-    je      .assoc_found
-    mov     8(%rsi), %rsi       /* alist = cdr(alist) */
-    jmp     .assoc_loop
-.assoc_found:
-    mov     8(%rdx), %rax       /* cdr(pair) */
-    ret
-.assoc_nil:
-    mov     $1, %rax
-    ret
-
-/* ---------------------------------------------------------------
- * pair(rdi=x, rsi=y) -> rax -- zip two lists into cons(x_i.y_i)'s
- * --------------------------------------------------------------- */
-pair:
-#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
-    mov     %rsp, %r11
-    and     $15, %r11
-    cmp     $8, %r11
-    jne     .stack_alignment_failure
-#endif
-    push    %r12
-    push    %r13
-    push    %rbx
-    sub     $16, %rsp
-    mov     %rdi, %r12
-    mov     %rsi, %r13
-    cmp     $1, %r12
-    je      .pair_nil
-    mov     %r12, %rdi
-    call    car
-    mov     %rax, %rbx          /* rbx = car(x) */
-    mov     %r13, %rdi
-    call    car                 /* rax = car(y) */
-    mov     %rbx, %rdi
-    mov     %rax, %rsi
-    call    cons                /* head = (car(x) . car(y)) */
-    mov     %rax, (%rsp)
-    mov     %r12, %rdi
-    call    cdr
-    mov     %rax, %r12
-    mov     %r13, %rdi
-    call    cdr
-    mov     %rax, %r13
-    mov     %r12, %rdi
-    mov     %r13, %rsi
-    call    pair                /* tail = pair(cdr x, cdr y) */
-    mov     %rax, %rsi
-    mov     (%rsp), %rdi
-    call    cons
-    jmp     .pair_done
-.pair_nil:
-    mov     $1, %rax
-.pair_done:
-    add     $16, %rsp
-    pop     %rbx
-    pop     %r13
-    pop     %r12
-    ret
-
-/* ---------------------------------------------------------------
- * append(rdi=l1, rsi=l2) -> rax
- * --------------------------------------------------------------- */
-append:
-#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
-    mov     %rsp, %r11
-    and     $15, %r11
-    cmp     $8, %r11
-    jne     .stack_alignment_failure
-#endif
-    push    %r12
-    push    %r13
-    sub     $24, %rsp
-    mov     %rdi, %r12
-    mov     %rsi, %r13
-    cmp     $1, %r12
-    je      .append_base
-    mov     %r12, %rdi
-    call    car
-    mov     %rax, (%rsp)
-    mov     %r12, %rdi
-    call    cdr
-    mov     %rax, %rdi
-    mov     %r13, %rsi
-    call    append
-    mov     %rax, %rsi
-    mov     (%rsp), %rdi
-    call    cons
-    jmp     .append_done
-.append_base:
-    mov     %r13, %rax
-.append_done:
-    add     $24, %rsp
-    pop     %r13
-    pop     %r12
-    ret
-
-/* ---------------------------------------------------------------
- * evlis(rdi=m, rsi=a) -> rax
- * --------------------------------------------------------------- */
-evlis:
-#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
-    mov     %rsp, %r11
-    and     $15, %r11
-    cmp     $8, %r11
-    jne     .stack_alignment_failure
-#endif
-    push    %r12
-    push    %r13
-    sub     $24, %rsp
-    mov     %rdi, %r12
-    mov     %rsi, %r13
-    cmp     $1, %r12
-    je      .evlis_base
-    mov     %r12, %rdi
-    call    car
-    mov     %rax, %rdi
-    mov     %r13, %rsi
-    call    eval
-    mov     %rax, (%rsp)
-    mov     %r12, %rdi
-    call    cdr
-    mov     %rax, %rdi
-    mov     %r13, %rsi
-    call    evlis
-    mov     %rax, %rsi
-    mov     (%rsp), %rdi
-    call    cons
-    jmp     .evlis_done
-.evlis_base:
-    mov     $1, %rax
-.evlis_done:
-    add     $24, %rsp
-    pop     %r13
-    pop     %r12
-    ret
 
 /* ---------------------------------------------------------------
  * eval(rdi=e, rsi=a) -> rax -- the main dispatcher
