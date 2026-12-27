@@ -2599,27 +2599,83 @@ sym_ARRAY:      .asciz "ARRAY"
 sym_ARRAYOBJ:   .asciz "ARRAYOBJ"
 sym_APPEND:     .asciz "APPEND"
 
-/* Exact Ukrainian (укр) spellings from the existing D1, D3 and D4
- * projection columns. The second field is the existing LISP symbol;
- * this table changes presentation only, never evaluator identity. */
-ukr_nil:       .asciz "ні"
-ukr_true:      .asciz "так"
-ukr_quote:     .asciz "як-є"
-ukr_atom:      .asciz "атом?"
-ukr_cdr:       .asciz "решта"
-ukr_car:       .asciz "перше"
-ukr_eq:        .asciz "тотожне?"
-ukr_cond:      .asciz "за-умовою"
-ukr_cons:      .asciz "сполучити"
-ukr_lambda:    .asciz "функція"
-ukr_define:    .asciz "визначити"
-ukr_not:       .asciz "хибне?"
-ukr_null:      .asciz "порожній?"
-ukr_list:      .asciz "список"
-ukr_append:    .asciz "приєднати"
+/* Exact Ukrainian (укр) names from current SENS tables for every
+ * McCarthy-core/startup symbol with an existing two-column projection.
+ * The table is only a spelling adapter; evaluator identities stay LISP. */
+lisp_MEMBER: .asciz "MEMBER"
+lisp_REVERSE: .asciz "REVERSE"
+lisp_SUBST: .asciz "SUBST"
+lisp_LENGTH: .asciz "LENGTH"
+lisp_MAPLIST: .asciz "MAPLIST"
+lisp_SUBLIS: .asciz "SUBLIS"
+lisp_PAIR: .asciz "PAIR"
+lisp_SASSOC: .asciz "SASSOC"
+lisp_SEARCH: .asciz "SEARCH"
+ukr_nil: .asciz "ні"
+ukr_t: .asciz "так"
+ukr_quote: .asciz "як-є"
+ukr_atom: .asciz "атом?"
+ukr_cdr: .asciz "решта"
+ukr_car: .asciz "перше"
+ukr_eq: .asciz "тотожне?"
+ukr_cond: .asciz "за-умовою"
+ukr_cons: .asciz "сполучити"
+ukr_lambda: .asciz "функція"
+ukr_define: .asciz "визначити"
+ukr_not: .asciz "хибне?"
+ukr_null: .asciz "порожній?"
+ukr_list: .asciz "список"
+ukr_append: .asciz "приєднати"
+ukr_difference: .asciz "відняти"
+ukr_function: .asciz "функція-значення"
+ukr_go: .asciz "перейти"
+ukr_greaterp: .asciz "більше?"
+ukr_label: .asciz "мітка"
+ukr_lessp: .asciz "менше?"
+ukr_member: .asciz "значення-у-списку?"
+ukr_numberp: .asciz "число?"
+ukr_plus: .asciz "додати"
+ukr_prog: .asciz "програма"
+ukr_quotient: .asciz "частка"
+ukr_return: .asciz "повернути"
+ukr_reverse: .asciz "зворот"
+ukr_set: .asciz "встановити"
+ukr_setq: .asciz "встановити-ім'я"
+ukr_subst: .asciz "замінити"
+ukr_times: .asciz "помножити"
+ukr_zerop: .asciz "нуль?"
+ukr_add1: .asciz "додати-1"
+ukr_expt: .asciz "піднести-до-степеня"
+ukr_length: .asciz "довжина"
+ukr_maplist: .asciz "відобразити-залишки"
+ukr_max: .asciz "найбільше"
+ukr_min: .asciz "найменше"
+ukr_recip: .asciz "обернене"
+ukr_remainder: .asciz "остача"
+ukr_sub1: .asciz "відняти-1"
+ukr_sublis: .asciz "підставити-пари"
+ukr_and: .asciz "та"
+ukr_divide: .asciz "поділити"
+ukr_equal: .asciz "однакові?"
+ukr_get: .asciz "отримати-значення"
+ukr_logand: .asciz "побітове-і"
+ukr_logxor: .asciz "побітове-виключне-або"
+ukr_minusp: .asciz "від'ємне?"
+ukr_onep: .asciz "одиниця?"
+ukr_or: .asciz "або"
+ukr_pair: .asciz "пара"
+ukr_rplaca: .asciz "замінити-перше-пари-на-місці!"
+ukr_rplacd: .asciz "замінити-решту-пари-на-місці!"
+ukr_fixp: .asciz "значення-є-машинним-цілим-числом?"
+ukr_floatp: .asciz "значення-є-числом-із-рухомою-комою?"
+ukr_leftshift: .asciz "цілочисловий-зсув-вліво"
+ukr_logor: .asciz "логічне-побітове-або"
+ukr_remprop: .asciz "вилучити-властивість-на-місці!"
+ukr_sassoc: .asciz "пошук-асоціації"
+ukr_search: .asciz "знайти-початковий-індекс-підпослідовності"
 ukr_lisp_surface_pairs:
     .quad ukr_nil, sym_NIL
-    .quad ukr_true, sym_T
+    .quad ukr_t, sym_T
     .quad ukr_quote, sym_QUOTE
     .quad ukr_atom, sym_ATOM
     .quad ukr_cdr, sym_CDR
@@ -2633,6 +2689,53 @@ ukr_lisp_surface_pairs:
     .quad ukr_null, sym_NULL
     .quad ukr_list, sym_LIST
     .quad ukr_append, sym_APPEND
+    .quad ukr_difference, sym_DIFFERENCE
+    .quad ukr_function, sym_FUNCTION
+    .quad ukr_go, sym_GO
+    .quad ukr_greaterp, sym_GREATERP
+    .quad ukr_label, sym_LABEL
+    .quad ukr_lessp, sym_LESSP
+    .quad ukr_member, lisp_MEMBER
+    .quad ukr_numberp, sym_NUMBERP
+    .quad ukr_plus, sym_PLUS
+    .quad ukr_prog, sym_PROG
+    .quad ukr_quotient, sym_QUOTIENT
+    .quad ukr_return, sym_RETURN
+    .quad ukr_reverse, lisp_REVERSE
+    .quad ukr_set, sym_SET
+    .quad ukr_setq, sym_SETQ
+    .quad ukr_subst, lisp_SUBST
+    .quad ukr_times, sym_TIMES
+    .quad ukr_zerop, sym_ZEROP
+    .quad ukr_add1, sym_ADD1
+    .quad ukr_expt, sym_EXPT
+    .quad ukr_length, lisp_LENGTH
+    .quad ukr_maplist, lisp_MAPLIST
+    .quad ukr_max, sym_MAX
+    .quad ukr_min, sym_MIN
+    .quad ukr_recip, sym_RECIP
+    .quad ukr_remainder, sym_REMAINDER
+    .quad ukr_sub1, sym_SUB1
+    .quad ukr_sublis, lisp_SUBLIS
+    .quad ukr_and, sym_AND
+    .quad ukr_divide, sym_DIVIDE
+    .quad ukr_equal, sym_EQUAL
+    .quad ukr_get, sym_GET
+    .quad ukr_logand, sym_LOGAND
+    .quad ukr_logxor, sym_LOGXOR
+    .quad ukr_minusp, sym_MINUSP
+    .quad ukr_onep, sym_ONEP
+    .quad ukr_or, sym_OR
+    .quad ukr_pair, lisp_PAIR
+    .quad ukr_rplaca, sym_RPLACA
+    .quad ukr_rplacd, sym_RPLACD
+    .quad ukr_fixp, sym_FIXP
+    .quad ukr_floatp, sym_FLOATP
+    .quad ukr_leftshift, sym_LEFTSHIFT
+    .quad ukr_logor, sym_LOGOR
+    .quad ukr_remprop, sym_REMPROP
+    .quad ukr_sassoc, lisp_SASSOC
+    .quad ukr_search, lisp_SEARCH
     .quad 0, 0
 
 #ifndef _WIN32
