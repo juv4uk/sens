@@ -1,94 +1,119 @@
-# Профіль фізичного заліза owner
+# Профіль фізичного обладнання для ядра Маккарті
 
-Source repository: juv4uk/wsm-os
-Source file: docs/OWNER-HARDWARE-PROFILE.md
-Source SHA: cb0fa1af003b3a0a6ed61a94ce3ebb065a0fe32b
-Snapshot captured: 2026-09-22
+**Джерело:** `juv4uk/wsm-os/docs/OWNER-HARDWARE-PROFILE.md`  
+**SHA джерельного файла:** `cb0fa1af003b3a0a6ed61a94ce3ebb065a0fe32b`  
+**Первинний знімок:** 2026-08-29  
+**Остання зафіксована жива повторна перевірка:** 2026-09-02  
+**Призначення:** конкретизувати фізичну x86-64 платформу, для якої перевіряється машинний код Маккарті.
 
-Це локальний reference snapshot фізичної машини. Він потрібен, щоб реконструкція прямо називала своє реальне залізо, а не абстрактний x86-64.
+Це копія вибраних апаратних фактів із профілю `wsm-os`, а не результат нового опитування комп'ютера. Після 2026-09-02 стан обладнання тут не перевірявся. Якщо обладнання зміниться, цей знімок потрібно оновити з джерела або новим read-only опитуванням. Серійні номери, UUID та MAC-адреси не копіюються.
 
 ## Фізична платформа
 
-Motherboard: Gigabyte Technology Co., Ltd. H170-Gaming 3
-BIOS: American Megatrends F22e
-BIOS date: 2018-03-09
-Firmware: UEFI
-Host OS: Windows 11 Pro for Workstations, 64-bit, build 26200
+| Властивість | Зафіксоване значення | Походження |
+|---|---|---|
+| Материнська плата | Gigabyte Technology Co., Ltd. H170-Gaming 3 | Windows |
+| BIOS | American Megatrends F22e | Windows |
+| Дата BIOS | 2018-03-09 | Windows |
+| Тип прошивки | UEFI | Windows |
+| ОС фізичного хоста | Windows 11 Pro for Workstations, 64-bit, build 26200 | Windows |
+| Secure Boot | Невідомо: запит відхилено через межу привілеїв | UNKNOWN |
 
-## CPU
+## Процесор
 
-Model: Intel Core i5-6400 @ 2.70 GHz
-Microarchitecture: Skylake
-Family/model/stepping: family 6, model 94, stepping 3
-Topology: 1 socket, 4 cores, 4 logical CPUs, SMT not shown
-Endianness: little-endian
-Visible physical address width: 39-bit
-Visible virtual address width: 48-bit
-L1d: 4 × 32 KiB
-L1i: 4 × 32 KiB
-L2: 4 × 256 KiB
-L3: 6 MiB shared
+| Властивість | Зафіксоване значення |
+|---|---|
+| Модель | Intel Core i5-6400 @ 2.70 GHz |
+| Мікроархітектура | Skylake |
+| Family / model / stepping | 6 / 94 / 3 |
+| Топологія | 1 сокет, 4 ядра, 4 логічні процесори; SMT не показано |
+| Порядок байтів | little-endian |
+| Видима фізична адреса | 39 біт |
+| Видима віртуальна адреса | 48 біт |
+| L1 data | 4 × 32 KiB |
+| L1 instruction | 4 × 32 KiB |
+| L2 | 4 × 256 KiB |
+| L3 | 6 MiB спільного кешу |
 
-## ISA / CPU capability facts
+### Набір інструкцій
 
-Baseline:
-X86-BASE, X86-64, X87, MMX, SSE, SSE2, SSE3, SSSE3, SSE4.1, SSE4.2
+**Базовий набір:**
 
-Runtime-gated:
-AES-NI, PCLMULQDQ, AVX, F16C, FMA3, BMI1, BMI2, AVX2, RDRAND, RDSEED, ADX, XSAVE, CLFLUSHOPT
+`x86_64, X87, MMX, SSE, SSE2, SSE3, SSSE3, SSE4.1, SSE4.2`.
 
-Platform-gated:
-MPX, SGX
+**Розширення, які потребують перевірки можливостей під час виконання:**
 
-Explicitly unavailable:
-TSX, AVX-512, AMX
+`AES-NI, PCLMULQDQ, AVX, F16C, FMA3, BMI1, BMI2, AVX2, RDRAND, RDSEED, ADX, XSAVE, CLFLUSHOPT`.
 
-AVX and AVX2 require the runtime CPUID/OSXSAVE/XGETBV conditions documented by the upstream profile.
+**Платформно залежні:** MPX, SGX.  
+**Явно відсутні:** TSX, AVX-512, AMX.
 
-## Memory
+AVX та AVX2 не можна вважати доступними лише за назвою процесора: потрібна перевірка CPUID, OSXSAVE та стану XGETBV відповідно до системного середовища.
 
-Physical host: 16 GiB.
-DIMM 1: 8 GiB DDR4-2133, CT8G4DFS8213.C8FBD1.
-DIMM 2: 8 GiB DDR4-2133, TEAMGROUP-UD4-2133.
-Current WSL allocation: 7.7 GiB RAM.
-WSL swap: 2.0 GiB.
+Для базового шляху коректності ядра не вимагати AVX2, BMI1, BMI2 або інших необов'язкових розширень. Спеціалізований шлях дозволений лише за наявності перевірки можливостей і вимірювань на цільовому процесорі.
 
-## GPU
+## Оперативна пам'ять
 
-Intel HD Graphics 530.
-NVIDIA GeForce GTX 1050 Ti, 4096 MiB, CUDA capability 6.1 / sm_61.
+| Властивість | Зафіксоване значення |
+|---|---|
+| Фізична пам'ять хоста | 16 GiB |
+| Модуль 1 | 8 GiB DDR4-2133 |
+| Модуль 2 | 8 GiB DDR4-2133 |
+| Поточний ліміт RAM у WSL на момент знімка | 7.7 GiB |
+| Swap WSL на момент знімка | 2.0 GiB |
 
-GPU is not a prerequisite for the historical evaluator. The reconstruction target is CPU/x86-64.
+Фізичні 16 GiB — це пам'ять хоста. Значення 7.7 GiB і 2.0 GiB описують розподіл ресурсів WSL у момент спостереження, а не місткість фізичної RAM.
 
-## Storage
+## Графічні пристрої
 
-Kingston SNV2S1000G — NVMe SSD, 1 TB.
-Samsung SSD 850 EVO — SATA SSD, 120 GB.
-Samsung HD321KJ — SATA HDD, 320 GB.
+- Intel HD Graphics 530.
+- NVIDIA GeForce GTX 1050 Ti, 4096 MiB, CUDA capability 6.1 (`sm_61`).
 
-mccarthy-eval must never select, partition, format or write a physical disk automatically.
+GPU не є передумовою для історичного обчислювача Маккарті. Його ціль — CPU/x86-64; переносити обчислення двох контрольних трас на GPU не потрібно.
 
-## Network
+## Накопичувачі
 
-Killer E2200 Gigabit Ethernet.
-Tailscale virtual adapter.
+| Пристрій | Тип | Місткість |
+|---|---|---:|
+| Kingston SNV2S1000G | NVMe SSD | 1 TB |
+| Samsung SSD 850 EVO | SATA SSD | 120 GB |
+| Samsung HD321KJ | SATA HDD | 320 GB |
 
-Network is outside the historical evaluator core.
+Звичайний шлях збирання або виконання ядра не повинен автоматично вибирати, розбивати, форматувати чи записувати фізичний накопичувач.
 
-## Development environment
+## Мережа
 
-WSL2 kernel: 6.18.33.2-microsoft-standard-WSL2
-Distribution: Ubuntu 24.04.4 LTS
-WSL CPUs: 4 online
-Rust: 1.98.0
-Installed Rust targets: x86_64-unknown-linux-gnu, x86_64-pc-windows-gnu, wasm32-unknown-unknown
-Guix: available
-Bare-metal tooling and qemu-system-x86_64 are available through the current Guix setup.
+- Killer E2200 Gigabit Ethernet Controller.
+- Tailscale Tunnel — віртуальний мережевий адаптер.
 
-## Reconstruction target
+Мережеві пристрої не належать до обчислювальної цілі історичного evaluator.
 
-Primary correctness target:
+## Межа фізичного хоста та середовища розробки
 
-Intel Core i5-6400 / Skylake / x86-64 / 64-bit / little-endian.
+Дані WSL2 не можна підміняти характеристиками фізичного обладнання. У зафіксованому середовищі були видимі 4 CPU та ліміт RAM 7.7 GiB; WSL2 також показував віртуалізовані PCI-пристрої замість прямих фізичних PCI ID Intel/NVIDIA.
 
-Correctness path should prefer scalar x86-64 and must not require AVX2/BMI2 or other optional extensions.
+Отже:
+
+- тест у WSL підтверджує роботу в цьому віртуалізованому середовищі, але сам по собі не є фізичним тестом на хості;
+- не оголошувати бенчмарк на i5-6400 виконаним без фактичного запуску на фізичній машині;
+- не робити висновків про доступність фізичних GPU/NIC через PCI на підставі лише WSL.
+
+## Ціль для машинного коду Маккарті
+
+**Основна апаратна ціль:** Intel Core i5-6400, Skylake, x86-64, 64-бітна адресація, little-endian.
+
+Практичні правила перевірки:
+
+1. Спочатку забезпечувати коректність на базовому скалярному x86-64.
+2. Не робити AVX2/BMI1/BMI2 обов'язковими для виконання.
+3. Не додавати паралелізм або GPU-шлях без виміряної користі для фактичного навантаження.
+4. Відокремлювати час запуску процесу та системного друку від часу самого обчислення.
+5. Вказувати, де саме виконано перевірку: фізичний хост чи WSL2.
+
+## Походження та межі достовірності
+
+Профіль джерела містить первинний знімок від 2026-08-29 та живу повторну перевірку від 2026-09-02. Під час повторної перевірки характеристики материнської плати, BIOS, CPU, RAM, GPU, накопичувачів, мережі та версії ОС збіглися з початковим знімком. Secure Boot залишився UNKNOWN через відмову в доступі.
+
+Цей документ зберігає зафіксовані факти й обмеження їхнього походження. Він не є телеметрією в реальному часі й не доводить, що фізичне обладнання або ліміти середовища залишилися незмінними після дати останньої перевірки.
+
+[Джерельний профіль у juv4uk/wsm-os](https://github.com/juv4uk/wsm-os/blob/main/docs/OWNER-HARDWARE-PROFILE.md)
