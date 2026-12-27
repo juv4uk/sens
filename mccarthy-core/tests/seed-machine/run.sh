@@ -24,7 +24,7 @@ cp "$ROOT/mccarthy-eval.s" "$TMP/mccarthy-eval.S"
 printf '(A . B)\n(A . A)\n' > "$TMP/expected"
 "$TMP/abi-probe" > "$TMP/actual"
 diff -u "$TMP/expected" "$TMP/actual"
-echo "УСПІХ: точка входу зберігає rbx, r12, r13 та r14"
+echo "УСПІХ: точка входу зберігає rbp, rbx та r12–r15"
 
 echo "=== Переповнення купи: контрольована відмова ==="
 "$CC" -DMCCARTHY_TEST_HEAP_LIMIT \
