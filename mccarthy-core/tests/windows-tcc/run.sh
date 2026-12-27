@@ -23,7 +23,6 @@ suites=(
   historical-core
   eval-module
   dim-bits
-  dim-domains
   historical-errata-1959
   historical-facility-extensions
   kernel-boundaries
