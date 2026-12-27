@@ -1,0 +1,43 @@
+name: D12 ratio representation benchmark
+
+on:
+  push:
+    branches:
+      - bench/d12-ratio-representations
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  d12-ratio-benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Verify exact benchmark checkout
+        run: |
+          set -euo pipefail
+          echo "BENCHMARK_SHA=$(git rev-parse HEAD)"
+          test -s crates/sens/examples/d12_ratio_representations_bench.rs
+      - name: Format Rust benchmark source
+        run: rustfmt --edition 2021 crates/sens/examples/d12_ratio_representations_bench.rs
+      - uses: ./.github/actions/install-zig
+      - name: Run production Rust SENS Core and SENS evaluator benchmark
+        run: |
+          set -euo pipefail
+          cargo run --locked --release -p sens --example d12_ratio_representations_bench \
+            | tee "$RUNNER_TEMP/d12-ratio-rust-sens-results.txt"
+      - name: Preserve raw Rust/SENS benchmark output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: d12-ratio-rust-sens-${{ github.run_id }}
+          path: ${{ runner.temp }}/d12-ratio-rust-sens-results.txt
+          if-no-files-found: warn
+          retention-days: 30
