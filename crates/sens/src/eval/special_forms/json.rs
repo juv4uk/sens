@@ -89,10 +89,10 @@ impl<'a> JsonParser<'a> {
         }
     }
 
-    /// Зарахувати `n` cons-комірок і відмовити, якщо бюджет вичерпано.
+    /// Зарезервувати `n` cons-комірок у бюджеті цього розбору.
     ///
-    /// Викликається перед кожним побудуванням пари: і в масиві, і в об'єкті
-    /// (де на один елемент припадає ДВІ комірки — ключ і значення).
+    /// Викликається ДО читання наступного елемента масиву або пари об'єкта,
+    /// щоб тимчасовий Vec також не міг рости понад дозволений бюджет.
     fn charge_pairs(&mut self, n: usize) -> Result<(), String> {
         self.pairs = self.pairs.saturating_add(n);
         if self.pairs > MAX_JSON_PAIRS {
@@ -345,7 +345,7 @@ mod budget_tests {
         let error = parse_json(&huge).expect_err("перевищення бюджету мусить бути помилкою");
         assert!(
             error.contains("cons-cell budget"),
-            "очікували згадку бюджету, отримали: {error}"
+            "бюджет має спрацювати раніше за помилку наступного токена: {error}"
         );
     }
 
@@ -360,7 +360,10 @@ mod budget_tests {
         fields.push_str(",x");
         let huge = format!("{{{fields}}}");
         let error = parse_json(&huge).expect_err("перевищення бюджету мусить бути помилкою");
-        assert!(error.contains("cons-cell budget"), "отримали: {error}");
+        assert!(
+            error.contains("cons-cell budget"),
+            "бюджет має спрацювати раніше за помилку ключа: {error}"
+        );
     }
 
     #[test]
