@@ -31,16 +31,8 @@ heap_ptr:
     .text
     .globl main
 
-/* ---- symbol table (tagged immediates: (id << 1) | 1) ---- */
-.equ NIL_SYM,    1     /* id 0 */
-.equ A_SYM,      3     /* id 1 */
-.equ B_SYM,      5     /* id 2 */
-.equ QUOTE_SYM,  7     /* id 3 */
-.equ CONS_SYM,   9     /* id 4 */
-.equ CAR_SYM,    11    /* id 5 */
-.equ CDR_SYM,    13    /* id 6 */
-.equ LAMBDA_SYM, 15    /* id 7 */
-.equ X_SYM,      17    /* id 8 */
+/* ---- symbol table: tagged immediates (id << 1) | 1 ---- */
+/* NIL=1, A=3, B=5, QUOTE=7, CONS=9, CAR=11, CDR=13, LAMBDA=15, X=17. */
 
 /* ---------------------------------------------------------------
  * cons(rdi=car_val, rsi=cdr_val) -> rax = tagged pointer
@@ -113,7 +105,7 @@ caddar:                         /* car(cdr(cdr(car(rdi)))) */
  * --------------------------------------------------------------- */
 assoc:
 .assoc_loop:
-    cmp     $NIL_SYM, %rsi
+    cmp     $1, %rsi
     je      .assoc_nil
     mov     (%rsi), %rdx        /* pair = car(alist) */
     mov     (%rdx), %rcx        /* key  = car(pair)  */
@@ -125,7 +117,7 @@ assoc:
     mov     8(%rdx), %rax       /* cdr(pair) */
     ret
 .assoc_nil:
-    mov     $NIL_SYM, %rax
+    mov     $1, %rax
     ret
 
 /* ---------------------------------------------------------------
@@ -137,7 +129,7 @@ pair:
     push    %rbx
     mov     %rdi, %r12
     mov     %rsi, %r13
-    cmp     $NIL_SYM, %r12
+    cmp     $1, %r12
     je      .pair_nil
     mov     %r12, %rdi
     call    car
@@ -162,7 +154,7 @@ pair:
     call    cons
     jmp     .pair_done
 .pair_nil:
-    mov     $NIL_SYM, %rax
+    mov     $1, %rax
 .pair_done:
     pop     %rbx
     pop     %r13
@@ -177,7 +169,7 @@ append:
     push    %r13
     mov     %rdi, %r12
     mov     %rsi, %r13
-    cmp     $NIL_SYM, %r12
+    cmp     $1, %r12
     je      .append_base
     mov     %r12, %rdi
     call    car
@@ -206,7 +198,7 @@ evlis:
     push    %r13
     mov     %rdi, %r12
     mov     %rsi, %r13
-    cmp     $NIL_SYM, %r12
+    cmp     $1, %r12
     je      .evlis_base
     mov     %r12, %rdi
     call    car
@@ -224,7 +216,7 @@ evlis:
     call    cons
     jmp     .evlis_done
 .evlis_base:
-    mov     $NIL_SYM, %rax
+    mov     $1, %rax
 .evlis_done:
     pop     %r13
     pop     %r12
@@ -258,14 +250,14 @@ eval:
     test    %rax, %rax
     jz      .head_not_atom
 
-    cmp     $QUOTE_SYM, %r14
+    cmp     $7, %r14
     jne     .try_car
     mov     %r12, %rdi
     call    cadr
     jmp     .eval_done
 
 .try_car:
-    cmp     $CAR_SYM, %r14
+    cmp     $11, %r14
     jne     .try_cdr
     mov     %r12, %rdi
     call    cadr
@@ -277,7 +269,7 @@ eval:
     jmp     .eval_done
 
 .try_cdr:
-    cmp     $CDR_SYM, %r14
+    cmp     $13, %r14
     jne     .try_cons
     mov     %r12, %rdi
     call    cadr
@@ -289,7 +281,7 @@ eval:
     jmp     .eval_done
 
 .try_cons:
-    cmp     $CONS_SYM, %r14
+    cmp     $9, %r14
     jne     .eval_done          /* T-> plain-call fallback: neither trace needs it */
     mov     %r12, %rdi
     call    cadr
@@ -310,7 +302,7 @@ eval:
 .head_not_atom:
     mov     %r12, %rdi
     call    caar
-    cmp     $LAMBDA_SYM, %rax
+    cmp     $15, %rax
     jne     .eval_done          /* LABEL not exercised by either trace */
 
     mov     %r12, %rdi
@@ -344,9 +336,9 @@ eval:
  * print_sym(rdi=tagged symbol) -> al = ASCII char
  * --------------------------------------------------------------- */
 print_sym:
-    cmp     $A_SYM, %rdi
+    cmp     $3, %rdi
     je      .is_a
-    cmp     $B_SYM, %rdi
+    cmp     $5, %rdi
     je      .is_b
     mov     $'?', %al
     ret
@@ -390,82 +382,82 @@ main:
     mov     %rax, heap_ptr(%rip)
 
     /* ---- Trace 1: e1 = (CONS (QUOTE A) (QUOTE B)) ---- */
-    mov     $A_SYM, %rdi
-    mov     $NIL_SYM, %rsi
+    mov     $3, %rdi
+    mov     $1, %rsi
     call    cons                 /* (A) */
-    mov     $QUOTE_SYM, %rdi
+    mov     $7, %rdi
     mov     %rax, %rsi
     call    cons                 /* qA = (QUOTE A) */
     mov     %rax, %r12           /* r12 = qA */
 
-    mov     $B_SYM, %rdi
-    mov     $NIL_SYM, %rsi
+    mov     $5, %rdi
+    mov     $1, %rsi
     call    cons                 /* (B) */
-    mov     $QUOTE_SYM, %rdi
+    mov     $7, %rdi
     mov     %rax, %rsi
     call    cons                 /* qB = (QUOTE B) */
     mov     %rax, %r13           /* r13 = qB */
 
     mov     %r13, %rdi
-    mov     $NIL_SYM, %rsi
+    mov     $1, %rsi
     call    cons                 /* (qB) */
     mov     %r12, %rdi
     mov     %rax, %rsi
     call    cons                 /* (qA qB) */
-    mov     $CONS_SYM, %rdi
+    mov     $9, %rdi
     mov     %rax, %rsi
     call    cons                 /* e1 = (CONS qA qB) */
 
     mov     %rax, %rdi
-    mov     $NIL_SYM, %rsi
+    mov     $1, %rsi
     call    eval                 /* result1 = eval[e1;NIL] */
     mov     %rax, %rdi
     call    print_pair           /* prints "(A . B)" */
 
     /* ---- Trace 2: e2 = ((LAMBDA (X) (CONS X X)) (QUOTE A)) ---- */
-    mov     $X_SYM, %rdi
-    mov     $NIL_SYM, %rsi
+    mov     $17, %rdi
+    mov     $1, %rsi
     call    cons                 /* params = (X) */
     mov     %rax, %r12
 
-    mov     $X_SYM, %rdi
-    mov     $NIL_SYM, %rsi
+    mov     $17, %rdi
+    mov     $1, %rsi
     call    cons                 /* (X) */
-    mov     $X_SYM, %rdi
+    mov     $17, %rdi
     mov     %rax, %rsi
     call    cons                 /* (X X) */
-    mov     $CONS_SYM, %rdi
+    mov     $9, %rdi
     mov     %rax, %rsi
     call    cons                 /* body = (CONS X X) */
     mov     %rax, %r13
 
     mov     %r13, %rdi
-    mov     $NIL_SYM, %rsi
+    mov     $1, %rsi
     call    cons                 /* (body) */
     mov     %r12, %rdi
     mov     %rax, %rsi
     call    cons                 /* (params body) */
-    mov     $LAMBDA_SYM, %rdi
+    mov     $15, %rdi
     mov     %rax, %rsi
     call    cons                 /* lambda_expr = (LAMBDA params body) */
     mov     %rax, %r14
 
-    mov     $A_SYM, %rdi
-    mov     $NIL_SYM, %rsi
+    mov     $3, %rdi
+    mov     $1, %rsi
     call    cons                 /* (A) */
-    mov     $QUOTE_SYM, %rdi
+    mov     $7, %rdi
     mov     %rax, %rsi
     call    cons                 /* arg1 = (QUOTE A) */
 
     mov     %rax, %rdi
-    mov     $NIL_SYM, %rsi
+    mov     $1, %rsi
     call    cons                 /* (arg1) */
     mov     %r14, %rdi
     mov     %rax, %rsi
     call    cons                 /* e2 = (lambda_expr arg1) */
 
     mov     %rax, %rdi
-    mov     $NIL_SYM, %rsi
+    mov     $1, %rsi
     call    eval                 /* result2 = eval[e2;NIL] */
     mov     %rax, %rdi
     call    print_pair           /* prints "(A . A)" */
