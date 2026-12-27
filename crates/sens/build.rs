@@ -137,6 +137,26 @@ fn add_entry(
     out.push_str(&format!("    Entry {{ source: ProjectionSource::{source}, domain: {domain}, bits: {}, column: {}, value: ProjectionValue::{kind}({}) }},\n", rust_str(bits), rust_str(column), rust_str(text)));
 }
 
+fn validate_definition_cell(field: &Expr, label: &str, bits: &str) {
+    let Expr::List(pair) = field else {
+        panic!("{label}: malformed definition cell at {bits}");
+    };
+    assert_eq!(pair.len(), 2, "{label}: definition cell must have one value at {bits}");
+    assert_eq!(symbol(&pair[0], label), "definition", "{label}: unexpected metadata cell at {bits}");
+    let Expr::List(body) = &pair[1] else {
+        panic!("{label}: definition must be a typed body at {bits}");
+    };
+    assert_eq!(body.len(), 2, "{label}: body cell must contain one form at {bits}");
+    assert_eq!(symbol(&body[0], label), "body", "{label}: unsupported definition kind at {bits}");
+    let Expr::List(form) = &body[1] else {
+        panic!("{label}: function body must be a SENS form at {bits}");
+    };
+    assert!(form.len() >= 3, "{label}: incomplete function definition at {bits}");
+    assert_eq!(symbol(&form[0], label), "визначити", "{label}: row body is not a function definition at {bits}");
+    let name = symbol(&form[1], label);
+    assert!(!name.is_empty(), "{label}: empty function name at {bits}");
+}
+
 fn domain_tables(root: &Path, compiler: &std::ffi::OsStr, out: &mut String) {
     let transferred = Command::new(compiler)
         .current_dir(root)
@@ -177,10 +197,9 @@ fn domain_tables(root: &Path, compiler: &std::ffi::OsStr, out: &mut String) {
             let Expr::List(fields) = row else {
                 panic!("{relative}: malformed row {row:?}")
             };
-            assert_eq!(
-                fields.len(),
-                7,
-                "{relative}: row must contain bits and six projections"
+            assert!(
+                fields.len() == 7 || fields.len() == 8,
+                "{relative}: row must contain bits, six projections and at most one definition"
             );
             let bits = symbol(&fields[0], &relative);
             assert_eq!(
@@ -197,7 +216,7 @@ fn domain_tables(root: &Path, compiler: &std::ffi::OsStr, out: &mut String) {
                 "{relative}: duplicate coordinate {bits}"
             );
             let mut columns = HashSet::new();
-            for field in &fields[1..] {
+            for field in &fields[1..7] {
                 let Expr::List(pair) = field else {
                     panic!("{relative}: malformed projection {field:?}")
                 };
@@ -226,6 +245,9 @@ fn domain_tables(root: &Path, compiler: &std::ffi::OsStr, out: &mut String) {
                 6,
                 "{relative}: a row must include all six projections"
             );
+            if let Some(definition) = fields.get(7) {
+                validate_definition_cell(definition, &relative, bits);
+            }
             count += 1;
         }
         let expected = 1usize << domain;
