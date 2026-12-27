@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Перевірка ABI та меж купи автономного насіння Маккарті засобами TinyCC.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+CC="${CC:-tcc}"
+case "$(basename "$CC")" in
+  tcc|tcc.exe) ;;
+  *) echo "ПОМИЛКА: набір потребує TinyCC; отримано CC=$CC" >&2; exit 2 ;;
+esac
+command -v "$CC" >/dev/null 2>&1 || {
+  echo "ПОМИЛКА: TinyCC не знайдено: $CC" >&2
+  exit 2
+}
+
+TMP="$(mktemp -d)"
+trap 'rm -rf -- "$TMP"' EXIT
+
+echo "=== ABI насіння: збереження callee-saved регістрів ==="
+"$CC" -c -Dmain=mccarthy_program_main \
+  "$ROOT/mccarthy-eval.s" -o "$TMP/eval.o"
+"$CC" "$ROOT/tests/seed-machine/abi-probe.S" "$TMP/eval.o" -o "$TMP/abi-probe"
+printf '(A . B)\\n(A . A)\\n' > "$TMP/expected"
+"$TMP/abi-probe" > "$TMP/actual"
+diff -u "$TMP/expected" "$TMP/actual"
+echo "УСПІХ: точка входу зберігає rbx, r12, r13 та r14"
+
+echo "=== Переповнення купи: контрольована відмова ==="
+"$CC" -DMCCARTHY_TEST_HEAP_LIMIT \
+  "$ROOT/mccarthy-eval.s" -o "$TMP/heap-limit"
+set +e
+"$TMP/heap-limit" > "$TMP/oom-output"
+status=$?
+set -e
+if [[ "$status" -ne 70 ]]; then
+  echo "ПОМИЛКА: очікувався код 70 при вичерпанні купи, отримано $status" >&2
+  exit 1
+fi
+printf 'ПОМИЛКА: купу Маккарті вичерпано або її покажчик пошкоджено\\n' > "$TMP/oom-expected"
+diff -u "$TMP/oom-expected" "$TMP/oom-output"
+echo "УСПІХ: 4097-ме виділення завершується контрольованою помилкою"
