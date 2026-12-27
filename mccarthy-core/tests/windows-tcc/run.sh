@@ -30,6 +30,7 @@ suites=(
   d9-selectors
   domain-ladder-lazy
   historical-core
+  dim-4-projection
   historical-errata-1959
   historical-facility-extensions
   kernel-boundaries

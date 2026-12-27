@@ -40,6 +40,12 @@ Symbolic Expressions and Their Computation by Machine, Part I») у
 `docs/correspondence/mccarthy-1960-eval-apply-walkthrough-2026-08-28.md`
 (покроковий розбір із двома повними трасуваннями виконання).
 
+## Lisp-проєкція D4 (McCarthy 1960)
+
+Файл `dim-4.lisp` лежить безпосередньо в `mccarthy-core/` поруч із ядром. Це звичайна Lisp-програма з вісьмома окремими визначеннями: APPLY, APPQ, EVAL, EVCON, EVLIS, ASSOC, PAIR та APPEND. Координати D4 наведені в коментарі на початку файла.
+
+Це саме Lisp-проєкція, а не SENS-таблиця завантажувача: таблиці виконуваних доменів залишаються в `domains/`. Для перевірки проєкції запускається її окремий тест `tests/dim-4-projection/run.sh`.
+
 ## Що реалізовано
 
 Представлення: тегований 64-бітний word. `bit0==1` → immediate symbol
