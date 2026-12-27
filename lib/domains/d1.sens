@@ -1,29 +1,58 @@
-; Канонічна SENS-таблиця другого формату для D1.
-; Кожний рядок містить явні kind/definition/law/dependencies/admission.
-; absent є явним маркером відсутньої людської проєкції.
+; Міграційний SENS-readable пілот Domain Table 2 для д1.
+; Не є повним Language Image: root digest та proof/dependency closure не встановлені.
+; Усі 13 обов'язкових полів Contract 13 присутні; невідоме лишається NOT_VERIFIED.
 
 (визначити таблиця-д1-2
   (як-є
     (domain-table-2
       (schema "sens.domain-table/2")
-      (identity d1 1)
+      (identity д1 1)
       (coverage complete)
       (entries
         (entry
-          (identity d1 1 "0")
+          (identity д1 1 "0")
           (surfaces (ук ні) (укр ні) (san na) (en no) (LISP NIL) (sym absent))
+          (role literal)
           (kind constant)
+          (signature not-applicable)
           (definition (constant ні))
-          (law not-applicable)
-          (proof not-applicable)
-          (dependencies ())
-          (admission not-applicable))
+          (law (owner-ratified #1699))
+          (proof NOT_VERIFIED)
+          (exact-dependencies ())
+          (independent-states
+            ((resident yes)
+             (callable not-applicable)
+             (implemented not-applicable)
+             (executable not-applicable)
+             (admitted yes)))
+          (capabilities ())
+          (resource-bounds not-applicable)
+          (provenance
+            ((classification migration-candidate)
+             (source-path "lib/domains/d1.lisp")
+             (source-blob-sha1 "8aa66a03b5149fb82215f300fe919cb4cc01d3bb")
+             (owner-issue #1699))))
         (entry
-          (identity d1 1 "1")
+          (identity д1 1 "1")
           (surfaces (ук так) (укр так) (san ām) (en yes) (LISP T) (sym absent))
+          (role literal)
           (kind constant)
+          (signature not-applicable)
           (definition (constant так))
-          (law not-applicable)
-          (proof not-applicable)
-          (dependencies ())
-          (admission not-applicable))))))
+          (law (owner-ratified #1699))
+          (proof NOT_VERIFIED)
+          (exact-dependencies ())
+          (independent-states
+            ((resident yes)
+             (callable not-applicable)
+             (implemented not-applicable)
+             (executable not-applicable)
+             (admitted yes)))
+          (capabilities ())
+          (resource-bounds not-applicable)
+          (provenance
+            ((classification migration-candidate)
+             (source-path "lib/domains/d1.lisp")
+             (source-blob-sha1 "8aa66a03b5149fb82215f300fe919cb4cc01d3bb")
+             (owner-issue #1699))))
+      ))))

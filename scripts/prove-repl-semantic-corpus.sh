@@ -164,10 +164,9 @@ run_case tail-state-recursion-negative НІ tests/semantic/d6-scan-tail-state-mu
 run_case d10-selector-positive ТАК tests/semantic/d10-selector-composition-law.lisp
 run_case d10-selector-negative НІ tests/semantic/d10-selector-composition-mutant.lisp
 
-# Domain Table 2: the existing SENS REPL reads complete D1-D3 tables as data.
-# Positive checks exact keys, complete width, same-row D1 constants and
-# NOT_VERIFIED D3 primitives; negative mutants check missing definition,
-# duplicate coordinate and ambiguous surface rejection.
+# Domain Table 2 migration slice: all 13 Contract 13 row fields are explicit.
+# D1/D2 owner-law refs are named; D3 primitive callability/dependencies remain NOT_VERIFIED.
+# Negative witnesses reject missing definition/signature/states, duplicate keys and ambiguous surfaces.
 run_case domain-table-2-d1-d3-positive ТАК tests/semantic/domain-table-2-d1-d3-law.lisp lib/domains/d1.sens lib/domains/d2.sens lib/domains/d3.sens
 run_case domain-table-2-d1-d3-negative НІ tests/semantic/domain-table-2-d1-d3-mutant.lisp lib/domains/d1.sens lib/domains/d2.sens lib/domains/d3.sens
 
