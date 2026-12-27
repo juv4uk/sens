@@ -1,3 +1,0 @@
-wsm_entry:
-call .Lfn_0
-.Lfn_0:
