@@ -12,13 +12,17 @@
 | `dim-1.lisp` | Виконуваний свідок точного DIM1-слова через `BITS`; не є канонічною таблицею D1. |
 | `dim-2.lisp` | Виконуваний свідок точних DIM2-слів через `BITS`; не є канонічною таблицею D2. |
 | `dim-3.lisp` | Виконуваний свідок точних DIM3-слів і примітивів ядра; не є канонічною таблицею D3. |
-| `mccarthy-eval.s` | Автономна мінімальна машинна реалізація `eval` Маккарті 1960 року з двома контрольними трасами та власною точкою входу. Не входить до повного ядра. Змінювати лише в межах прямого дозволу власника. |
+| `mccarthy-eval.s` | Автономне машинне насіння `eval` Маккарті 1960 року з перевіреним System V ABI, обмеженою купою та двома контрольними трасами. Не входить до повного ядра. |
 | `mccarthy-symbols.inc` | Спільні числові ідентичності звичайних Lisp-символів для повного ядра. |
 | `startup.lisp` | Автоматично підключувані визначення бібліотечних функцій, зокрема `BITS`. |
 | `docs/references/hardware/OWNER-HARDWARE-PROFILE.md` | Зафіксований профіль фізичного обладнання власника: CPU, кеші, ISA, RAM, GPU та межі WSL; містить походження й дату останньої живої перевірки. |
 | `linux/build.sh` | Збірка Linux-ядра через TinyCC. |
-| `windows/build-tcc.sh` | Збірка Windows-ядра через TinyCC, Win64 ABI-перехідники та платформну прокладку. |
-| `build.sh` | Окрема збірка автономного прикладу `mccarthy-eval.s`. |
+| `windows/build-tcc.sh` | Збірка повного Windows-ядра через TinyCC, Win64 ABI-перехідники та платформну прокладку. |
+| `windows/build-seed-tcc.sh` | Окрема збірка автономного насіння `mccarthy-eval.s` у нативний Windows x64 `.exe`. |
+| `windows/seed-thunks.S` | Перехідники між System V ABI насіння та Win64 ABI зовнішніх викликів. |
+| `windows/seed-shim.c` | Мінімальна Win64 точка входу, UTF-8-консоль і CRT-вивід; без Lisp-семантики. |
+| `build.sh` | Збірка автономного насіння `mccarthy-eval.s` через TinyCC. |
+| `tests/seed-machine/` | ABI-проба, динамічна перевірка вирівнювання стека, межі купи та Windows x64 запуску насіння. |
 | `build-kernel.sh` | Збірка й запуск повного ядра. |
 | `README.md` | Опис можливостей, збірки та перевірок. |
 | `AGENTS.md` | Обов'язкові правила внесення змін. |
@@ -44,6 +48,7 @@
 - **Історичний обчислювач:** `tests/historical-core/`, `tests/historical-errata-1959/`, `tests/historical-facility-extensions/`, `tests/historical-reclamation/`.
 - **Функції LISP 1.5:** `tests/lisp15-library-primitives/`, `tests/lisp15-library-functions/`, `tests/appendix-b-funarg/`, `tests/appendix-b-prog/`, `tests/appendix-b-proplists/`.
 - **Можливості runtime:** `tests/array-feature/`, `tests/kernel-boundaries/`, `tests/eval-module/`.
+- **Машинне насіння:** `tests/seed-machine/` перевіряє угоду виклику, вирівнювання стека, вичерпання купи та окремий Windows x64 виконуваний файл.
 - **Окремі свідки:** `tests/cml-bridge/`.
 
 `tests/tcc/run.sh` збирає повне ядро двічі, перевіряє детермінізм і запускає сумісні набори. `tests/windows-tcc/run.sh` запускає підтримувані набори на готовому Windows-виконуваному файлі. `tests/closeout/run.sh` — окрема перевірка для фізичної машини; не оголошуй її виконаною на CI.
