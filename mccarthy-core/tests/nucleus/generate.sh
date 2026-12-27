@@ -35,8 +35,29 @@ split_forms "$tmp/all" > "$tmp/forms"
 
 calls="$(grep -c '^(' "$here/cases.lisp")"
 helpers="$(grep -c '^(' "$here/prelude.lisp")"
-tail -n "$calls" "$tmp/forms" > "$here/cases"
-tail -n "$((calls + helpers))" "$tmp/forms" | head -n "$helpers" | awk 'NR > 1 { printf " 00 " } { printf "%s", $0 } END { print "" }' > "$here/prelude"
+# Вибираємо рядки одним проходом: без tail | head, що обривав потік під pipefail.
+awk -v calls="$calls" '
+    { rows[NR] = $0 }
+    END {
+        first = NR - calls + 1
+        if (first < 1) exit 1
+        for (i = first; i <= NR; i++) print rows[i]
+    }
+' "$tmp/forms" > "$here/cases"
+
+awk -v calls="$calls" -v helpers="$helpers" '
+    { rows[NR] = $0 }
+    END {
+        first = NR - calls - helpers + 1
+        last = first + helpers - 1
+        if (first < 1) exit 1
+        for (i = first; i <= last; i++) {
+            if (i > first) printf " 00 "
+            printf "%s", rows[i]
+        }
+        print ""
+    }
+' "$tmp/forms" > "$here/prelude"
 
 : > "$here/cases.expected"
 while IFS= read -r call <&3; do

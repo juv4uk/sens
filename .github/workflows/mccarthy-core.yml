@@ -9,7 +9,10 @@ on:
       - "lib/domains/d10.lisp"
       - "lib/compiler-nucleus*"
       - "lib/compiler-wasm*"
-      - ".github/workflows/mccarthy-core.yml"
+      - "!mccarthy-core/tests/nucleus/cases.lisp"
+      - "!mccarthy-core/tests/nucleus/prelude.lisp"
+      - "!mccarthy-core/tests/nucleus/generate.sh"
+      - "!lib/compiler-nucleus.lisp"
   pull_request:
     paths:
       - "mccarthy-core/**"
@@ -17,6 +20,10 @@ on:
       - "lib/domains/d10.lisp"
       - "lib/compiler-nucleus*"
       - "lib/compiler-wasm*"
+      - "!mccarthy-core/tests/nucleus/cases.lisp"
+      - "!mccarthy-core/tests/nucleus/prelude.lisp"
+      - "!mccarthy-core/tests/nucleus/generate.sh"
+      - "!lib/compiler-nucleus.lisp"
       - ".github/workflows/mccarthy-core.yml"
   workflow_dispatch:
 

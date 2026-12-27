@@ -16,6 +16,7 @@ on:
     branches: [main]
     paths:
       - "**.lisp"
+      - "mccarthy-core/tests/nucleus/generate.sh"
       - "!tasks.lisp" # repository coordination data, not a program to mint
       # Contract 13 proposal is inert S-expression metadata, not a source program.
       # It must be read as language data, not minted through the legacy T5M path.
@@ -74,7 +75,8 @@ jobs:
           if [[ -z "$before" ]] || git diff --quiet "$before" "$GITHUB_SHA" -- \
               lib/compiler-nucleus.lisp \
               mccarthy-core/tests/nucleus/cases.lisp \
-              mccarthy-core/tests/nucleus/prelude.lisp; then
+              mccarthy-core/tests/nucleus/prelude.lisp \
+              mccarthy-core/tests/nucleus/generate.sh; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "NUCLEUS_CORPUS_UNCHANGED"
             exit 0
