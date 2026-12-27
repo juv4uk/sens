@@ -36,7 +36,7 @@ if ! cmp -s "$TMP/large-dim.expected" "$TMP/large-dim.actual"; then
   exit 1
 fi
 
-/* No extension: this file takes the D3/T5M reader path. */
+# No extension: this file takes the D3/T5M reader path.
 printf '%s' "$large_word" > "$TMP/dim58691"
 printf '%s\n' "$large_word" > "$TMP/dim58691.expected"
 (cd "$ROOT" && timeout 15 "$kernel" "$TMP/dim58691") > "$TMP/dim58691.actual"

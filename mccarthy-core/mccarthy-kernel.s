@@ -4475,6 +4475,12 @@ d3_form:
     jb      stack_exhausted
     cmp     $D2_OPEN, %rdi
     je      .d3_f_list
+    cmp     $D2_PAD, %rdi
+    je      .d3_f_bad
+    cmp     $D2_CLOSE, %rdi
+    je      .d3_f_bad
+    cmp     $D2_DOT, %rdi
+    je      .d3_f_bad
     test    %rdi, %rdi
     jz      .d3_f_bad
     mov     %rdi, %rax
