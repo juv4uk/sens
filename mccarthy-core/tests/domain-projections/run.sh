@@ -27,7 +27,7 @@ for domain in d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11; do
   for table in "$surface" "$CORE/domains/$domain.lisp"; do
   [[ -f "$table" ]] || continue
   while IFS= read -r line; do
-    [[ "$line" =~ ^[[:space:]]*(\;[[:space:]]*)?\([01]+[[:space:]]+\(ук[[:space:]]+(\(\)|[^()]*)\)[[:space:]]+\(укр[[:space:]]+(\(\)|[^()]*)\)[[:space:]]+\(san[[:space:]]+(\(\)|[^()]*)\)[[:space:]]+\(en[[:space:]]+(\(\)|[^()]*)\) ]] || continue
+    [[ "$line" =~ ^[[:space:]]*(;[[:space:]]*)?\([01]+[[:space:]]+\(ук[[:space:]]+(\(\)|[^()]*)\)[[:space:]]+\(укр[[:space:]]+(\(\)|[^()]*)\)[[:space:]]+\(san[[:space:]]+(\(\)|[^()]*)\)[[:space:]]+\(en[[:space:]]+(\(\)|[^()]*)\) ]] || continue
     uk="${BASH_REMATCH[2]}"
     ukr="${BASH_REMATCH[3]}"
     san="${BASH_REMATCH[4]}"
