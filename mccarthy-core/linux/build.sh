@@ -17,6 +17,10 @@ cc="$(command -v "$cc")"
 [[ -f "$src" && -f "$evalsrc" && -f "$listsrc" && -f "$core/mccarthy-symbols.inc" ]] || { echo "ПОМИЛКА: немає джерела ядра, обчислювача, спільних операцій або символів" >&2; exit 2; }
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
+listflags=()
+if [[ "${MCCARTHY_TEST_STACK_ALIGNMENT:-0}" == "1" ]]; then
+    listflags+=("-DMCCARTHY_TEST_STACK_ALIGNMENT")
+fi
 cp "$src" "$tmp/kernel.S"
 cp "$evalsrc" "$tmp/eval.S"
 cp "$listsrc" "$tmp/list-ops.S"
@@ -25,6 +29,6 @@ cp "$core/mccarthy-symbols.inc" "$tmp/mccarthy-symbols.inc"
     cd "$tmp"
     "$cc" -c -o kernel.o kernel.S
     "$cc" -c -o eval.o eval.S
-    "$cc" -c -o list-ops.o list-ops.S
+    "$cc" -c "${listflags[@]}" -o list-ops.o list-ops.S
     "$cc" -nostdlib -static -o "$out" "$here/rt.c" kernel.o eval.o list-ops.o
 )
