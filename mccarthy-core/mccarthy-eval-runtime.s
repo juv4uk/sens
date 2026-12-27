@@ -1455,14 +1455,9 @@ eval:
      * .Lme_try_rplacd already guard theirs). */
     cmp     $ARRAYOBJ_SYM, %rax
     jne     .Lme_try_compute_head
-    /* Only r12/r13/r14 used below -- eval's own prologue already
-     * saves/restores these three, and .Lme_eval_done restores them from
-     * the stack regardless of what they hold at the jump, so they can
-     * be freely repurposed here once e (r12) and env (r13) are no
-     * longer needed. One balanced push/pop carries "storage" across
-     * the evlis call, since that needs three live values (storage,
-     * dims, and e/env) at once and only two registers are free at
-     * that point. */
+    /* Після розпізнавання ARRAYOBJ кадр eval зберігає r12–r15.
+     * Тому storage утримується в r15, dims — у r14, а обчислені
+     * аргументи — у r13; проміжні виклики не змінюють цих значень. */
     mov     %r12, %rdi
     call    car                 /* triple = (ARRAYOBJ storage dims) */
     mov     %rax, %r14          /* r14 = triple */
