@@ -936,7 +936,7 @@ fn value_to_expr_with_text7_policy(
             ))
         }
         // Source syntax cannot manufacture an embedding-owned resource.
-        Value::HostHandle { .. } => {
+        Value::HostHandle(_) => {
             return Err(LanguageError::new(
                 ErrorKind::InvalidForm,
                 "macros cannot return TCP connections or listeners · makrosy ne mozhut povertaty TCP-ziednannia chy listener · Makros dürfen keine TCP-Verbindungen oder Listener zurückgeben",
