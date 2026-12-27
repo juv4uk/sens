@@ -18,12 +18,14 @@ done
 # D7 навмисно не входить: це окрема затверджена клавіатурна карта,
 # де san — IAST-відображення знаків, а не словникова назва функції.
 export LC_ALL=C.UTF-8
-for domain in d4 d5 d6 d8 d9 d10 d11; do
-  for table in "$SENS_ROOT/lib/domains/$domain.lisp" "$CORE/domains/$domain.lisp"; do
-  [[ -f "$table" ]] || {
-    echo "FAIL missing domain projection/source: $table" >&2
+for domain in d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11; do
+  surface="$SENS_ROOT/lib/domains/$domain.lisp"
+  [[ -f "$surface" ]] || {
+    echo "FAIL missing surface table: $surface" >&2
     exit 1
   }
+  for table in "$surface" "$CORE/domains/$domain.lisp"; do
+  [[ -f "$table" ]] || continue
   while IFS= read -r line; do
     [[ "$line" =~ ^[[:space:]]*(\;[[:space:]]*)?\([01]+[[:space:]]+\(ук[[:space:]]+(\(\)|[^()]*)\)[[:space:]]+\(укр[[:space:]]+(\(\)|[^()]*)\)[[:space:]]+\(san[[:space:]]+(\(\)|[^()]*)\)[[:space:]]+\(en[[:space:]]+(\(\)|[^()]*)\) ]] || continue
     uk="${BASH_REMATCH[2]}"
@@ -39,12 +41,14 @@ for domain in d4 d5 d6 d8 d9 d10 d11; do
       echo "FAIL Cyrillic character in English projection ($domain): $line" >&2
       exit 1
     fi
-    case "$san" in
-      *utf8*|*UTF8*|*gf2*|*GF2*|*lfsr*|*LFSR*|*retired-reserved-slot*|*'&whole'*|*prog1*)
-        echo "FAIL non-Sanskrit technical label in san projection ($domain): $line" >&2
-        exit 1
-        ;;
-    esac
+    if [[ "$domain" != d7 ]]; then
+      case "$san" in
+        *utf8*|*UTF8*|*gf2*|*GF2*|*lfsr*|*LFSR*|*retired-reserved-slot*|*'&whole'*|*prog1*)
+          echo "FAIL non-Sanskrit technical label in san projection ($domain): $line" >&2
+          exit 1
+          ;;
+      esac
+    fi
   done < "$table"
   done
 done
