@@ -62,6 +62,28 @@ jobs:
       - name: Збудувати SENS-бінарники (sens + sens-trit)
         run: cargo build --locked -p sens-cli --bin sens --bin sens-trit
 
+      - name: Оновити корпус гілок ядра компілятора через SENS
+        id: nucleus-corpus
+        shell: bash
+        run: |
+          set -euo pipefail
+          before='${{ github.event.before }}'
+          if [[ "$before" =~ ^0+$ ]] || [[ -z "$before" ]] || ! git cat-file -e "$before^{commit}" 2>/dev/null; then
+            before="$(git rev-parse "${GITHUB_SHA}^" 2>/dev/null || echo "")"
+          fi
+          if [[ -z "$before" ]] || git diff --quiet "$before" "$GITHUB_SHA" -- \
+              lib/compiler-nucleus.lisp \
+              mccarthy-core/tests/nucleus/cases.lisp \
+              mccarthy-core/tests/nucleus/prelude.lisp; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "NUCLEUS_CORPUS_UNCHANGED"
+            exit 0
+          fi
+
+          echo "NUCLEUS_CORPUS_REFRESH"
+          SENS=target/debug/sens SENS_TRIT=target/debug/sens-trit \
+            bash mccarthy-core/tests/nucleus/generate.sh
+          echo "changed=true" >> "$GITHUB_OUTPUT"
       - name: Перетворити змінені або нові .lisp на .sens
         shell: bash
         run: |
@@ -180,6 +202,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          NUCLEUS_CORPUS_CHANGED: ${{ steps.nucleus-corpus.outputs.changed }}
         run: |
           set -euo pipefail
           # Git records the human owner as author/committer; this workflow is
@@ -198,8 +221,18 @@ jobs:
           }
 
           stage_physical_pairs
+          if [[ "$NUCLEUS_CORPUS_CHANGED" == "true" ]]; then
+            git add -- \
+              mccarthy-core/tests/nucleus/cases \
+              mccarthy-core/tests/nucleus/cases.expected \
+              mccarthy-core/tests/nucleus/prelude
+          fi
           if git diff --cached --quiet; then
             echo "LISP_TO_SENS_NO_BYTE_CHANGES"
+            if [[ "$NUCLEUS_CORPUS_CHANGED" == "true" ]]; then
+              gh workflow run mccarthy-core.yml --ref main
+              echo "LISP_TO_SENS_NUCLEUS_TCC_DISPATCHED"
+            fi
             exit 0
           fi
 
@@ -232,6 +265,13 @@ jobs:
             if git push origin HEAD:main 2>/dev/null; then
               published_sha="$(git rev-parse HEAD)"
               echo "LISP_TO_SENS_PUSHED attempt=$attempt sha=$published_sha"
+              if [[ "$NUCLEUS_CORPUS_CHANGED" == "true" ]]; then
+                if ! gh workflow run mccarthy-core.yml --ref main; then
+                  echo "::error::LISP_TO_SENS_NUCLEUS_TCC_DISPATCH_FAILED" >&2
+                  exit 1
+                fi
+                echo "LISP_TO_SENS_NUCLEUS_TCC_DISPATCHED sha=$published_sha"
+              fi
               # A GITHUB_TOKEN push cannot trigger ci.yml's push event. Dispatch
               # the standalone preflight on the exact generated-pair SHA.
               if ! gh workflow run release-preflight.yml --ref main \
