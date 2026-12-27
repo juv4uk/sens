@@ -357,11 +357,11 @@ print_pair:
     mov     %rdi, %rbx
     mov     (%rbx), %rdi
     call    print_sym
-    movzx   %al, %edx            /* edx = car char, arg2 of "%c . %c" */
+    movzbl  %al, %edx            /* edx = car char, arg2 of "%c . %c" */
     push    %rdx
     mov     8(%rbx), %rdi
     call    print_sym
-    movzx   %al, %ecx            /* ecx = cdr char, arg3 */
+    movzbl  %al, %ecx            /* ecx = cdr char, arg3 */
     pop     %rdx
     lea     fmt_result(%rip), %rdi
     mov     %edx, %esi
