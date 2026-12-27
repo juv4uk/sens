@@ -19,7 +19,8 @@ command -v "$CC" >/dev/null 2>&1 || {
 }
 
 echo "=== Автономна мінімальна машинна реалізація eval: збирання лише TinyCC ==="
-"$CC" -O0 -o "$TMP/mccarthy-eval" "$ROOT/mccarthy-eval.s"
+cp "$ROOT/mccarthy-eval.s" "$TMP/mccarthy-eval.S"
+"$CC" -O0 -o "$TMP/mccarthy-eval" "$TMP/mccarthy-eval.S"
 printf '(A . B)\n(A . A)\n' > "$TMP/mccarthy-eval.expected"
 "$TMP/mccarthy-eval" > "$TMP/mccarthy-eval.actual"
 if ! diff -u "$TMP/mccarthy-eval.expected" "$TMP/mccarthy-eval.actual"; then
