@@ -1370,6 +1370,8 @@ remflag_prim:                      /* rdi=symlist, rsi=ind -> NIL */
  * when plain_call reconstructs and re-evaluates the call. */
 dims_product:                      /* rdi=dims list -> rax=tagged fixnum */
     push    %r12
+    push    %r13
+    sub     $8, %rsp
     mov     %rdi, %r12
     cmp     $NIL_SYM, %r12
     je      .dims_product_base
@@ -1379,15 +1381,14 @@ dims_product:                      /* rdi=dims list -> rax=tagged fixnum */
     call    getfix
     test    %rax, %rax
     js      array_dimension_invalid
-    push    %rax
+    mov     %rax, %r13
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rdi
     call    dims_product
     mov     %rax, %rdi
     call    getfix
-    pop     %rcx
-    imul    %rcx, %rax
+    imul    %r13, %rax
     jo      integer_overflow
     mov     %rax, %rdi
     call    mkfix
@@ -1396,12 +1397,15 @@ dims_product:                      /* rdi=dims list -> rax=tagged fixnum */
     mov     $1, %rdi
     call    mkfix
 .dims_product_done:
+    add     $8, %rsp
+    pop     %r13
     pop     %r12
     ret
 
 make_nil_list:                     /* rdi=n (tagged fixnum) -> rax = list of n NIL_SYM */
     push    %r12
     push    %rbx
+    sub     $8, %rsp
     call    getfix
     test    %rax, %rax
     js      array_dimension_invalid
@@ -1418,6 +1422,7 @@ make_nil_list:                     /* rdi=n (tagged fixnum) -> rax = list of n N
     jmp     .make_nil_list_loop
 .make_nil_list_done:
     mov     %rbx, %rax
+    add     $8, %rsp
     pop     %rbx
     pop     %r12
     ret
