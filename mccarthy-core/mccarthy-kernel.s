@@ -3360,6 +3360,10 @@ dim_width:
     jne     .dim_width_no
     mov     %rdi, %rax
     shr     $2, %rax
+    /* D3 compact words can also end in tag bits 01. They are not
+     * symbols: a real symbol id must be inside the interned symtab. */
+    cmp     symtab_count(%rip), %rax
+    jae     .dim_width_no
     mov     symtab(,%rax,8), %rdi
     xor     %rcx, %rcx
 .dim_width_loop:
@@ -4515,7 +4519,15 @@ d3_form:
     mov     %rdi, %rax
     and     $3, %rax
     cmp     $1, %rax
-    je      .d3_f_dim
+    jne     .d3_f_packed
+    mov     %rdi, %rax
+    shr     $2, %rax
+    /* A packed D3 word may end in 01. Only an in-range intern id
+     * is a DIM atom; every other token stays on the packed-word path. */
+    cmp     symtab_count(%rip), %rax
+    jae     .d3_f_packed
+    jmp     .d3_f_dim
+.d3_f_packed:
     mov     %rdi, %rax
     shr     $16, %rax
     cmp     $2, %rax
