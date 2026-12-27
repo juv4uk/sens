@@ -167,8 +167,8 @@ rows:
   0010011110 | неоднозначність-перекладу-коректна? | опис-неоднозначності-перекладу-коректний? | anuvāda-anekārthatā-yukta | translation-ambiguity-valid? | TRANSLATION-AMBIGUITY-VALID? |  |  | 
   0010011111 | адреси-зв'язувань-наявні? | усі-адреси-зв'язувань-у-файловій-системі-наявні? | | fs-binding-addresses-present? | FS-BINDING-ADDRESSES-PRESENT? |  |  | 
   0010100000 | піднятись-до-глибини | піднятись-ланцюгом-світу-до-заданої-глибини | jagat-ārohaṇa-prati-gāmbhīrya | world-climb-to-depth | WORLD-CLIMB-TO-DEPTH |  |  | 
-  0010100001 | байт-кодування-юнікод-8? | це-допустимий-байт-кодування-юнікод-8? | utf8-bāiṭa-lakṣaṇa | utf8-byte? | UTF8-BYTE? |  |  | 
-  0010100010 | байт-продовження-кодування-юнікод-8? | це-байт-продовження-кодування-юнікод-8? | utf8-anubandha-bāiṭa | utf8-continuation-byte? | UTF8-CONTINUATION-BYTE? |  |  | 
+  0010100001 | байт-кодування-юнікод-8? | це-допустимий-байт-кодування-юнікод-8? | | utf8-byte? | UTF8-BYTE? |  |  | 
+  0010100010 | байт-продовження-кодування-юнікод-8? | це-байт-продовження-кодування-юнікод-8? | | utf8-continuation-byte? | UTF8-CONTINUATION-BYTE? |  |  | 
   0010100011 | огляд-перекладу-коректний? | запис-огляду-перекладу-коректний? | anuvāda-samīkṣā-yukta | translation-review-valid? | TRANSLATION-REVIEW-VALID? |  |  | 
   0010100100 | префікс-журналу-світу | отримати-префікс-журналу-світу | jagat-dinapatra-upasarga | world-journal-prefix | WORLD-JOURNAL-PREFIX |  |  | 
   0010100101 | вміст-кандидата-коректний? | вміст-кандидата-перекладу-коректний? | anuvāda-pratyāśin-viṣaya-yukta | translation-candidate-payload-valid? | TRANSLATION-CANDIDATE-PAYLOAD-VALID? |  |  | 
@@ -177,14 +177,14 @@ rows:
   0010101000 | немає-спільного-предка? | світи-не-мають-спільного-предка? | jagat-vinā-sāmānya-pūrvaja | world-no-common-ancestor? | WORLD-NO-COMMON-ANCESTOR? |  |  | 
   0010101001 | рішення-огляду-перекладу | рішення-на-основі-огляду-перекладу-й-поради | anuvāda-samīkṣā-upadeśa-nirṇaya | translation-review-advice-decision | TRANSLATION-REVIEW-ADVICE-DECISION |  |  | 
   0010101010 | розмірності-коректні? | розмірності-наукових-величин-коректні? | vijñāna-āyāmāḥ-yukta | science-dimensions-valid? | SCIENCE-DIMENSIONS-VALID? |  |  | 
-  0010101011 | два-продовження-кодування-юнікод-8? | наявні-два-байти-продовження-кодування-юнікод-8? | utf8-dvi-anubandhāḥ | utf8-two-continuations? | UTF8-TWO-CONTINUATIONS? |  |  | 
+  0010101011 | два-продовження-кодування-юнікод-8? | наявні-два-байти-продовження-кодування-юнікод-8? | | utf8-two-continuations? | UTF8-TWO-CONTINUATIONS? |  |  | 
   0010101100 | альтернативи-перекладу-коректні? | альтернативні-варіанти-перекладу-коректні? | anuvāda-vikalpāḥ-yukta | translation-alternatives-valid? | TRANSLATION-ALTERNATIVES-VALID? |  |  | 
   0010101101 | пояснити-доведений-результат | пояснити-результат-із-доказом | varṇana-sādhita-pariṇāma | narrate-proved-outcome | NARRATE-PROVED-OUTCOME |  |  | 
   0010101110 | пояснити-хибну-форму-результату | пояснити-неприпустиму-структуру-результату | varṇana-ayukta-pariṇāma-rūpa | narrate-invalid-outcome-shape | NARRATE-INVALID-OUTCOME-SHAPE |  |  | 
-  0010101111 | усі-байти-кодування-юнікод-8? | усі-елементи-є-байтами-кодування-юнікод-8? | utf8-sarva-bāiṭāḥ | utf8-all-bytes? | UTF8-ALL-BYTES? |  |  | 
+  0010101111 | усі-байти-кодування-юнікод-8? | усі-елементи-є-байтами-кодування-юнікод-8? | | utf8-all-bytes? | UTF8-ALL-BYTES? |  |  | 
   0010110000 | статус-перекладу-коректний? | статус-запису-перекладу-коректний? | anuvāda-avasthā-yukta | translation-status-valid? | TRANSLATION-STATUS-VALID? |  |  | 
   0010110001 | відновити-фіксацію-фс | відновити-завершену-фіксацію-файлової-системи | | fs-recover-commit | FS-RECOVER-COMMIT |  |  | 
-  0010110010 | другий-байт-кодування-юнікод-8-3-коректний? | другий-байт-трибайтової-послідовності-кодування-юнікод-8-коректний? | utf8-tri-bāiṭa-dvitīya-yukta | utf8-three-byte-second-ok? | UTF8-THREE-BYTE-SECOND-OK? |  |  | 
+  0010110010 | другий-байт-кодування-юнікод-8-3-коректний? | другий-байт-трибайтової-послідовності-кодування-юнікод-8-коректний? | | utf8-three-byte-second-ok? | UTF8-THREE-BYTE-SECOND-OK? |  |  | 
   0010110011 | заперечити-розмірності | утворити-заперечення-розмірностей | vijñāna-niṣedha-āyāmāḥ | science-negate-dimensions | SCIENCE-NEGATE-DIMENSIONS |  |  | 
   0010110100 | світ-не-предок? | цей-світ-не-є-предком-іншого? | jagat-na-pūrvaja | world-not-ancestor? | WORLD-NOT-ANCESTOR? |  |  | 
   0010110101 | спільний-предок-світів | вирівняний-спільний-предок-двох-світів | jagat-sāmānya-pūrvaja-saṃrekhita | world-common-ancestor-aligned | WORLD-COMMON-ANCESTOR-ALIGNED |  |  | 
@@ -193,9 +193,9 @@ rows:
   0010111000 | вид-перекладу-коректний? | вид-кандидата-перекладу-коректний? | anuvāda-jāti-yukta | translation-kind-valid? | TRANSLATION-KIND-VALID? |  |  | 
   0010111001 | підстановки-пролог-у-факти-даталог | перетворити-підстановки-пролог-на-факти-даталог | prolog-pratideśāḥ-prati-datalog-tathyāni | prolog-substitutions-to-datalog-facts | PROLOG-SUBSTITUTIONS-TO-DATALOG-FACTS |  |  | 
   0010111010 | кандидат-огляду-перекладу | отримати-кандидата-на-огляд-перекладу | anuvāda-samīkṣā-pratyāśin | translation-review-candidate | TRANSLATION-REVIEW-CANDIDATE |  |  | 
-  0010111011 | кодування-юнікод-8-у-діапазоні? | кодова-одиниця-кодування-юнікод-8-у-допустимому-діапазоні? | utf8-antar-antara | utf8-in-range? | UTF8-IN-RANGE? |  |  | 
+  0010111011 | кодування-юнікод-8-у-діапазоні? | кодова-одиниця-кодування-юнікод-8-у-допустимому-діапазоні? | | utf8-in-range? | UTF8-IN-RANGE? |  |  | 
   0010111100 | світ-на-глибині | отримати-світ-на-заданій-глибині-від-поточного | jagat-stha-gāmbhīrya-tasmāt | world-at-depth-from | WORLD-AT-DEPTH-FROM |  |  | 
-  0010111101 | другий-байт-кодування-юнікод-8-4-коректний? | другий-байт-чотирибайтової-послідовності-кодування-юнікод-8-коректний? | utf8-catur-bāiṭa-dvitīya-yukta | utf8-four-byte-second-ok? | UTF8-FOUR-BYTE-SECOND-OK? |  |  | 
+  0010111101 | другий-байт-кодування-юнікод-8-4-коректний? | другий-байт-чотирибайтової-послідовності-кодування-юнікод-8-коректний? | | utf8-four-byte-second-ok? | UTF8-FOUR-BYTE-SECOND-OK? |  |  | 
   0010111110 | статус-огляду-перекладу-коректний? | статус-огляду-кандидата-перекладу-коректний? | anuvāda-samīkṣā-avasthā-yukta | translation-review-status-valid? | TRANSLATION-REVIEW-STATUS-VALID? |  |  | 
   0010111111 | рішення-події-журналу | рішення-щодо-події-журналу-файлової-системи | | fs-journal-event-decision | FS-JOURNAL-EVENT-DECISION |  |  | 
   0011000000 | додати-розмірність | додати-розмірність-до-наукової-величини | vijñāna-yojana-āyāma | science-add-dimension | SCIENCE-ADD-DIMENSION |  |  | 
@@ -385,7 +385,7 @@ rows:
   0101111000 | закодувати-греєм | перетворити-двійкове-слово-на-відбитий-код-грея | gre-saṅkodana-śabda | gray-encode-word | GRAY-ENCODE-WORD |  |  | 
   0101111001 | декодувати-код-грея | відновити-двійковий-ранг-із-відбитого-коду-грея | gre-vikodana-śabda | gray-decode-word | GRAY-DECODE-WORD |  |  | 
   0101111010 | точне-оновлення-байєса | байєсівське-оновлення-скінченних-гіпотез | parimita-beyes-navīkaraṇa-yathārtha | finite-bayes-update-exact | FINITE-BAYES-UPDATE-EXACT |  |  | 
-  0101111011 | найкоротша-лінійна-рекуренція | знайти-мінімальний-порядок-та-коефіцієнти-рекуренції-над-двійкове-поле | dvimānika-lfsr-nyūnatama-punarāvṛtti | binary-lfsr-minimal-recurrence | BINARY-LFSR-MINIMAL-RECURRENCE |  |  | 
+  0101111011 | найкоротша-лінійна-рекуренція | знайти-мінімальний-порядок-та-коефіцієнти-рекуренції-над-двійкове-поле | | binary-lfsr-minimal-recurrence | BINARY-LFSR-MINIMAL-RECURRENCE |  |  | 
   0101111100 | вписати-вирівняне-бітове-поле | замінити-бітове-поле-бітами-тих-самих-позицій-джерела | nikṣepa-kṣetra | deposit-field | DEPOSIT-FIELD |  |  | 
   0101111101 | вміст-хештаблиці | повернути-узгоджені-вектори-ключів-та-значень-хештаблиці | hāśa-koṣa-praveśāḥ | hashtable-entries | HASHTABLE-ENTRIES |  |  | 
   0101111110 | перенести-коваріацію | перенести-коваріацію | sahavikalana-parivahana | covariance-transport | COVARIANCE-TRANSPORT |  |  | 
@@ -759,7 +759,7 @@ rows:
   1011101110 | основне-визначення-функції | отримати-базове-визначення-функції | kārya-mūla-paribhāṣā | function-basic-definition | FUNCTION-BASIC-DEFINITION |  |  | 
   1011101111 | вільні-змінні-зв'язування-зірочка | зібрати-вільні-змінні-з-послідовного-зв'язування | saṃgraha-mukta-carāḥ-let-tārā | collect-free-vars-let* | COLLECT-FREE-VARS-LET* |  |  | 
   1011110000 | вільні-змінні-рекурсивне-зв'язування | зібрати-вільні-змінні-з-рекурсивного-зв'язування | saṃgraha-mukta-carāḥ-letrec | collect-free-vars-letrec | COLLECT-FREE-VARS-LETREC |  |  | 
-  1011110001 | перше-із-багатьма-значеннями | повернути-всі-значення-першої-форми | bahu-mūlya-prog1 | multiple-value-prog1 | MULTIPLE-VALUE-PROG1 |  |  | 
+  1011110001 | перше-із-багатьма-значеннями | повернути-всі-значення-першої-форми | | multiple-value-prog1 | MULTIPLE-VALUE-PROG1 |  |  | 
   1011110010 | відкласти-та-примусити | створити-й-примусово-обчислити-відкладення | vilamba-balāt-nirvāha | delay-force | DELAY-FORCE |  |  | 
   1011110011 | зв'язані-ідентифікатори-рівні? | ідентифікатори-позначають-те-саме-зв'язування? | baddha-abhijñā-sama | bound-identifier=? | BOUND-IDENTIFIER=? |  |  | 
   1011110100 | виклик-із-портом | викликати-функцію-з-портом-та-керувати-його-закриттям | āhvāna-saha-dvāra | call-with-port | CALL-WITH-PORT |  |  | 
@@ -936,7 +936,7 @@ rows:
   1110011111 | пат? | пат? | pāta | is-stalemate? | is-stalemate? |  |  | 
   1110100000 | перфт | перфт | | perft | perft |  |  | 
   1110100001 | вибрати-вузол-пошук-деревом | вибрати-наступний-вузол-методом-пошук-деревом | mcts-varaṇa | mcts-select | mcts-select |  |  | 
-  1110100010 | декартові-у-сферичні | перетворити-декартові-координати-на-широту-довготу-радіус | kārtēśīya-prati-akṣāṃśa-deśāntara-trijyā-3d | cartesian-to-lat-lon-radius-3d | CARTESIAN-TO-LAT-LON-RADIUS-3D |  |  | 
+  1110100010 | декартові-у-сферичні | перетворити-декартові-координати-на-широту-довготу-радіус | | cartesian-to-lat-lon-radius-3d | CARTESIAN-TO-LAT-LON-RADIUS-3D |  |  | 
   1110100011 | перетворення-фур'є | обчислити-дискретне-перетворення-фур'є | phūriye-rūpāntaraṇa | fourier-transform | FOURIER-TRANSFORM |  |  | 
   1110100100 | додати-із-насиченням | додати-цілі-числа-із-насиченням-за-шириною | saṃtṛpta-yojana | saturating-add | SATURATING-ADD |  |  | 
   1110100101 | перетворити-шкалу-часу | перевести-момент-часу-між-часовими-шкалами | kāla-māna-rūpāntaraṇa | time-scale-convert | TIME-SCALE-CONVERT |  |  | 
@@ -1012,10 +1012,10 @@ rows:
   1111101011 | раціональна-скінченний-імпульс-згортка | точно-обчислити-скінченний-імпульс-згортку-раціональних-коефіцієнтів | parimeya-fir-saṃvalana | rational-fir-convolution | RATIONAL-FIR-CONVOLUTION |  |  | 
   1111101100 | аперіодична-автокореляція | обчислити-аперіодичну-раціональну-автокореляцію | parimeya-svasaṃbandha-anāvartika | rational-autocorrelation-aperiodic | RATIONAL-AUTOCORRELATION-APERIODIC |  |  | 
   1111101101 | кругова-кореляція | обчислити-раціональну-циклічну-кореляцію | parimeya-vṛtta-sahasaṃbandha | rational-circular-correlation | RATIONAL-CIRCULAR-CORRELATION |  |  | 
-  1111101110 | остача-полінома-двійкове-поле | обчислити-остачу-ділення-поліномів-над-двійкове-поле | gf2-bahupada-śeṣa | gf2-polynomial-remainder | GF2-POLYNOMIAL-REMAINDER |  |  | 
-  1111101111 | ранг-бітової-матриці | обчислити-ранг-бінарної-матриці-над-двійкове-поле | gf2-bit-mātṛkā-kramaṅka | gf2-bitmatrix-rank | GF2-BITMATRIX-RANK |  |  | 
-  1111110000 | крок-регістр-зсуву-двійкове-поле | оновити-стан-регістр-зсуву-над-двійкове-поле-із-заданими-відводами | gf2-lfsr-pada-saha-saṃyogāḥ | gf2-lfsr-step-with-taps | GF2-LFSR-STEP-WITH-TAPS |  |  | 
-  1111110001 | синдром-перевірки-парності | обчислити-синдром-перевірки-парності-над-двійкове-поле | gf2-samatā-parīkṣā-lakṣaṇa | gf2-parity-check-syndrome | GF2-PARITY-CHECK-SYNDROME |  |  | 
+  1111101110 | остача-полінома-двійкове-поле | обчислити-остачу-ділення-поліномів-над-двійкове-поле | | gf2-polynomial-remainder | GF2-POLYNOMIAL-REMAINDER |  |  | 
+  1111101111 | ранг-бітової-матриці | обчислити-ранг-бінарної-матриці-над-двійкове-поле | | gf2-bitmatrix-rank | GF2-BITMATRIX-RANK |  |  | 
+  1111110000 | крок-регістр-зсуву-двійкове-поле | оновити-стан-регістр-зсуву-над-двійкове-поле-із-заданими-відводами | | gf2-lfsr-step-with-taps | GF2-LFSR-STEP-WITH-TAPS |  |  | 
+  1111110001 | синдром-перевірки-парності | обчислити-синдром-перевірки-парності-над-двійкове-поле | | gf2-parity-check-syndrome | GF2-PARITY-CHECK-SYNDROME |  |  | 
   1111110010 | дробова-фаза | нормалізувати-раціональну-фазу-за-модулем-одиниці | parimeya-kalā-śeṣa-eka | rational-phase-mod-one | RATIONAL-PHASE-MOD-ONE |  |  | 
   1111110011 | передискретизація-нульового-порядку | передискретизувати-раціональні-відліки-з-утриманням-значення | parimeya-punarnamūnīkaraṇa-śūnya-krama | rational-resample-zero-order | RATIONAL-RESAMPLE-ZERO-ORDER |  |  | 
   1111110100 | кусково-лінійна-вибірка | обчислити-раціональні-відліки-кусково-лінійної-функції | parimeya-khaṇḍaśaḥ-rekhīya-namūnā | rational-piecewise-linear-sample | RATIONAL-PIECEWISE-LINEAR-SAMPLE |  |  | 

@@ -15,8 +15,8 @@ rows:
   000000110 | захист-невідоме | захист-невідоме | rakṣā-ajñāta | guard-unknown | GUARD-UNKNOWN |  |  | 
   000000111 | створити-спірний | створити-спірний | nirmāṇa-vivādita | make-disputed | MAKE-DISPUTED |  |  | 
   000001000 | захист-невідоме-маршрути | захист-невідоме-маршрути | rakṣā-ajñāta-mārga | guard-unknown-routes | GUARD-UNKNOWN-ROUTES |  |  | 
-  000001001 | кодування-юнікод-8-декодувати | кодування-юнікод-8-декодувати | utf8-vikodana | utf8-decode | UTF8-DECODE |  |  | 
-  000001010 | кодування-юнікод-8-декодувати-рядок | кодування-юнікод-8-декодувати-рядок | utf8-vikodana-śabda | utf8-decode-string | UTF8-DECODE-STRING |  |  | 
+  000001001 | кодування-юнікод-8-декодувати | кодування-юнікод-8-декодувати | | utf8-decode | UTF8-DECODE |  |  | 
+  000001010 | кодування-юнікод-8-декодувати-рядок | кодування-юнікод-8-декодувати-рядок | | utf8-decode-string | UTF8-DECODE-STRING |  |  | 
   000001011 | розібрати-є | розібрати-є | avabodha-asti | understand-is | UNDERSTAND-IS |  |  | 
   000001100 | розібрати-відношення | розібрати-відношення | avabodha-saṃbandha | understand-relation | UNDERSTAND-RELATION |  |  | 
   000001101 | створити-некоректний | створити-некоректний | nirmāṇa-ayukta | make-invalid | MAKE-INVALID |  |  | 
@@ -27,7 +27,7 @@ rows:
   000010010 | переклад-перевірка-з-доказ | переклад-перевірка-з-доказ | anuvāda-parīkṣā-saha-pramāṇa | translation-review-with-evidence | TRANSLATION-REVIEW-WITH-EVIDENCE |  |  | 
   000010011 | захист-еталон-поле | захист-еталон-поле | rakṣā-pramāṇa-kṣetra | guard-reference-field | GUARD-REFERENCE-FIELD |  |  | 
   000010100 | переклад-джерело | переклад-джерело | anuvāda-srotas | translation-source | TRANSLATION-SOURCE |  |  | 
-  000010101 | кодування-юнікод-8-кодувати-рядок | кодування-юнікод-8-кодувати-рядок | utf8-saṅkodana-śabda | utf8-encode-string | UTF8-ENCODE-STRING |  |  | 
+  000010101 | кодування-юнікод-8-кодувати-рядок | кодування-юнікод-8-кодувати-рядок | | utf8-encode-string | UTF8-ENCODE-STRING |  |  | 
   000010110 | походження-ціль | походження-ціль | udbhava-lakṣya | provenance-goal | PROVENANCE-GOAL |  |  | 
   000010111 | вміст-сховище-розмір | вміст-сховище-розмір | viṣaya-kośa-pramāṇa | content-store-size | CONTENT-STORE-SIZE |  |  | 
   000011000 | пояснити-факт | пояснити-факт | varṇana-tathya | narrate-fact | NARRATE-FACT |  |  | 
@@ -49,7 +49,7 @@ rows:
   000101000 | переклад-перевірка | переклад-перевірка | anuvāda-parīkṣā | translation-review | TRANSLATION-REVIEW |  |  | 
   000101001 | походження-джерело | походження-джерело | udbhava-srotas | provenance-source | PROVENANCE-SOURCE |  |  | 
   000101010 | розібрати-запит | розібрати-запит | avabodha-praśna | understand-query | UNDERSTAND-QUERY |  |  | 
-  000101011 | кодування-юнікод-8-чинний? | кодування-юнікод-8-чинний? | utf8-yukta | utf8-valid? | UTF8-VALID? |  |  | 
+  000101011 | кодування-юнікод-8-чинний? | кодування-юнікод-8-чинний? | | utf8-valid? | UTF8-VALID? |  |  | 
   000101100 | переклад-вид | переклад-вид | anuvāda-jāti | translation-kind | TRANSLATION-KIND |  |  | 
   000101101 | вміст-сховище-покласти | вміст-сховище-покласти | viṣaya-kośa-niveśana | content-store-put | CONTENT-STORE-PUT |  |  | 
   000101110 | переклад-вміст | переклад-вміст | anuvāda-viṣaya | translation-payload | TRANSLATION-PAYLOAD |  |  | 
@@ -398,7 +398,7 @@ rows:
   110000101 | закрити-ресурс | закрити-ресурс | srotas-samāpana | close | CLOSE |  |  | 
   110000110 | вилучити-внутрішній-обробник | вилучити-внутрішній-обробник | | dehandler | DEHANDLER |  |  | 
   110000111 | інтерфейс-зовнішніх-функцій-виклик | інтерфейс-зовнішніх-функцій-виклик | ffi-āhvāna | ffi-call | FFI-CALL |  |  | 
-  110001000 | ціла-форма | ціла-форма | &whole | &whole | &WHOLE |  |  | 
+  110001000 | ціла-форма | ціла-форма | | &whole | &WHOLE |  |  | 
   110001001 | символ-макрос | символ-макрос | | symbol-macro | SYMBOL-MACRO |  |  | 
   110001010 | макрос-функція | макрос-функція | | macro-function | MACRO-FUNCTION |  |  | 
   110001011 | компілятор-макрос | компілятор-макрос | | compiler-macro | COMPILER-MACRO |  |  | 
@@ -414,8 +414,8 @@ rows:
   110010101 | визначити-умова | визначити-умова | nirvacana-avasthā | define-condition | DEFINE-CONDITION |  |  | 
   110010110 | визначити-структуру | визначити-структуру | | defstruct | DEFSTRUCT |  |  | 
   110010111 | визначити-тип | визначити-тип | | deftype | DEFTYPE |  |  | 
-  110011000 | зарезервований-слот-110011000 | зарезервований-слот-110011000 | retired-reserved-slot-110011000 | retired-reserved-slot-110011000 | RETIRED-RESERVED-SLOT-110011000 |  |  | 
-  110011001 | цілий-32-буфер | цілий-32-буфер | i32-sañcaya | i32-buffer | I32-BUFFER |  |  | 
+  110011000 | зарезервований-слот-110011000 | зарезервований-слот-110011000 | | retired-reserved-slot-110011000 | RETIRED-RESERVED-SLOT-110011000 |  |  | 
+  110011001 | цілий-32-буфер | цілий-32-буфер | | i32-buffer | I32-BUFFER |  |  | 
   110011010 | числовий-буфер-довжина | числовий-буфер-довжина | saṅkhyā-sañcaya-pramāṇa | numeric-buffer-length | NUMERIC-BUFFER-LENGTH |  |  | 
   110011011 | числовий-буфер? | числовий-буфер? | saṅkhyā-sañcaya | numeric-bufferp | NUMERIC-BUFFERP |  |  | 
   110011100 | рядок-порожній? | рядок-порожній? | śabda-śūnya | string-empty? | STRING-EMPTY? |  |  | 
@@ -423,10 +423,10 @@ rows:
   110011110 | рядок-додати | рядок-додати | śabda-saṅkalana | string-append | STRING-APPEND |  |  | 
   110011111 | числовий-буфер-мапа | числовий-буфер-мапа | saṅkhyā-sañcaya-māpa | numeric-buffer-map | NUMERIC-BUFFER-MAP |  |  | 
   110100000 | числовий-буфер-тип | числовий-буфер-тип | saṅkhyā-sañcaya-prakāra | numeric-buffer-type | NUMERIC-BUFFER-TYPE |  |  | 
-  110100001 | дійсний-32-буфер | дійсний-32-буфер | f32-sañcaya | f32-buffer | F32-BUFFER |  |  | 
+  110100001 | дійсний-32-буфер | дійсний-32-буфер | | f32-buffer | F32-BUFFER |  |  | 
   110100010 | рядок-довжина | рядок-довжина | śabda-pramāṇa | string-length | STRING-LENGTH |  |  | 
   110100011 | рядок-зріз | рядок-зріз | śabda-khaṇḍa | string-slice | STRING-SLICE |  |  | 
-  110100100 | зарезервований-слот-110100100 | зарезервований-слот-110100100 | retired-reserved-slot-110100100 | retired-reserved-slot-110100100 | RETIRED-RESERVED-SLOT-110100100 |  |  | 
+  110100100 | зарезервований-слот-110100100 | зарезервований-слот-110100100 | | retired-reserved-slot-110100100 | RETIRED-RESERVED-SLOT-110100100 |  |  | 
   110100101 | числовий-рівність | числовий-рівність | saṅkhyā-samatā | numeric-equality | NUMERIC-EQUALITY |  |  | 
   110100110 | рядок? | рядок? | śabda | stringp | STRINGP |  |  | 
   110100111 | числовий-буфер-посилання | числовий-буфер-посилання | saṅkhyā-sañcaya-sandarbha | numeric-buffer-ref | NUMERIC-BUFFER-REF |  |  | 
