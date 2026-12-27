@@ -22,7 +22,8 @@ cp "$core/mccarthy-eval.s" "$tmp/mccarthy-eval.S"
   -Dexit=k_exit \
   "$tmp/mccarthy-eval.S" -o "$tmp/seed.o"
 "$tcc" -c "$here/seed-thunks.S" -o "$tmp/seed-thunks.o"
+"$tcc" -c "$here/seed-shim.c" -o "$tmp/seed-shim.o"
 "$tcc" -Wl,-image-base=0x400000 \
-  "$tmp/seed.o" "$tmp/seed-thunks.o" -o "$out"
+  "$tmp/seed.o" "$tmp/seed-thunks.o" "$tmp/seed-shim.o" -o "$out"
 
 echo "зібрано автономне насіння Windows x64: $out"
