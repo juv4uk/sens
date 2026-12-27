@@ -1,0 +1,35 @@
+name: domain-tables-exec
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'lib/domains/*.lisp'
+      - '.github/workflows/domain-tables-exec.yml'
+permissions:
+  contents: read
+jobs:
+  exec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Встановити запінений Zig
+        run: |
+          set -euo pipefail
+          V="$(tr -d '\r\n' < .zig-version)"
+          echo "zig=$V"
+          curl -fsSL --retry 3 -o /tmp/z.txz \
+            "https://ziglang.org/download/${V}/zig-x86_64-linux-${V}.tar.xz"
+          mkdir -p /tmp/z && tar -xJf /tmp/z.txz -C /tmp/z --strip-components=1
+          echo "/tmp/z" >> "$GITHUB_PATH"
+          /tmp/z/zig version
+      - name: Виконати визначення з таблиць (штатний тест Контракту 13)
+        run: |
+          set -o pipefail
+          cargo test --locked -p sens --test contract13_domain_tables -- --nocapture > /tmp/t.log 2>&1
+          RC=$?
+          tail -30 /tmp/t.log
+          echo "RESULT: $([ $RC -eq 0 ] && echo PASS || echo FAIL) rc=$RC"
+          [ $RC -eq 0 ]

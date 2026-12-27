@@ -1,0 +1,68 @@
+name: domain-tables-defs
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'lib/domains/*.lisp'
+      - '.github/workflows/domain-tables-defs.yml'
+permissions:
+  contents: read
+jobs:
+  defs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Перевірити визначення у таблицях доменів
+        run: |
+          python3 - <<'PY'
+          import glob, re, sys
+
+          BAD = 0
+          for path in sorted(glob.glob("lib/domains/d*.lisp")):
+              text = open(path, encoding="utf-8").read()
+              # кожен рядок таблиці: (КЛЮЧ (ук X) (укр Y) ...)
+              rows = re.findall(r"^\s*\(([01]+)\s+(\(.*\))\)\s*$", text, re.M)
+              if not rows:
+                  print(f"{path}: таблицю не знайдено")
+                  BAD += 1
+                  continue
+              widths = {len(k) for k, _ in rows}
+              if len(widths) != 1:
+                  print(f"{path}: різна ширина ключів {sorted(widths)}")
+                  BAD += 1
+                  continue
+              bad_rows = 0
+              for key, body in rows:
+                  # баланс дужок у визначенні рядка
+                  depth = 0
+                  in_str = False
+                  slashes = 0
+                  for ch in body:
+                      if in_str:
+                          if ch == "\\":
+                              slashes += 1
+                          elif ch == '"':
+                              if slashes % 2 == 0:
+                                  in_str = False
+                              slashes = 0
+                          else:
+                              slashes = 0
+                      elif ch == '"':
+                          in_str = True
+                          slashes = 0
+                      elif ch == "(":
+                          depth += 1
+                      elif ch == ")":
+                          depth -= 1
+                          if depth < 0:
+                              break
+                  if depth != 0:
+                      print(f"{path}:{key}: незбалансоване визначення")
+                      bad_rows += 1
+              print(f"{path}: рядків {len(rows)}, ширина {widths.pop()}, зламаних {bad_rows}")
+              BAD += bad_rows
+
+          print(f"RESULT: {'PASS' if BAD == 0 else 'FAIL'} bad={BAD}")
+          sys.exit(0 if BAD == 0 else 1)
+          PY
