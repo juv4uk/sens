@@ -2020,7 +2020,16 @@ read_list_bits:
     push    %rax
     call    skip_ws
     mov     input_ptr(%rip), %rdi
-    cmpb    
+    cmpb    $')', (%rdi)
+    jne     .read_list_bits_invalid
+    inc     %rdi
+    mov     %rdi, input_ptr(%rip)
+    pop     %rax
+    ret
+.read_list_bits_invalid:
+    lea     msg_invalid_bits_form(%rip), %rdi
+    jmp     fatal_condition
+
 /* =================================================================
  * Printer
  * ================================================================= */
