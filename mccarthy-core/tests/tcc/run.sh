@@ -18,6 +18,16 @@ command -v "$CC" >/dev/null 2>&1 || {
   exit 2
 }
 
+echo "=== Історичний приклад eval/apply: збирання лише TinyCC ==="
+"$CC" -O0 -o "$TMP/mccarthy-eval" "$ROOT/mccarthy-eval.s"
+printf '(A . B)\\n(A . A)\\n' > "$TMP/mccarthy-eval.expected"
+"$TMP/mccarthy-eval" > "$TMP/mccarthy-eval.actual"
+if ! diff -u "$TMP/mccarthy-eval.expected" "$TMP/mccarthy-eval.actual"; then
+  echo "ПОМИЛКА: демонстраційні траси не збігаються" >&2
+  exit 1
+fi
+echo "УСПІХ: дві траси eval/apply зібрано й виконано через TinyCC"
+
 echo "=== Ядро Маккарті: набір лише з TinyCC ==="
 "$CC" -v 2>&1 | sed -n '1,3p'
 

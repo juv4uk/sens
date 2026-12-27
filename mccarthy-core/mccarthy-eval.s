@@ -1,5 +1,5 @@
 /* mccarthy-eval.s -- McCarthy 1960 eval/apply, hand-translated to real
- * x86_64 (System V AMD64 ABI), GNU assembler (AT&T syntax).
+ * x86_64 (System V AMD64 ABI), синтаксис AT&T; збирання виконує TinyCC.
  *
  * Representation: 64-bit tagged word.
  *   bit0 == 1  -> immediate symbol/atom (payload = value >> 1)

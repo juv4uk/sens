@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
-# Зібрати й запустити mccarthy-eval.s, друкує результати двох трас.
-# Очікуваний вивід (empirically confirmed, локальний запуск, 2026-08-28,
-# x86_64 Intel Core i5-6400): "(A . B)" потім "(A . A)".
+# Зібрати й запустити історичний приклад eval/apply лише засобами TinyCC.
+# Очікуваний вивід: «(A . B)» і «(A . A)».
+#   bash mccarthy-core/build.sh
 set -euo pipefail
 cd "$(dirname "$0")"
-# -s (strip symbols при лінкуванні): без цього кожен білд вбудовує
-# випадкове ім'я gcc-івського тимчасового .o-файлу в strtab бінарника
-# -- реальна нетермінованість, знайдена й задокументована в issue #28
-# (tests/closeout/); байти самого коду не змінюються.
-gcc -no-pie -O0 -s -o mccarthy-eval mccarthy-eval.s
+
+cc="${CC:-tcc}"
+case "$(basename "$cc")" in
+  tcc|tcc.exe) ;;
+  *) echo "ПОМИЛКА: приклад McCarthy потребує TinyCC (TCC); отримано CC=$cc" >&2; exit 2 ;;
+esac
+command -v "$cc" >/dev/null 2>&1 || {
+  echo "ПОМИЛКА: TinyCC не знайдено: $cc" >&2
+  exit 2
+}
+
+"$cc" -O0 -o mccarthy-eval mccarthy-eval.s
 ./mccarthy-eval
