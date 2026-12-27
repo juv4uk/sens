@@ -143,15 +143,21 @@
       ((EQ X 1) T)
       (T NIL))))
 
-(DEFINE BITS?
-  (LABEL BITS?
+(DEFINE BITS-TAIL?
+  (LABEL BITS-TAIL?
     (LAMBDA (X)
       (COND
-        ((EQ X NIL) NIL)
+        ((EQ X NIL) T)
         ((ATOM X) NIL)
         ((BIT? (CAR X))
-          (BITS? (CDR X)))
+          (BITS-TAIL? (CDR X)))
         (T NIL)))))
+
+(DEFINE BITS?
+  (LAMBDA (X)
+    (COND
+      ((EQ X NIL) NIL)
+      (T (BITS-TAIL? X))))
 
 (DEFINE BITS-LENGTH
   (LABEL BITS-LENGTH
