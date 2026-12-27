@@ -3831,7 +3831,7 @@ read_list:
 
 /* (BITS <word>) captures one source token before parse_int sees it,
  * then builds the ordinary one-argument Lisp call (BITS DIM). */
-.read_list_bits:
+read_list_bits:
     call    read_binary_dim
     push    %rax
     call    skip_ws
