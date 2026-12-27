@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
-# Регресійний корпус для PROG/GO/RETURN/SETQ/SET (issue #7, "PROG/GO"
-# gap) -- Appendix B, LISP 1.5 Manual 1962 (ст.71), і головне -- "V.
-# THE PROGRAM FEATURE" з основного тіла маніфесту (ст.29-30), звідки
-# взято обидва канонічні приклади (LENGTH, REV) буквально.
-#
-# Kernel вантажить startup.lisp за ВІДНОСНИМ шляхом, resolved проти
-# CWD процесу -- запускається з $REPO_ROOT як CWD, як і всі інші
-# tests/*/run.sh у цьому репо.
+# Регресійний корпус PROG/GO/RETURN/SETQ/SET (Appendix B, LISP 1.5).
+# Кожна невдала програма звітується окремо разом із кодом і stderr.
 set -euo pipefail
-cd "$(dirname "$0")"
-REPO_ROOT="$(cd ../.. && pwd)"
+
+TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$TEST_DIR/../.." && pwd)"
+TMP="$(mktemp -d)"
+trap 'rm -rf -- "$TMP"' EXIT
 
 kernel="${KERNEL:-$REPO_ROOT/mccarthy-kernel}"
 if [[ -z "${KERNEL:-}" ]]; then
@@ -18,16 +15,27 @@ fi
 
 pass=0
 fail=0
-for fixture in *.lisp; do
-  base="${fixture%.lisp}"
-  expected_file="${base}.expected"
-  actual="$(cd "$REPO_ROOT" && timeout 5 "$kernel" "$OLDPWD/$fixture" 2>/dev/null)"
+for fixture in "$TEST_DIR"/*.lisp; do
+  base="$(basename "$fixture" .lisp)"
+  expected_file="$TEST_DIR/$base.expected"
+  actual_file="$TMP/$base.actual"
+  stderr_file="$TMP/$base.stderr"
+  status=0
+
+  (cd "$REPO_ROOT" && timeout 5 "$kernel" "$fixture" >"$actual_file" 2>"$stderr_file") || status=$?
+  actual="$(cat "$actual_file")"
   expected="$(cat "$expected_file")"
-  if [[ "$actual" == "$expected" ]]; then
-    echo "PASS  $fixture"
+
+  if [[ "$status" -eq 0 && "$actual" == "$expected" ]]; then
+    echo "PASS  $(basename "$fixture")"
     pass=$((pass + 1))
   else
-    echo "FAIL  $fixture  expected=[$expected] actual=[$actual]"
+    echo "FAIL  $(basename "$fixture")  status=$status"
+    printf 'очікувалося: [%s]\nотримано:    [%s]\n' "$expected" "$actual"
+    if [[ -s "$stderr_file" ]]; then
+      echo "stderr:"
+      cat "$stderr_file"
+    fi
     fail=$((fail + 1))
   fi
 done
