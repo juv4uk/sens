@@ -2551,6 +2551,7 @@ main:
  * so the two don't silently diverge in behavior. */
 process_buffer:
     push    %rbx
+    sub     $16, %rsp
 .pb_loop:
     call    skip_ws
     mov     input_ptr(%rip), %rax
@@ -2581,10 +2582,10 @@ process_buffer:
      * evaluated-constant binding -- a scoping choice, not an oversight. */
     mov     %rbx, %rdi
     call    cadr                 /* name */
-    push    %rax
+    mov     %rax, (%rsp)
     mov     %rbx, %rdi
     call    caddr                /* raw definition form, e.g. (LABEL ...) */
-    pop     %rdi                 /* name */
+    mov     (%rsp), %rdi         /* name */
     mov     %rax, %rsi
     call    cons                 /* (name . raw-form) */
     mov     %rax, %rdi
@@ -2624,6 +2625,7 @@ process_buffer:
     jmp     .pb_loop
 
 .pb_done:
+    add     $16, %rsp
     pop     %rbx
     ret
 
