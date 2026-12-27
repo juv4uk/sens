@@ -15,5 +15,8 @@ command -v "$cc" >/dev/null 2>&1 || {
   exit 2
 }
 
-"$cc" -O0 -o mccarthy-eval mccarthy-eval.s
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "$tmp"' EXIT
+cp mccarthy-eval.s "$tmp/mccarthy-eval.S"
+"$cc" -O0 -o mccarthy-eval "$tmp/mccarthy-eval.S"
 ./mccarthy-eval
