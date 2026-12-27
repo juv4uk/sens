@@ -16,21 +16,37 @@ if [[ ! -f "$kernel" ]]; then
   exit 2
 fi
 
+printf '(BITS 010)\n(BITS 00101)\n(PLUS 010 1)\n' > "$TMP/dim-basics.lisp"
+printf '010\n00101\n11\n' > "$TMP/dim-basics.expected"
+status=0
+(cd "$ROOT" && "$kernel" "$TMP/dim-basics.lisp" > "$TMP/dim-basics.actual" 2> "$TMP/dim-basics.stderr") || status=$?
+if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/dim-basics.expected" "$TMP/dim-basics.actual"; then
+  echo "ПОМИЛКА: базова форма BITS або десяткові числа" >&2
+  echo "stdout:" >&2
+  cat "$TMP/dim-basics.actual" >&2
+  echo "stderr:" >&2
+  cat "$TMP/dim-basics.stderr" >&2
+  exit 1
+fi
+
 printf -v large_tail '1%.0s' {1..58689}
 large_word="00$large_tail"
 printf '(BITS %s)\n' "$large_word" > "$TMP/large-dim.lisp"
 printf '%s\n' "$large_word" > "$TMP/large-dim.expected"
-(cd "$ROOT" && timeout 15 "$kernel" "$TMP/large-dim.lisp") > "$TMP/large-dim.actual"
-if ! cmp -s "$TMP/large-dim.expected" "$TMP/large-dim.actual"; then
-  echo "ПОМИЛКА: DIM не зберіг слово завширшки 58691 біт" >&2
-  exit 1
-fi
-
-printf '(BITS 010)\n(BITS 00101)\n(PLUS 010 1)\n' > "$TMP/dim-basics.lisp"
-printf '010\n00101\n11\n' > "$TMP/dim-basics.expected"
-(cd "$ROOT" && timeout 15 "$kernel" "$TMP/dim-basics.lisp") > "$TMP/dim-basics.actual"
-if ! cmp -s "$TMP/dim-basics.expected" "$TMP/dim-basics.actual"; then
-  echo "ПОМИЛКА: DIM-слова або десяткові числа змінилися" >&2
+status=0
+(cd "$ROOT" && timeout 15 "$kernel" "$TMP/large-dim.lisp" > "$TMP/large-dim.actual" 2> "$TMP/large-dim.stderr") || status=$?
+if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/large-dim.expected" "$TMP/large-dim.actual"; then
+  echo "ПОМИЛКА: DIM не зберіг слово завширшки 58691 біт (код $status)" >&2
+  printf 'очікувано байтів: '; wc -c < "$TMP/large-dim.expected" >&2
+  printf 'отримано байтів:  '; wc -c < "$TMP/large-dim.actual" >&2
+  echo "початок stdout:" >&2
+  head -c 100 "$TMP/large-dim.actual" >&2 || true
+  echo >&2
+  echo "кінець stdout:" >&2
+  tail -c 100 "$TMP/large-dim.actual" >&2 || true
+  echo >&2
+  echo "stderr:" >&2
+  cat "$TMP/large-dim.stderr" >&2
   exit 1
 fi
 

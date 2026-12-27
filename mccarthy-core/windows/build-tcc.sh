@@ -7,7 +7,6 @@ out="${1:-$core/mccarthy-kernel.exe}"
 src="${KERNEL_SRC:-$core/mccarthy-kernel.s}"
 evalsrc="${EVAL_SRC:-$core/mccarthy-eval-runtime.s}"
 tcc="${TCC:-tcc}"
-tables="$(cd "$core/domains" && pwd -W 2>/dev/null || pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 rename=()
@@ -20,6 +19,6 @@ cp "$src" "$tmp/kernel.S"; cp "$evalsrc" "$tmp/eval.S"; cp "$core/mccarthy-symbo
     "$tcc" -c "${rename[@]}" eval.S -o eval.o
 )
 "$tcc" -c "$here/thunks.S" -o "$tmp/thunks.o"
-"$tcc" -c "-DSTACK_BYTES=536870912ULL" "-DSENS_TABLES_DEFAULT=\"$tables\"" "$here/shim.c" -o "$tmp/shim.o"
+"$tcc" -c "-DSTACK_BYTES=536870912ULL" "$here/shim.c" -o "$tmp/shim.o"
 "$tcc" -Wl,-image-base=0x400000 "$tmp/kernel.o" "$tmp/eval.o" "$tmp/thunks.o" "$tmp/shim.o" -o "$out"
 echo "зібрано: $out"

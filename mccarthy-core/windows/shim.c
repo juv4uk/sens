@@ -114,9 +114,6 @@ SYSV char *K(getenv)(const char *name) {
     const wchar_t *v = _wgetenv(n);
     free(n);
     if (v) return utf8(v);
-#ifdef SENS_TABLES_DEFAULT
-    if (strcmp(name, "SENS_TABLES") == 0) return as_utf8(SENS_TABLES_DEFAULT);
-#endif
     return NULL;
 }
 

@@ -149,38 +149,6 @@ k_exit:
     leave
     ret
 
-    .globl k_strchr
-k_strchr:
-    push    %rbp
-    mov     %rsp, %rbp
-    and     $-16, %rsp
-    sub     $48, %rsp
-    mov     %r8,  32(%rsp)
-    mov     %r9,  40(%rsp)
-    mov     %rcx, %r9
-    mov     %rdx, %r8
-    mov     %rsi, %rdx
-    mov     %rdi, %rcx
-    call    w_strchr
-    leave
-    ret
-
-    .globl k_strrchr
-k_strrchr:
-    push    %rbp
-    mov     %rsp, %rbp
-    and     $-16, %rsp
-    sub     $48, %rsp
-    mov     %r8,  32(%rsp)
-    mov     %r9,  40(%rsp)
-    mov     %rcx, %r9
-    mov     %rdx, %r8
-    mov     %rsi, %rdx
-    mov     %rdi, %rcx
-    call    w_strrchr
-    leave
-    ret
-
     .globl k_getenv
 k_getenv:
     push    %rbp
