@@ -3460,14 +3460,33 @@ intern:
 skip_ws:
     mov     input_ptr(%rip), %rdi
 .skip_ws_loop:
-    movzbl   (%rdi), %eax
+    movzbl  (%rdi), %eax
     cmp     $' ', %al
     je      .skip_ws_adv
     cmp     $'\t', %al
     je      .skip_ws_adv
     cmp     $'\n', %al
     je      .skip_ws_adv
-    cmp     
+    cmp     $'\r', %al
+    je      .skip_ws_adv
+    cmp     $';', %al
+    je      .skip_ws_comment
+    jmp     .skip_ws_done
+.skip_ws_adv:
+    inc     %rdi
+    jmp     .skip_ws_loop
+/* Lisp line comment: skip through CR/LF, then resume whitespace. */
+.skip_ws_comment:
+    movzbl  (%rdi), %eax
+    test    %al, %al
+    jz      .skip_ws_done
+    cmp     $'\n', %al
+    je      .skip_ws_adv
+    cmp     $'\r', %al
+    je      .skip_ws_adv
+    inc     %rdi
+    jmp     .skip_ws_comment
+.skip_ws_done:
     mov     %rdi, input_ptr(%rip)
     ret
 
