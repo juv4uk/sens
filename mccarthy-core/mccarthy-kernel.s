@@ -540,46 +540,51 @@ eq_prim:
 equal_prim:
     push    %r12
     push    %r13
+    push    %r14
+    push    %r15
+    sub     $8, %rsp
     mov     %rdi, %r12
     mov     %rsi, %r13
     mov     %r12, %rdi
     call    atomp
-    push    %rax
+    mov     %rax, %r14
     mov     %r13, %rdi
     call    atomp
-    mov     %rax, %rcx
-    pop     %rax
-    cmp     %rax, %rcx
-    jne     .equal_prim_false   /* one is atomic, the other isn't */
-    test    %rax, %rax
-    jz      .equal_prim_recurse
-    mov     %r12, %rdi
-    mov     %r13, %rsi
-    call    eq_prim
-    jmp     .equal_prim_done
+    cmp     %r14, %rax
+    jne     .equal_prim_false
+    test    %r14, %r14
+    jnz     .equal_prim_atoms
 .equal_prim_recurse:
     mov     %r12, %rdi
     call    car
-    push    %rax
+    mov     %rax, %r14
     mov     %r13, %rdi
     call    car
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r14, %rdi
     call    equal_prim
     test    %rax, %rax
     jz      .equal_prim_false
     mov     %r12, %rdi
     call    cdr
-    push    %rax
+    mov     %rax, %r14
     mov     %r13, %rdi
     call    cdr
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r14, %rdi
     call    equal_prim
+    jmp     .equal_prim_done
+.equal_prim_atoms:
+    mov     %r12, %rdi
+    mov     %r13, %rsi
+    call    eq_prim
     jmp     .equal_prim_done
 .equal_prim_false:
     xor     %eax, %eax
 .equal_prim_done:
+    add     $8, %rsp
+    pop     %r15
+    pop     %r14
     pop     %r13
     pop     %r12
     ret
@@ -678,6 +683,7 @@ prog_feature:                     /* rdi = cdr[e] = (vars stmt...), rsi = a */
     push    %r14
     push    %r15
     push    %rbx
+    sub     $16, %rsp
     mov     %rdi, %r12
     mov     %rsi, %r14            /* r14 = new_env, starts as a */
     mov     %r12, %rdi
@@ -753,14 +759,14 @@ prog_feature:                     /* rdi = cdr[e] = (vars stmt...), rsi = a */
     jne     .prog_try_set
     mov     %r12, %rdi
     call    cadr                  /* var, raw/unevaluated (SETQ quotes it) */
-    push    %rax
+    mov     %rax, (%rsp)
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
     mov     %r14, %rsi
     call    eval
     mov     %rax, %rsi
-    pop     %rdi
+    mov     (%rsp), %rdi
     mov     %r14, %rdx
     call    prog_setvar
     mov     %r15, %rdi
@@ -776,14 +782,14 @@ prog_feature:                     /* rdi = cdr[e] = (vars stmt...), rsi = a */
     mov     %rax, %rdi
     mov     %r14, %rsi
     call    eval                  /* SET evaluates its first arg too */
-    push    %rax
+    mov     %rax, (%rsp)
     mov     %r12, %rdi
     call    caddr
     mov     %rax, %rdi
     mov     %r14, %rsi
     call    eval
     mov     %rax, %rsi
-    pop     %rdi
+    mov     (%rsp), %rdi
     mov     %r14, %rdx
     call    prog_setvar
     mov     %r15, %rdi
@@ -800,13 +806,13 @@ prog_feature:                     /* rdi = cdr[e] = (vars stmt...), rsi = a */
      * the PROG just continues with its next statement. */
     mov     %r15, %rdi
     call    cdr                   /* fallthrough_cur = cdr[cur] */
-    push    %rax
+    mov     %rax, 8(%rsp)
     mov     %r12, %rdi
     call    cdr                   /* clauses = cdr[stmt] */
     mov     %rax, %rdi
     mov     %r14, %rsi
     mov     %rbx, %rdx
-    pop     %rcx
+    mov     8(%rsp), %rcx
     call    prog_cond             /* rax=0 -> keep looping, cur in rdx;
                                     * rax=1 -> the whole PROG returns,
                                     * value in rdx (RETURN inside a
@@ -835,6 +841,7 @@ prog_feature:                     /* rdi = cdr[e] = (vars stmt...), rsi = a */
     mov     $NIL_SYM, %rax
 
 .prog_done:
+    add     $16, %rsp
     pop     %rbx
     pop     %r15
     pop     %r14
@@ -934,6 +941,7 @@ prog_cond:                        /* rdi=clauses, rsi=new_env, rdx=body, rcx=fal
 prog_find_label:                  /* rdi=target, rsi=body */
     push    %r12
     push    %rbx
+    sub     $8, %rsp
     mov     %rdi, %rbx             /* rbx = target */
     mov     %rsi, %r12             /* r12 = walking list pointer */
 .prog_find_label_loop:
@@ -941,10 +949,10 @@ prog_find_label:                  /* rdi=target, rsi=body */
     je      .prog_find_label_notfound
     mov     %r12, %rdi
     call    car
-    push    %rax                   /* save item across the atomp call */
+    mov     %rax, (%rsp)           /* save item across the atomp call */
     mov     %rax, %rdi
     call    atomp
-    pop     %rdi                   /* item back into rdi */
+    mov     (%rsp), %rdi           /* item back into rdi */
     test    %rax, %rax
     jz      .prog_find_label_advance
     cmp     %rbx, %rdi
@@ -971,11 +979,13 @@ prog_find_label:                  /* rdi=target, rsi=body */
     call    fprintf
     mov     $NIL_SYM, %rax
 .prog_find_label_done:
+    add     $8, %rsp
     pop     %rbx
     pop     %r12
     ret
 
 prog_setvar:                      /* rdi=var, rsi=val, rdx=env */
+    sub     $8, %rsp
 .prog_setvar_loop:
     cmp     $NIL_SYM, %rdx
     je      .prog_setvar_notfound
@@ -987,6 +997,7 @@ prog_setvar:                      /* rdi=var, rsi=val, rdx=env */
     jmp     .prog_setvar_loop
 .prog_setvar_found:
     mov     %rsi, 8(%rcx)          /* mutate cdr[pair] in place */
+    add     $8, %rsp
     ret
 .prog_setvar_notfound:
     /* Real error A4/A5 in the historical system ("SETQ given on
@@ -999,6 +1010,7 @@ prog_setvar:                      /* rdi=var, rsi=val, rdx=env */
     lea     fmt_condition_setq_unbound(%rip), %rsi
     xor     %eax, %eax
     call    fprintf
+    add     $8, %rsp
     ret
 
 /* get_prim/deflist_prim/remprop_prim -- property lists (Appendix B
@@ -1415,6 +1427,7 @@ array_linear_index:                /* rdi=coords, rsi=dims -> raw row-major inde
     push    %r13
     push    %r14
     push    %r15
+    sub     $8, %rsp
     mov     %rdi, %r12              /* coordinates */
     mov     %rsi, %r13              /* dimensions */
     xor     %r14, %r14              /* linear index */
@@ -1457,6 +1470,7 @@ array_linear_index:                /* rdi=coords, rsi=dims -> raw row-major inde
 .ali_invalid:
     mov     $-1, %rax               /* array_nth_node converts OOB to NIL */
 .ali_return:
+    add     $8, %rsp
     pop     %r15
     pop     %r14
     pop     %r13
@@ -1466,6 +1480,7 @@ array_linear_index:                /* rdi=coords, rsi=dims -> raw row-major inde
 array_nth_node:                    /* rdi=list, rsi=raw index -> node or NIL */
     push    %r12
     push    %r13
+    sub     $8, %rsp
     mov     %rdi, %r12
     mov     %rsi, %r13
     test    %r13, %r13
@@ -1486,6 +1501,7 @@ array_nth_node:                    /* rdi=list, rsi=raw index -> node or NIL */
 .ann_oob:
     mov     $NIL_SYM, %rax
 .ann_return:
+    add     $8, %rsp
     pop     %r13
     pop     %r12
     ret
@@ -1495,6 +1511,7 @@ array_declare_one:                 /* rdi = (name dims LIST) -- mutates global_e
     push    %r13
     push    %r14
     push    %rbx
+    sub     $8, %rsp
     mov     %rdi, %r12              /* spec */
     mov     %r12, %rdi
     call    car
@@ -1523,6 +1540,7 @@ array_declare_one:                 /* rdi = (name dims LIST) -- mutates global_e
     mov     global_env(%rip), %rsi
     call    cons                    /* ((name.triple) . global_env) */
     mov     %rax, global_env(%rip)
+    add     $8, %rsp
     pop     %rbx
     pop     %r14
     pop     %r13
