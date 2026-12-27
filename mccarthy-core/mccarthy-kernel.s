@@ -1668,6 +1668,7 @@ dim_width:
 intern:
     push    %r12
     push    %r13
+    sub     $8, %rsp
     mov     %rdi, %r12          /* name to look up */
     xor     %r13, %r13          /* index i = 0 */
 .intern_loop:
@@ -1719,6 +1720,7 @@ intern:
     mov     %r13, symtab_count(%rip)
     pop     %rax
 .intern_done:
+    add     $8, %rsp
     pop     %r13
     pop     %r12
     ret
@@ -1768,18 +1770,24 @@ skip_ws:
     ret
 
 read_atom:
+    push    %rbx
+    push    %r12
+    push    %r13
     call    skip_ws
-    mov     input_ptr(%rip), %rsi
+    mov     input_ptr(%rip), %r12
+    mov     %r12, %rsi
     lea     tokbuf(%rip), %rdi
 .read_atom_loop:
-    movzbl   (%rsi), %eax
+    movzbl  (%rsi), %eax
     test    %al, %al
     jz      .read_atom_end
     cmp     $' ', %al
     je      .read_atom_end
-    cmp     $'\t', %al
+    cmp     $9, %al
     je      .read_atom_end
-    cmp     $'\n', %al
+    cmp     $10, %al
+    je      .read_atom_end
+    cmp     $13, %al
     je      .read_atom_end
     cmp     $'(', %al
     je      .read_atom_end
@@ -1787,14 +1795,60 @@ read_atom:
     je      .read_atom_end
     lea     tokbuf+TOKBUF_SIZE-1(%rip), %rcx
     cmp     %rcx, %rdi
-    jae     .read_atom_too_long      /* keep room for the NUL terminator */
+    jae     .read_atom_too_long
     movb    %al, (%rdi)
     inc     %rdi
     inc     %rsi
     jmp     .read_atom_loop
+
+/* Довгий сирий токен допускається лише як суцільне двійкове слово. */
 .read_atom_too_long:
+    movzbl  (%r12), %eax
+    cmp     $'0', %al
+    je      .read_raw_dim_start
+    cmp     $'1', %al
+    jne     .read_atom_token_too_long
+.read_raw_dim_start:
+    mov     %r12, %rsi
+.read_raw_dim_loop:
+    movzbl  (%rsi), %eax
+    cmp     $'0', %al
+    je      .read_raw_dim_advance
+    cmp     $'1', %al
+    je      .read_raw_dim_advance
+    test    %al, %al
+    jz      .read_raw_dim_end
+    cmp     $' ', %al
+    je      .read_raw_dim_end
+    cmp     $9, %al
+    je      .read_raw_dim_end
+    cmp     $10, %al
+    je      .read_raw_dim_end
+    cmp     $13, %al
+    je      .read_raw_dim_end
+    cmp     $'(', %al
+    je      .read_raw_dim_end
+    cmp     $')', %al
+    je      .read_raw_dim_end
+    jmp     .read_atom_token_too_long
+.read_raw_dim_advance:
+    inc     %rsi
+    jmp     .read_raw_dim_loop
+.read_raw_dim_end:
+    cmp     %r12, %rsi
+    je      .read_atom_token_too_long
+    mov     %rsi, %r13
+    movzbl  (%r13), %ebx
+    movb    $0, (%r13)
+    mov     %r12, %rdi
+    call    intern
+    movb    %bl, (%r13)
+    mov     %r13, input_ptr(%rip)
+    jmp     .read_atom_return
+.read_atom_token_too_long:
     lea     msg_token_too_long(%rip), %rdi
     jmp     fatal_condition
+
 .read_atom_end:
     movb    $0, (%rdi)
     mov     %rsi, input_ptr(%rip)
@@ -1804,10 +1858,14 @@ read_atom:
     jz      .read_atom_symbol
     lea     tokbuf(%rip), %rdi
     call    parse_int
-    ret
+    jmp     .read_atom_return
 .read_atom_symbol:
     lea     tokbuf(%rip), %rdi
     call    intern_surface
+.read_atom_return:
+    pop     %r13
+    pop     %r12
+    pop     %rbx
     ret
 
 /* intern_surface maps only admitted Ukrainian names to their existing
@@ -1817,6 +1875,7 @@ intern_surface:
     je      .intern_surface_raw
     push    %r12
     push    %r13
+    sub     $8, %rsp
     mov     %rdi, %r12
     lea     ukr_lisp_surface_pairs(%rip), %r13
 .intern_surface_loop:
@@ -1837,6 +1896,7 @@ intern_surface:
     mov     %r12, %rdi
     call    intern
 .intern_surface_done:
+    add     $8, %rsp
     pop     %r13
     pop     %r12
     ret
@@ -1967,6 +2027,7 @@ parse_int:
     ret
 
 read_sexpr:
+    sub     $8, %rsp
     call    skip_ws
     mov     input_ptr(%rip), %rdi
     movzbl   (%rdi), %eax
@@ -2007,12 +2068,15 @@ read_sexpr:
     add     $4, %rdi
     mov     %rdi, input_ptr(%rip)
     call    read_list_bits
+    add     $8, %rsp
     ret
 .read_sexpr_list:
     call    read_list
+    add     $8, %rsp
     ret
 .read_sexpr_atom:
     call    read_atom
+    add     $8, %rsp
     ret
 .read_sexpr_stray_close:
     lea     msg_unexpected_close(%rip), %rdi
@@ -2030,6 +2094,7 @@ read_sexpr:
  * looks_numeric's own comment above) would never reach here anyway,
  * since read_atom's tokenizer only stops at whitespace/parens/EOF. */
 peek_dot:
+    sub     $8, %rsp
     call    skip_ws
     mov     input_ptr(%rip), %rdi
     movzbl   (%rdi), %eax
@@ -2053,57 +2118,57 @@ peek_dot:
     inc     %rdi
     mov     %rdi, input_ptr(%rip)
     mov     $1, %eax
+    add     $8, %rsp
     ret
 .peek_dot_no:
     xor     %eax, %eax
+    add     $8, %rsp
     ret
 
 read_list:
+    push    %r12
+    push    %r13
+    sub     $8, %rsp
     call    skip_ws
     mov     input_ptr(%rip), %rdi
-    movzbl   (%rdi), %eax
+    movzbl  (%rdi), %eax
     cmp     $')', %al
     jne     .read_list_elem
     inc     %rdi
     mov     %rdi, input_ptr(%rip)
     mov     $NIL_SYM, %rax
-    ret
+    jmp     .read_list_done
 .read_list_elem:
     call    read_sexpr
-    push    %rax                   /* car */
+    mov     %rax, %r12
     call    peek_dot
     test    %rax, %rax
     jz      .read_list_proper
-    /* dotted-pair tail: "(A . B)" -- read exactly one more sexpr as
-     * the cdr, matching the printer's own dotted-pair notation
-     * (previously only the printer could produce this syntax; the
-     * reader could not parse it back -- tests/lisp15-library-
-     * functions/PROVENANCE.md documented this asymmetry). */
-    call    read_sexpr             /* cdr */
-    push    %rax
+    call    read_sexpr
+    mov     %rax, %r13
     call    skip_ws
     mov     input_ptr(%rip), %rdi
-    movzbl   (%rdi), %eax
+    movzbl  (%rdi), %eax
     cmp     $')', %al
-    jne     .read_list_dot_close   /* malformed: no closing paren --
-                                     * graceful, don't consume, don't
-                                     * crash */
+    jne     .read_list_dot_close
     inc     %rdi
     mov     %rdi, input_ptr(%rip)
 .read_list_dot_close:
-    pop     %rsi                   /* cdr */
-    pop     %rdi                   /* car */
+    mov     %r12, %rdi
+    mov     %r13, %rsi
     call    cons
-    ret
+    jmp     .read_list_done
 .read_list_proper:
     call    read_list
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r12, %rdi
     call    cons
+.read_list_done:
+    add     $8, %rsp
+    pop     %r13
+    pop     %r12
     ret
 
-/* (BITS <word>) is a reader literal: return the exact DIM atom
- * before the ordinary decimal-number parser can consume its leading zeroes. */
 read_list_bits:
     call    read_binary_dim
     push    %rax
