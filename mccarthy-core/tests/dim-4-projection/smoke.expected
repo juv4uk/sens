@@ -1,1 +1,1 @@
-((A . B) ((QUOTE A) (QUOTE B)) (A . A) A Z YES YES (A B) VALUE ((X . A) (Y . B)) (A B C D))
+((A . B) ((QUOTE A) (QUOTE B)) (A . A) A Z YES YES (A B) VALUE ((X . A) (Y . B)) (A B C D) T NIL (4 0 0 1 1) T 4 (0 0 1 1) NIL T (4 0 1 1 0) 3 (4 0 0 1 1) NIL NIL 64 NIL)
