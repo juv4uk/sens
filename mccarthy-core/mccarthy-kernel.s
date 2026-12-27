@@ -342,6 +342,7 @@ reclaim:
 gc_mark_range:
     push    %rbx
     push    %r12
+    sub     $8, %rsp
     mov     %rdi, %rbx
     mov     %rsi, %r12
     and     $-8, %rbx
@@ -368,6 +369,7 @@ gc_mark_range:
     call    gc_mark_value
     jmp     .gmr_drain
 .gmr_done:
+    add     $8, %rsp
     pop     %r12
     pop     %rbx
     ret
@@ -1054,6 +1056,7 @@ get_prim:                          /* rdi=symbol, rsi=indicator */
 get_prim_walk:                     /* rdi=plist, rsi=indicator */
     push    %r12
     push    %r13
+    sub     $8, %rsp
     mov     %rdi, %r12
     mov     %rsi, %r13
 .get_prim_walk_loop:
@@ -1074,6 +1077,7 @@ get_prim_walk:                     /* rdi=plist, rsi=indicator */
 .get_prim_walk_nil:
     mov     $NIL_SYM, %rax
 .get_prim_walk_done:
+    add     $8, %rsp
     pop     %r13
     pop     %r12
     ret
@@ -1092,6 +1096,7 @@ deflist_prim:                      /* rdi=pairlist, rsi=ind */
     push    %r13
     push    %r14
     push    %rbx
+    sub     $8, %rsp
     mov     %rdi, %r12
     mov     %rsi, %r13
     cmp     $NIL_SYM, %r12
@@ -1127,6 +1132,7 @@ deflist_prim:                      /* rdi=pairlist, rsi=ind */
 .deflist_base:
     mov     $NIL_SYM, %rax
 .deflist_done:
+    add     $8, %rsp
     pop     %rbx
     pop     %r14
     pop     %r13
@@ -1164,6 +1170,9 @@ remprop_prim:                      /* rdi=symbol, rsi=indicator */
 remprop_filter:                    /* rdi=plist, rsi=indicator -> filtered plist */
     push    %r12
     push    %r13
+    push    %r14
+    push    %r15
+    sub     $8, %rsp
     mov     %rdi, %r12
     mov     %rsi, %r13
     cmp     $NIL_SYM, %r12
@@ -1174,20 +1183,20 @@ remprop_filter:                    /* rdi=plist, rsi=indicator -> filtered plist
     je      .remprop_filter_skip
     mov     %r12, %rdi
     call    car
-    push    %rax                    /* this-ind */
+    mov     %rax, %r14              /* this-ind */
     mov     %r12, %rdi
     call    cadr
-    push    %rax                    /* this-val */
+    mov     %rax, %r15              /* this-val */
     mov     %r12, %rdi
     call    cddr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    remprop_filter
     mov     %rax, %rsi
-    pop     %rdi                     /* this-val */
+    mov     %r15, %rdi
     call    cons
     mov     %rax, %rsi
-    pop     %rdi                     /* this-ind */
+    mov     %r14, %rdi
     call    cons
     jmp     .remprop_filter_done
 .remprop_filter_skip:
@@ -1200,6 +1209,9 @@ remprop_filter:                    /* rdi=plist, rsi=indicator -> filtered plist
 .remprop_filter_base:
     mov     $NIL_SYM, %rax
 .remprop_filter_done:
+    add     $8, %rsp
+    pop     %r15
+    pop     %r14
     pop     %r13
     pop     %r12
     ret
@@ -1216,6 +1228,7 @@ remprop_filter:                    /* rdi=plist, rsi=indicator -> filtered plist
 plist_member_prim:                 /* rdi=plist, rsi=target -> 1/0 */
     push    %r12
     push    %r13
+    sub     $8, %rsp
     mov     %rdi, %r12
     mov     %rsi, %r13
 .plist_member_loop:
@@ -1235,6 +1248,7 @@ plist_member_prim:                 /* rdi=plist, rsi=target -> 1/0 */
 .plist_member_no:
     xor     %eax, %eax
 .plist_member_done:
+    add     $8, %rsp
     pop     %r13
     pop     %r12
     ret
@@ -1284,6 +1298,7 @@ remflag_filter:                    /* rdi=plist, rsi=ind -> filtered plist,
                                      * it, unlike remprop_filter above) */
     push    %r12
     push    %r13
+    push    %r14
     mov     %rdi, %r12
     mov     %rsi, %r13
     cmp     $NIL_SYM, %r12
@@ -1294,14 +1309,14 @@ remflag_filter:                    /* rdi=plist, rsi=ind -> filtered plist,
     je      .remflag_filter_skip
     mov     %r12, %rdi
     call    car
-    push    %rax
+    mov     %rax, %r14
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    remflag_filter
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r14, %rdi
     call    cons
     jmp     .remflag_filter_done
 .remflag_filter_skip:
@@ -1314,6 +1329,7 @@ remflag_filter:                    /* rdi=plist, rsi=ind -> filtered plist,
 .remflag_filter_base:
     mov     $NIL_SYM, %rax
 .remflag_filter_done:
+    pop     %r14
     pop     %r13
     pop     %r12
     ret
@@ -1370,6 +1386,8 @@ remflag_prim:                      /* rdi=symlist, rsi=ind -> NIL */
  * when plain_call reconstructs and re-evaluates the call. */
 dims_product:                      /* rdi=dims list -> rax=tagged fixnum */
     push    %r12
+    push    %r13
+    sub     $8, %rsp
     mov     %rdi, %r12
     cmp     $NIL_SYM, %r12
     je      .dims_product_base
@@ -1379,15 +1397,14 @@ dims_product:                      /* rdi=dims list -> rax=tagged fixnum */
     call    getfix
     test    %rax, %rax
     js      array_dimension_invalid
-    push    %rax
+    mov     %rax, %r13
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rdi
     call    dims_product
     mov     %rax, %rdi
     call    getfix
-    pop     %rcx
-    imul    %rcx, %rax
+    imul    %r13, %rax
     jo      integer_overflow
     mov     %rax, %rdi
     call    mkfix
@@ -1396,12 +1413,15 @@ dims_product:                      /* rdi=dims list -> rax=tagged fixnum */
     mov     $1, %rdi
     call    mkfix
 .dims_product_done:
+    add     $8, %rsp
+    pop     %r13
     pop     %r12
     ret
 
 make_nil_list:                     /* rdi=n (tagged fixnum) -> rax = list of n NIL_SYM */
     push    %r12
     push    %rbx
+    sub     $8, %rsp
     call    getfix
     test    %rax, %rax
     js      array_dimension_invalid
@@ -1418,6 +1438,7 @@ make_nil_list:                     /* rdi=n (tagged fixnum) -> rax = list of n N
     jmp     .make_nil_list_loop
 .make_nil_list_done:
     mov     %rbx, %rax
+    add     $8, %rsp
     pop     %rbx
     pop     %r12
     ret
