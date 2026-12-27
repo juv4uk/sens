@@ -17,17 +17,18 @@ TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 
 echo "=== ABI насіння: збереження callee-saved регістрів ==="
+cp "$ROOT/mccarthy-eval.s" "$TMP/mccarthy-eval.S"
 "$CC" -c -Dmain=mccarthy_program_main \
-  "$ROOT/mccarthy-eval.s" -o "$TMP/eval.o"
+  "$TMP/mccarthy-eval.S" -o "$TMP/eval.o"
 "$CC" "$ROOT/tests/seed-machine/abi-probe.S" "$TMP/eval.o" -o "$TMP/abi-probe"
-printf '(A . B)\\n(A . A)\\n' > "$TMP/expected"
+printf '(A . B)\n(A . A)\n' > "$TMP/expected"
 "$TMP/abi-probe" > "$TMP/actual"
 diff -u "$TMP/expected" "$TMP/actual"
 echo "УСПІХ: точка входу зберігає rbx, r12, r13 та r14"
 
 echo "=== Переповнення купи: контрольована відмова ==="
 "$CC" -DMCCARTHY_TEST_HEAP_LIMIT \
-  "$ROOT/mccarthy-eval.s" -o "$TMP/heap-limit"
+  "$TMP/mccarthy-eval.S" -o "$TMP/heap-limit"
 set +e
 "$TMP/heap-limit" > "$TMP/oom-output"
 status=$?
@@ -36,6 +37,6 @@ if [[ "$status" -ne 70 ]]; then
   echo "ПОМИЛКА: очікувався код 70 при вичерпанні купи, отримано $status" >&2
   exit 1
 fi
-printf 'ПОМИЛКА: купу Маккарті вичерпано або її покажчик пошкоджено\\n' > "$TMP/oom-expected"
+printf 'ПОМИЛКА: купу Маккарті вичерпано або її покажчик пошкоджено\n' > "$TMP/oom-expected"
 diff -u "$TMP/oom-expected" "$TMP/oom-output"
 echo "УСПІХ: 4097-ме виділення завершується контрольованою помилкою"
