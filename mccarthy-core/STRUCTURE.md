@@ -11,6 +11,9 @@
 | `mccarthy-eval.s` | Недоторканна основа: автономний приклад двох трас Маккарті 1960 року з власною точкою входу. Не входить до повного ядра. Змінювати лише з прямого дозволу власника. |
 | `mccarthy-symbols.inc` | Спільні числові ідентичності звичайних Lisp-символів для повного ядра. |
 | `startup.lisp` | Автоматично підключувані визначення бібліотечних функцій, зокрема `BITS`. |
+| `dim-1.lisp` | Визначення двох точних однобітних кодів D1 через `BITS`. |
+| `dim-2.lisp` | Визначення чотирьох точних двобітних структурних кодів D2 через `BITS`. |
+| `dim-3.lisp` | Визначення восьми точних трьохбітних кодів D3 і свідки семи базових примітивів. |
 | `linux/build.sh` | Збірка Linux-ядра через TinyCC. |
 | `windows/build-tcc.sh` | Збірка Windows-ядра через TinyCC, Win64 ABI-перехідники та платформну прокладку. |
 | `build.sh` | Окрема збірка автономного прикладу `mccarthy-eval.s`. |
@@ -33,7 +36,7 @@
 Кожен предметний каталог має власний сценарій `run.sh` та, за потреби, вхідні програми, еталони й опис походження.
 
 - **Збірка:** `tests/tcc/`, `tests/windows-tcc/`, `tests/isa-baseline/`.
-- **Читач і REPL:** `tests/repl/`, `tests/repl-diagnostics/`, `tests/reader-dotted-pairs/`, `tests/dim-bits/`.
+- **Читач і REPL:** `tests/repl/`, `tests/repl-diagnostics/`, `tests/reader-dotted-pairs/`, `tests/dim-bits/`, `tests/dim-domains/`.
 - **Історичний обчислювач:** `tests/historical-core/`, `tests/historical-errata-1959/`, `tests/historical-facility-extensions/`, `tests/historical-reclamation/`.
 - **Функції LISP 1.5:** `tests/lisp15-library-primitives/`, `tests/lisp15-library-functions/`, `tests/appendix-b-funarg/`, `tests/appendix-b-prog/`, `tests/appendix-b-proplists/`.
 - **Можливості runtime:** `tests/array-feature/`, `tests/kernel-boundaries/`, `tests/eval-module/`.
