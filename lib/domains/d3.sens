@@ -12,7 +12,7 @@
         (entry
           (identity д3 3 "000")
           (surfaces (ук absent) (укр absent) (san absent) (en absent) (LISP absent) (sym absent))
-          (role structural)
+          (role quote-data)
           (kind structural)
           (signature not-applicable)
           (definition none)

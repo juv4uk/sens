@@ -12,7 +12,7 @@
         (entry
           (identity д1 1 "0")
           (surfaces (ук ні) (укр ні) (san na) (en no) (LISP NIL) (sym absent))
-          (role literal)
+          (role quote-data)
           (kind constant)
           (signature not-applicable)
           (definition (constant ні))
@@ -35,7 +35,7 @@
         (entry
           (identity д1 1 "1")
           (surfaces (ук так) (укр так) (san ām) (en yes) (LISP T) (sym absent))
-          (role literal)
+          (role quote-data)
           (kind constant)
           (signature not-applicable)
           (definition (constant так))
