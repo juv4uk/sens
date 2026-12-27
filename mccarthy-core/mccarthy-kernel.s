@@ -1993,6 +1993,7 @@ looks_numeric:
 
 /* parse_int(rdi=tokbuf) -> rax = tagged fixnum */
 parse_int:
+    sub     $8, %rsp
     xor     %r8, %r8             /* negative flag */
     movzbl   (%rdi), %eax
     cmp     $'-', %al
@@ -2024,6 +2025,7 @@ parse_int:
 .pi_positive:
     mov     %rsi, %rdi
     call    mkfix
+    add     $8, %rsp
     ret
 
 read_sexpr:
@@ -2187,14 +2189,15 @@ read_list_bits:
 /* =================================================================
  * Printer
  * ================================================================= */
-print_sym_name:                 /* rdi = tagged symbol -> prints its selected projection */
+print_sym_name:                 /* rdi = тегований символ -> друк вибраної проєкції */
+    push    %r12
+    push    %r13
+    sub     $8, %rsp
     mov     %rdi, %rax
     shr     $2, %rax
     mov     symtab(,%rax,8), %rsi
     cmpq    $0, repl_surface_ukr(%rip)
     je      .print_sym_name_emit
-    push    %r12
-    push    %r13
     mov     %rsi, %r12
     lea     ukr_lisp_surface_pairs(%rip), %r13
 .print_sym_name_loop:
@@ -2209,24 +2212,26 @@ print_sym_name:                 /* rdi = tagged symbol -> prints its selected pr
     jmp     .print_sym_name_loop
 .print_sym_name_match:
     mov     0(%r13), %rsi
-    jmp     .print_sym_name_done
+    jmp     .print_sym_name_emit
 .print_sym_name_unmatched:
     mov     %r12, %rsi
-.print_sym_name_done:
-    pop     %r13
-    pop     %r12
 .print_sym_name_emit:
     lea     fmt_str(%rip), %rdi
     xor     %eax, %eax
     call    printf
+    add     $8, %rsp
+    pop     %r13
+    pop     %r12
     ret
 
-print_fixnum:                   /* rdi = tagged fixnum -> prints its decimal value */
+print_fixnum:                   /* rdi = тегований fixnum -> друк десяткового значення */
+    sub     $8, %rsp
     call    getfix
     mov     %rax, %rsi
     lea     fmt_int(%rip), %rdi
     xor     %eax, %eax
     call    printf
+    add     $8, %rsp
     ret
 
 print_sexpr:
