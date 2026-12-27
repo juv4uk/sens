@@ -33,4 +33,5 @@
   (BITS 0)
   (BITS 1)
   (PLUS 010 1)
-  (EQ (BITS 010) (BITS 10)))
+  (EQ (BITS 010) (BITS 10))
+  (EQ (QUOTE BITS) (QUOTE BITS)))

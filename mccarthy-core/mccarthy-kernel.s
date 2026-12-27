@@ -3705,6 +3705,37 @@ read_sexpr:
     jne     .read_sexpr_atom
     inc     %rdi
     mov     %rdi, input_ptr(%rip)
+    call    skip_ws
+    mov     input_ptr(%rip), %rdi
+    cmpb    $'B', (%rdi)
+    jne     .read_sexpr_list
+    cmpb    $'I', 1(%rdi)
+    jne     .read_sexpr_list
+    cmpb    $'T', 2(%rdi)
+    jne     .read_sexpr_list
+    cmpb    $'S', 3(%rdi)
+    jne     .read_sexpr_list
+    movzbl  4(%rdi), %eax
+    test    %al, %al
+    jz      .read_sexpr_bits
+    cmp     $' ', %al
+    je      .read_sexpr_bits
+    cmp     $9, %al
+    je      .read_sexpr_bits
+    cmp     $10, %al
+    je      .read_sexpr_bits
+    cmp     $13, %al
+    je      .read_sexpr_bits
+    cmp     $')', %al
+    je      .read_sexpr_bits
+    cmp     $'(', %al
+    jne     .read_sexpr_list
+.read_sexpr_bits:
+    add     $4, %rdi
+    mov     %rdi, input_ptr(%rip)
+    call    read_list_bits
+    ret
+.read_sexpr_list:
     call    read_list
     ret
 .read_sexpr_atom:
@@ -3767,8 +3798,6 @@ read_list:
 .read_list_elem:
     call    read_sexpr
     push    %rax                   /* car */
-    cmp     $BITS_SYM, %rax
-    je      .read_list_bits
     call    peek_dot
     test    %rax, %rax
     jz      .read_list_proper
@@ -3815,7 +3844,7 @@ read_list:
     mov     $NIL_SYM, %rdi
     call    cons
     mov     %rax, %rsi
-    pop     %rdi
+    mov     $BITS_SYM, %rdi
     call    cons
     ret
 .read_list_bits_invalid:

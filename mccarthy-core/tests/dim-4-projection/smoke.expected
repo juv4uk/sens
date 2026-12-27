@@ -1,1 +1,1 @@
-((A . B) ((QUOTE A) (QUOTE B)) (A . A) A Z YES YES (A B) VALUE ((X . A) (Y . B)) (A B C D) (010 00101 111 0 1 11 NIL)
+((A . B) ((QUOTE A) (QUOTE B)) (A . A) A Z YES YES (A B) VALUE ((X . A) (Y . B)) (A B C D) (010 00101 111 0 1 11 NIL YES)
