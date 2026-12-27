@@ -41,6 +41,12 @@ heap_ptr:
  * cons(rdi=car_val, rsi=cdr_val) -> rax = tagged pointer
  * --------------------------------------------------------------- */
 cons:
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     mov     heap_ptr(%rip), %rax
     lea     heap(%rip), %rcx
     cmp     %rcx, %rax
@@ -60,25 +66,57 @@ cons:
     sub     $8, %rsp
     lea     fmt_heap_oom(%rip), %rdi
     xor     %eax, %eax
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .stack_alignment_failure
+#endif
     call    printf
     mov     $70, %edi
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .stack_alignment_failure
+#endif
     call    exit
     ud2
 
 car:                            /* car(rdi=ptr) -> rax */
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     mov     (%rdi), %rax
     ret
 
 cdr:                            /* cdr(rdi=ptr) -> rax */
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     mov     8(%rdi), %rax
     ret
 
 atomp:                          /* atomp(rdi=val) -> rax (1/0) */
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     mov     %rdi, %rax
     and     $1, %rax
     ret
 
 eq_prim:                        /* eq_prim(rdi=a, rsi=b) -> rax (1/0) */
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     xor     %eax, %eax
     cmp     %rsi, %rdi
     sete    %al
@@ -88,6 +126,12 @@ eq_prim:                        /* eq_prim(rdi=a, rsi=b) -> rax (1/0) */
  * cxr helpers -- pure composition of car/cdr
  * --------------------------------------------------------------- */
 cadr:                           /* car(cdr(rdi)) */
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     sub     $8, %rsp
     call    cdr
     mov     %rax, %rdi
@@ -95,6 +139,12 @@ cadr:                           /* car(cdr(rdi)) */
     jmp     car
 
 caddr:                          /* car(cdr(cdr(rdi))) */
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     sub     $8, %rsp
     call    cdr
     mov     %rax, %rdi
@@ -104,6 +154,12 @@ caddr:                          /* car(cdr(cdr(rdi))) */
     jmp     car
 
 caar:                           /* car(car(rdi)) */
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     sub     $8, %rsp
     call    car
     mov     %rax, %rdi
@@ -111,6 +167,12 @@ caar:                           /* car(car(rdi)) */
     jmp     car
 
 cadar:                          /* car(cdr(car(rdi))) */
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     sub     $8, %rsp
     call    car
     mov     %rax, %rdi
@@ -120,6 +182,12 @@ cadar:                          /* car(cdr(car(rdi))) */
     jmp     car
 
 caddar:                         /* car(cdr(cdr(car(rdi)))) */
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     sub     $8, %rsp
     call    car
     mov     %rax, %rdi
@@ -134,6 +202,12 @@ caddar:                         /* car(cdr(cdr(car(rdi)))) */
  * assoc(rdi=sym, rsi=alist) -> rax  (tail-iterative)
  * --------------------------------------------------------------- */
 assoc:
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
 .assoc_loop:
     cmp     $1, %rsi
     je      .assoc_nil
@@ -154,6 +228,12 @@ assoc:
  * pair(rdi=x, rsi=y) -> rax -- zip two lists into cons(x_i.y_i)'s
  * --------------------------------------------------------------- */
 pair:
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     push    %r12
     push    %r13
     push    %rbx
@@ -197,6 +277,12 @@ pair:
  * append(rdi=l1, rsi=l2) -> rax
  * --------------------------------------------------------------- */
 append:
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     push    %r12
     push    %r13
     sub     $24, %rsp
@@ -228,6 +314,12 @@ append:
  * evlis(rdi=m, rsi=a) -> rax
  * --------------------------------------------------------------- */
 evlis:
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     push    %r12
     push    %r13
     sub     $24, %rsp
@@ -262,6 +354,12 @@ evlis:
  * eval(rdi=e, rsi=a) -> rax -- the main dispatcher
  * --------------------------------------------------------------- */
 eval:
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     push    %r12
     push    %r13
     push    %r14
@@ -374,6 +472,12 @@ eval:
  * print_sym(rdi=tagged symbol) -> al = ASCII char
  * --------------------------------------------------------------- */
 print_sym:
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     cmp     $3, %rdi
     je      .is_a
     cmp     $5, %rdi
@@ -391,6 +495,12 @@ print_sym:
  * print_pair(rdi=cons cell) -- prints "(car . cdr)\n" via printf
  * --------------------------------------------------------------- */
 print_pair:
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     push    %rbx
     sub     $16, %rsp
     mov     %rdi, %rbx
@@ -406,6 +516,10 @@ print_pair:
     mov     %edx, %esi
     mov     %ecx, %edx
     xor     %eax, %eax
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .stack_alignment_failure
+#endif
     call    printf
     add     $16, %rsp
     pop     %rbx
@@ -417,6 +531,12 @@ print_pair:
  * ================================================================= */
 #ifdef MCCARTHY_TEST_HEAP_LIMIT
 main:
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     push    %r12
     mov     $4097, %r12d
     lea     heap(%rip), %rax
@@ -432,6 +552,12 @@ main:
     ret
 #else
 main:
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
     push    %rbx
     push    %r12
     push    %r13
@@ -529,6 +655,11 @@ main:
     pop     %rbx
     xor     %eax, %eax
     ret
+#endif
+
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+.stack_alignment_failure:
+    ud2
 #endif
 
     .section .note.GNU-stack,"",@progbits
