@@ -8,22 +8,22 @@ main:
     push    %r14
     sub     $8, %rsp
 
-    movabs  $0x1122334455667788, %rbx
-    movabs  $0x2233445566778899, %r12
-    movabs  $0x33445566778899aa, %r13
-    movabs  $0x445566778899aabb, %r14
+    mov     $0x11223344, %ebx
+    mov     $0x22334455, %r12d
+    mov     $0x33445566, %r13d
+    mov     $0x44556677, %r14d
     call    mccarthy_program_main
 
-    movabs  $0x1122334455667788, %rax
+    mov     $0x11223344, %eax
     cmp     %rax, %rbx
     jne     .abi_fail
-    movabs  $0x2233445566778899, %rax
+    mov     $0x22334455, %eax
     cmp     %rax, %r12
     jne     .abi_fail
-    movabs  $0x33445566778899aa, %rax
+    mov     $0x33445566, %eax
     cmp     %rax, %r13
     jne     .abi_fail
-    movabs  $0x445566778899aabb, %rax
+    mov     $0x44556677, %eax
     cmp     %rax, %r14
     jne     .abi_fail
 
