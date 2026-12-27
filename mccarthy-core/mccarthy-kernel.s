@@ -629,43 +629,39 @@ getfix:
     sar     $2, %rax
     ret
 
-cadr:
-    call    cdr
-    mov     %rax, %rdi
-    jmp     car
+cadr:                           /* car(cdr(x)) */
+    mov     8(%rdi), %rax
+    mov     (%rax), %rax
+    ret
 
-caddr:
-    call    cdr
-    mov     %rax, %rdi
-    call    cdr
-    mov     %rax, %rdi
-    jmp     car
+caddr:                          /* car(cdr(cdr(x))) */
+    mov     8(%rdi), %rax
+    mov     8(%rax), %rax
+    mov     (%rax), %rax
+    ret
 
-cddr:
-    call    cdr
-    mov     %rax, %rdi
-    jmp     cdr
+cddr:                           /* cdr(cdr(x)) */
+    mov     8(%rdi), %rax
+    mov     8(%rax), %rax
+    ret
 
-caar:
-    call    car
-    mov     %rax, %rdi
-    jmp     car
+caar:                           /* car(car(x)) */
+    mov     (%rdi), %rax
+    mov     (%rax), %rax
+    ret
 
-cadar:
-    call    car
-    mov     %rax, %rdi
-    call    cdr
-    mov     %rax, %rdi
-    jmp     car
+cadar:                          /* car(cdr(car(x))) */
+    mov     (%rdi), %rax
+    mov     8(%rax), %rax
+    mov     (%rax), %rax
+    ret
 
-caddar:
-    call    car
-    mov     %rax, %rdi
-    call    cdr
-    mov     %rax, %rdi
-    call    cdr
-    mov     %rax, %rdi
-    jmp     car
+caddar:                         /* car(cdr(cdr(car(x)))) */
+    mov     (%rdi), %rax
+    mov     8(%rax), %rax
+    mov     8(%rax), %rax
+    mov     (%rax), %rax
+    ret
 
 /* prog_feature/prog_cond/prog_find_label/prog_setvar -- the PROG
  * feature (Appendix B ст.71 + the canonical worked LENGTH/REV
