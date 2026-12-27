@@ -19,7 +19,7 @@ rows:
   0000001010 | таблиця-читання | таблиця-читання | pāṭha-paṭṭikā | readtable | READTABLE |  |  | 
   0000001011 | виклик-із-продовженням | виклик-із-продовженням | āhvāna-anubandha | call/cc | CALL/CC |  |  | 
   0000001100 | привести-до-типу | перетворити-значення-до-заданого-типу | rūpāntaraṇa | coerce | COERCE |  |  | 
-  0000001101 | бітовий-вектор? | бітовий-вектор? | bit-sadisa | bit-vector-p? | BIT-VECTOR-P |  |  | 
+  0000001101 | бітовий-вектор? | бітовий-вектор? | | bit-vector-p? | BIT-VECTOR-P |  |  | 
   0000001110 | визначити-клас | визначити-клас | varga-paribhāṣā | defclass | DEFCLASS |  |  | 
   0000001111 | значення-поля | значення-іменованого-поля-об'єкта | koṣṭha-mūlya | slot-value | SLOT-VALUE |  |  | 
   0000010000 | створити-примірник | створити-примірник | nirmāṇa-dṛṣṭānta | make-instance | MAKE-INSTANCE |  |  | 
@@ -226,9 +226,9 @@ rows:
   0011011001 | парадигма-атманепада | парадигма-атманепада | rūpāvali-ātmanepada | paradigm-atmanepada | PARADIGM-ATMANEPADA |  |  | 
   0011011010 | оглушити-приголосний | зняти-дзвінкість-проривного-приголосного | virāma-aghoṣīkaraṇa | stop-devoice | STOP-DEVOICE |  |  | 
   0011011011 | сандгі-іко-ян-аці | сандгі-іко-ян-аці | sandhi-iko-yaṇ-aci | sandhi-iko-yan-aci | SANDHI-IKO-YAN-ACI |  |  | 
-  0011011100 | іт-можна-видалити? | іт-можна-видалити? | it-lopya | it-deletable? | IT-DELETABLE? |  |  | 
+  0011011100 | іт-можна-видалити? | іт-можна-видалити? | | it-deletable? | IT-DELETABLE? |  |  | 
   0011011101 | парадигма-парасмайпада | парадигма-парасмайпада | rūpāvali-parasmaipada | paradigm-parasmaipada | PARADIGM-PARASMAIPADA |  |  | 
-  0011011110 | застосувати-еко-сандгі | застосувати-еко-сандгі | prayoga-eco-sandhi | apply-eco-sandhi | APPLY-ECO-SANDHI |  |  | 
+  0011011110 | застосувати-еко-сандгі | застосувати-еко-сандгі | | apply-eco-sandhi | APPLY-ECO-SANDHI |  |  | 
   0011011111 | анувритті-граф-припустимий? | анувритті-граф-припустимий? | anuvṛtti-jāla-yukta | anuvrtti-graph-valid? | ANUVRTTI-GRAPH-VALID? |  |  | 
   0011100000 | сандгі-кгарі-саварне | сандгі-кгарі-саварне | sandhi-khari-savarṇe | sandhi-khari-savarne | SANDHI-KHARI-SAVARNE |  |  | 
   0011100001 | з'єднати-слова-сандгі | з'єднати-слова-сандгі | saṃyoga-śabdāḥ-sandhi | join-words-sandhi | JOIN-WORDS-SANDHI |  |  | 
@@ -256,7 +256,7 @@ rows:
   0011110111 | маска-поле | маска-поле | āvaraṇa-kṣetra | mask-field | MASK-FIELD |  |  | 
   0011111000 | символ-рядка | символ-рядка | pāṭha-varṇa | schar | SCHAR |  |  | 
   0011111001 | поміняти-посилання! | поміняти-посилання! | parivartana-saṃdarbha | swap-ref! | SWAP-REF! |  |  | 
-  0011111010 | макрос? | макрос? | makro | macrop? | MACROP |  |  | 
+  0011111010 | макрос? | макрос? | | macrop? | MACROP |  |  | 
   0011111011 | комірка-посилання? | значення-є-коміркою-посилання? | saṃdarbha-koṣṭha-lakṣaṇa | ref-cellp? | REF-CELLP |  |  | 
   0011111100 | відобразити-ключі | відобразити-ключі | citraṇa-kuñjikāḥ | map-keys | MAP-KEYS |  |  | 
   0011111101 | мапа? | мапа? | citra | mapp? | MAPP |  |  | 
@@ -280,13 +280,13 @@ rows:
   0100001111 | екранувати-знак-формат-обміну-даними | екранувати-знак-формат-обміну-даними | json-rakṣaṇa-varṇa | json-escape-char | JSON-ESCAPE-CHAR |  |  | 
   0100010000 | екранувати-формат-обміну-даними | екранувати-формат-обміну-даними | json-rakṣaṇa | json-escape | JSON-ESCAPE |  |  | 
   0100010001 | кодувати-рядок-формат-обміну-даними | кодувати-рядок-формат-обміну-даними | json-saṅkodana-pāṭha | json-encode-string | JSON-ENCODE-STRING |  |  | 
-  0100010010 | об'єкт-формат-обміну-даними? | об'єкт-формат-обміну-даними? | json-vastu | json-object? | JSON-OBJECT? |  |  | 
+  0100010010 | об'єкт-формат-обміну-даними? | об'єкт-формат-обміну-даними? | | json-object? | JSON-OBJECT? |  |  | 
   0100010011 | кодувати-значення-формат-обміну-даними | кодувати-значення-формат-обміну-даними | json-saṅkodana-mūlya | json-encode-value | JSON-ENCODE-VALUE |  |  | 
   0100010100 | кодувати-об'єкт-формат-обміну-даними | кодувати-об'єкт-формат-обміну-даними | json-saṅkodana-vastu | json-encode-object | JSON-ENCODE-OBJECT |  |  | 
   0100010101 | кодувати-масив-формат-обміну-даними | кодувати-масив-формат-обміну-даними | json-saṅkodana-śreṇī | json-encode-array | JSON-ENCODE-ARRAY |  |  | 
-  0100010110 | зміст-повідомлення-формат-обміну-даними | зміст-повідомлення-формат-обміну-даними | json-sandeśa-viṣaya | json-message-content | JSON-MESSAGE-CONTENT |  |  | 
+  0100010110 | зміст-повідомлення-формат-обміну-даними | зміст-повідомлення-формат-обміну-даними | | json-message-content | JSON-MESSAGE-CONTENT |  |  | 
   0100010111 | виклик-із-формат-обміну-даними | виклик-інструмента-з-формат-обміну-даними | json-prati-upakaraṇa-āhvāna | json-to-tool-call | JSON-TO-TOOL-CALL |  |  | 
-  0100011000 | повідомлення-з-формат-обміну-даними | повідомлення-з-формат-обміну-даними | json-prati-sandeśa | json-to-message | JSON-TO-MESSAGE |  |  | 
+  0100011000 | повідомлення-з-формат-обміну-даними | повідомлення-з-формат-обміну-даними | | json-to-message | JSON-TO-MESSAGE |  |  | 
   0100011001 | витягти-відповідь | витягти-відповідь-помічника | uddharaṇa-sahāyaka-sandeśa | extract-assistant-message | EXTRACT-ASSISTANT-MESSAGE |  |  | 
   0100011010 | кодувати-виклик | кодувати-виклик-інструмента | saṅkodana-upakaraṇa-āhvāna | encode-tool-call | ENCODE-TOOL-CALL |  |  | 
   0100011011 | кодувати-повідомлення | кодувати-повідомлення | saṅkodana-sandeśa | encode-message | ENCODE-MESSAGE |  |  | 
@@ -647,7 +647,7 @@ rows:
   1001111110 | п-р-р-р-р-р-р-п | перше-від-решта-від-решта-від-решта-від-решта-від-решта-від-решта-від-перше | ādi-śeṣa-śeṣa-śeṣa-śeṣa-śeṣa-śeṣa-ādi | caddddddar | CADDDDDDAR |  |  | 
   1001111111 | п-р-р-р-р-р-р-р | перше-від-решта-від-решта-від-решта-від-решта-від-решта-від-решта-від-решта | ādi-śeṣa-śeṣa-śeṣa-śeṣa-śeṣa-śeṣa-śeṣa | cadddddddr | CADDDDDDDR |  |  | 
   1010000000 | передискретизувати-дробово | змінити-частоту-відліків-за-відношенням-цілих-коефіцієнтів | parimeya-punarnamūnīkaraṇa | rational-resample | RATIONAL-RESAMPLE |  |  | 
-  1010000001 | дисперсія-аллана | дисперсія-аллана-для-двох-усереднених-сусідніх-відліків | allan-vicalana | allan-variance | ALLAN-VARIANCE |  |  | 
+  1010000001 | дисперсія-аллана | дисперсія-аллана-для-двох-усереднених-сусідніх-відліків | | allan-variance | ALLAN-VARIANCE |  |  | 
   1010000010 | диференційно-кодувати | диференційно-кодувати-відліки-за-модулем | antara-saṅkodana | differential-encode | DIFFERENTIAL-ENCODE |  |  | 
   1010000011 | диференційно-декодувати | декодувати-диференційно-закодовані-відліки | antara-vikodana | differential-decode | DIFFERENTIAL-DECODE |  |  | 
   1010000100 | диференційний-фазор | отримати-добуток-фазора-на-спряжений-попередній-фазор | antara-kalā-vektara | differential-phasor | DIFFERENTIAL-PHASOR |  |  | 
@@ -661,7 +661,7 @@ rows:
   1010001100 | сертифікат-крафта | перевірити-префіксність-і-суму-крафта | upasarga-mukta-kraft-pramāṇapatra | prefix-free-kraft-certificate | PREFIX-FREE-KRAFT-CERTIFICATE |  |  | 
   1010001101 | код-однозначно-декодується? | код-однозначно-декодується? | parimita-koda-ananya-vikodanīyatā | finite-code-unique-decipherability? | FINITE-CODE-UNIQUE-DECIPHERABILITY |  |  | 
   1010001110 | узгодити-періодичні-остачі | узгодити-періодичні-остачі | sāmānyīkṛta-sāmañjasya-saṃmelana | generalized-congruence-merge | GENERALIZED-CONGRUENCE-MERGE |  |  | 
-  1010001111 | дисперсія-адамарда | дисперсія-частотної-стійкості-адамарова | hadamard-vicalana | hadamard-variance | HADAMARD-VARIANCE |  |  | 
+  1010001111 | дисперсія-адамарда | дисперсія-частотної-стійкості-адамарова | | hadamard-variance | HADAMARD-VARIANCE |  |  | 
   1010010000 | згорнути-послідовності | згорнути-послідовності | parimita-saṃvalana | finite-convolution | FINITE-CONVOLUTION |  |  | 
   1010010001 | розгорнути-фазу | усунути-стрибки-фази-на-межі-періоду | kalā-prasāraṇa | phase-unwrap | PHASE-UNWRAP |  |  | 
   1010010010 | двійковий-цикл-де-брейна? | двійковий-цикл-де-брейна? | debruiñ-dvimānika-cakra | de-bruijn-binary-cycle? | DE-BRUIJN-BINARY-CYCLE? |  |  | 
@@ -694,7 +694,7 @@ rows:
   1010101101 | одержати-точний-метод | одержати-точний-метод | anveṣaṇa-vidhi | find-method | FIND-METHOD |  |  | 
   1010101110 | змінити-клас-примірника | перевести-екземпляр-у-клас | parivartana-varga | change-class | CHANGE-CLASS |  |  | 
   1010101111 | дугова-узгодженість | найбільші-дугово-узгоджені-домени | parimita-dvimānika-cāpa-saṅgati-sthira-bindu | finite-binary-arc-consistency-fixpoint | FINITE-BINARY-ARC-CONSISTENCY-FIXPOINT |  |  | 
-  1010110000 | одиничне-замикання-кнф | вивести-вимушені-біти-до-стійкості | parimita-cnf-eka-sthira-bindu | finite-cnf-unit-fixpoint | FINITE-CNF-UNIT-FIXPOINT |  |  | 
+  1010110000 | одиничне-замикання-кнф | вивести-вимушені-біти-до-стійкості | | finite-cnf-unit-fixpoint | FINITE-CNF-UNIT-FIXPOINT |  |  | 
   1010110001 | найкоротший-свідок-станів | найкоротший-бітовий-свідок-розрізнення-станів | parimita-avasthā-laghutama-bhedaka | finite-state-shortest-distinguisher | FINITE-STATE-SHORTEST-DISTINGUISHER |  |  | 
   1010110010 | належить-напіввідкритій-дузі? | належить-напіввідкритій-дузі? | vṛtta-ardha-vivṛta-antarbhāva | circular-half-open-contains? | CIRCULAR-HALF-OPEN-CONTAINS |  |  | 
   1010110011 | оцінка-чергуванням-знака | згорнути-оцінку-нульової-суми-чергуванням-знаків | parivartin-śūnya-yoga-rakṣita | alternating-zero-sum-backup | ALTERNATING-ZERO-SUM-BACKUP |  |  | 
@@ -794,7 +794,7 @@ rows:
   1100010001 | незв'язане-поле | обробити-звернення-до-поля-без-значення | koṣṭha-abaddha | slot-unbound | SLOT-UNBOUND |  |  | 
   1100010010 | хеш-рядка-без-регістру | обчислити-хеш-рядка-без-урахування-регістру | pāṭha-varṇāpekṣa-hāśa | string-ci-hash | STRING-CI-HASH |  |  | 
   1100010011 | синтаксис-у-дані | відкинути-синтаксичний-контекст-та-повернути-дані | vākyaracanā-prati-datta | syntax->datum | SYNTAX->DATUM |  |  | 
-  1100010100 | розгорнути-весь-стек | виконати-всі-дії-завершення-стеку | stack-vimocana-sarva | unwind-all | UNWIND-ALL |  |  | 
+  1100010100 | розгорнути-весь-стек | виконати-всі-дії-завершення-стеку | | unwind-all | UNWIND-ALL |  |  | 
   1100010101 | оновити-при-зміні-класу | оновити-поля-об'єкта-після-зміни-класу | navīkaraṇa-dṛṣṭānta-artha-anya-varga | update-instance-for-different-class | UPDATE-INSTANCE-FOR-DIFFERENT-CLASS |  |  | 
   1100010110 | оновити-після-перевизначення-класу | узгодити-поля-об'єкта-з-новим-визначенням-класу | navīkaraṇa-dṛṣṭānta-artha-punaḥ-paribhāṣita-varga | update-instance-for-redefined-class | UPDATE-INSTANCE-FOR-REDEFINED-CLASS |  |  | 
   1100010111 | із-обробником-винятків | виконати-форму-з-обробником-винятків | saha-apavāda-paricāraka | with-exception-handler | WITH-EXCEPTION-HANDLER |  |  | 
@@ -916,7 +916,7 @@ rows:
   1110001011 | скомпонувати-автомати-перетворювачі | побудувати-композицію-двох-скінченних-перетворювачів | parimita-rūpāntarakā-saṃyojana | finite-transducer-compose | FINITE-TRANSDUCER-COMPOSE |  |  | 
   1110001100 | юліанські-століття | обчислити-кількість-юліанських-століть-із-юліанська-дата | jūliyan-śatābdāḥ-tasmāt-jd | julian-centuries-from-jd | JULIAN-CENTURIES-FROM-JD |  |  | 
   1110001101 | юліанський-день-у-дату | перетворити-юліанський-день-на-календарну-дату | jūliyan-dina-prati-pañcāṅga | julian-day-to-calendar | JULIAN-DAY-TO-CALENDAR |  |  | 
-  1110001110 | крок-леапфрог | оновити-знімок-стану-кроком-леапфрог | ardha-pada-sthiti-citra-pada | leapfrog-snapshot-step | LEAPFROG-SNAPSHOT-STEP |  |  | 
+  1110001110 | крок-леапфрог | оновити-знімок-стану-кроком-леапфрог | | leapfrog-snapshot-step | LEAPFROG-SNAPSHOT-STEP |  |  | 
   1110001111 | об'єднати-модульні-обмеження | об'єднати-умови-конгруенції-у-спільне-обмеження | saṃmelana-sāmañjasya-niyamāḥ | merge-congruence-constraints | MERGE-CONGRUENCE-CONSTRAINTS |  |  | 
   1110010000 | період-маятника-із-перетинів | обчислити-період-маятника-за-напрямленими-перетинами | dolā-āvartakāla-tasmāt-diśātmaka-chedāḥ | pendulum-period-from-directional-crossings | PENDULUM-PERIOD-FROM-DIRECTIONAL-CROSSINGS |  |  | 
   1110010001 | неперервна-фаза-тонів | побудувати-послідовність-тонів-із-неперервною-фазою | kalā-avicchinna-svara-anukrama | phase-continuous-tone-sequence | PHASE-CONTINUOUS-TONE-SEQUENCE |  |  | 
@@ -934,7 +934,7 @@ rows:
   1110011101 | шах? | шах? | caturaṅga-śāha | is-check? | is-check? |  |  | 
   1110011110 | мат? | мат? | māta | is-mate? | is-mate? |  |  | 
   1110011111 | пат? | пат? | pāta | is-stalemate? | is-stalemate? |  |  | 
-  1110100000 | перфт | перфт | perft | perft | perft |  |  | 
+  1110100000 | перфт | перфт | | perft | perft |  |  | 
   1110100001 | вибрати-вузол-пошук-деревом | вибрати-наступний-вузол-методом-пошук-деревом | mcts-varaṇa | mcts-select | mcts-select |  |  | 
   1110100010 | декартові-у-сферичні | перетворити-декартові-координати-на-широту-довготу-радіус | kārtēśīya-prati-akṣāṃśa-deśāntara-trijyā-3d | cartesian-to-lat-lon-radius-3d | CARTESIAN-TO-LAT-LON-RADIUS-3D |  |  | 
   1110100011 | перетворення-фур'є | обчислити-дискретне-перетворення-фур'є | phūriye-rūpāntaraṇa | fourier-transform | FOURIER-TRANSFORM |  |  | 
@@ -993,7 +993,7 @@ rows:
   1111011000 | об'єднати-записи-координатна-матриця | згорнути-дублікатні-координати-раціональної-координатна-матриця-матриці | parimeya-coo-saṃghaṭana | rational-coo-coalesce | RATIONAL-COO-COALESCE |  |  | 
   1111011001 | транспонувати-розріджену-матрицю | транспонувати-розріджену-раціональну-матрицю | parimeya-virala-parivartana | rational-sparse-transpose | RATIONAL-SPARSE-TRANSPOSE |  |  | 
   1111011010 | точна-сума-стандарт-плавучих-чисел | обчислити-точну-суму-скінченних-стандарт-плавучих-чисел-чисел | ieee-parimita-yathārtha-yoga | ieee-finite-exact-sum | IEEE-FINITE-EXACT-SUM |  |  | 
-  1111011011 | наступне-стандарт-плавучих-чисел-число | найменше-представне-стандарт-плавучих-чисел-число-більше-від-даного | ieee-parimita-anantara | ieee-finite-nextup | IEEE-FINITE-NEXTUP |  |  | 
+  1111011011 | наступне-стандарт-плавучих-чисел-число | найменше-представне-стандарт-плавучих-чисел-число-більше-від-даного | | ieee-finite-nextup | IEEE-FINITE-NEXTUP |  |  | 
   1111011100 | плитки-неперетинні? | перевірити-попарну-неперетинність-плиток? | parimita-khaṇḍa-viyukta-parīkṣā | finite-tile-disjoint-check? | FINITE-TILE-DISJOINT-CHECK |  |  | 
   1111011101 | індекси-найкращих-к | знайти-індекси-к-найкращих-значень-зі-сталим-порядком | parimita-sthira-śreṣṭha-k-anukramaṇikāḥ | finite-stable-topk-indices | FINITE-STABLE-TOPK-INDICES |  |  | 
   1111011110 | звузити-ціле-із-насиченням | звузити-знакове-ціле-до-заданої-ширини-із-насиченням | cihnita-pūrṇāṅka-saṃtṛpta-saṅkocana | signed-integer-saturating-narrow | SIGNED-INTEGER-SATURATING-NARROW |  |  | 

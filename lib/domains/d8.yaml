@@ -84,7 +84,7 @@ rows:
   01001011 | модуль-після-обернення | модуль-після-обернення | nirapekṣa-vyutkrama | abs∘recip | ABS∘RECIP |  |  | 
   01001100 | округлити-до-нуля | округлити-до-нуля | śūnya-diś-parimāṇa | truncate | TRUNCATE |  |  | 
   01001101 | знайти-елемент-якщо | знайти-елемент-якщо | sadasya-anveṣaṇa-yadi | member-if | MEMBER-IF |  |  | 
-  01001110 | біт-встановлений? | біт-встановлений? | bit-sthita | logbitp? | LOGBITP |  |  | 
+  01001110 | біт-встановлений? | біт-встановлений? | | logbitp? | LOGBITP |  |  | 
   01001111 | список-довжина | довжина-правильного-списку | samyak-śreṇī-pramāṇa | list-length | LIST-LENGTH |  |  | 
   01010000 | зв'язати-перезапуски | зв'язати-перезапуски | punarārambha-bandha | restart-bind | RESTART-BIND |  |  | 
   01010001 | уявна-частина | уявна-частина | kalpita-aṃśa | imagpart | IMAGPART |  |  | 
@@ -98,7 +98,7 @@ rows:
   01011001 | збільшити-на-1 | збільшити-на-1 | eka-vṛddhi | 1+ | 1+ |  |  | 
   01011010 | без-останнього | без-останнього | antya-tyāga | butlast | BUTLAST |  |  | 
   01011011 | символ | символ | varṇa | char | CHAR |  |  | 
-  01011100 | побітове-або | побітове-або | bit-vikalpa | logior | LOGIOR |  |  | 
+  01011100 | побітове-або | побітове-або | | logior | LOGIOR |  |  | 
   01011101 | цикл | цикл | punarāvṛtti-krama | loop | LOOP |  |  | 
   01011110 | локальні-функції | локальні-функції | sthānīya-phalana | flet | FLET |  |  | 
   01011111 | останній-хвіст | останній-хвіст | antya-śeṣa | last | LAST |  |  | 
@@ -209,7 +209,7 @@ rows:
   11001000 | комплексно-спряжене | комплексно-спряжене | saṃyugma | conjugate | CONJUGATE |  |  | 
   11001001 | повернути-друге | послідовність-повернути-друге | krama-dvitīya-phala | prog2 | PROG2 |  |  | 
   11001010 | жодне-істинне? | жодне-істинне? | na-kaścit-satya | never? | NEVER |  |  | 
-  11001011 | функціональна-лямбда | функціональна-лямбда | phalana-lambda | flambda | FLAMBDA |  |  | 
+  11001011 | функціональна-лямбда | функціональна-лямбда | | flambda | FLAMBDA |  |  | 
   11001100 | частка+остача | поділити-з-часткою-й-остачею | bhāga-śeṣa | div | DIV | : |  | 
   11001101 | доки-істина+застосувати | продовжувати-поки-істина-й-застосувати-результат | satya-yāvat-pravṛtti-phala-prayoga | continue-while-true+apply-result | continue-while-true+apply-result |  |  | 
   11001110 | вибір-перезапуску | вибір-перезапуску | punarārambha-vikalpa | restart-case | RESTART-CASE |  |  | 

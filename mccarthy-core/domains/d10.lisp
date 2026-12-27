@@ -42,7 +42,7 @@
 ; 0000001100 (ук привести-до-типу) (укр перетворити-значення-до-заданого-типу) (san rūpāntaraṇa) (en coerce) (LISP COERCE) (sym ())
 ; означення в таблиці немає
 
-; 0000001101 (ук бітовий-вектор?) (укр бітовий-вектор?) (san bit-sadisa) (en bit-vector-p?) (LISP BIT-VECTOR-P) (sym ())
+; 0000001101 (ук бітовий-вектор?) (укр бітовий-вектор?) (san ()) (en bit-vector-p?) (LISP BIT-VECTOR-P) (sym ())
 ; означення в таблиці немає
 
 ; 0000001110 (ук визначити-клас) (укр визначити-клас) (san varga-paribhāṣā) (en defclass) (LISP DEFCLASS) (sym ())
@@ -663,13 +663,13 @@
 ; 0011011011 (ук сандгі-іко-ян-аці) (укр сандгі-іко-ян-аці) (san sandhi-iko-yaṇ-aci) (en sandhi-iko-yan-aci) (LISP SANDHI-IKO-YAN-ACI) (sym ())
 ; означення в таблиці немає
 
-; 0011011100 (ук іт-можна-видалити?) (укр іт-можна-видалити?) (san it-lopya) (en it-deletable?) (LISP IT-DELETABLE?) (sym ())
+; 0011011100 (ук іт-можна-видалити?) (укр іт-можна-видалити?) (san ()) (en it-deletable?) (LISP IT-DELETABLE?) (sym ())
 ; означення в таблиці немає
 
 ; 0011011101 (ук парадигма-парасмайпада) (укр парадигма-парасмайпада) (san rūpāvali-parasmaipada) (en paradigm-parasmaipada) (LISP PARADIGM-PARASMAIPADA) (sym ())
 ; означення в таблиці немає
 
-; 0011011110 (ук застосувати-еко-сандгі) (укр застосувати-еко-сандгі) (san prayoga-eco-sandhi) (en apply-eco-sandhi) (LISP APPLY-ECO-SANDHI) (sym ())
+; 0011011110 (ук застосувати-еко-сандгі) (укр застосувати-еко-сандгі) (san ()) (en apply-eco-sandhi) (LISP APPLY-ECO-SANDHI) (sym ())
 ; означення в таблиці немає
 
 ; 0011011111 (ук анувритті-граф-припустимий?) (укр анувритті-граф-припустимий?) (san anuvṛtti-jāla-yukta) (en anuvrtti-graph-valid?) (LISP ANUVRTTI-GRAPH-VALID?) (sym ())
@@ -753,7 +753,7 @@
 ; 0011111001 (ук поміняти-посилання!) (укр поміняти-посилання!) (san parivartana-saṃdarbha) (en swap-ref!) (LISP SWAP-REF!) (sym ())
 ; означення в таблиці немає
 
-; 0011111010 (ук макрос?) (укр макрос?) (san makro) (en macrop?) (LISP MACROP) (sym ())
+; 0011111010 (ук макрос?) (укр макрос?) (san ()) (en macrop?) (LISP MACROP) (sym ())
 ; означення в таблиці немає
 
 ; 0011111011 (ук комірка-посилання?) (укр значення-є-коміркою-посилання?) (san saṃdarbha-koṣṭha-lakṣaṇa) (en ref-cellp?) (LISP REF-CELLP) (sym ())
@@ -825,7 +825,7 @@
 ; 0100010001 (ук кодувати-рядок-формат-обміну-даними) (укр кодувати-рядок-формат-обміну-даними) (san json-saṅkodana-pāṭha) (en json-encode-string) (LISP JSON-ENCODE-STRING) (sym ())
 ; означення в таблиці немає
 
-; 0100010010 (ук об'єкт-формат-обміну-даними?) (укр об'єкт-формат-обміну-даними?) (san json-vastu) (en json-object?) (LISP JSON-OBJECT?) (sym ())
+; 0100010010 (ук об'єкт-формат-обміну-даними?) (укр об'єкт-формат-обміну-даними?) (san ()) (en json-object?) (LISP JSON-OBJECT?) (sym ())
 ; означення в таблиці немає
 
 ; 0100010011 (ук кодувати-значення-формат-обміну-даними) (укр кодувати-значення-формат-обміну-даними) (san json-saṅkodana-mūlya) (en json-encode-value) (LISP JSON-ENCODE-VALUE) (sym ())
@@ -837,13 +837,13 @@
 ; 0100010101 (ук кодувати-масив-формат-обміну-даними) (укр кодувати-масив-формат-обміну-даними) (san json-saṅkodana-śreṇī) (en json-encode-array) (LISP JSON-ENCODE-ARRAY) (sym ())
 ; означення в таблиці немає
 
-; 0100010110 (ук зміст-повідомлення-формат-обміну-даними) (укр зміст-повідомлення-формат-обміну-даними) (san json-sandeśa-viṣaya) (en json-message-content) (LISP JSON-MESSAGE-CONTENT) (sym ())
+; 0100010110 (ук зміст-повідомлення-формат-обміну-даними) (укр зміст-повідомлення-формат-обміну-даними) (san ()) (en json-message-content) (LISP JSON-MESSAGE-CONTENT) (sym ())
 ; означення в таблиці немає
 
 ; 0100010111 (ук виклик-із-формат-обміну-даними) (укр виклик-інструмента-з-формат-обміну-даними) (san json-prati-upakaraṇa-āhvāna) (en json-to-tool-call) (LISP JSON-TO-TOOL-CALL) (sym ())
 ; означення в таблиці немає
 
-; 0100011000 (ук повідомлення-з-формат-обміну-даними) (укр повідомлення-з-формат-обміну-даними) (san json-prati-sandeśa) (en json-to-message) (LISP JSON-TO-MESSAGE) (sym ())
+; 0100011000 (ук повідомлення-з-формат-обміну-даними) (укр повідомлення-з-формат-обміну-даними) (san ()) (en json-to-message) (LISP JSON-TO-MESSAGE) (sym ())
 ; означення в таблиці немає
 
 ; 0100011001 (ук витягти-відповідь) (укр витягти-відповідь-помічника) (san uddharaṇa-sahāyaka-sandeśa) (en extract-assistant-message) (LISP EXTRACT-ASSISTANT-MESSAGE) (sym ())
@@ -1926,7 +1926,7 @@
 ; 1010000000 (ук передискретизувати-дробово) (укр змінити-частоту-відліків-за-відношенням-цілих-коефіцієнтів) (san parimeya-punarnamūnīkaraṇa) (en rational-resample) (LISP RATIONAL-RESAMPLE) (sym ())
 ; означення в таблиці немає
 
-; 1010000001 (ук дисперсія-аллана) (укр дисперсія-аллана-для-двох-усереднених-сусідніх-відліків) (san allan-vicalana) (en allan-variance) (LISP ALLAN-VARIANCE) (sym ())
+; 1010000001 (ук дисперсія-аллана) (укр дисперсія-аллана-для-двох-усереднених-сусідніх-відліків) (san ()) (en allan-variance) (LISP ALLAN-VARIANCE) (sym ())
 ; означення в таблиці немає
 
 ; 1010000010 (ук диференційно-кодувати) (укр диференційно-кодувати-відліки-за-модулем) (san antara-saṅkodana) (en differential-encode) (LISP DIFFERENTIAL-ENCODE) (sym ())
@@ -1968,7 +1968,7 @@
 ; 1010001110 (ук узгодити-періодичні-остачі) (укр узгодити-періодичні-остачі) (san sāmānyīkṛta-sāmañjasya-saṃmelana) (en generalized-congruence-merge) (LISP GENERALIZED-CONGRUENCE-MERGE) (sym ())
 ; означення в таблиці немає
 
-; 1010001111 (ук дисперсія-адамарда) (укр дисперсія-частотної-стійкості-адамарова) (san hadamard-vicalana) (en hadamard-variance) (LISP HADAMARD-VARIANCE) (sym ())
+; 1010001111 (ук дисперсія-адамарда) (укр дисперсія-частотної-стійкості-адамарова) (san ()) (en hadamard-variance) (LISP HADAMARD-VARIANCE) (sym ())
 ; означення в таблиці немає
 
 ; 1010010000 (ук згорнути-послідовності) (укр згорнути-послідовності) (san parimita-saṃvalana) (en finite-convolution) (LISP FINITE-CONVOLUTION) (sym ())
@@ -2067,7 +2067,7 @@
 ; 1010101111 (ук дугова-узгодженість) (укр найбільші-дугово-узгоджені-домени) (san parimita-dvimānika-cāpa-saṅgati-sthira-bindu) (en finite-binary-arc-consistency-fixpoint) (LISP FINITE-BINARY-ARC-CONSISTENCY-FIXPOINT) (sym ())
 ; означення в таблиці немає
 
-; 1010110000 (ук одиничне-замикання-кнф) (укр вивести-вимушені-біти-до-стійкості) (san parimita-cnf-eka-sthira-bindu) (en finite-cnf-unit-fixpoint) (LISP FINITE-CNF-UNIT-FIXPOINT) (sym ())
+; 1010110000 (ук одиничне-замикання-кнф) (укр вивести-вимушені-біти-до-стійкості) (san ()) (en finite-cnf-unit-fixpoint) (LISP FINITE-CNF-UNIT-FIXPOINT) (sym ())
 ; означення в таблиці немає
 
 ; 1010110001 (ук найкоротший-свідок-станів) (укр найкоротший-бітовий-свідок-розрізнення-станів) (san parimita-avasthā-laghutama-bhedaka) (en finite-state-shortest-distinguisher) (LISP FINITE-STATE-SHORTEST-DISTINGUISHER) (sym ())
@@ -2367,7 +2367,7 @@
 ; 1100010011 (ук синтаксис-у-дані) (укр відкинути-синтаксичний-контекст-та-повернути-дані) (san vākyaracanā-prati-datta) (en syntax->datum) (LISP SYNTAX->DATUM) (sym ())
 ; означення в таблиці немає
 
-; 1100010100 (ук розгорнути-весь-стек) (укр виконати-всі-дії-завершення-стеку) (san stack-vimocana-sarva) (en unwind-all) (LISP UNWIND-ALL) (sym ())
+; 1100010100 (ук розгорнути-весь-стек) (укр виконати-всі-дії-завершення-стеку) (san ()) (en unwind-all) (LISP UNWIND-ALL) (sym ())
 ; означення в таблиці немає
 
 ; 1100010101 (ук оновити-при-зміні-класу) (укр оновити-поля-об'єкта-після-зміни-класу) (san navīkaraṇa-dṛṣṭānta-artha-anya-varga) (en update-instance-for-different-class) (LISP UPDATE-INSTANCE-FOR-DIFFERENT-CLASS) (sym ())
@@ -2733,7 +2733,7 @@
 ; 1110001101 (ук юліанський-день-у-дату) (укр перетворити-юліанський-день-на-календарну-дату) (san jūliyan-dina-prati-pañcāṅga) (en julian-day-to-calendar) (LISP JULIAN-DAY-TO-CALENDAR) (sym ())
 ; означення в таблиці немає
 
-; 1110001110 (ук крок-леапфрог) (укр оновити-знімок-стану-кроком-леапфрог) (san ardha-pada-sthiti-citra-pada) (en leapfrog-snapshot-step) (LISP LEAPFROG-SNAPSHOT-STEP) (sym ())
+; 1110001110 (ук крок-леапфрог) (укр оновити-знімок-стану-кроком-леапфрог) (san ()) (en leapfrog-snapshot-step) (LISP LEAPFROG-SNAPSHOT-STEP) (sym ())
 ; означення в таблиці немає
 
 ; 1110001111 (ук об'єднати-модульні-обмеження) (укр об'єднати-умови-конгруенції-у-спільне-обмеження) (san saṃmelana-sāmañjasya-niyamāḥ) (en merge-congruence-constraints) (LISP MERGE-CONGRUENCE-CONSTRAINTS) (sym ())
@@ -2787,7 +2787,7 @@
 ; 1110011111 (ук пат?) (укр пат?) (san pāta) (en is-stalemate?) (LISP is-stalemate?) (sym ())
 ; означення в таблиці немає
 
-; 1110100000 (ук перфт) (укр перфт) (san perft) (en perft) (LISP perft) (sym ())
+; 1110100000 (ук перфт) (укр перфт) (san ()) (en perft) (LISP perft) (sym ())
 ; означення в таблиці немає
 
 ; 1110100001 (ук вибрати-вузол-пошук-деревом) (укр вибрати-наступний-вузол-методом-пошук-деревом) (san mcts-varaṇa) (en mcts-select) (LISP mcts-select) (sym ())
@@ -2964,7 +2964,7 @@
 ; 1111011010 (ук точна-сума-стандарт-плавучих-чисел) (укр обчислити-точну-суму-скінченних-стандарт-плавучих-чисел-чисел) (san ieee-parimita-yathārtha-yoga) (en ieee-finite-exact-sum) (LISP IEEE-FINITE-EXACT-SUM) (sym ())
 ; означення в таблиці немає
 
-; 1111011011 (ук наступне-стандарт-плавучих-чисел-число) (укр найменше-представне-стандарт-плавучих-чисел-число-більше-від-даного) (san ieee-parimita-anantara) (en ieee-finite-nextup) (LISP IEEE-FINITE-NEXTUP) (sym ())
+; 1111011011 (ук наступне-стандарт-плавучих-чисел-число) (укр найменше-представне-стандарт-плавучих-чисел-число-більше-від-даного) (san ()) (en ieee-finite-nextup) (LISP IEEE-FINITE-NEXTUP) (sym ())
 ; означення в таблиці немає
 
 ; 1111011100 (ук плитки-неперетинні?) (укр перевірити-попарну-неперетинність-плиток?) (san parimita-khaṇḍa-viyukta-parīkṣā) (en finite-tile-disjoint-check?) (LISP FINITE-TILE-DISJOINT-CHECK) (sym ())
