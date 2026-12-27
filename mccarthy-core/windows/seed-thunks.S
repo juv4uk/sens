@@ -1,9 +1,9 @@
-/* Win64 ↔ System V AMD64 перехідники автономного насіння Маккарті.
- * Семантика evaluator залишається в одному модулі; тут лише межа ABI.
+/* Перехідники ABI Win64 ↔ System V AMD64 для автономного насіння Маккарті.
+ * Семантика обчислювача залишається в одному модулі; тут лише межа ABI.
  */
     .text
 
-/* Win64 main calls into the System V seed entry. */
+/* Точка входу Win64 переходить до System V точки входу насіння. */
     .globl call_seed_sysv
 call_seed_sysv:
     push    %rdi
@@ -15,8 +15,8 @@ call_seed_sysv:
     pop     %rdi
     ret
 
-/* System V printf(format, ...) -> Win64 w_printf(format, ...).
- * Reserve 32-byte shadow space plus slots for arguments five and six.
+/* System V printf(format, ...) → Win64 w_printf(format, ...).
+ * Резервуємо 32 байти shadow space і місце для п'ятого та шостого аргументів.
  */
     .globl k_printf
 k_printf:
@@ -31,7 +31,7 @@ k_printf:
     add     $56, %rsp
     ret
 
-/* System V exit(code) -> Win64 w_exit(code). */
+/* System V exit(code) → Win64 w_exit(code). */
     .globl k_exit
 k_exit:
     sub     $40, %rsp
