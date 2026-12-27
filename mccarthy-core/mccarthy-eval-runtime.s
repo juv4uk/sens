@@ -28,6 +28,7 @@
 .Lme_evcon:
     push    %r12
     push    %r13
+    sub     $8, %rsp
     mov     %rdi, %r12          /* c */
     mov     %rsi, %r13          /* a */
     cmp     $NIL_SYM, %r12
@@ -55,6 +56,7 @@
 .Lme_evcon_nomatch:
     mov     $NIL_SYM, %rax
 .Lme_evcon_done:
+    add     $8, %rsp
     pop     %r13
     pop     %r12
     ret
@@ -70,6 +72,8 @@
  * via a real segfault, not by remembering the paper. */
 .Lme_appq:
     push    %r12
+    push    %r13
+    sub     $8, %rsp
     mov     %rdi, %r12
     cmp     $NIL_SYM, %r12
     je      .Lme_appq_nil
@@ -81,18 +85,20 @@
     mov     $QUOTE_SYM, %rdi
     mov     %rax, %rsi
     call    cons                /* (QUOTE car[m]) */
-    push    %rax
+    mov     %rax, %r13
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rdi
     call .Lme_appq
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r13, %rdi
     call    cons
     jmp     .Lme_appq_done
 .Lme_appq_nil:
     mov     $NIL_SYM, %rax
 .Lme_appq_done:
+    add     $8, %rsp
+    pop     %r13
     pop     %r12
     ret
 
@@ -102,11 +108,14 @@
  * ================================================================= */
 eval:
     /* push-down list guard: вичерпаний стек — названа умова, не segfault */
-    cmp     stack_limit(%rip), %rsp
+    lea     -40(%rsp), %rax
+    cmp     stack_limit(%rip), %rax
     jb      stack_exhausted
+    push    %rbx
     push    %r12
     push    %r13
     push    %r14
+    push    %r15
     mov     %rdi, %r12
     mov     %rsi, %r13
 
@@ -333,15 +342,13 @@ eval:
 .Lme_try_times:
     cmp     $TIMES_SYM, %r14
     jne     .Lme_try_difference
-    push    %rbx
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call evlis
     mov     %rax, %rbx
-    mov     $1, %rax
-    push    %rax
+    mov     $1, %r15
 .Lme_times_loop:
     cmp     $NIL_SYM, %rbx
     je      .Lme_times_done
@@ -349,18 +356,15 @@ eval:
     call    car
     mov     %rax, %rdi
     call    getfix
-    pop     %rcx
-    imul    %rax, %rcx
+    imul    %rax, %r15
     jo      integer_overflow
-    push    %rcx
     mov     %rbx, %rdi
     call    cdr
     mov     %rax, %rbx
     jmp     .Lme_times_loop
 .Lme_times_done:
-    pop     %rdi
+    mov     %r15, %rdi
     call    mkfix
-    pop     %rbx
     jmp     .Lme_eval_done
 
 .Lme_try_difference:
@@ -396,15 +400,13 @@ eval:
 .Lme_try_plus:
     cmp     $PLUS_SYM, %r14
     jne     .Lme_try_null
-    push    %rbx
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call evlis
     mov     %rax, %rbx
-    mov     $0, %rax
-    push    %rax
+    xor     %r15, %r15
 .Lme_plus_loop:
     cmp     $NIL_SYM, %rbx
     je      .Lme_plus_done
@@ -412,18 +414,15 @@ eval:
     call    car
     mov     %rax, %rdi
     call    getfix
-    pop     %rcx
-    add     %rax, %rcx
+    add     %rax, %r15
     jo      integer_overflow
-    push    %rcx
     mov     %rbx, %rdi
     call    cdr
     mov     %rax, %rbx
     jmp     .Lme_plus_loop
 .Lme_plus_done:
-    pop     %rdi
+    mov     %r15, %rdi
     call    mkfix
-    pop     %rbx
     jmp     .Lme_eval_done
 
 /* --- LISP 1.5 Appendix A primitives (issue #7 Phase 2), "стосується
@@ -770,7 +769,6 @@ eval:
 .Lme_try_max:
     cmp     $MAX_SYM, %r14
     jne     .Lme_try_min
-    push    %rbx
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rdi
@@ -781,7 +779,7 @@ eval:
     call    car
     mov     %rax, %rdi
     call    getfix
-    push    %rax
+    mov     %rax, %r15
     mov     %rbx, %rdi
     call    cdr
     mov     %rax, %rbx
@@ -792,24 +790,20 @@ eval:
     call    car
     mov     %rax, %rdi
     call    getfix
-    pop     %rcx
-    cmp     %rcx, %rax
-    cmovg   %rax, %rcx
-    push    %rcx
+    cmp     %r15, %rax
+    cmovg   %rax, %r15
     mov     %rbx, %rdi
     call    cdr
     mov     %rax, %rbx
     jmp     .Lme_max_loop
 .Lme_max_done:
-    pop     %rdi
+    mov     %r15, %rdi
     call    mkfix
-    pop     %rbx
     jmp     .Lme_eval_done
 
 .Lme_try_min:
     cmp     $MIN_SYM, %r14
     jne     .Lme_try_recip
-    push    %rbx
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rdi
@@ -820,7 +814,7 @@ eval:
     call    car
     mov     %rax, %rdi
     call    getfix
-    push    %rax
+    mov     %rax, %r15
     mov     %rbx, %rdi
     call    cdr
     mov     %rax, %rbx
@@ -831,18 +825,15 @@ eval:
     call    car
     mov     %rax, %rdi
     call    getfix
-    pop     %rcx
-    cmp     %rcx, %rax
-    cmovl   %rax, %rcx
-    push    %rcx
+    cmp     %r15, %rax
+    cmovl   %rax, %r15
     mov     %rbx, %rdi
     call    cdr
     mov     %rax, %rbx
     jmp     .Lme_min_loop
 .Lme_min_done:
-    pop     %rdi
+    mov     %r15, %rdi
     call    mkfix
-    pop     %rbx
     jmp     .Lme_eval_done
 
 /* recip[x] = quotient[1;x] -- exactly the Manual's own formula; for a
@@ -1169,15 +1160,13 @@ eval:
 .Lme_try_logor:
     cmp     $LOGOR_SYM, %r14
     jne     .Lme_try_logand
-    push    %rbx
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call evlis
     mov     %rax, %rbx
-    mov     $0, %rax
-    push    %rax
+    xor     %r15, %r15
 .Lme_logor_loop:
     cmp     $NIL_SYM, %rbx
     je      .Lme_logor_done
@@ -1185,31 +1174,26 @@ eval:
     call    car
     mov     %rax, %rdi
     call    getfix
-    pop     %rcx
-    or      %rax, %rcx
-    push    %rcx
+    or      %rax, %r15
     mov     %rbx, %rdi
     call    cdr
     mov     %rax, %rbx
     jmp     .Lme_logor_loop
 .Lme_logor_done:
-    pop     %rdi
+    mov     %r15, %rdi
     call    mkfix
-    pop     %rbx
     jmp     .Lme_eval_done
 
 .Lme_try_logand:
     cmp     $LOGAND_SYM, %r14
     jne     .Lme_try_logxor
-    push    %rbx
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call evlis
     mov     %rax, %rbx
-    mov     $-1, %rax
-    push    %rax
+    mov     $-1, %r15
 .Lme_logand_loop:
     cmp     $NIL_SYM, %rbx
     je      .Lme_logand_done
@@ -1217,31 +1201,26 @@ eval:
     call    car
     mov     %rax, %rdi
     call    getfix
-    pop     %rcx
-    and     %rax, %rcx
-    push    %rcx
+    and     %rax, %r15
     mov     %rbx, %rdi
     call    cdr
     mov     %rax, %rbx
     jmp     .Lme_logand_loop
 .Lme_logand_done:
-    pop     %rdi
+    mov     %r15, %rdi
     call    mkfix
-    pop     %rbx
     jmp     .Lme_eval_done
 
 .Lme_try_logxor:
     cmp     $LOGXOR_SYM, %r14
     jne     .Lme_try_leftshift
-    push    %rbx
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call evlis
     mov     %rax, %rbx
-    mov     $0, %rax
-    push    %rax
+    xor     %r15, %r15
 .Lme_logxor_loop:
     cmp     $NIL_SYM, %rbx
     je      .Lme_logxor_done
@@ -1249,17 +1228,14 @@ eval:
     call    car
     mov     %rax, %rdi
     call    getfix
-    pop     %rcx
-    xor     %rax, %rcx
-    push    %rcx
+    xor     %rax, %r15
     mov     %rbx, %rdi
     call    cdr
     mov     %rax, %rbx
     jmp     .Lme_logxor_loop
 .Lme_logxor_done:
-    pop     %rdi
+    mov     %r15, %rdi
     call    mkfix
-    pop     %rbx
     jmp     .Lme_eval_done
 
 /* leftshift[x;n] = x * 2^n; negative n shifts right.
@@ -1586,8 +1562,10 @@ eval:
     call    eval
 
 .Lme_eval_done:
+    pop     %r15
     pop     %r14
     pop     %r13
     pop     %r12
+    pop     %rbx
     ret
 
