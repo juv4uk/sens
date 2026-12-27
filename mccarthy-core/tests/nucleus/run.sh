@@ -35,6 +35,12 @@ if [ "$total" -lt "$forms" ]; then
     echo "ПОМИЛКА: форм у ядрі компілятора $forms, рядків у cases.lisp $total"
     exit 1
 fi
+binary_total="$(wc -l < cases)"
+expected_total="$(wc -l < cases.expected)"
+if [ "$binary_total" -ne "$total" ] || [ "$expected_total" -ne "$total" ]; then
+    echo "ПОМИЛКА: джерельних викликів $total, двійкових випадків $binary_total, еталонних відповідей $expected_total"
+    exit 1
+fi
 
 n=0 pass=0 fail=0
 exec 3< cases.expected 4< <(grep '^(' cases.lisp)

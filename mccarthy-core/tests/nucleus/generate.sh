@@ -72,4 +72,11 @@ while IFS= read -r call <&3; do
         echo "SENS: ${call:0:70}: $(head -c 200 "$tmp/err" 2>/dev/null)" >&2
     fi
 done 3< <(grep '^(' "$here/cases.lisp")
-echo "Випадків: $(wc -l < "$here/cases"), очікуваних відповідей: $(wc -l < "$here/cases.expected")"
+
+case_count="$(wc -l < "$here/cases")"
+expected_count="$(wc -l < "$here/cases.expected")"
+if [[ "$case_count" -ne "$calls" || "$expected_count" -ne "$calls" ]]; then
+    echo "ПОМИЛКА: джерельних викликів $calls, двійкових випадків $case_count, очікуваних відповідей $expected_count" >&2
+    exit 1
+fi
+echo "Випадків: $case_count; очікуваних відповідей: $expected_count"
