@@ -33,34 +33,17 @@
       (CONS
         (BITS (QUOTE (0 0 1 1)))
         (CONS
-          (BITS-WORD? (BITS (QUOTE (0 0 1 1))))
+          (BITS-OF-WIDTH? (BITS (QUOTE (0 0 1 1))) 4)
           (CONS
-            (BITS-WIDTH (BITS (QUOTE (0 0 1 1))))
+            (BITS-OF-WIDTH? (BITS (QUOTE (0 0 1 1))) 3)
             (CONS
-              (BITS-DATA (BITS (QUOTE (0 0 1 1))))
+              (BITS-EQUAL? (BITS (QUOTE (0 0 1 1))) (BITS (QUOTE (1 1))))
               (CONS
-                (BITS-EQUAL?
-                  (BITS (QUOTE (0 0 1 1)))
-                  (BITS (QUOTE (1 1))))
+                (BITS-EQUAL? (BITS (QUOTE (0 0 1 1))) (BITS (QUOTE (0 0 1 1))))
                 (CONS
-                  (BITS-EQUAL?
-                    (BITS (QUOTE (0 0 1 1)))
-                    (BITS (QUOTE (0 0 1 1))))
+                  (BITS-APPEND (BITS (QUOTE (0 1))) (BITS (QUOTE (1 0))))
                   (CONS
-                    (BITS-APPEND
-                      (BITS (QUOTE (0 1)))
-                      (BITS (QUOTE (1 0))))
+                    (BITS-OF-WIDTH? (BITS (QUOTE (0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0))) 64)
                     (CONS
-                      (BITS-TO-FIXNUM
-                        (BITS (QUOTE (0 0 1 1))))
-                      (CONS
-                        (FIXNUM-TO-BITS 3 4)
-                        (CONS
-                          (FIXNUM-TO-BITS 4 2)
-                          (CONS
-                            (FIXNUM-TO-BITS -1 4)
-                            (CONS
-                              (BITS-WIDTH (BITS (QUOTE (0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0))))
-                              (CONS
-                                (BITS-TO-FIXNUM (BITS (QUOTE (0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0))))
-                                NIL))))))))))))))))
+                      (BITS-EQUAL? (BITS (QUOTE (0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0))) (BITS (QUOTE (0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0))))
+                      NIL)))))))))))
