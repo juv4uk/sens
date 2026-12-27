@@ -183,12 +183,12 @@ eval:
     jne     .Lme_try_prog
     mov     %r12, %rdi
     call    cadr
-    push    %rax
+    mov     %rax, %r15
     mov     %r13, %rdi
     mov     $NIL_SYM, %rsi
     call    cons
     mov     %rax, %rsi
-    pop     %rdi
+    mov     %r15, %rdi
     call    cons
     mov     %rax, %rsi
     mov     $FUNARG_SYM, %rdi
@@ -587,7 +587,6 @@ eval:
 .Lme_try_rplacd:
     cmp     $RPLACD_SYM, %r14
     jne     .Lme_try_get
-    push    %rbx
     mov     %r12, %rdi
     call    cadr
     mov     %rax, %rdi
@@ -607,7 +606,6 @@ eval:
     mov     %rsi, 8(%rbx)
 .Lme_rplacd_done:
     mov     %rbx, %rax
-    pop     %rbx
     jmp     .Lme_eval_done
 
 .Lme_try_get:
@@ -1505,7 +1503,7 @@ eval:
     mov     %r14, %rsi          /* dims */
     call    array_linear_index
     mov     %rax, %rsi
-    pop     %rdi                /* storage */
+    mov     %r15, %rdi          /* storage */
     call    array_nth_node
     mov     %rax, %rbx          /* node */
     mov     %rbx, %rdi
