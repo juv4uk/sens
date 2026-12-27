@@ -22,6 +22,6 @@ void w_exit(int status) {
 }
 
 int main(void) {
-    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleOutputCP(65001);
     return call_seed_sysv();
 }
