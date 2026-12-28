@@ -324,7 +324,7 @@ eval:
 
 .try_eq:
     cmp     $SEED_EQ_SYM, %r14
-    jne     .try_car
+    jne     .try_cond
     mov     %r12, %rdi
     call    cadr
     mov     %rax, %rdi
