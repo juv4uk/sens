@@ -7,6 +7,22 @@ ROOT="$(cd "$TEST_DIR/../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 
+expected_dim5_codes="$(cat <<'EXPECTED'
+PAIRLIS 00000
+EVALQUOTE 00001
+EXPECTED
+)"
+actual_dim5_codes="$(sed -nE 's/^\(DEFINE D5-([A-Z-]+)-CODE \(BITS ([01]{5})\)\)$/\1 \2/p' "$ROOT/dim-5.lisp")"
+if [[ "$actual_dim5_codes" != "$expected_dim5_codes" ]]; then
+  echo "ПОМИЛКА: коди DIM5 неповні, мають неправильну ширину або повторюються" >&2
+  diff -u <(printf '%s\n' "$expected_dim5_codes") <(printf '%s\n' "$actual_dim5_codes") >&2 || true
+  exit 1
+fi
+if [[ "$(printf '%s\n' "$actual_dim5_codes" | wc -l)" -ne 2 ]]; then
+  echo "ПОМИЛКА: DIM5 має не дві наразі визначені позиції" >&2
+  exit 1
+fi
+
 kernel="${KERNEL:-}"
 if [[ -z "$kernel" ]]; then
   kernel="$TMP/mccarthy-kernel"
