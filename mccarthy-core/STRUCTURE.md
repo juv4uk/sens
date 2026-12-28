@@ -54,7 +54,7 @@
 - **Збірка:** `tests/tcc/`, `tests/windows-tcc/`, `tests/isa-baseline/`.
 - **Читач і REPL:** `tests/repl/`, `tests/repl-diagnostics/`, `tests/reader-dotted-pairs/`, `tests/dim-bits/`, `tests/dim-domains/` (повні кодові простори DIM1–DIM3).
 - **Lisp-проєкція DIM4:** `tests/dim-4-projection/` перевіряє 16 власних кодів DIM4, реальні визначення функцій, їхню поведінку та точне читання DIM через `BITS`.
-- **Драбина DIM4+:** `tests/dim-4-projection/` перевіряє 16 власних чотирибітних функцій DIM4; `tests/dim-5-functions/` перевіряє 32 п'ятибітні функції DIM5; `tests/dim-6-functions/` перевіряє порожній резерв DIM6; `tests/dim-7-projection/` перевіряє 128 координат DIM7 лише за вмістом її файла. Набори виконуються на GitHub runners.
+- **Драбина DIM4+:** `tests/dim-4-projection/` перевіряє 16 власних чотирибітних функцій DIM4; `tests/dim-5-functions/` перевіряє 32 п'ятибітні функції DIM5; `tests/dim-6-functions/` перевіряє коди `BYTE-WORD`/`EMIT-32`, єдині визначення та їхні smoke-виклики; `tests/dim-7-projection/` перевіряє 128 координат DIM7 лише за вмістом її файла. Набори виконуються на GitHub runners.
 - **Історичний обчислювач:** `tests/historical-core/`, `tests/historical-errata-1959/`, `tests/historical-facility-extensions/`, `tests/historical-reclamation/`.
 - **Функції LISP 1.5:** `tests/lisp15-library-primitives/`, `tests/lisp15-library-functions/`, `tests/appendix-b-funarg/`, `tests/appendix-b-prog/`, `tests/appendix-b-proplists/`.
 - **Можливості runtime:** `tests/array-feature/`, `tests/kernel-boundaries/`, `tests/eval-module/`.
