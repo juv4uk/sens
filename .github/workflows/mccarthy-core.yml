@@ -73,15 +73,6 @@ jobs:
         run: |
           set -euo pipefail
           bash mccarthy-core/tests/dim-4-projection/run.sh
-      - name: Перевірити перший кодогенератор SENS → x86-64
-        env:
-          CC: tcc
-          TCC: tcc
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash mccarthy-core/tests/constant-return-compiler/run.sh
-
 
       - name: Перевірити похідні функції DIM5 на Linux runner
         env:
@@ -104,6 +95,15 @@ jobs:
         run: |
           set -euo pipefail
           bash mccarthy-core/tests/dim-7-projection/run.sh
+
+      - name: Перевірити перший кодогенератор SENS → x86-64
+        env:
+          CC: tcc
+          TCC: tcc
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash mccarthy-core/tests/constant-return-compiler/run.sh
 
       - name: Усі сумісні набори лише на TinyCC 0.9.28rc
         shell: bash
