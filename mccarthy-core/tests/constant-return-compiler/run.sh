@@ -72,6 +72,7 @@ echo "УСПІХ: виконані x86-64 функції повернули 42, 
 PLUS_PROGRAM="$TMP/compiler-plus.lisp"
 PLUS_CODE_FILE="$TMP/generated-plus.bin"
 PLUS_CODE_FILE_ARG="$PLUS_CODE_FILE"
+: > "$PLUS_CODE_FILE"
 if command -v cygpath >/dev/null 2>&1; then PLUS_CODE_FILE_ARG="$(cygpath -w "$PLUS_CODE_FILE")"; fi
 cat "$ROOT/compiler/constant-return.lisp" "$ROOT/compiler/constant-plus.lisp" > "$PLUS_PROGRAM"
 cat >> "$PLUS_PROGRAM" <<'SOURCE'
@@ -92,12 +93,13 @@ if [[ "$plus_status" -ne 0 ]]; then
   cat "$TMP/plus.stdout" "$TMP/plus.stderr" >&2
   exit 1
 fi
-printf '\\270\\050\\000\\000\\000\\005\\002\\000\\000\\000\\303\\270\\377\\377\\000\\000\\005\\001\\000\\000\\000\\303\\270\\322\\004\\000\\000\\005\\056\\026\\000\\000\\303' > "$TMP/plus.expected.bin"
+printf '\270\050\000\000\000\005\002\000\000\000\303\270\377\377\000\000\005\001\000\000\000\303\270\322\004\000\000\005\056\026\000\000\303' > "$TMP/plus.expected.bin"
 if ! cmp -s "$TMP/plus.expected.bin" "$PLUS_CODE_FILE"; then
   echo "ПОМИЛКА: неправильні байти для двооперандного PLUS" >&2
   od -An -tx1 "$TMP/plus.expected.bin" >&2
   od -An -tx1 "$PLUS_CODE_FILE" >&2
-  cat "$TMP/plus.stderr" >&2
+  cat "$TMP/plus.stdout" "$TMP/plus.stderr" >&2
+  if [[ ! -f "$PLUS_CODE_FILE" ]]; then echo "ВИХІДНИЙ ФАЙЛ PLUS НЕ СТВОРЕНО" >&2; fi
   exit 1
 fi
 case "$(uname -s)" in
@@ -106,8 +108,8 @@ case "$(uname -s)" in
 esac
 "$TCC_BIN" -O2 -o "$PLUS_EXECUTOR" "$TEST_DIR/execute-plus.c"
 "$PLUS_EXECUTOR" "$PLUS_CODE_FILE_ARG" > "$TMP/plus.actual"
-printf '42\\n65536\\n6912\\n' > "$TMP/plus.expected"
-tr -d '\\r' < "$TMP/plus.actual" > "$TMP/plus.normalized"
+printf '42\n65536\n6912\n' > "$TMP/plus.expected"
+tr -d '\r' < "$TMP/plus.actual" > "$TMP/plus.normalized"
 cmp -s "$TMP/plus.expected" "$TMP/plus.normalized" || {
   echo "ПОМИЛКА: згенеровані PLUS-функції повернули неправильні результати" >&2
   cat "$TMP/plus.normalized" >&2

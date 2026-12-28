@@ -20,7 +20,7 @@ int main(int argc, char **argv) {
     int count = 0;
 
     if (argc != 2 || !(input = fopen(argv[1], "rb"))) {
-        fputs("ПОМИЛКА: не вдалося відкрити файл машинного коду\\n", stderr);
+        fputs("ПОМИЛКА: не вдалося відкрити файл машинного коду\n", stderr);
         return 2;
     }
 
@@ -40,7 +40,7 @@ int main(int argc, char **argv) {
             code[7] != (unsigned char)((right[count] >> 8) & 0xff) ||
             code[8] != 0 || code[9] != 0 ||
             code[10] != 0xC3) {
-            fputs("ПОМИЛКА: некоректне кодування PLUS\\n", stderr);
+            fputs("ПОМИЛКА: некоректне кодування PLUS\n", stderr);
             fclose(input);
             return 3;
         }
@@ -50,7 +50,7 @@ int main(int argc, char **argv) {
         memory = VirtualAlloc(NULL, sizeof(code),
                               MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
         if (!memory) {
-            fputs("ПОМИЛКА: VirtualAlloc\\n", stderr);
+            fputs("ПОМИЛКА: VirtualAlloc\n", stderr);
             fclose(input);
             return 4;
         }
@@ -59,7 +59,7 @@ int main(int argc, char **argv) {
                             &old_protection)) {
             VirtualFree(memory, 0, MEM_RELEASE);
             fclose(input);
-            fputs("ПОМИЛКА: VirtualProtect\\n", stderr);
+            fputs("ПОМИЛКА: VirtualProtect\n", stderr);
             return 5;
         }
 #else
@@ -79,7 +79,7 @@ int main(int argc, char **argv) {
         }
 #endif
         result = ((generated_function)memory)();
-        printf("%d\\n", result);
+        printf("%d\n", result);
 
 #if defined(_WIN32)
         VirtualFree(memory, 0, MEM_RELEASE);
@@ -87,7 +87,7 @@ int main(int argc, char **argv) {
         munmap(memory, sizeof(code));
 #endif
         if (result != expected[count]) {
-            fputs("ПОМИЛКА: неправильний результат PLUS\\n", stderr);
+            fputs("ПОМИЛКА: неправильний результат PLUS\n", stderr);
             fclose(input);
             return 6;
         }
@@ -95,7 +95,7 @@ int main(int argc, char **argv) {
     }
 
     if (ferror(input) || fclose(input) != 0 || count != 3) {
-        fputs("ПОМИЛКА: неповний потік PLUS\\n", stderr);
+        fputs("ПОМИЛКА: неповний потік PLUS\n", stderr);
         return 7;
     }
     return 0;
