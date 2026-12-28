@@ -41,27 +41,27 @@ ids=d9-f6-package-key-canonicalization-positive`.
 
 ## Межа верифікації
 GitHub підтвердив commit/push: `49bde2bb...`.
-CI цього SHA: https://github.com/juv4uk/sens/actions/runs/40170144153 .
+CI цього SHA: https:/github.com/juv4uk/sens/actions/runs/40170144153.
 На момент checkpoint — IN_PROGRESS; новий нативний PASS не заявляти.
 Попередні 528/529 — ДО зміни; покращення НЕ доведене до PASS.
 D1–D12+ FULL RELEASE=NO-GO. Жодного нового D11/D9 opcode.
 
 ## Наступний Swarm-агент
 1. Перевірити `40170144153` на точному SHA: `d9-f6-package-key-canonicalization-positive`
-   і `...-mutant`, фізичний T5M direct, mint/open/verify,
-   paired, standalone; якщо RED — виділити точний SENS-предикат,
-   його вхід і очікуваний/фактичний D1, не маскувати FAIL.
+ і `...-mutant`, фізичний T5M direct, mint/open/verify,
+ paired, standalone; якщо RED — виділити точний SENS-предикат,
+ його вхід і очікуваний/фактичний D1, не маскувати FAIL.
 2. Незалежно виконати F6 root format WRITE/READ: чому
-   `рішення-щодо-кореневого-пакета-файлової-системи` повертає
-   `(rejected invalid-format)` після D8 READ?
-   Порівняти D7/D8 значення `wsm-fs-root` через SENS,
-   не текстове порівняння Rust.
+ `рішення-щодо-кореневого-пакета-файлової-системи` повертає
+ `(rejected invalid-format)` після D8 READ?
+ Порівняти D7/D8 значення `wsm-fs-root` через SENS,
+ не текстове порівняння Rust.
 3. Якщо physical `lib/lisp-fs.sens` чи
-   `tests/fixtures/wsm-fs-record-producer.sens` застарілі,
-   remint лише чинним SENS/Zig/T5M інструментом,
-   зі source/physical SHA256 та негативними fixtures.
+ `tests/fixtures/wsm-fs-record-producer.sens` застарілі,
+ remint лише чинним SENS/Zig/T5M інструментом,
+ зі source/physical SHA256 та негативними fixtures.
 4. Далі підтвердити D6:000110/000111 macro environment,
-   D6:101000 MAP, D10 CLIPS і невиконані D11/D12+.
-   DEFINE та ратифікована адреса самі по собі не PASS.
-5. Не вводити нових сирих бітових літералів, SID8 або
-   довгоживучих гілок. GO лише після рішень власника.
+ D6:101000 MAP, D10 CLIPS і невиконані D11/D12+.
+ DEFINE та ратифікована адреса самі по собі не PASS.
+5. Не вводити нових сирих бітових літералів або
+ довгоживучих гілок. GO лише після рішень власника.

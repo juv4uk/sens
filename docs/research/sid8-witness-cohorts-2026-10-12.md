@@ -1,12 +1,12 @@
-# In-place SID8 → ratified domain words: executable Lisp witness cohorts
+# In-place → ratified domain words: executable Lisp witness cohorts
 
 **State:** source-only migration, **not** a physical T5 admission or an executable-oracle parity certificate. Changes are on `main` with no new branches and no generated `.sens` files. Do not rewrite immutable `*-before.lisp` golden snapshots.
 
 Historical identity source: `knowledge/sens8-current-coverage-v1.json`. Only a single audited ratified D1–D9 successor may replace an **executable call head**. The original Git blobs remain accessible for independent source comparisons.
 
-## Committed work: 29 original .lisp files, 2806 actual substitutions
+## Committed work: 29 original.lisp files, 2806 actual substitutions
 
-| Cohort | Original .lisp witness | Replaced call heads |
+| Cohort | Original.lisp witness | Replaced call heads |
 |---|---|---:|
 | 1 | content-store-authority-witness | 31 |
 | 1 | life-1-contract-witness | 134 |
@@ -40,7 +40,7 @@ Historical identity source: `knowledge/sens8-current-coverage-v1.json`. Only a s
 | 3 | postcore-peer-materialization-witness | 406 |
 | 3 | yantraos-bridge-witness | 192 |
 | **3** | **Subtotal, 6 sources** | **948** |
-| **ALL** | **29 in-place .lisp sources** | **2806** |
+| **ALL** | **29 in-place.lisp sources** | **2806** |
 
 Paths are `tests/fixtures/<witness>.lisp`.
 
@@ -50,9 +50,9 @@ Paths are `tests/fixtures/<witness>.lisp`.
 - CI: `.github/workflows/sid8-witness-source-cutover.yml`, running all three test files.
 - Each case independently obtains the **original immutable Git blob** and compares it to the current source with the existing canonical Lisp parser in `scripts/audit_lisp_migration_edits.py`. It rejects list-shape, binding, string, quoted-data, or non-head alterations. It also checks exact per-file token substitution counts, total 2806.
 - For `x86-64-instruction-set-witness.lisp`, 60 apparent 8-bit list heads were found, **but only 40 were executable**. The other 20 occurred in quoted data and were deliberately left unchanged.
-- Cohorts 1 and 2 were verified with GitHub Actions [successful lexical/AST source checks](https://github.com/juv4uk/sens/actions/runs/38191263390). The expanded 29-source check is [run 38191448405](https://github.com/juv4uk/sens/actions/runs/38191448405).
+- Cohorts 1 and 2 were verified with GitHub Actions [successful lexical/AST source checks](https:/github.com/juv4uk/sens/actions/runs/38191263390). The expanded 29-source check is [run 38191448405](https:/github.com/juv4uk/sens/actions/runs/38191448405).
 
-## Not yet proved / exclusions
+## Not yet proved/exclusions
 
 - AST-preservation `LEXICAL_CONTEXT_ONLY` is **not** a semantic equivalence proof, nor independent physical T5 executable admission.
 - General `lib/core.lisp`, `lib/core4.lisp`, `lib/world.lisp`, `lib/forward.lisp`, and D10 source-only candidates retain unresolved compound operations or explicit donor-machine semantics. Do **not** coerce `DEFMACRO`, `MAP`, D10 candidate cells, or unmapped internal helper words to a guessed domain resident.

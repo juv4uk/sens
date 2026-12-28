@@ -1,6 +1,6 @@
 # #2077 — Foundation-0: закон exact bounded binary word
 
-Статус: **candidate successor foundation**, лише research/shadow.  
+Статус: **candidate successor foundation**, лише research/shadow. 
 Цей документ сам по собі не скасовує Contract 10.
 
 ## Чому це перед доменами, графами й компілятором
@@ -23,41 +23,41 @@
 
 Canonical word:
 
-```text
+`text
 w ∈ {0,1}+
-```
+`
 
 з явною межею слова. Чи є порожня бітова послідовність `ε` семантично допустимою, навмисно лишається unresolved у #2106.
 
 Два слова тотожні тоді й лише тоді, коли збігаються всі bits і exact width:
 
-```text
+`text
 w1 == w2
 iff
 len(w1) == len(w2)
 and
 bits(w1) == bits(w2)
-```
+`
 
 Тому:
 
-```text
+`text
 1 != 01 != 001
 001 != 0010
-```
+`
 
 Prefix relation не зливає identity:
 
-```text
+`text
 001 prefix-of 0010
 001 != 0010
-```
+`
 
 ## Boundary law
 
-```text
+`text
 10 001 01
-```
+`
 
 — три вже bounded words.
 
@@ -77,11 +77,11 @@ Source/container/transport можуть кодувати boundaries, але fram
 
 Syntactic validity не створює meaning:
 
-```text
+`text
 valid binary word
 !=
 admitted semantic identity
-```
+`
 
 Word може бути:
 - admitted proven law;
@@ -93,11 +93,11 @@ Width сама по собі цього не визначає.
 
 Тому ми не вводимо випадково нову ontology типу:
 
-```text
+`text
 3 bits -> domain A
 4 bits -> domain B
 8 bits -> functions
-```
+`
 
 без незалежного semantic proof.
 
@@ -105,10 +105,10 @@ Width сама по собі цього не визначає.
 
 Оптимізований mechanism дозволений:
 
-```text
+`text
 width == 8
-  -> checked Sens8/u8 projection
-```
+ -> checked Sens8/u8 projection
+`
 
 але projection не є language universe.
 
@@ -129,7 +129,7 @@ Foundation-0 навмисно не вирішує, чи якесь future admitt
 
 `scripts/research-2077-binary-word-law.py`:
 
-```text
+`text
 FOUNDATION-0 binary-word witness: PASS
 small exhaustive round-trips: 8190
 leading-zero distinctness: PASS
@@ -141,11 +141,11 @@ internal-00-is-data: PASS
 Sens8 checked projection: PASS
 numeric-collapse-detected: PASS
 semantic-admission-independent-of-width: PASS
-```
+`
 
 Witness framing навмисно non-authoritative.
 
-## Що зберігається від SID8 doctrine
+## Що зберігається від doctrine
 
 Сильні закони лишаються:
 
@@ -162,7 +162,7 @@ Witness framing навмисно non-authoritative.
 
 ## Порядок до contract transfer
 
-```text
+`text
 Foundation-0 witness
  -> authority conflict inventory
  -> framing proof
@@ -172,7 +172,7 @@ Foundation-0 witness
  -> successor contract ratification
  -> exact8 ontology guard replacement
  -> retirement old exact8-only prose/guards
-```
+`
 
 Rust type або parser не повинні неявно створити новий закон раніше за contract.
 

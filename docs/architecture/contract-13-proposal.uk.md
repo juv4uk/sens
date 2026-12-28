@@ -1,8 +1,8 @@
 # SENS Contract 13 — проєкт переходу на самодостатню драбину та цілісний трит-потік
 
-**Статус:** PROPOSAL / NOT RATIFIED. Це підготовчий документ, а не чинна мовна чи фізична специфікація.  
-**База:** `main@bdd7cacbc10a4da35ba47da4315fe6a655283618`, Contract 12.0.  
-**Власник ратифікації:** власник SENS.  
+**Статус:** PROPOSAL/NOT RATIFIED. Це підготовчий документ, а не чинна мовна чи фізична специфікація. 
+**База:** `main@bdd7cacbc10a4da35ba47da4315fe6a655283618`, Contract 12.0. 
+**Власник ратифікації:** власник SENS. 
 **Принцип:** `exact bits + exact domain + admitted/proved law` зберігається; змінюється спосіб подання таблиць і фізичний шлях програми.
 
 ## 1. Мета
@@ -11,23 +11,23 @@ Contract 13 має зробити SENS самодостатнім у читан�
 
 Цільовий потік:
 
-```
+`
 людська проєкція всієї програми
-        │
-        ▼
+ │
+ ▼
 цілісний Translator
-  ├─ читає source один раз логічно
-  ├─ читає потрібні SENS-native таблиці
-  ├─ розрізняє ролі та exact domain identity
-  ├─ перевіряє всю програму
-  └─ формує один цілісний трит-потік
-        │
-        ▼
+ ├─ читає source один раз логічно
+ ├─ читає потрібні SENS-native таблиці
+ ├─ розрізняє ролі та exact domain identity
+ ├─ перевіряє всю програму
+ └─ формує один цілісний трит-потік
+ │
+ ▼
 ProgramTritStream
-        │
-        ├─ SENS reader / verifier
-        └─ compiler / runtime
-```
+ │
+ ├─ SENS reader/verifier
+ └─ compiler/runtime
+`
 
 Не повинно бути проміжного ланцюжка «токен → окремий кодек → байт → ще один кодек → програма». Одиниця роботи та публікації — **ціла програма**. Внутрішні буфери, індекси й chunking дозволені лише як оптимізація, яка не змінює цілісний результат.
 
@@ -37,7 +37,7 @@ ProgramTritStream
 2. Contract 13 не переписує заднім числом історію і не робить T5M помилковим для старих артефактів. Він визначає новий формат і дату cutover.
 3. Точна ідентичність не згортається до числа, ширини, імені чи байтового payload: домен, ширина, біти та допущений/доведений закон зберігаються до lowering.
 4. Наявність рядка в таблиці не означає resident admission, callability, implementation або runtime availability. Ці статуси мають різні поля й різні докази.
-5. Невідоме, неоднозначне або недопущене — явна помилка. Заборонено fallback до T5M, SID8/Sens8, іншого домену або host-семантики.
+5. Невідоме, неоднозначне або недопущене — явна помилка. Заборонено fallback до T5M, Sens8, іншого домену або host-семантики.
 
 ## 3. Самодостатня таблиця домену
 
@@ -47,7 +47,7 @@ ProgramTritStream
 
 - **identity:** точний domain ID, бітовий ключ і перевірювана ширина;
 - **surfaces:** повні затверджені проєкції `ук`, `укр`, `san`, `en`, `LISP`, `sym` або явна відсутність;
-- **kind:** primitive / derived / structural / text-data / numeric-data;
+- **kind:** primitive/derived/structural/text-data/numeric-data;
 - **law:** посилання на конкретний ратифікований закон або доказ; таблиця не вигадує закон;
 - **definition:** SENS-native визначення функції там, де механізм уже існує і його перенесення доведене;
 - **dependencies:** точні домен-кваліфіковані залежності визначення;
@@ -61,16 +61,16 @@ ProgramTritStream
 
 Translator приймає повну людську програму та повертає один `ProgramTritStream`. Мінімальний контракт:
 
-```
+`
 translate_program(source, projection_profile, limits)
-    -> ProgramTritStream | TranslationError
+ -> ProgramTritStream | TranslationError
 
 ProgramTritStream:
-    trits
-    source_span_map
-    profile_id
-    exact_identity_digest
-```
+ trits
+ source_span_map
+ profile_id
+ exact_identity_digest
+`
 
 - Трити — логічні значення 0, 1, 2. Їхній зміст і роль меж мають бути зафіксовані в Contract 13, а не вгадані з поточного Zig prototype.
 - Весь потік формується в одному bounded output buffer і стає видимим лише після успішної перевірки цілої програми.
@@ -87,12 +87,12 @@ ProgramTritStream:
 
 ## 6. Підготовка компілятора
 
-Компілятор переводиться на явний вхід `ProgramTritStream` / typed whole-program representation. Він не має залежати від T5M-байтів, extensionless bit-view чи legacy codec як від семантичного API.
+Компілятор переводиться на явний вхід `ProgramTritStream`/typed whole-program representation. Він не має залежати від T5M-байтів, extensionless bit-view чи legacy codec як від семантичного API.
 
 Потрібні окремі межі:
-1. Translator: людська проєкція → typed program / трити.
+1. Translator: людська проєкція → typed program/трити.
 2. Reader/verifier: перевірка меж, структури, exact identities та цілісності потоку.
-3. Compiler: typed program → цільове представлення / виконання.
+3. Compiler: typed program → цільове представлення/виконання.
 4. Legacy adapter: лише для читання старих T5M артефактів під явно вказаним migration profile.
 
 Компілятор не отримує права самостійно визначати домен за шириною або переписувати таблиці.

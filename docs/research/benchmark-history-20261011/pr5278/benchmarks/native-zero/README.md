@@ -5,19 +5,19 @@
 → читач структури D2 → виконавець SENS, **без Core4**.
 
 Цей експеримент **не** є новим інтерпретатором, машинним кодом, LLVM,
-вимірюванням CUDA/FPGA чи підтвердженим прискоренням. Жодного SID8,
+вимірюванням CUDA/FPGA чи підтвердженим прискоренням. Жодного,
 текстового Lisp-роутера або словника англійських імен у фізичному шляху.
 Інтерпретатор та закони D1/D2/D3 залишаються незміненими.
 
 ## Команда
 
-```bash
+`bash
 cargo build --locked --release -p sens --example sens_native_zero_bench
 target/release/examples/sens_native_zero_bench --samples 9 --iterations 128 \
-  > /tmp/native-zero.jsonl
+ >/tmp/native-zero.jsonl
 python3 benchmarks/native-zero/verify_report.py \
-  --input /tmp/native-zero.jsonl --summary /tmp/native-zero.md
-```
+ --input/tmp/native-zero.jsonl --summary/tmp/native-zero.md
+`
 
 Перший корпус: реальний зафіксований 4-байтовий файл
 `tests/fixtures/migration-quote-cohort-main/quote-legacy.sens`, який
@@ -35,12 +35,12 @@ python3 benchmarks/native-zero/verify_report.py \
 Складові вимірюються окремо й не віднімаються одна від одної:
 
 - **Фізичний T5, теплий bare-Session:** `eval_t5_program`, включаючи
-  декодування, читач D2, зниження та виконання.
+ декодування, читач D2, зниження та виконання.
 - **Видимий точний двійковий текст, теплий bare-Session:**
-  `parse_canonical_binary` і той самий виконавець.
+ `parse_canonical_binary` і той самий виконавець.
 - **Новий bare-Session на кожен виклик:** обидва порівнянні повні шляхи.
 - Діагностичні лінійки **декодер + граматика D2** та **виконання попередньо
-  зниженої програми**; це не самостійне прискорення.
+ зниженої програми**; це не самостійне прискорення.
 
 `ratio_visible_over_physical` — лише відношення двох виміряних медіан;
 **понад 1** означає швидший фізичний шлях у цій вибірці, **менше 1** —
@@ -63,14 +63,14 @@ never caches semantic results, environment state or truth values, and does
 not bypass wrong-domain exact D1 controls. Program preparation is required
 before first execution; raw invalid bytes never enter this API.
 
-```bash
+`bash
 cargo test --locked -p sens --test physical_t5_execution -- --nocapture
 cargo build --locked --release -p sens --example sens_native_zero_prepared_bench
 target/release/examples/sens_native_zero_prepared_bench --samples 9 --iterations 128 \
-  > /tmp/native-zero-prepared.jsonl
+ >/tmp/native-zero-prepared.jsonl
 python3 benchmarks/native-zero/verify_prepared_report.py \
-  --input /tmp/native-zero-prepared.jsonl --summary /tmp/native-zero-prepared.md
-```
+ --input/tmp/native-zero-prepared.jsonl --summary/tmp/native-zero-prepared.md
+`
 
 The second benchmark contrasts **different workloads**: the direct physical
 path decodes, parses and lowers on EVERY call, whereas prepared reuse pays
@@ -86,16 +86,16 @@ results under both modes and reject malformed transport at preparation.
 
 ## Окремий запуск фізичного файлу (без Core4)
 
-```bash
+`bash
 cargo build --locked --release -p sens --example sens_native_zero_file
 target/release/examples/sens_native_zero_file \
-  tests/fixtures/migration-quote-cohort-main/quote-legacy.sens
-```
+ tests/fixtures/migration-quote-cohort-main/quote-legacy.sens
+`
 
 Очікуваний структурний результат: `VALUE=()`, `KIND=NON-D1`.
-Це явний запуск **справжнього файла .sens**, а не переведення текстового
+Це явний запуск **справжнього файла.sens**, а не переведення текстового
 імені та не автоматичне виконання при відкритті. Спочатку файл проходить
-фізичну T5 / D2 admission, після чого виконується на `Session::bare()`.
-Виконання не завантажує Core4 і не надає I/O / GPU / host capabilities.
+фізичну T5/D2 admission, після чого виконується на `Session::bare()`.
+Виконання не завантажує Core4 і не надає I/O/GPU/host capabilities.
 Невалідний T5, незакрита D2-структура або файл без розширення `.sens`
 не запускаються.

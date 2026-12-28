@@ -6,10 +6,10 @@
 ## 1. Одне місце вже Є — але його майже ніхто не читає
 
 **Авторитет:** `contracts/numeric-domains-ratification.lisp` (owner-ratified 2026-10-11):
-- `first-domain . D24`, `initial-width . #d24`, `next-width . double`,
-- `domain-rule . "D(24 * 2^n), n >= 0"`,
-- `canonical-domain-names . (D24 D48 D96 D192)`,
-- `normative-map . "knowledge/number-width-ratified.json"`,
+- `first-domain. D24`, `initial-width. #d24`, `next-width. double`,
+- `domain-rule. "D(24 * 2^n), n >= 0"`,
+- `canonical-domain-names. (D24 D48 D96 D192)`,
+- `normative-map. "knowledge/number-width-ratified.json"`,
 - і повний набір законів (arithmetic-exclusivity, same-domain-natural-addition/multiplication/subtraction/division, base-natural-occupancy, signed/rational-composition, canonicalization, composite-growth, deferred, runtime-status).
 
 **Хто його читає:** лише `language-contract.lisp` і `scripts/check-numeric-domain-ratification.py`.
@@ -32,11 +32,11 @@
 ## 3. Що зробити (консолідація)
 
 1. **Джерело — контракт.** `contracts/numeric-domains-ratification.lisp` + `knowledge/number-width-ratified.json` лишаються єдиною правдою. Не переносити правило в код «ще раз».
-2. **Генератор.** Розширити наявний механізм (`scripts/generate-domain-owner-registry.py` / `generate-domain-width-certificate.py`) так, щоб він **емітив** машинно-вживані константи з контракту:
-   - Rust: `pub const NUMERIC_DOMAINS: &[u16] = &[24,48,96,192];` + `next = 2 * w`;
-   - Zig: той самий масив для `domain_ladder.zig`/`domain_e3_numeric.zig`;
-   - Python: спільний модуль (замість копій у `scripts/*` та бенчмарках).
-   Код імпортує згенероване — не повторює числа.
+2. **Генератор.** Розширити наявний механізм (`scripts/generate-domain-owner-registry.py`/`generate-domain-width-certificate.py`) так, щоб він **емітив** машинно-вживані константи з контракту:
+ - Rust: `pub const NUMERIC_DOMAINS: &[u16] = &[24,48,96,192];` + `next = 2 * w`;
+ - Zig: той самий масив для `domain_ladder.zig`/`domain_e3_numeric.zig`;
+ - Python: спільний модуль (замість копій у `scripts/*` та бенчмарках).
+ Код імпортує згенероване — не повторює числа.
 3. **Чекер як гейт.** `check-numeric-domain-ratification.py` уже існує; розширити його так, щоб він **валів на розходженні**: будь-який споживач, що має власну копію чисел/правила, мусить збігатися із контрактом, інакше fail-closed.
 4. **Один вихід, багато входів.** «Двійкове vs десяткове» теж описати **в контракті** (зараз воно розсіяне: `language-contract.lisp`, `my-lisp-constitution.lisp`, `RELEASE-EVIDENCE.md`, `tasks.lisp`, бенчмарки), а не в кожному документі окремо.
 
@@ -68,8 +68,8 @@
 хоч коментар і визнає контракт джерелом («Only the already declared D24/D48/D96/D192
 widths are represented here»). Це і є конкретний прояв «реєстру в механізмі», який треба
 прибрати генерацією з `contracts/numeric-domains-ratification.lisp`
-(`canonical-domain-names`, `domain-rule . "D(24 * 2^n)"`).
+(`canonical-domain-names`, `domain-rule. "D(24 * 2^n)"`).
 
 **Що це дає практично (з формулювання власника):** одна точка аудиту (усі переходи кодів
-через один модуль); жодного легасі-тунелю (SID8-епоха фізично не проходить турнікетом);
+через один модуль); жодного легасі-тунелю (епоха фізично не проходить турнікетом);
 три мови — один словник (контракт генерує, Zig зводить, усі говорять однією драбиною).

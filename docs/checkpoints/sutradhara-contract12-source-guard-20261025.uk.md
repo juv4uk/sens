@@ -7,7 +7,7 @@
 ## Виявлена першопричина
 
 Hosted CI на SHA `a971c7051a9a42647c717b2f2eafac437ac862ba`,
-run [40152687796](https://github.com/juv4uk/sens/actions/runs/40152687796),
+run [40152687796](https:/github.com/juv4uk/sens/actions/runs/40152687796),
 відхиляв нові SENS-файли контракту чинним `scripts/check_no_encoded_source_literals.py`:
 
 - `contracts/language-contract-12.lisp:14` — числова голова `12` у формі версії;
@@ -20,17 +20,17 @@ run [40152687796](https://github.com/juv4uk/sens/actions/runs/40152687796),
 
 1. `42214aeee50c1a127e37798e44eea884e35b6100` — у канонічному `contracts/language-contract-12.lisp` версія тепер подана як рядкові метадані `"12.0"`, а не як обчислювана пара `(12 0)`.
 2. `c1c1d4aa84f23b1666f30d1abd35fd5cfc1ff1ef` — у кореневому `language-contract.lisp` збережено поля `major` і `minor`, але їхні значення записано текстовими мітками `"12"` і `"0"`. Некваліфіковані числа не використовуються як викликані значення чи машинні коди.
-3. Уточнення не змінює D1: двохзначну множину предикатних відповідей, D3:000 як структурний порожній список, межі COND, точний D12+ числовий домен чи правила зняття SID8/Sens8/Function8.
+3. Уточнення не змінює D1: двохзначну множину предикатних відповідей, D3:000 як структурний порожній список, межі COND, точний D12+ числовий домен чи правила зняття Sens8/Function8.
 4. Нові D11 opcode, доменні координати чи compatibility fallback не додавалися; старий guard залишається незмінним.
 
 ## Перевірка та межі тверджень
 
-- GitHub readback підтвердив, що `contracts/language-contract-12.lisp` містить `(version . "12.0")` і більше не містить `(version . (12 0))`.
-- GitHub readback підтвердив, що `language-contract.lisp` має текстові `major`/`minor` та більше не містить `(minor . 0)`.
+- GitHub readback підтвердив, що `contracts/language-contract-12.lisp` містить `(version. "12.0")` і більше не містить `(version. (12 0))`.
+- GitHub readback підтвердив, що `language-contract.lisp` має текстові `major`/`minor` та більше не містить `(minor. 0)`.
 - Це статична перевірка джерела, не виконання семантики SENS.
 - На момент створення цього чекпоінта:
-  - [run 40154340243 — канонічне джерело](https://github.com/juv4uk/sens/actions/runs/40154340243) — `IN_PROGRESS`;
-  - [run 40154343518 — кореневе джерело і фінальна дельта](https://github.com/juv4uk/sens/actions/runs/40154343518) — `QUEUED`.
+ - [run 40154340243 — канонічне джерело](https:/github.com/juv4uk/sens/actions/runs/40154340243) — `IN_PROGRESS`;
+ - [run 40154343518 — кореневе джерело і фінальна дельта](https:/github.com/juv4uk/sens/actions/runs/40154343518) — `QUEUED`.
 - Отже, `SOURCE_GUARD=NOT_VERIFIED` до завершення відповідних Actions; `NATIVE_SENS=NOT_VERIFIED`; `RELEASE=NO-GO`. Не стверджується, що тести пройшли.
 
 ## Наступний таргет для Swarm

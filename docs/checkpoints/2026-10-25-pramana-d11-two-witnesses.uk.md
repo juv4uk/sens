@@ -13,7 +13,7 @@ GitHub Actions `40167865589` для SHA `06b762488cf50f9c5a6d075ed5a2fa4b9b4d6cc
 
 ## Наступний рій
 1. Перевірити 4 нових `d11-query-two-witness-*` на exact SHA, підтвердити і 8 попередніх D11 свідків; кожен RED має source/physical SHA, expected/actual.
-2. F6: тільки чинний SENS/Zig codec може перевипустити `lib/lisp-fs.sens` та `tests/fixtures/wsm-fs-record-producer.sens`; перевірити READ/WRITE, відмову дубльованих/відсутніх полів та producer→consumer. Не відновлювати SID8.
+2. F6: тільки чинний SENS/Zig codec може перевипустити `lib/lisp-fs.sens` та `tests/fixtures/wsm-fs-record-producer.sens`; перевірити READ/WRITE, відмову дубльованих/відсутніх полів та producer→consumer. Не відновлювати.
 3. Після F6 адресно атестувати D5 MEMBER, D6 UNION, D7–D10 точні викличні тотожності, D11 непокриті функції та D12+ signed widening.
 4. Окремі субагенти тут не запускалися; не вигадувати паралельне тестування. Release — NO-GO.
 

@@ -21,8 +21,8 @@
 ## Наступне ТЗ Swarm-агенту
 1. Перевірити завершений CI найновішого `main`, записати run ID, exact SHA, failed step та реальні діагностики.
 2. Підтвердити host-debt guard на цьому SHA; не додавати нові хост-файли до legacy allowlist.
-3. Закрити першопричину за фактичним RED, не за припущенням; пріоритет — D11 LIST= / D9 STRING-APPEND, потім F6 root reconstruction, потім Core4 malformed D6 bindings.
-4. Семантику змінювати в SENS/Lisp; Rust має перевіряти механізм/транспорт, Zig — байтову точність. Не вводити host semantic oracle, SID8/Sens8 fallback чи compatibility layer.
+3. Закрити першопричину за фактичним RED, не за припущенням; пріоритет — D11 LIST=/D9 STRING-APPEND, потім F6 root reconstruction, потім Core4 malformed D6 bindings.
+4. Семантику змінювати в SENS/Lisp; Rust має перевіряти механізм/транспорт, Zig — байтову точність. Не вводити host semantic oracle, Sens8 fallback чи compatibility layer.
 5. Відновити всі п'ять D4/D6 пар і виконати їх через нативний шлях; зберегти source/blob SHA, round-trip, SENS verdict, mutant і Type-negative.
 6. Для D10 резидентів створювати реєстр доказів. Не рахувати число координат як число викличних функцій. Commit/push прямо в `main` з expected-head guard, без force-push.
 

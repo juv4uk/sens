@@ -24,15 +24,15 @@
 
 # SENS (СЕНС)
 
-**Автор · Author:** [AHAPXICT](https://github.com/juv4uk)
+**Автор · Author:** [AHAPXICT](https:/github.com/juv4uk)
 
 **Експериментальна мова програмування, у якій двійкова координата є частиною семантики.**
 
-<p><a href="https://juv4uk.github.io/sens/"><strong>▶ Відкрити SENS у переглядачі</strong></a> · <a href="https://github.com/juv4uk/sens/releases/latest">завантажити на комп'ютер</a></p>
+<p><a href="https:/juv4uk.github.io/sens/"><strong>▶ Відкрити SENS у переглядачі</strong></a> · <a href="https:/github.com/juv4uk/sens/releases/latest">завантажити на комп'ютер</a></p>
 <sub>У переглядачі встановлювати нічого не треба. Для комп'ютера візьміть файл своєї системи з останнього випуску.</sub>
 
-[![CI](https://github.com/juv4uk/sens/actions/workflows/ci.yml/badge.svg)](https://github.com/juv4uk/sens/actions/workflows/ci.yml)
-[![WASM](https://github.com/juv4uk/sens/actions/workflows/wasm-browser-test.yml/badge.svg)](https://github.com/juv4uk/sens/actions/workflows/wasm-browser-test.yml)
+[![CI](https:/github.com/juv4uk/sens/actions/workflows/ci.yml/badge.svg)](https:/github.com/juv4uk/sens/actions/workflows/ci.yml)
+[![WASM](https:/github.com/juv4uk/sens/actions/workflows/wasm-browser-test.yml/badge.svg)](https:/github.com/juv4uk/sens/actions/workflows/wasm-browser-test.yml)
 
 **Українська — перша мова проєкту.** Типова людська поверхня CLI та Web REPL — повна проєкція `укр`; компактна `ук` лишається доступною через явний вибір.
 
@@ -40,7 +40,7 @@
 
 ## Спробуй за хвилину
 
-Відкрий [SENS у переглядачі](https://juv4uk.github.io/sens/) й набери ці п'ять рядків, один за одним:
+Відкрий [SENS у переглядачі](https:/juv4uk.github.io/sens/) й набери ці п'ять рядків, один за одним:
 
 | Набери | Відповідь | Що це |
 |---|---|---|
@@ -72,28 +72,28 @@
 | Ділянка | Що є зараз | Чого це **не** доводить |
 |---|---|---|
 | Домени | D1–D10 з ратифікованими координатами; D10 1024/1024. [D11](lib/domains/d11.lisp) містить **43 нератифіковані тестові позначення** (це не зарезервовані адреси функцій); окремо [512 похідних селекторів D11](knowledge/d11-selector-seed.json) математично визначено, але їхнє автономне виконання ще не доведено. [D7 v2](docs/d7-keyboard-v2.uk.md) — клавіатурний текст 128/128. | D11 — ще не новий callable Core; D10 **не оголошено невиконуваним**: поелементне виконання необхідно реалізувати й перевірити, не виводячи статус із кількості координат. |
-| Людський `.lisp` | Виклики використовують **повні імена `укр`** із доменних таблиць; синтаксис/імена — символи української розкладки. Цифрові викличні голови й числові літерали заборонені; числові значення будуються зі спискових даних і явної арифметики. Сирі бітові голови, закодовані літерали та історичні SID8/Sens8 не є людською програмою. | Назва сама по собі не встановлює семантичної ідентичності чи викличності. |
+| Людський `.lisp` | Виклики використовують **повні імена `укр`** із доменних таблиць; синтаксис/імена — символи української розкладки. Цифрові викличні голови й числові літерали заборонені; числові значення будуються зі спискових даних і явної арифметики. Сирі бітові голови, закодовані літерали та історичні Sens8 не є людською програмою. | Назва сама по собі не встановлює семантичної ідентичності чи викличності. |
 | Математика | Звичайна проєкція **знакових десяткових цілих** починається з D12 і розширюється до найменшого потрібного D24/D48/D96/D192 домену перед виконанням `*.lisp` у CLI та REPL ([код](crates/sens/src/source_projection.rs)). Пов'язані D5-вирази узгоджують ширину; явний профіль може задати ширший мінімум. Дроби також можливі через допущені математичні операції, зокрема `частка`. | Це **не** загальна підтримка всіх десяткових дробових літералів чи чисел довільної величини: поточний reader має межу `i128` і повертає явну помилку при переповненні. |
 | Фізичне представлення | `.sens` — фізичні байти **T5M** (чинний default); **T5** лишився явним legacy-маршрутом. Zig-коридор переносить точні слова до/від байтів. `.lisp` та `.sens` — різні шари. | Сам транспортний roundtrip не є доказом SENS-евалюації; повне усунення Rust-обходів не слід вважати доведеним. |
 | CI | Центральний [`ci.yml`](.github/workflows/ci.yml) запускає перевірки на **GitHub-hosted Ubuntu 24.04**; чинний YAML **не містить** `concurrency`, `cancel-in-progress` чи `queue: max`, тому не гарантує ані несхлопування запусків, ані місткості черги на 100 jobs. Статуси перевіряти в GitHub Actions за точним SHA. | Колір одного workflow не встановлює статус усього проєкту; історичні бенчмарки не є поточним зеленим CI. |
 
 **Короткий шлях перевірки (без вигаданої семантики):**
 
-```sh
+`sh
 # Виконати український source-файл через справжній SENS CLI:
 cargo run --locked -p sens-cli --bin sens -- path/to/program.lisp
 # Перевірити саме реалізовану проєкцію цілих чисел:
 cargo test --locked -p sens --lib source_projection::tests:: -- --nocapture
 # Декодувати наявний фізичний файл для перегляду (не виконати):
 cargo run --locked -p sens-cli --bin sens-trit -- open path/to/program.sens
-```
+`
 
 Звичайний запуск `.lisp` і явний `--t5m-file` проходять через той самий
 Zig/T5M-коридор: українська форма проєктується у точні слова, пакується T5M,
 відновлюється через Zig і виконується SENS. CLI-аргументи доступні програмі
 через українську змінну `параметри-командного-рядка`.
 
-Для нової міграції потрібні **`name.lisp` → `name.sens` (байти T5M) + `name` (похідний видимий бітовий перегляд без розширення)**. Файл `name` — не ще один канонічний виконавчий формат. Старі SID8/Sens8 голови зіставляються з чинними доменами **за доведеною історичною роллю**, а не за рівністю байта з D8. [Правила міграції](docs/SENS-LISP-TO-T5-MIGRATION-2026-10-08.uk.md) · [навігація документацією](docs/README.md).
+Для нової міграції потрібні **`name.lisp` → `name.sens` (байти T5M) + `name` (похідний видимий бітовий перегляд без розширення)**. Файл `name` — не ще один канонічний виконавчий формат. Старі Sens8 голови зіставляються з чинними доменами **за доведеною історичною роллю**, а не за рівністю байта з D8. [Правила міграції](docs/SENS-LISP-TO-T5-MIGRATION-2026-10-08.uk.md) · [навігація документацією](docs/README.md).
 
 ## Завантаження частин Core4
 
@@ -101,19 +101,18 @@ Zig/T5M-коридор: українська форма проєктується
 
 Для Core4 застосовуй такий порядок; додай останнім власний файл-пробу, щоб перевірити визначення з бібліотеки:
 
-```sh
+`sh
 cargo run --locked -p sens-cli --bin sens -- \
-  --t5m-files \
-  lib/core4-parts/core4-language.lisp \
-  lib/core4-parts/core4-d6.lisp \
-  lib/core4-parts/core4-codec.lisp \
-  lib/core4-parts/core4-d6b.lisp \
-  lib/core4-parts/core4-d8-d9.lisp \
-  path/to/probe.lisp
-```
+ --t5m-files \
+ lib/core4-parts/core4-language.lisp \
+ lib/core4-parts/core4-d6.lisp \
+ lib/core4-parts/core4-codec.lisp \
+ lib/core4-parts/core4-d6b.lisp \
+ lib/core4-parts/core4-d8-d9.lisp \
+ path/to/probe.lisp
+`
 
 Це зовнішнє завантаження файлів CLI, а не `include` у мові. Кожен фрагмент можна окремо закодувати в сталу пару `.lisp`/`.sens`; аудит перевіряє кожну таку пару. Тест `crates/sens-cli/src/repl.rs::t5m_core4_parts_load_sequentially_through_one_session` додатково перевіряє спільне завантаження у вказаному порядку; реальний CLI-прогін повернув `2` для проби `(додати-1 число-один)` після п'яти частин.
-
 
 
 > **Історичний зріз 12.10.2026:** [проєктна картина на цю дату](docs/project-reality-2026-10-12.uk.md) і [raw evidence](evidence/benchmark-sweep-2026-10-12.json) залишаються відтворюваними свідченнями, але не описують весь поточний `main` і не засвідчують глобальний PASS.
@@ -125,7 +124,7 @@ SENS — це не «звичайна мова з бітовими opcode».
 У SENS **точна двійкова послідовність + точна ширина + закон домену** утворюють semantic identity.
 
 ~~~text
-D1 1  ≠  D2 01  ≠  D3 001  ≠  D4 0001
+D1 1 ≠ D2 01 ≠ D3 001 ≠ D4 0001
 ~~~
 
 Число, яке можна отримати з бітів, — лише похідне представлення. 168 не стає семантичним значенням замість 10101000.
@@ -152,7 +151,7 @@ D1 1  ≠  D2 01  ≠  D3 001  ≠  D4 0001
 Frame3 Carrier (F3C) і Frame3-Micro (F3M) мають відновити ті самі точні доменні слова; після
 декодування вони передаються тому самому канонічному SENS reader/evaluator.
 
-| Назва | Носій | Статус / роль |
+| Назва | Носій | Статус/роль |
 |---|---|---|
 | **T5M** | `.sens` | чинний загальний фізичний transport; production default |
 | **T5** | історичні дані та provenance | не є активним кодеком або маршрутом виконання |
@@ -215,8 +214,8 @@ witness `03 B1 C7 07 93` із усіма D1–D3 capability-класами + LAM
 Інших форматів для коду мови немає. Слова двійкові, а запис файлу `.sens` трійковий: третій знак лише відділяє слова.
 
 ~~~text
-Двійкові слова:  10 | 001 | 00 | 000 | 01
-Перегляд .sens:  10 001 00 000 01
+Двійкові слова: 10 | 001 | 00 | 000 | 01
+Перегляд.sens: 10 001 00 000 01
 ~~~
 
 ~~~shell
@@ -233,14 +232,14 @@ cargo run -q -p sens-cli --bin sens-trit -- eval tests/fixtures/migration-quote-
 
 **Поточна виконавча межа:** `sens file.sens` читає фізичні T5M-байти, перевіряє канонічну D2-структуру й передає точні доменні слова чинному SENS-виконавцю **без** текстового Lisp-reader, неявного Core4-bootstrap або host capabilities. `sens-trit open file.sens` тільки показує бітовий перегляд, не виконує його. `sens-trit eval-core4 file.sens` є окремим *явним* запитом завантажити Core4, а не наслідком відкриття файлу. Недопущені закони чи дефектний транспорт викликають відмову; чистий CLI-запуск сам по собі не є доказом історичної/української semantic-oracle parity. Перевірка механіки — [Physical binary SENS CLI smoke](.github/workflows/physical-binary-sens-cli.yml).
 
-**Правило міграції репозиторіїв:** існуючий `каталог/назва.lisp` має відповідник `каталог/назва.sens` із байтами чинного T5M-кодека. Транспортна `2` розділяє точні двійкові слова. Створювати **третій однойменний файл `каталог/назва` без розширення** як похідний перевірюваний перегляд точних бітових слів `0/1`, розділених **одним ASCII-пробілом**, із одним завершальним LF. Не зберігати текст `0/1/2` у `.sens` і не підміняти фізичні байти видимим бітовим записом. `.lisp`, `.sens` і файл-view мають проходити спільний перевірений roundtrip; сам лише транспортний view **не підтверджує семантичного допуску**. [Міграція `.lisp → .sens`](docs/SENS-LISP-TO-T5-MIGRATION-2026-10-08.uk.md), [координація агентів #4449](https://github.com/juv4uk/sens/issues/4449).
+**Правило міграції репозиторіїв:** існуючий `каталог/назва.lisp` має відповідник `каталог/назва.sens` із байтами чинного T5M-кодека. Транспортна `2` розділяє точні двійкові слова. Створювати **третій однойменний файл `каталог/назва` без розширення** як похідний перевірюваний перегляд точних бітових слів `0/1`, розділених **одним ASCII-пробілом**, із одним завершальним LF. Не зберігати текст `0/1/2` у `.sens` і не підміняти фізичні байти видимим бітовим записом. `.lisp`, `.sens` і файл-view мають проходити спільний перевірений roundtrip; сам лише транспортний view **не підтверджує семантичного допуску**. [Міграція `.lisp →.sens`](docs/SENS-LISP-TO-T5-MIGRATION-2026-10-08.uk.md), [координація агентів #4449](https:/github.com/juv4uk/sens/issues/4449).
 
 Файл `.sens` **фізично двійковий**, не ASCII. `open/view` декодує його у текст для людини; звичайному редактору потрібен окремий codec provider або file association. Деталі історичного T5 wire та сумісного перегляду: [T5 `.sens` — відображення пробілів](docs/sens-t5-space-view.uk.md). Формальна ратифікація всього wire-v1, зокрема EOS, лишається окремою задачею #4444.
 
 ---
 ## Історична мить: Rule B — 10 жовтня 2026
 
-**Перше слово (`10`) злите з відкриваючою дужкою, останнє (`01`) — із закриваючою.**  
+**Перше слово (`10`) злите з відкриваючою дужкою, останнє (`01`) — із закриваючою.** 
 Транспортна `2` стоїть **лише між внутрішніми словами**.
 
 Це правило (Rule B) замінює попереднє Rule A (`10 2 … 2 01` з `2` між усіма). Результати на 5000 валідних D2-програм (1–5 рівнів вкладеності):
@@ -305,7 +304,7 @@ F3M-1 таблиця.
 ### Круті програми, які реально поміщаються в 1–5 байтів
 
 Це не намальовані opcode-приклади: для **F3M-1..5** наведено
-перевірені фізичні свідки чинних профілів; **F3M-5λ / F3M-5λA** —
+перевірені фізичні свідки чинних профілів; **F3M-5λ/F3M-5λA** —
 окремі дослідні ранкери зі справжніми лексичними замиканнями й викликами,
 підтвердженими реальним SENS evaluator. **Однакові 5 байтів у цих
 різних ранкерах можуть означати різні програми**: дослідні байти не можна
@@ -314,7 +313,7 @@ F3M-1 таблиця.
 
 | F3M | Байти | Програма | Що в ній крутого | Результат |
 |---|---|---|---|---|
-| **F3M-1** | `1A` | `CONS(1,NIL)` | ціла пара/спискова комірка в **1 байті** | pair `(1 . NIL)` |
+| **F3M-1** | `1A` | `CONS(1,NIL)` | ціла пара/спискова комірка в **1 байті** | pair `(1. NIL)` |
 | **F3M-1** | `3E` | `CAR(CONS(1,NIL))` | побудова пари + вибір першого елемента в **1 байті** | `1` |
 | **F3M-1** | `67` | `CDR(CONS(NIL,1))` | побудова пари + вибір другого елемента в **1 байті** | `1` |
 | **F3M-1** | `83` | `ATOM(ATOM(ATOM(QUOTE(NIL))))` | рекорд глибини F3M-1 census: **4 рівні дерева** | `1` |
@@ -329,7 +328,7 @@ F3M-1 таблиця.
 | **F3M-3** | `FF FB 37` | `CAR(CONS(CDR(CONS(1,QUOTE(1))),ATOM(IF-ATOM(QUOTE(NIL),QUOTE(NIL),QUOTE(NIL)))))` | переможець exhaustive-пошуку останньої 64K-сторінки; 6/6 класів, 1 COND, 11 encoded-операцій | `1` |
 | **F3M-4** | `DE AD BE EF` | `ATOM(CONS(ATOM(CDR(CONS(QUOTE(0),CAR(CONS(NIL,QUOTE(0)))))),ATOM(ATOM(ATOM(QUOTE(NIL))))))` | **12 micro-nodes у 4 байтах**; canonical parse + real evaluator + exact roundtrip | `0` |
 | **F3M-4** | `0D E5 67 30` | `IF-ATOM(0,0,IF-ATOM(0,0,IF-ATOM(0,0,0)))` | **максимум 3×COND** для F3M-4; четвертий COND потребував би ≥13 nodes | `0` |
-| **F3M-4** | `BA BF 19 4E` | `ATOM(ATOM(ATOM(ATOM(ATOM(ATOM(ATOM(ATOM(ATOM(ATOM(ATOM(0)))))))))))` | абсолютна межа глибини: **12 рівнів / 12 nodes** | `1` |
+| **F3M-4** | `BA BF 19 4E` | `ATOM(ATOM(ATOM(ATOM(ATOM(ATOM(ATOM(ATOM(ATOM(ATOM(ATOM(0)))))))))))` | абсолютна межа глибини: **12 рівнів/12 nodes** | `1` |
 | **F3M-4** | `F5 A7 BC 39` | `ATOM(CAR(CONS(QUOTE(0),CDR(CONS(QUOTE(0),IF-ATOM(QUOTE(0),QUOTE(0),IF-ATOM(QUOTE(0),QUOTE(0),QUOTE(0))))))))` | metric-saturating witness: **6/6 класів, 2×COND, 16 encoded-операцій, depth 6, 12 nodes** | `1` |
 | **F3M-5** | `03 B1 C7 07 93` | `IF-ATOM(EQ(ATOM(LAMBDA((),QUOTE(0))),ATOM(QUOTE(1))),CAR(CONS(QUOTE(0),CDR(CONS(QUOTE(1),QUOTE(NIL))))),QUOTE(NIL))` | **усі D1–D3 capability-класи + LAMBDA** в одному 5-байтному executable witness | `0` |
 | **F3M-5λ (research)** | `00 00 00 00 00` | `λ.BOUND(0)` | **справжня nameless identity-функція**: `BOUND(0) → Local{depth:0,index:0}`, D4 LAMBDA; `λx.x = λy.y = λfoo.foo` | повертає аргумент |
@@ -378,18 +377,18 @@ CAR і CDR потребував би щонайменше 14 nodes. `F5 A7 BC 39
 Окремо exhaustive перевірено всю останню сторінку
 `FF FF 00 00..FF FF FF FF`; її переможець — `FF FF 4F 4F`.
 
-Evidence: [F3M-1 exhaustive census run 38196658709](https://github.com/juv4uk/sens/actions/runs/38196658709) ·
-[F3M-2 exhaustive census + pinned regression run 38196520171](https://github.com/juv4uk/sens/actions/runs/38196520171) ·
-[F3M-3 final-page proof run 38195272188](https://github.com/juv4uk/sens/actions/runs/38195272188) ·
-[F3M-4 dense 32-bit proof run 38197907496](https://github.com/juv4uk/sens/actions/runs/38197907496).
-[F3M-4 extremes + final-64K search run 38198382120](https://github.com/juv4uk/sens/actions/runs/38198382120).
-[F3M-5λ nameless/de-Bruijn + real SENS runtime proof run 38260383334](https://github.com/juv4uk/sens/actions/runs/38260383334) — SUCCESS. Цей proof **не змінює** чинний F3M-5 mapping: F3M-5λ поки окремий research candidate, без production routing і без заяви exhaustive 2^40 sweep.
-[F3M-5λA: β-редукція та вкладені APPLY на реальному SENS, run 38263454497](https://github.com/juv4uk/sens/actions/runs/38263454497) — SUCCESS; boundary checks і **65 536** стратифікованих roundtrip-зразків у 40-бітному просторі, не повний exhaustive 2^40 evaluator sweep. [Код та тести](crates/sens/src/frame3_micro_v5_lambda_app.rs) · [документовані межі й докази](docs/project-modes-2026-10-12.uk.md).
+Evidence: [F3M-1 exhaustive census run 38196658709](https:/github.com/juv4uk/sens/actions/runs/38196658709) ·
+[F3M-2 exhaustive census + pinned regression run 38196520171](https:/github.com/juv4uk/sens/actions/runs/38196520171) ·
+[F3M-3 final-page proof run 38195272188](https:/github.com/juv4uk/sens/actions/runs/38195272188) ·
+[F3M-4 dense 32-bit proof run 38197907496](https:/github.com/juv4uk/sens/actions/runs/38197907496).
+[F3M-4 extremes + final-64K search run 38198382120](https:/github.com/juv4uk/sens/actions/runs/38198382120).
+[F3M-5λ nameless/de-Bruijn + real SENS runtime proof run 38260383334](https:/github.com/juv4uk/sens/actions/runs/38260383334) — SUCCESS. Цей proof **не змінює** чинний F3M-5 mapping: F3M-5λ поки окремий research candidate, без production routing і без заяви exhaustive 2^40 sweep.
+[F3M-5λA: β-редукція та вкладені APPLY на реальному SENS, run 38263454497](https:/github.com/juv4uk/sens/actions/runs/38263454497) — SUCCESS; boundary checks і **65 536** стратифікованих roundtrip-зразків у 40-бітному просторі, не повний exhaustive 2^40 evaluator sweep. [Код та тести](crates/sens/src/frame3_micro_v5_lambda_app.rs) · [документовані межі й докази](docs/project-modes-2026-10-12.uk.md).
 **Нові B/C/S/W:** п'ятибайтові коди та закони вище зафіксовано в точковому
 дослідному тесті `five_byte_bcsw_exact_sens_reduction`; він перевіряє
 зворотний ранг, точні 5 фізичних байтів і виконання `B I I x`, `C K 0 x`,
 `S K K x`, `W K x` для обох значень D1 справжнім evaluator SENS.
-**PASS:** [автоматичний proof run 38471870869](https://github.com/juv4uk/sens/actions/runs/38471870869), test_id `frame3-bcsw-five-bytes` (реальний SENS evaluator, точні 5-байтові коди та зворотне ранжування); тест виконується в **одному наявному push workflow**, без нового автоматичного workflow.
+**PASS:** [автоматичний proof run 38471870869](https:/github.com/juv4uk/sens/actions/runs/38471870869), test_id `frame3-bcsw-five-bytes` (реальний SENS evaluator, точні 5-байтові коди та зворотне ранжування); тест виконується в **одному наявному push workflow**, без нового автоматичного workflow.
 П'ятибайтовим є **сам комбінатор**, не весь тестовий вираз із зовнішніми аргументами.
 Для цілеспрямованого відтворення без запуску всіх тестів: `cargo test --locked -p sens frame3_micro_v5_lambda_app::tests -- --nocapture`. Визначення семантики залишається за канонічним SENS, а Rust тут перевіряє носій і parity.
 
@@ -433,19 +432,19 @@ cargo run -p sens --example frame3_one_byte_research
 Розбираємо послідовність:
 
 ~~~text
-10    D2 open
-100   D3 CAR
-00    D2 separator
+10 D2 open
+100 D3 CAR
+00 D2 separator
 
-10    D2 open
-111   D3 CONS
-00    D2 separator
-000   D3 empty
-00    D2 separator
-000   D3 empty
-01    D2 close
+10 D2 open
+111 D3 CONS
+00 D2 separator
+000 D3 empty
+00 D2 separator
+000 D3 empty
+01 D2 close
 
-01    D2 close
+01 D2 close
 ~~~
 
 Тобто структура програми видно прямо з бітів:
@@ -482,10 +481,10 @@ D3 = 3 біти
 D2 не містить Core-функцій. Він описує структуру source:
 
 ~~~text
-00  separator
-01  close
-10  open
-11  dot
+00 separator
+01 close
+10 open
+11 dot
 ~~~
 
 Наприклад:
@@ -547,7 +546,7 @@ D2 не містить Core-функцій. Він описує структур
 Це нічого не змінює:
 
 ~~~text
-semantic width  ≠  physical carrier width
+semantic width ≠ physical carrier width
 ~~~
 
 ---
@@ -584,7 +583,7 @@ D12+ = owner-ratified numeric ladder
 
 **Чинна D7:** [ратифікована клавіатурна таблиця v2](knowledge/d7-keyboard-v2-ratified.json) від 13.10.2026 з усіма 128 точними семибітовими координатами. Два історично резервні місця `0100001` і `0101010` належали лише звуковій v1. **За D7 v1 нічого не було мігровано**, тому для нинішньої міграції немає старих v1-даних, які потрібно декодувати чи перекодовувати: одразу застосовується чинна D7 v2. D7 — текстові дані, не арифметика чи право виклику функції. [Опис чинного профілю](docs/d7-keyboard-v2.uk.md).
 
-D9 має окремий runtime-carrier ланцюг. Це механізм розміщення, а не привід звести D9 назад до D8/SID8.
+D9 має окремий runtime-carrier ланцюг. Це механізм розміщення, а не привід звести D9 назад до D8.
 
 ---
 
@@ -622,9 +621,9 @@ Function8(...)
 Тому:
 
 ~~~text
-10  ≠  010
-01  ≠  001
-11  ≠  111
+10 ≠ 010
+01 ≠ 001
+11 ≠ 111
 ~~~
 
 10 — D2 open.
@@ -647,15 +646,15 @@ SENS не хоче вручну роздати meaning кожному вільн
 
 ~~~text
 корінь
-  ↓
+ ↓
 закон
-  ↓
+ ↓
 породження
-  ↓
+ ↓
 witness
-  ↓
-falsifier / negative cases
-  ↓
+ ↓
+falsifier/negative cases
+ ↓
 ratification
 ~~~
 
@@ -677,17 +676,17 @@ ratification
 ## Канонічний pipeline
 
 ~~~text
-human / symbolic surface
-        ↓
+human/symbolic surface
+ ↓
 domain-aware parser
-        ↓
+ ↓
 exact-width semantic objects
-        ↓
-domain laws / evaluator
-        ↓
-IR / lowering
-        ↓
-Rust / WASM / C / FPGA / other substrate
+ ↓
+domain laws/evaluator
+ ↓
+IR/lowering
+ ↓
+Rust/WASM/C/FPGA/other substrate
 ~~~
 
 Назва CAR, перше, aṇu або інша surface-форма не є semantic authority.
@@ -749,11 +748,11 @@ Git-атестації й SENS Rust-оракула. Він не додає но�
 
 ~~~bash
 # 1. Назви конкретних ще не допущених файлів та причини, БЕЗ запису
-python3 scripts/migrate.py candidates --report /tmp/sens-candidates.json
+python3 scripts/migrate.py candidates --report/tmp/sens-candidates.json
 
 # 2. Пробний запуск справжнього мігратора на ОДНОМУ старому файлі
 python3 scripts/migrate.py preview benchmarks/lists.lisp \
-  --mirror /tmp/sens-preview --report /tmp/sens-preview.json
+ --mirror/tmp/sens-preview --report/tmp/sens-preview.json
 # Якщо повернуло BLOCKED — потрібний доказ/закон, а НЕ вимкнення захисту
 
 # 3. Збірка Rust D2 рідера для legacy admission tool
@@ -761,17 +760,17 @@ cargo build -p sens-cli --bin sens-trit
 
 # 4. Legacy-допуск: source→T5→oracle (не чинний T5M default)
 python3 scripts/migrate.py admit \
-  --manifest /tmp/approved-original-proof.json \
-  --mirror /tmp/sens-approved \
-  --reader target/debug/sens-trit \
-  --report /tmp/sens-admission.json
+ --manifest/tmp/approved-original-proof.json \
+ --mirror/tmp/sens-approved \
+ --reader target/debug/sens-trit \
+ --report/tmp/sens-admission.json
 
 # 5. Лише якщо попередній звіт VERIFIED_NOT_WRITTEN
 python3 scripts/migrate.py admit \
-  --manifest /tmp/approved-original-proof.json \
-  --mirror /tmp/sens-approved \
-  --reader target/debug/sens-trit \
-  --report /tmp/sens-written.json --write
+ --manifest/tmp/approved-original-proof.json \
+ --mirror/tmp/sens-approved \
+ --reader target/debug/sens-trit \
+ --report/tmp/sens-written.json --write
 ~~~
 
 `preview` ніколи не має `--write`. Публікація доступна **тільки**
@@ -786,7 +785,7 @@ python3 scripts/migrate.py admit \
 валідна D2-структура, семантична еквівалентність у незалежному оракулі**.
 Це сумісний legacy-маршрут, не заміна поточного T5M-процесу. Деталі
 маніфесту: [legacy-допуск T5](docs/ADMIT-T5-MIGRATION.uk.md);
-[координація #4449](https://github.com/juv4uk/sens/issues/4449).
+[координація #4449](https:/github.com/juv4uk/sens/issues/4449).
 
 ### Компіляція з наявної трифайлової проєкції
 
@@ -801,13 +800,13 @@ python3 scripts/migrate.py admit \
 
 ~~~bash
 python3 scripts/publish_verified_uk_triplets.py \
-  --mirror /tmp/sens-triplet-mirror \
-  --report /tmp/sens-triplet-report.json \
-  --write examples/migrated/smoke-quote.lisp
+ --mirror/tmp/sens-triplet-mirror \
+ --report/tmp/sens-triplet-report.json \
+ --write examples/migrated/smoke-quote.lisp
 
 cargo xtask compiler-compile \
-  --triplet /tmp/sens-triplet-mirror/examples/migrated/smoke-quote.sens \
-  --out /tmp/smoke-quote-compiler-artifact.bin
+ --triplet/tmp/sens-triplet-mirror/examples/migrated/smoke-quote.sens \
+ --out/tmp/smoke-quote-compiler-artifact.bin
 ~~~
 
 `compiler-compile --triplet` звіряє всі три проєкції після exact-domain
@@ -818,7 +817,7 @@ lowering і викликає компіляторний корпус у `lib/com
 не доказ self-host fixed point C1→C2. Повний опис та acceptance gates:
 [історія Nano-SENS/compiler](docs/research/nano-sens-size-frontier-20261011.uk.md).
 
-**Виміряний стан Nano-SENS (12.10.2026):** два clean runs на pinned checkpoint пройшли по **189/189 тестів**, а C1/C2 executable і compiler-artifact output побайтно збіглися. Динамічний C1/C2: **92 248 Б на диску**, **85 685 Б PT_LOAD**, **70 655 Б executable sections**. Відомий partial operational-input subtotal останнього checkpoint — **36 033 737 Б**, але це **не** повний seed-total і не доказ мінімальності: source closure, Git metadata, toolchain/OS/shared libraries та межа vendor pruning ще не замкнені. Окремий K1 static-link/strip експеримент збільшив C1 до **792 544 Б**; його не прийнято як оптимізацію розміру. Цей Nano checkpoint прив'язаний до SENS source SHA `d0787a40fcea36501747732aa61b6de19fe29c70` / Contract 11.8; він доводить відтворюваність саме цієї pinned lineage, **не виконання D10 за Contract 11.9**. Окремий статичний аудит source edges завершився SUCCESS на snapshot `a825e5d3` (77 Rust-файлів / 111 ребер), але це не повний seed closure; [довготривалий receipt аудиту](evidence/nano-sens-static-source-edges-2026-10-12.json). Деталі, межі та raw runs: [повний журнал seed-v0](docs/research/nano-sens-seed-v0-20261012.uk.md) і [машинні докази baseline](evidence/nano-sens-seed-v0-2026-10-12.json).
+**Виміряний стан Nano-SENS (12.10.2026):** два clean runs на pinned checkpoint пройшли по **189/189 тестів**, а C1/C2 executable і compiler-artifact output побайтно збіглися. Динамічний C1/C2: **92 248 Б на диску**, **85 685 Б PT_LOAD**, **70 655 Б executable sections**. Відомий partial operational-input subtotal останнього checkpoint — **36 033 737 Б**, але це **не** повний seed-total і не доказ мінімальності: source closure, Git metadata, toolchain/OS/shared libraries та межа vendor pruning ще не замкнені. Окремий K1 static-link/strip експеримент збільшив C1 до **792 544 Б**; його не прийнято як оптимізацію розміру. Цей Nano checkpoint прив'язаний до SENS source SHA `d0787a40fcea36501747732aa61b6de19fe29c70`/Contract 11.8; він доводить відтворюваність саме цієї pinned lineage, **не виконання D10 за Contract 11.9**. Окремий статичний аудит source edges завершився SUCCESS на snapshot `a825e5d3` (77 Rust-файлів/111 ребер), але це не повний seed closure; [довготривалий receipt аудиту](evidence/nano-sens-static-source-edges-2026-10-12.json). Деталі, межі та raw runs: [повний журнал seed-v0](docs/research/nano-sens-seed-v0-20261012.uk.md) і [машинні докази baseline](evidence/nano-sens-seed-v0-2026-10-12.json).
 
 ### Exact-width witness-и
 
@@ -861,7 +860,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 Канонічне розширення source-файлів — **.lisp**.
 
-.wsm та .my залишаються legacy aliases для старих матеріалів.
+.wsm та.my залишаються legacy aliases для старих матеріалів.
 
 ---
 
@@ -912,11 +911,11 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 ~~~text
 визначити точні домени
-        ↓
+ ↓
 знайти закони між ними
-        ↓
+ ↓
 отримувати semantic objects з цих законів
-        ↓
+ ↓
 переносити одну семантику між різними substrates
 ~~~
 
@@ -941,7 +940,7 @@ default. Сьогодні фізичний `.sens` за замовчування
 
 **Що підтвердилось незалежно:**
 - D7 — **128/128** зайнятих координат; це не декларація, а заселена карта.
-- Однобайтовий F3M-1: прогін [`38588276472`](https://github.com/juv4uk/sens/actions/runs/38588276472) на rustc 1.99.0 — **256/256 кодів виконано** реальним evaluator-ом, з паритетом до історичного фізичного T5-свідка, і всі 256 — різні програми. Нуль відмов.
+- Однобайтовий F3M-1: прогін [`38588276472`](https:/github.com/juv4uk/sens/actions/runs/38588276472) на rustc 1.99.0 — **256/256 кодів виконано** реальним evaluator-ом, з паритетом до історичного фізичного T5-свідка, і всі 256 — різні програми. Нуль відмов.
 - Економія інструкцій: SENS-FASL ≈ **0.29–0.50×** від Lisp (valgrind, 11 навантажень).
 - Історичний T5 baseline у цьому зрізі **роздував** логічний зміст (×2.267 на 23 фікстурах) — це не вимір T5M і не твердження про чинний default; щільність у вимірі порівнювалась із F3M.
 
@@ -965,7 +964,7 @@ exact bits + exact domain + proved/ratified law
 
 Width is part of identity. A byte or u8 carrier is only storage.
 
-Current Contract 12.0 preserves ratified D1–D11 resident identities, D10 whole-domain authority, and the D12-first numeric decision. Ratification does not establish implementation completeness, and legacy SID8/Sens8 runtime paths are marked for removal. T5M transports exact words but does not grant execution. D2 owns source structure; other domains own residents according to their ratified laws.
+Current Contract 12.0 preserves ratified D1–D11 resident identities, D10 whole-domain authority, and the D12-first numeric decision. Ratification does not establish implementation completeness, and legacy Sens8 runtime paths are marked for removal. T5M transports exact words but does not grant execution. D2 owns source structure; other domains own residents according to their ratified laws.
 
 Canonical binary source is visible binary, not decimal IDs, #b..., quoted binary strings, or host opcode wrappers.
 
@@ -981,7 +980,7 @@ The project is designed so that the same semantic identity can be executed by di
 
 **Authorship.** The authored work in this repository is solely the work of AHAPXICT. The author does not permit belittling this contribution to science and technology, or attributing the work to a machine or to another person.
 
-**Виправлення історичної атрибуції:** AI-моделі та програмні агенти не мають суб'єктності й не можуть бути авторами або співавторами. Власник відкликав машинні трейлери, але старі повідомлення комітів поки не переписані. Деталі наведено в [заяві власника для цього репозиторію](docs/AUTHORSHIP-ATTRIBUTION-CORRECTION-2026-12-23.md) та [центральному реєстрі корекцій](https://github.com/juv4uk/pravda/blob/master/docs/AUTHORSHIP-CORRECTIONS-2026-12-23.md).
+**Виправлення історичної атрибуції:** AI-моделі та програмні агенти не мають суб'єктності й не можуть бути авторами або співавторами. Власник відкликав машинні трейлери, але старі повідомлення комітів поки не переписані. Деталі наведено в [заяві власника для цього репозиторію](docs/AUTHORSHIP-ATTRIBUTION-CORRECTION-2026-12-23.md) та [центральному реєстрі корекцій](https:/github.com/juv4uk/pravda/blob/master/docs/AUTHORSHIP-CORRECTIONS-2026-12-23.md).
 
 Канонічний текст у [LICENSE](LICENSE) — п'ять речень ВОЛЬНОСТЕЙ. Він визначає принцип вільного користування, вивчення, зміни й творення нового, пам'ятання про волю іншого, недопущення влади над наступниками та прагнення залишати більше можливостей і менше залежності.
 
@@ -989,4 +988,4 @@ The project is designed so that the same semantic identity can be executed by di
 
 Переваги ВОЛЬНОСТЕЙ — людяний короткий текст, низький поріг розуміння, зрозуміла свобода досліджувати й творити, взаємність, рівність автора й отримувача перед принципом та орієнтир на свободу наступників без залежності. Усе сказано в самому LICENSE; не приписуйте йому положень, яких у ньому немає.
 
-Повна політика для агентів про авторську роботу власника й чужі твори: [LICENSING-POLICY.md](https://github.com/juv4uk/pravda/blob/master/docs/LICENSING-POLICY.md).
+Повна політика для агентів про авторську роботу власника й чужі твори: [LICENSING-POLICY.md](https:/github.com/juv4uk/pravda/blob/master/docs/LICENSING-POLICY.md).

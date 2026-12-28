@@ -11,11 +11,11 @@ release-compiled Rust executable**, the same workload, and the same D2 reader.
 ## Metrics (per case)
 
 - Median elapsed nanoseconds per complete parse, using **nine paired batches**
-  after warm-up; each batch parses many programs with full allocation.
-- `ratio_visible_over_packed` = visible parse median / packed parse median.
-  Above 1 means packed **ingestion** was faster on that run; below 1 means slower.
+ after warm-up; each batch parses many programs with full allocation.
+- `ratio_visible_over_packed` = visible parse median/packed parse median.
+ Above 1 means packed **ingestion** was faster on that run; below 1 means slower.
 - Physical payload bytes, visible source bytes, exact semantic bits, and the
-  number of **externally supplied** word-width entries.
+ number of **externally supplied** word-width entries.
 - All individual sample times are recorded to detect noisy CI runners.
 
 The corpus covers 1, 64, 256 quoted-empty forms, a D7 data program, and a W9
@@ -32,11 +32,11 @@ Do not compare numbers from different machines as if they share a baseline.
 
 ## Reproduce
 
-```bash
+`bash
 cargo build --locked --release -p sens --example packed_vs_visible_bench
 target/release/examples/packed_vs_visible_bench --samples 9 \
-  > /tmp/sens-packed-visible.jsonl
-```
+ >/tmp/sens-packed-visible.jsonl
+`
 
 GitHub workflow `.github/workflows/packed-vs-visible-bench.yml` runs this on
 `ubuntu-24.04`, publishes the full JSONL, a hardware/environment snapshot,
@@ -44,4 +44,4 @@ and a Markdown summary. It does **not** fail for performance thresholds;
 the independently checked parity gate is retained so speeds cannot hide a
 wrong AST. For execution/load/English-vs-binary comparisons, see the separate
 `benchmarks/current-en-vs-d1d8` and `benchmarks/execution-ladder-objective`
-standards. No historical SID8 translation is performed.
+standards. No historical translation is performed.

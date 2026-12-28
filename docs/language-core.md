@@ -8,19 +8,19 @@
 
 Канонічний semantic object:
 
-```text
+`text
 exact binary object
 + exact domain
-+ proved / ratified law
-```
++ proved/ratified law
+`
 
 Bits не несуть значення самі по собі. Width не надає occupancy, callability чи semantic membership.
 
 Однаковий packed payload у різних доменах — різні identity:
 
-```text
+`text
 D3 001 != D4 0001 != D5 00001 != D6 000001
-```
+`
 
 Zero-padding, truncation, low-bit extraction або integer equality не можуть створити чи відновити domain identity.
 
@@ -28,30 +28,30 @@ Zero-padding, truncation, low-bit extraction або integer equality не мож
 
 ## Current domain-width ladder and ratification status
 
-```text
-D1  exact one-bit PredicateBit — RATIFIED
-D2  exact two-bit structural syntax — RATIFIED
-D3  exact three-bit Core foundation — RATIFIED
-D4  exact four-bit bootstrap — RATIFIED
-D5  exact five-bit full compact domain — RATIFIED #3305
-D6  exact six-bit full compact domain — RATIFIED #3393
-D7  exact seven-bit keyboard text/data v2 — RATIFIED 2026-10-13 (128/128); historical sound v1 #3572 (126/128)
-D8  exact eight-bit full compact domain — RATIFIED #3960 (256/256; 2026-10-06)
-D9  exact nine-bit full compact domain — RATIFIED #4008 (512/512; 2026-10-07)
+`text
+D1 exact one-bit PredicateBit — RATIFIED
+D2 exact two-bit structural syntax — RATIFIED
+D3 exact three-bit Core foundation — RATIFIED
+D4 exact four-bit bootstrap — RATIFIED
+D5 exact five-bit full compact domain — RATIFIED #3305
+D6 exact six-bit full compact domain — RATIFIED #3393
+D7 exact seven-bit keyboard text/data v2 — RATIFIED 2026-10-13 (128/128); historical sound v1 #3572 (126/128)
+D8 exact eight-bit full compact domain — RATIFIED #3960 (256/256; 2026-10-06)
+D9 exact nine-bit full compact domain — RATIFIED #4008 (512/512; 2026-10-07)
 D10 exact ten-bit whole-domain catalogue — RATIFIED 2026-10-12 (1024/1024; per-row proofs/runtime admission separate)
-```
+`
 
 General exact-width carrier має зберігати W1…W10 без втрати width. Semantic domain admission is separate from carrier existence. D5 re-ratified #3305 after the #3278 reset; D6 is ratified #3393; D8 is ratified #3960 with 256/256 distinct residents; D9 is ratified #4008. Поточний D7 v2 визначають `contracts/d7-ratification.lisp` і `knowledge/d7-keyboard-v2-ratified.json`; попередня карта #3572 лишається історичним v1. D10 є ратифікованим цілим доменом, але не автоматично дозволеним для T5-виконання.
 
 При цьому:
 
-```text
+`text
 carrier existence
 ≠ residency
 ≠ derivability
 ≠ callability
 ≠ runtime implementation
-```
+`
 
 Це одна з основних дисциплін Contract 11.
 
@@ -59,10 +59,10 @@ carrier existence
 
 ## D1 — PredicateBit
 
-```text
+`text
 0 = NO
 1 = YES
-```
+`
 
 PredicateBit не є Number, host Bool, T/NIL або structural empty.
 
@@ -72,12 +72,12 @@ PredicateBit не є Number, host Bool, T/NIL або structural empty.
 
 ## D2 — structure
 
-```text
-00  separator
-01  close
-10  open
-11  dot
-```
+`text
+00 separator
+01 close
+10 open
+11 dot
+`
 
 Це exact structural-domain objects, а не function identities.
 
@@ -85,46 +85,46 @@ PredicateBit не є Number, host Bool, T/NIL або structural empty.
 
 ## D3 — foundation
 
-```text
-000  structural empty ()
-001  QUOTE
-010  ATOM
-011  CDR
-100  CAR
-101  EQ
-110  COND
-111  CONS
-```
+`text
+000 structural empty ()
+001 QUOTE
+010 ATOM
+011 CDR
+100 CAR
+101 EQ
+110 COND
+111 CONS
+`
 
 Назви — documentation/surface projections. Canonical identity — точна D3 coordinate під D3 law.
 
 ### Ратифікована конституція L1–L5 (#3202)
 
-```text
-L1  000 = ()
-L2  D3 = exact D2-prefix fibre + one child bit
-L3  one uniform semantic duality on D3
-L4  dual3(x) = x XOR 111
-L5  suffix-0 = evaluator/metalinguistic spine
-```
+`text
+L1 000 = ()
+L2 D3 = exact D2-prefix fibre + one child bit
+L3 one uniform semantic duality on D3
+L4 dual3(x) = x XOR 111
+L5 suffix-0 = evaluator/metalinguistic spine
+`
 
 D2-prefix fibres:
 
-```text
-00 → ()    / QUOTE
-01 → ATOM  / CDR
-10 → CAR   / EQ
-11 → COND  / CONS
-```
+`text
+00 → ()/QUOTE
+01 → ATOM/CDR
+10 → CAR/EQ
+11 → COND/CONS
+`
 
 D3 semantic duals:
 
-```text
-()    ↔ CONS
+`text
+() ↔ CONS
 QUOTE ↔ COND
-ATOM  ↔ EQ
-CDR   ↔ CAR
-```
+ATOM ↔ EQ
+CDR ↔ CAR
+`
 
 Suffix-0 spine: `() → ATOM → CAR → COND`.
 Suffix-1 companion side: `QUOTE → CDR → EQ → CONS`.
@@ -146,24 +146,24 @@ L1–L4 звужують повний простір перестановок д
 
 D4 — owner-ratified full compact four-bit bootstrap domain (#3272).
 
-```text
-0000  APPLY
-0001  EVAL
-0010  LAMBDA
-0011  DEFINE
-0100  NOT
-0101  NULL
-0110  CDAR
-0111  CDDR
-1000  CAAR
-1001  CADR
-1010  LOOKUP
-1011  BIND
-1100  EVCON
-1101  EVLIS
-1110  LIST
-1111  APPEND
-```
+`text
+0000 APPLY
+0001 EVAL
+0010 LAMBDA
+0011 DEFINE
+0100 NOT
+0101 NULL
+0110 CDAR
+0111 CDDR
+1000 CAAR
+1001 CADR
+1010 LOOKUP
+1011 BIND
+1100 EVCON
+1101 EVLIS
+1110 LIST
+1111 APPEND
+`
 
 D4 щільний: усі 16 координат зайняті. Це не означає, що всі 16 є незалежними примітивами.
 
@@ -175,22 +175,22 @@ D4 щільний: усі 16 координат зайняті. Це не озн
 
 D4 fibres пам'ятають семантичного D3-батька:
 
-```text
-000 EMPTY → APPLY / EVAL
-001 QUOTE → LAMBDA / DEFINE
-010 ATOM  → NOT / NULL
-011 CDR   → CDAR / CDDR
-100 CAR   → CAAR / CADR
-101 EQ    → LOOKUP / BIND
-110 COND  → EVCON / EVLIS
-111 CONS  → LIST / APPEND
-```
+`text
+000 EMPTY → APPLY/EVAL
+001 QUOTE → LAMBDA/DEFINE
+010 ATOM → NOT/NULL
+011 CDR → CDAR/CDDR
+100 CAR → CAAR/CADR
+101 EQ → LOOKUP/BIND
+110 COND → EVCON/EVLIS
+111 CONS → LIST/APPEND
+`
 
 `NOT` і `NULL` не є синонімами: D1 `0` ≠ structural D3 `()`. `NOT` працює з PredicateBit, а `NULL` перевіряє structural empty.
 
 `LIST` і `APPEND` — CONS-family residents: перший збирає значення у список, другий з'єднує списки.
 
-Старі D4/SID8/Sens8/Function8 координати не мають placement authority. Історія може бути донором capability, але координата визначається чинним D3/D4 law та owner-ratification #3272.
+Старі D4/Sens8/Function8 координати не мають placement authority. Історія може бути донором capability, але координата визначається чинним D3/D4 law та owner-ratification #3272.
 
 ---
 
@@ -198,24 +198,24 @@ D4 fibres пам'ятають семантичного D3-батька:
 
 D5 **OWNER-RATIFIED #3305**, 32/32 occupied, 32 distinct residents, zero lower-domain duplicates.
 
-```text
-00000 EVALQUOTE    00001 FUNCTION
-00010 FEXPR        00011 MACRO
-00100 LABEL        00101 PROG
-00110 SET          00111 SETQ
-01000 ZEROP        01001 NUMBERP
-01010 PLUS         01011 DIFFERENCE
-01100 CDAAR        01101 CDADR
-01110 CDDAR        01111 CDDDR
-10000 CAAAR        10001 CAADR
-10010 CADAR        10011 CADDR
-10100 REVERSE      10101 REVERSE-ONTO
-10110 TIMES        10111 QUOTIENT
-11000 GO           11001 RETURN
-11010 LESSP        11011 GREATERP
-11100 ASSOC        11101 MEMBER
-11110 PAIRLIS      11111 SUBST
-```
+`text
+00000 EVALQUOTE 00001 FUNCTION
+00010 FEXPR 00011 MACRO
+00100 LABEL 00101 PROG
+00110 SET 00111 SETQ
+01000 ZEROP 01001 NUMBERP
+01010 PLUS 01011 DIFFERENCE
+01100 CDAAR 01101 CDADR
+01110 CDDAR 01111 CDDDR
+10000 CAAAR 10001 CAADR
+10010 CADAR 10011 CADDR
+10100 REVERSE 10101 REVERSE-ONTO
+10110 TIMES 10111 QUOTIENT
+11000 GO 11001 RETURN
+11010 LESSP 11011 GREATERP
+11100 ASSOC 11101 MEMBER
+11110 PAIRLIS 11111 SUBST
+`
 
 Внутрішня логіка D5 локальна, не глобальна:
 
@@ -226,23 +226,23 @@ D5 **OWNER-RATIFIED #3305**, 32/32 occupied, 32 distinct residents, zero lower-d
 
 Selector-family:
 
-```text
-D4:0110 CDAR -> 01100 CDAAR / 01101 CDADR
-D4:0111 CDDR -> 01110 CDDAR / 01111 CDDDR
-D4:1000 CAAR -> 10000 CAAAR / 10001 CAADR
-D4:1001 CADR -> 10010 CADAR / 10011 CADDR
-```
+`text
+D4:0110 CDAR -> 01100 CDAAR/01101 CDADR
+D4:0111 CDDR -> 01110 CDDAR/01111 CDDDR
+D4:1000 CAAR -> 10000 CAAAR/10001 CAADR
+D4:1001 CADR -> 10010 CADAR/10011 CADDR
+`
 
 List generator-family:
 
-```text
+`text
 10100 REVERSE
 10101 REVERSE-ONTO
 
 REVERSE(x) = REVERSE-ONTO(x, ())
 REVERSE-ONTO(x,y) = APPEND(REVERSE(x), y)
 APPEND(x,y) = REVERSE-ONTO(REVERSE(x), y)
-```
+`
 
 `APPEND` не дублюється в D5: єдина чинна identity — `D4:1111 APPEND`.
 
@@ -292,7 +292,7 @@ D8 semantic residency ратифікована #3960; generic callability лиш
 D9 **OWNER-RATIFIED #4008**, 512/512 distinct residents. Нормативні джерела: `contracts/d9-ratification.lisp`, `knowledge/d9-ratified.json`, Contract 11.8.
 
 Coordinate basis лишається provenance-distinct:
-- 128 selector-generator coordinates — proved / law-forced;
+- 128 selector-generator coordinates — proved/law-forced;
 - 384 residual coordinates — owner-ratified S4 gauge choices from #4007.
 
 Ратифікація робить усі 512 координат нормативними resident identities, але не перетворює S4 gauge на семантичну теорему. D9 residency також не означає автоматичну runtime callability: відсутній mechanism лишається fail-closed.
@@ -309,7 +309,7 @@ D10 **OWNER-RATIFIED** як один точний десятибітний до�
 
 Ратифіковані D12/D24/D48/D96/D192/... є **окремими числовими доменами**, а не арифметичним тлумаченням D1–D10. D7 цифри залишаються текстом. Десяткове відображення числових результатів можливе лише як зовнішня людська проєкція кваліфікованих D12+ значень.
 
-**Хронологічний орієнтир для міграції:** D8 набув нинішньої влади тільки після власницького акту [#3960](https://github.com/juv4uk/sens/issues/3960) 06.10.2026 18:37 UTC та коміту [cf7011418](https://github.com/juv4uk/sens/commit/cf7011418d1daf583ce7cdfe78f16af74ef66e2c) 18:55 UTC; попередні плоскі 8-бітові коди — архівна provenance, а не ранній D8. D9 ратифіковано власником [#4008](https://github.com/juv4uk/sens/issues/4008) і кодом [04058d2d](https://github.com/juv4uk/sens/commit/04058d2d0b69489a145539aff52fa3517ca4d82c); D7 v2 замінив історичну v1-клавіатурну/звукову проєкцію 13.10.2026. Для міграції перевіряти **дату ратифікації, дату коду, а також дату появи механізму окремо**.
+**Хронологічний орієнтир для міграції:** D8 набув нинішньої влади тільки після власницького акту [#3960](https:/github.com/juv4uk/sens/issues/3960) 06.10.2026 18:37 UTC та коміту [cf7011418](https:/github.com/juv4uk/sens/commit/cf7011418d1daf583ce7cdfe78f16af74ef66e2c) 18:55 UTC; попередні плоскі 8-бітові коди — архівна provenance, а не ранній D8. D9 ратифіковано власником [#4008](https:/github.com/juv4uk/sens/issues/4008) і кодом [04058d2d](https:/github.com/juv4uk/sens/commit/04058d2d0b69489a145539aff52fa3517ca4d82c); D7 v2 замінив історичну v1-клавіатурну/звукову проєкцію 13.10.2026. Для міграції перевіряти **дату ратифікації, дату коду, а також дату появи механізму окремо**.
 
 ---
 
@@ -319,33 +319,33 @@ Contract 11 допускає і заохочує law-derived residents.
 
 Selector positive control:
 
-```text
+`text
 roots:
 100 = CAR
 011 = CDR
 
 laws:
-suffix 0 = compose CAR / A
-suffix 1 = compose CDR / D
-```
+suffix 0 = compose CAR/A
+suffix 1 = compose CDR/D
+`
 
 Звідси:
 
-```text
+`text
 D4 selector slice inside the ratified #3272 map:
 1000 CAAR
 1001 CADR
 0110 CDAR
 0111 CDDR
-```
+`
 
 і далі родина продовжується за тим самим законом у ширших доменах, де цей law admitted.
 
 Кожен generated resident бажано має certificate:
 
-```text
+`text
 root + path + law version -> coordinate
-```
+`
 
 ---
 
@@ -368,17 +368,17 @@ UNKNOWN означає, що canonical law/evidence ще не пояснив coo
 
 Canonical binary reader зберігає exact width до semantic routing.
 
-```text
+`text
 10 001 01
-```
+`
 
 структурно читається як:
 
-```text
+`text
 D2 open
 W3 exact word 001
 D2 close
-```
+`
 
 Reader не має zero-extend W3 до W8 для того, щоб знайти meaning.
 
@@ -390,22 +390,22 @@ Apostrophe на початку expression — reader sugar для already-admitt
 
 Human-language і symbolic spellings — optional projections:
 
-```text
+`text
 surface/UI input
-      ↓
+ ↓
 mechanical projection
-      ↓
+ ↓
 exact domain identity
-```
+`
 
 Заборонені моделі:
 
-```text
+`text
 name -> meaning
 raw integer -> guessed domain
 width -> semantic role
 host enum -> language identity
-```
+`
 
 Surface registry може допомогти знайти already-admitted identity. Він не створює semantic law.
 
@@ -415,33 +415,33 @@ Surface registry може допомогти знайти already-admitted ident
 
 Canonical AST має зберігати domain-qualified identity:
 
-```text
+`text
 DomainIdentity {
-    domain,
-    exact_bits,
-    law/provenance
+ domain,
+ exact_bits,
+ law/provenance
 }
-```
+`
 
 Human spelling може зберігатися окремо для diagnostics/source mapping, але не визначає equality.
 
 ---
 
-## Compiler / lowering
+## Compiler/lowering
 
 Бажаний one-way pipeline:
 
-```text
+`text
 surface
-  ↓
+ ↓
 domain-qualified AST
-  ↓
+ ↓
 law-aware lowering
-  ↓
+ ↓
 IR
-  ↓
+ ↓
 backend
-```
+`
 
 Після semantic lowering backend не повинен повторно вгадувати domain із packed bits.
 
@@ -491,7 +491,7 @@ Backend opcode, host type, native enum, register number або physical memory l
 
 Exact domain width is a **logical bit width**, not the byte size of a standalone Rust value.
 
-```text
+`text
 D1 = 1 bit
 D2 = 2 bits
 D3 = 3 bits
@@ -502,7 +502,7 @@ D7 = 7 bits
 D8 = 8 bits
 D9 = 9 bits
 D10 = 10 bits
-```
+`
 
 Rust is byte-addressed, so a transient typed value may need a host byte (or a wider
 temporary for widths above the bounded byte fast path). That host allocation is
@@ -510,21 +510,21 @@ not the language's physical cell size and must not become `u8-per-cell` storage.
 
 Canonical program construction is different:
 
-```text
+`text
 typed domain word
-      ↓
+ ↓
 program-level bit accumulator
-      ↓
+ ↓
 continuous exact-width bitstream
-      ↓
+ ↓
 physical bytes only at the final byte boundary
-```
+`
 
 Thus a program containing:
 
-```text
+`text
 D3 + D2 + D3
-```
+`
 
 has exactly 8 semantic bits and therefore exactly 1 physical payload byte, with
 no byte padding between the three domains. A D7 word may cross a byte boundary;
@@ -550,12 +550,12 @@ Backend може:
 
 ## Structural empty is not another zero
 
-```text
+`text
 D3 000 structural empty
 != D1 0 PredicateBit NO
 != Number 0
 != any equal numeric payload in another domain
-```
+`
 
 Numeric equality не колапсує domains.
 
@@ -583,7 +583,7 @@ Source tree може містити bounded compatibility code від попер
 
 Status треба читати окремими осями:
 
-```text
+`text
 domain ratified
 law ratified
 resident admitted
@@ -592,7 +592,7 @@ runtime implemented
 backend implemented
 benchmarked
 optimized
-```
+`
 
 Жоден нижчий status не переписує вищий semantic law.
 

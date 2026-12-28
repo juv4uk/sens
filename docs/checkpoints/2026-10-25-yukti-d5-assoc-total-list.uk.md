@@ -1,4 +1,4 @@
-# Yukti (युक्ति) · Д5:11100 ASSOC / saṃbandha · 25.10.2026
+# Yukti (युक्ति) · Д5:11100 ASSOC/saṃbandha · 25.10.2026
 
 ## Перевірена першопричина
 Історичний SENS `знайти-за-ключем` повертав першу збіжну пару до перевірки кінця D3-списку; неправильний пізній хвіст або запис ставав невидимим. Це така сама помилка впевненої відповіді за пошкоджених передумов, як виправлена в Д5:11101 MEMBER (`5117d756581d67e2f9c29ce24de7f4495d84ad60`).
@@ -15,7 +15,7 @@
 1. Перевірити точні SHA нового коміту та всі 8 D5 MEMBER/ASSOC witness ID на direct/paired/standalone. Якщо red, зберегти source/physical/view SHA, actual vs expected.
 2. Перевипустити `lib/core4.sens` строго чинним SENS/Zig mint. Не створювати фізичні слова/байти вручну; після remint підтвердити semantic law.
 3. Перевірити регресійні D6 UNION/INTERSECTION та D9 MAP-CONTAINS/MAP-GET, бо вони композиційно викликають Д5.
-4. Незалежно усунути F6 producer→consumer rejected invalid-format за source/physical правдою, не додавати compat SID8, не перетворювати Type на ().
+4. Незалежно усунути F6 producer→consumer rejected invalid-format за source/physical правдою, не додавати compat не перетворювати Type на ().
 5. Далі D7–D11 резидентна виконавча карта, D12→D24 signed overflow. Повне завершення/реліз NO-GO до owner GO.
 
 `D5_ASSOC=SOURCE_COMPLETE_NATIVE_PENDING`

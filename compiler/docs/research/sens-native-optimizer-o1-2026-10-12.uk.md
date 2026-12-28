@@ -12,16 +12,16 @@
 3. **Один CML AST/IR:** `src/current_exact_model.rs` — `ModernAst`, `ModernIr`, `VerifiedRole`; `QUOTE` лишається даними, не кодом.
 4. **Окремий оптимізувальний прохід O1:** `src/current_exact_optimizer.rs` з обмеженими, задокументованими переписуваннями, замкненим типізованим IR, свідченнями перетворення та детермінованою вартістю (кількість вузлів IR).
 5. **Перевірка:** кожен вузол цільового IR має бути отриманий з AST, а AST — з фізичного T5. Свідчення O1 детерміновано відтворюється; незалежний SENS-оракул порівнює вихідні програми з очікуваними точними результатами. Фіксований тестовий корпус **не є загальним математичним доказом** правила.
-6. **Бекенди:** x86-64, GPU, FPGA — лише після окремої перевірки машинного виконання й ефектів; свідчення зі старої SID8-моделі не переносити.
+6. **Бекенди:** x86-64, GPU, FPGA — лише після окремої перевірки машинного виконання й ефектів; свідчення зі старої-моделі не переносити.
 
 ## Що сьогодні робить O1
 
 Лише для **двох перевірених цитованих операндів** у новоствореній парі:
 
-```text
-HEAD(PAIR(QUOTE a, QUOTE b))  →  QUOTE a
-TAIL(PAIR(QUOTE a, QUOTE b))  →  QUOTE b
-```
+`text
+HEAD(PAIR(QUOTE a, QUOTE b)) → QUOTE a
+TAIL(PAIR(QUOTE a, QUOTE b)) → QUOTE b
+`
 
 Це пояснювальні людські позначення ролей, **не вихідний код SENS**. У реальному IR використовуються `CoreDomainIdentity`, підтверджена `CompilerLoweringRole` і `authority_sha256`. O1 не переписує загальні `PAIR(expr,expr)`: відкинутий аргумент міг би мати ефект або помилку. Не перетворює `COND`, `ATOM`, `EQ` чи арифметику D24+ без окремих мовних законів. Змінюється тільки кандидатний IR, не вихідний T5/F3 файл.
 
@@ -45,13 +45,13 @@ TAIL(PAIR(QUOTE a, QUOTE b))  →  QUOTE b
 
 **O3 (після O2):** багатоваріантне машинне зниження під CPU/GPU/FPGA та диференційні hardware-тести. Метод e-graph/equality saturation можна дослідити як **структуру пошуку кандидатів**, але він не доводить семантичної рівності автоматично: кожне правило спершу потребує закону.
 
-Умови promotion: окремо ратифікований SENS law/ref для кожного rewrite; немає доменної колізії, небезпечного вилучення ефектів чи неявного fallback; незалежні oracle-тести й машинний differential proof; ніякого перейменування старої SID8 семантики на нову.
+Умови promotion: окремо ратифікований SENS law/ref для кожного rewrite; немає доменної колізії, небезпечного вилучення ефектів чи неявного fallback; незалежні oracle-тести й машинний differential proof; ніякого перейменування старої семантики на нову.
 
 ## Зовнішні архітектурні донори
 
-- Офіційна документація компілятора SBCL: https://sbcl.org/manual/ — ідея поділу компіляції, оптимізацій і машинних операцій, але не закон SENS.
-- SBCL backend VOP/IR2 (історичний матеріал): https://www.sbcl.org/sbcl20/slides/charles-zhang.pdf
-- Alive2 translation validation: https://github.com/AliveToolkit/alive2 — зразок методології перевірки трансформацій LLVM, не готовий доказ SENS.
-- *egg*, Communications of the ACM 2026: https://doi.org/10.1145/3815481 — структура для пошуку переписувань; правила мають мати окреме семантичне обґрунтування.
+- Офіційна документація компілятора SBCL: https:/sbcl.org/manual/— ідея поділу компіляції, оптимізацій і машинних операцій, але не закон SENS.
+- SBCL backend VOP/IR2 (історичний матеріал): https:/www.sbcl.org/sbcl20/slides/charles-zhang.pdf
+- Alive2 translation validation: https:/github.com/AliveToolkit/alive2 — зразок методології перевірки трансформацій LLVM, не готовий доказ SENS.
+- *egg*, Communications of the ACM 2026: https:/doi.org/10.1145/3815481 — структура для пошуку переписувань; правила мають мати окреме семантичне обґрунтування.
 
 Код: `src/current_exact_model.rs`, `src/current_exact_optimizer.rs`, `integration/current-sens-transport/tests/optimizer_exact_law.rs`, `.github/workflows/current-sens-transport-candidate.yml`.

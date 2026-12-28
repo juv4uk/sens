@@ -1,4 +1,4 @@
-# Viveka / Д10 CLIPS · 25.10.2026 · синхронізація SENS джерел і червоних свідків
+# Viveka/Д10 CLIPS · 25.10.2026 · синхронізація SENS джерел і червоних свідків
 
 ## Факти фізичного CI
 GitHub Actions `40149215416`, SHA `15f26a39e3b546f71abc254fbca150f5700160f1`: `474 checked, 457 passed, 17 failed`.
@@ -21,11 +21,11 @@ GitHub Actions `40149215416`, SHA `15f26a39e3b546f71abc254fbca150f5700160f1`: `4
 3. `прибрати-виведення-кліпс`
 4. `усі-твердження-кліпс?`
 
-Семантика лише SENS. Жодного нового D10 коду, зміни власності координат, host-оракула, SID8 або нової гілки. Джерельний моноліт не змінений. Негативні нативні свідки `tests/semantic/d10-clips-all-asserts-improper-tail-negative.lisp` і `tests/semantic/d10-clips-drop-printouts-improper-tail-negative.lisp` лишилися з нормативним `CAR Type`.
+Семантика лише SENS. Жодного нового D10 коду, зміни власності координат, host-оракула або нової гілки. Джерельний моноліт не змінений. Негативні нативні свідки `tests/semantic/d10-clips-all-asserts-improper-tail-negative.lisp` і `tests/semantic/d10-clips-drop-printouts-improper-tail-negative.lisp` лишилися з нормативним `CAR Type`.
 
 ## Перевірка і залишкові блокери
 Механічна точність: чотири форми тексту тепер byte-for-byte однакові в усіх трьох джерелах; збалансованість S-виразів — PASS.
-NATIVE_SENS / Zig T5M нової ревізії = НЕ ПІДТВЕРДЖЕНО до її власного GitHub Actions run.
+NATIVE_SENS/Zig T5M нової ревізії = НЕ ПІДТВЕРДЖЕНО до її власного GitHub Actions run.
 RELEASE = NO-GO.
 Фізичні трійки `lib/core4.sens`, `lib/core4`, частин Core4 можуть бути застарілими; оновлювати лише через власний mint SENS/Zig. Не робити ручної байтової регенерації.
 Окремий Rust RED: `producer_records_are_reconstructed_by_the_physical_f6_consumer` → `F6_RECORD_TYPE expected=String actual=non-string`; це свідчить про SENS протокольну відмову/помилку фізичного producer, не привід перетворити довільний атом на рядок.

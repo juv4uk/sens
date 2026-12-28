@@ -1,43 +1,43 @@
 # Мінімальна архітектура SENS Translator
 
-**Статус:** пропозиція для рев’ю; не ратифіковано  
-**База:** SENS Contract 12.0, HEAD f0951a1ea8aa3ae8058e137a47683863d1447770  
+**Статус:** пропозиція для рев’ю; не ратифіковано 
+**База:** SENS Contract 12.0, HEAD f0951a1ea8aa3ae8058e137a47683863d1447770 
 **Відповідальний:** архітектор SENS; перевірка — Zig-інженер і незалежний критик
 
 ## 1. Призначення
 
 **SENS Translator** — детермінований механізм структурної трансляції повної людської програми SENS у послідовність точних доменних слів і D2 структурних маркерів, визначених чинним SENS Contract.
 
-Він читає людську проєкцію, перевіряє синтаксичну структуру й контекст ролі, зіставляє дозволені написання з точними доменними координатами та випускає canonical exact words. Для фізичного файла окремий T5M writer перетворює цю послідовність на .sens.
+Він читає людську проєкцію, перевіряє синтаксичну структуру й контекст ролі, зіставляє дозволені написання з точними доменними координатами та випускає canonical exact words. Для фізичного файла окремий T5M writer перетворює цю послідовність на.sens.
 
 Translator не компілює, не виконує, не обчислює, не оптимізує, не переписує алгоритм, не призначає доменну семантику та не вирішує runtime-callability. Успішна трансляція identity не надає дозволу виконувати її.
 
 ## 2. Межі
 
 ~~~
-Людський .lisp / UTF-8 source
-          |
-          v
+Людський.lisp/UTF-8 source
+ |
+ v
 +---------------------------------------+
-| SENS Translator                       |
-| scanner + structural frames          |
-| exact surface lookup                  |
-| source-value projection                |
-| exact word emitter                    |
+| SENS Translator |
+| scanner + structural frames |
+| exact surface lookup |
+| source-value projection |
+| exact word emitter |
 +---------------------------------------+
-          |
-          v
+ |
+ v
 CanonicalProgram = ordered exact words
-                   + D2 structural words
-          |
-          +----------------------------+
-          |                            |
-          v                            v
-Independent canonical reader       T5M physical writer
-AST / structural parity            5 trits per byte
-                                       |
-                                       v
-                                 physical .sens
+ + D2 structural words
+ |
+ +----------------------------+
+ | |
+ v v
+Independent canonical reader T5M physical writer
+AST/structural parity 5 trits per byte
+ |
+ v
+ physical.sens
 ~~~
 
 Translator і T5M writer — різні модулі та різні критерії приймання. T5M не розбирає source і не встановлює семантику; Translator не реалізує physical byte packing удруге.
@@ -53,7 +53,7 @@ Translator і T5M writer — різні модулі та різні крите�
 Перший прототип приймає одну програму цілком як одну транзакцію. Внутрішнє читання chunks допустиме, але результат не публікується частково.
 
 Без окремого доказу не включати:
-- історичні SID8/Sens8/Function8 і неявне підняття W8 у D8;
+- історичні Sens8/Function8 і неявне підняття W8 у D8;
 - виведення домену з довжини, ASCII або байтового значення;
 - довільні aliases, не допущені активною поверхнею;
 - неперевірені D10/D12+ форми;
@@ -70,7 +70,7 @@ Translator і T5M writer — різні модулі та різні крите�
 Голий u8/u16 не є повною ідентичністю. Однаковий payload у різних доменах не ототожнюється.
 
 Фізичний T5M — окремий крок:
-- T5M — default .sens carrier;
+- T5M — default.sens carrier;
 - 5 тритів групуються в байт base-3, оскільки 3^5 = 243;
 - трит 2 є міжсловним роздільником;
 - хвіст і фізичні межі перевіряються без вгадування;
@@ -84,21 +84,21 @@ Translator і T5M writer — різні модулі та різні крите�
 
 ~~~
 CanonicalWord:
-    domain
-    width
-    exact_bits
-    source_span
+ domain
+ width
+ exact_bits
+ source_span
 
 CanonicalProgram:
-    ordered_words
-    source_digest
-    projection_profile_id
+ ordered_words
+ source_digest
+ projection_profile_id
 
 Frame:
-    kind
-    element_count
-    pending_head_role
-    pending_dot
+ kind
+ element_count
+ pending_head_role
+ pending_dot
 ~~~
 
 Модель не створює нового реєстру доменів, opcode table або codec plugins. Lookup бере чинні authority tables. Callability не кешується як властивість слова.
@@ -157,13 +157,13 @@ Whitespace/comments, несемантичні за чинним Reader, не з�
 
 ~~~
 translate_program(source_bytes, profile, limits, allocator)
-    -> CanonicalProgram | TranslationError
+ -> CanonicalProgram | TranslationError
 
 encode_t5m(canonical_words, output_allocator)
-    -> PhysicalSensBytes | TransportError
+ -> PhysicalSensBytes | TransportError
 
 verify_round_trip(physical_bytes, canonical_words)
-    -> ParityResult
+ -> ParityResult
 ~~~
 
 Перший API не приймає execution context чи evaluator callback. Другий не приймає source parser. Третій — переважно перевірочна операція, не обов’язковий runtime pass.
@@ -186,13 +186,13 @@ T5M writer окремо може мати preflight + encode pass; це не р�
 Bounds — механічні quotas, не мовні закони: source bytes, token bytes, nesting, output words, physical file bytes. Перевищення дає named error, не обрізає програму.
 
 Мінімальні error categories:
-- invalid UTF-8 / invalid escape;
+- invalid UTF-8/invalid escape;
 - invalid token;
-- unexpected close / unclosed structure;
+- unexpected close/unclosed structure;
 - invalid separator/dot;
 - unknown/ambiguous surface;
 - unadmitted domain/role;
-- unsupported numeric form / exact overflow;
+- unsupported numeric form/exact overflow;
 - depth/source/output limit;
 - allocation failure;
 - T5M invalid word/capacity/tail;
@@ -256,7 +256,7 @@ D10/D11 residency саме по собі не доводить callable permissi
 
 ### T5M та один transaction
 
-Typed IR зберігає domain + width + bits до завершення всієї валідації. Лише після цього exact words адаптуються до механічного T5M Word(width,bits), чинний research/zig-codecs/t5m.zig формує фізичний .sens, а результат перевіряється decode round-trip. Видимий extensionless exact-bit view входить до того самого зовнішнього transaction. Часткова публікація заборонена.
+Typed IR зберігає domain + width + bits до завершення всієї валідації. Лише після цього exact words адаптуються до механічного T5M Word(width,bits), чинний research/zig-codecs/t5m.zig формує фізичний.sens, а результат перевіряється decode round-trip. Видимий extensionless exact-bit view входить до того самого зовнішнього transaction. Часткова публікація заборонена.
 
 Read-only behavioral donor: crates/sens-cli/src/repl.rs blob 8c99dde8dd830045f00421bb640d6db7588f65ec. Файл не редагувати через активний CLAIM #5029.
 

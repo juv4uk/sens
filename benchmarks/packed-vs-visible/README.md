@@ -11,11 +11,11 @@ release-compiled Rust executable**, the same workload, and the same D2 reader.
 ## Metrics (per case)
 
 - Median elapsed nanoseconds per complete parse, using **nine paired batches**
-  after warm-up; each batch parses many programs with full allocation.
-- `ratio_visible_over_packed` = visible parse median / packed parse median.
-  Above 1 means packed **ingestion** was faster on that run; below 1 means slower.
+ after warm-up; each batch parses many programs with full allocation.
+- `ratio_visible_over_packed` = visible parse median/packed parse median.
+ Above 1 means packed **ingestion** was faster on that run; below 1 means slower.
 - Physical payload bytes, visible source bytes, exact semantic bits, and the
-  number of **externally supplied** word-width entries.
+ number of **externally supplied** word-width entries.
 - All individual sample times are recorded to detect noisy CI runners.
 
 The corpus covers 1, 64, 256 quoted-empty forms, a D7 data program, and a W9
@@ -32,11 +32,11 @@ Do not compare numbers from different machines as if they share a baseline.
 
 ## Reproduce
 
-```bash
+`bash
 cargo build --locked --release -p sens --example packed_vs_visible_bench
 target/release/examples/packed_vs_visible_bench --samples 9 \
-  > /tmp/sens-packed-visible.jsonl
-```
+ >/tmp/sens-packed-visible.jsonl
+`
 
 GitHub workflow `.github/workflows/packed-vs-visible-bench.yml` runs this on
 `ubuntu-24.04`, publishes the full JSONL, a hardware/environment snapshot,
@@ -44,7 +44,7 @@ and a Markdown summary. It does **not** fail for performance thresholds;
 the independently checked parity gate is retained so speeds cannot hide a
 wrong AST. For execution/load/English-vs-binary comparisons, see the separate
 `benchmarks/current-en-vs-d1d8` and `benchmarks/execution-ladder-objective`
-standards. No historical SID8 translation is performed.
+standards. No historical translation is performed.
 
 ## Real execution (second measurement lane)
 
@@ -53,9 +53,9 @@ standards. No historical SID8 translation is performed.
 exact D1:1 values. It measures two independent cases per workload:
 
 - `warm-session-parse-lower-eval`: reuse an already-created bare Session;
-  each invocation parses fresh source, lowers and actually executes all forms.
+ each invocation parses fresh source, lowers and actually executes all forms.
 - `fresh-session-parse-lower-eval`: create a fresh bare Session each invocation,
-  then parse, lower and actually execute the forms.
+ then parse, lower and actually execute the forms.
 
 Each report also records a separate `execute_only_baseline_ns` measured on a
 pre-lowered AST under the same executable. **It is not a ratio denominator**;
@@ -67,11 +67,11 @@ Any different result blocks the whole benchmark. Same program and executable,
 24 warm-up invocations, nine alternating-order batch samples, variable iteration
 count, median per invocation and full raw samples.
 
-```bash
+`bash
 cargo build --locked --release -p sens --example packed_vs_visible_runtime
 target/release/examples/packed_vs_visible_runtime --samples 9 \
-  > /tmp/sens-packed-runtime.jsonl
-```
+ >/tmp/sens-packed-runtime.jsonl
+`
 
 The hosted workflow publishes `packed-vs-visible-runtime.jsonl` and
 `runtime-summary.md` alongside the ingest metrics and hardware provenance.
@@ -83,16 +83,16 @@ schedule, and terminal output. This lane compares physical vs visible input to
 one Rust interpreter, not Python/Chez/LLVM. Microbenchmark results on
 GitHub-hosted CPUs are noisy: never use one run to assert a universal speedup.
 
-## New process / Session / Core4 bootstrap (third performance lane)
+## New process/Session/Core4 bootstrap (third performance lane)
 
 The benchmark uses one hosted CPU and one Release-built
 `crates/sens/examples/sens_cold_start_probe.rs` binary. Python launches a
 **fresh OS process** each sample and records two non-interchangeable clocks:
 
 1. `process_wall_ns` — Python wall-clock from process launch through process
-   exit/output capture; includes the OS loader and scheduler;
+ exit/output capture; includes the OS loader and scheduler;
 2. `inner_ns` — Rust `Instant` around exactly one requested operation inside
-   that process.
+ that process.
 
 Five modes are measured independently: `noop` (executable startup baseline),
 `session` (bare `Session::default`), `d3` (new bare session plus exact D2
@@ -101,13 +101,13 @@ bootstrap), and `core-d3` (Core4 bootstrap plus exact D2/D3 execution).
 Modes rotate across rounds, with two warm-up process launches and eleven
 measured **new processes per mode**.
 
-```bash
+`bash
 cargo build --locked --release -p sens --example sens_cold_start_probe
 python3 benchmarks/packed-vs-visible/cold_start.py \
-  --probe target/release/examples/sens_cold_start_probe \
-  --samples 11 --warmup 2 \
-  --out /tmp/sens-cold-start.json
-```
+ --probe target/release/examples/sens_cold_start_probe \
+ --samples 11 --warmup 2 \
+ --out/tmp/sens-cold-start.json
+`
 
 The result and `cold-start-summary.md` are published beside the previous raw
 benchmark samples in the GitHub Actions artifact. A Core4 bootstrap error is
@@ -170,11 +170,11 @@ and therefore does not reduce the first load after an OS process start.
 The hosted performance job also runs one explicitly ignored **Release
 measurement**, not an old semantic regression suite:
 
-```bash
+`bash
 cargo test --locked --release -p sens --lib \
-  core4_bootstrap_cache_tests::benchmark_core4_cache_vs_fresh \
-  -- --ignored --nocapture
-```
+ core4_bootstrap_cache_tests::benchmark_core4_cache_vs_fresh \
+ -- --ignored --nocapture
+`
 
 In **both** branches a NEW bare Session is created, the Lisp-owned macro
 library runs, the complete Core4 program executes, and an exact D3 QUOTE

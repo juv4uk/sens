@@ -1,7 +1,7 @@
 # Археологія форматів SENS і вимоги до мігратора
 
-Дата: 2026-10-06  
-Статус: робочий звіт для нового мігратора source → canonical binary SENS  
+Дата: 2026-10-06 
+Статус: робочий звіт для нового мігратора source → canonical binary SENS 
 Гілка дослідження: `codex/sens-code-migration-tools`
 
 ## Мета
@@ -10,27 +10,27 @@
 
 Репозиторій пройшов кілька різних епох представлення функцій і програм. Один і той самий семантичний виклик міг бути записаний:
 
-1. старим точним 8-бітним SID8/Sens8;
+1. старим точним 8-бітним Sens8;
 2. звичайним my-lisp написанням;
-3. історичним LISP I / LISP 1.5 написанням, часто великими літерами;
+3. історичним LISP I/LISP 1.5 написанням, часто великими літерами;
 4. новим exact-width domain-qualified кодом.
 
 Тому правильний мігратор спочатку **класифікує вхід**, потім розбирає структуру, і лише після цього переводить семантичні вузли у чинні координати.
 
 ## Історичні переходи, підтверджені комітами
 
-### Епоха A — LISP I / LISP 1.5 як історичний корінь
+### Епоха A — LISP I/LISP 1.5 як історичний корінь
 
 Ключові сліди:
 
 - `cdc959c7720216dd495ddcd6c43c0bc9f17e2e1d` — McCarthy/LISP 1.5 зафіксовано як явний історичний корінь Core1.
 - `85cca8b1eb1b44325e2b46f2a37534cc7d0fadea` — closures прив'язано до LISP 1.5 FUNCTION/FUNARG.
-- `24493175a20547538ef60b19ffec47230fe837af` — у function table додано McCarthy 1960 / Lisp 1.5 column.
+- `24493175a20547538ef60b19ffec47230fe837af` — у function table додано McCarthy 1960/Lisp 1.5 column.
 - дослідницький corpus Lisp I/Lisp 1.5 пізніше використовував `CAR/CDR/CONS/ATOM/EQ/COND/LAMBDA/DEFINE` як історичний словник.
 
 Цей шар треба розпізнавати окремо від сучасного surface syntax. Великі імена на кшталт `CAR`, `COND`, `LAMBDA`, `DEFINE`, `PLUS`, `DIFFERENCE`, `TIMES`, `QUOTIENT` є **історичними написаннями**, а не D7-текстом за замовчуванням.
 
-### Епоха B — my-lisp / named surface
+### Епоха B — my-lisp/named surface
 
 my-lisp довго допускав виклики через людські назви, а lowering переводив частину незатінюваних імен у внутрішні функціональні ідентичності.
 
@@ -41,13 +41,13 @@ my-lisp довго допускав виклики через людські н�
 
 Отже другий прохід мігратора повинен знати **my-lisp surface spelling**, shadowing і позицію list head. Не кожен текстовий символ у файлі є Text7-даними.
 
-### Епоха C — SID8 / Sens8
+### Епоха C —/Sens8
 
 Ключові переходи:
 
 - `383954059191c513b073f681622bf27913f03eac` — canonicalize Sens8/sens! із backward-compatible Sid8 alias.
 - `747c01a0c8e979afd2cbf401d71253dbf294b940` — власник фіксує одну 1-byte коробку `Sens8`; Sid8 лишається deprecated compatibility alias.
-- `4abb15f2cec953a74f63bd9ca8ea59b1b9bb1bb1` — historical exact SID8 self-load.
+- `4abb15f2cec953a74f63bd9ca8ea59b1b9bb1bb1` — historical exact self-load.
 - `320a389d005433938358c15eca39b850eb952e8a` — current authority переходить від flat Sens8/Sid8/Function8 до exact domains.
 - `e113bcd6b9dd5d844c2e2e7808b053ab649aec7c` — semantic Sens8/Sid8 debt ratchet.
 - `0b10b28fe9a4c8321af3fe80a212b72e27c7f634` — W3–W6 source/domain bridge як prerequisite для Sens8/Sid8 exit.
@@ -58,7 +58,7 @@ my-lisp довго допускав виклики через людські н�
 
 Ключові переходи:
 
-- `804a938e2c5acdb3a805b2e8d13a8e6cdd1c4cc2` — ratification D3 / bīja3 A.
+- `804a938e2c5acdb3a805b2e8d13a8e6cdd1c4cc2` — ratification D3/bīja3 A.
 - `6b4d8a908cc21879928766af1bf51373e16492d4` та `fae6ac755acdf299ae5d600b7ca9692f10ca2d79` — runtime/compiler cutover на ratified D3.
 - `e02e3cf657dde36dd90771cbf4f385c8e396325e` — D1–D5 current foundation.
 - пізніший exact-domain compiler explicitly забороняє Sid8/Sens8 fallback.
@@ -69,14 +69,14 @@ my-lisp довго допускав виклики через людські н�
 
 Мігратор повинен працювати мінімум у три семантичні проходи.
 
-### Pass 1 — legacy SID8 / Sens8
+### Pass 1 — legacy/Sens8
 
 Мета: визначити старі 8-бітні function identities.
 
 Алгоритм:
 
-- знайти 8-бітні binary tokens у **call-head / executable position**;
-- перевірити їх через historical SID8/Sens8 ledger;
+- знайти 8-бітні binary tokens у **call-head/executable position**;
+- перевірити їх через historical Sens8 ledger;
 - якщо historical meaning відомий — перевести meaning у поточний exact-domain coordinate;
 - якщо meaning неоднозначний або ledger не дає однозначної відповіді — файл блокувати;
 - не трактувати старий 8-bit function code як сучасний D8 автоматично.
@@ -89,18 +89,18 @@ my-lisp довго допускав виклики через людські н�
 
 - розібрати S-expression structure;
 - визначити list head;
-- перевірити shadowing / local definitions;
+- перевірити shadowing/local definitions;
 - зіставити admitted surface spelling з current semantic identity;
 - лише після успішного semantic lookup замінити head на exact-width code;
 - аргументи, binder names, strings і quoted data не перетворювати на function codes.
 
-### Pass 3 — historical LISP I / LISP 1.5 spelling
+### Pass 3 — historical LISP I/LISP 1.5 spelling
 
 Мета: розпізнати historical uppercase forms.
 
 Типові кандидати:
 
-`CAR CDR CONS ATOM EQ COND QUOTE LAMBDA DEFINE LIST NOT APPEND LOOKUP BIND EVLIS EVCON APPLY EVAL PLUS DIFFERENCE TIMES QUOTIENT ...`
+`CAR CDR CONS ATOM EQ COND QUOTE LAMBDA DEFINE LIST NOT APPEND LOOKUP BIND EVLIS EVCON APPLY EVAL PLUS DIFFERENCE TIMES QUOTIENT...`
 
 Алгоритм:
 
@@ -113,52 +113,52 @@ my-lisp довго допускав виклики через людські н�
 
 Критична owner-корекція:
 
-```text
+`text
 () → 000
-```
+`
 
 Тобто порожній список/порожня форма має бути розпізнана **до** механічного кодування двох дужок.
 
 Для непорожніх форм D2 лишається structural grammar:
 
-```text
+`text
 10 → open
 01 → close
 00 → separator
 11 → dot
-```
+`
 
 Отже:
 
-```text
-()            → 000
-(CAR x)       → 10 100 00 <x> 01
-(a . b)       → 10 <a> 00 11 00 <b> 01
-```
+`text
+() → 000
+(CAR x) → 10 100 00 <x> 01
+(a. b) → 10 <a> 00 11 00 <b> 01
+`
 
 Точне правило separator placement повинно бути підтверджене canonical reader tests; мігратор не має вставляти `00` евристично без parser state.
 
-## D7 / Text7: тільки після semantic passes
+## D7/Text7: тільки після semantic passes
 
 Головна помилка попередньої версії скрипта: невідомий token одразу падав у Text7.
 
 Правильний порядок:
 
-```text
+`text
 token
-  ↓
-legacy SID8/Sens8?
-  ↓ no
+ ↓
+legacy Sens8?
+ ↓ no
 current exact-domain word?
-  ↓ no
+ ↓ no
 my-lisp callable spelling?
-  ↓ no
+ ↓ no
 historical Lisp 1/1.5 callable spelling?
-  ↓ no
-structure / number / binder / quoted-data classification
-  ↓
+ ↓ no
+structure/number/binder/quoted-data classification
+ ↓
 Text7 only if grammar says this node is text/spelling
-```
+`
 
 **Text7 не повинен бути fallback для нерозпізнаної функції.**
 
@@ -170,17 +170,17 @@ Text7 only if grammar says this node is text/spelling
 
 Треба видаляти:
 
-- `; ... end-of-line`
-- nested `#| ... |#`, якщо цей вид коментаря присутній у historical source
+- `;... end-of-line`
+- nested `#|... |#`, якщо цей вид коментаря присутній у historical source
 
 але не чіпати comment markers усередині string literals.
 
 Обов'язковий тест:
 
-```text
+`text
 program_with_comments
 program_without_comments
-```
+`
 
 після migration мають давати **ідентичний canonical binary output**.
 
@@ -190,18 +190,18 @@ program_without_comments
 
 Приклад:
 
-```text
+`text
 lib/core.lisp
 → master: lib/core
-```
+`
 
 Не:
 
-```text
+`text
 lib/core.lisp.wire.bits
 lib/core.bits
 lib/core.lisp
-```
+`
 
 Сам вміст output file:
 
@@ -232,9 +232,9 @@ lib/core.lisp
 
 Попередній exporter робив:
 
-```text
+`text
 parse → lower → SW/FASL-like bytes → 8-bit textual binary
-```
+`
 
 Це не є canonical SENS source.
 
@@ -248,27 +248,27 @@ parse → lower → SW/FASL-like bytes → 8-bit textual binary
 
 Краще не один монолітний regex-мiгратор, а pipeline:
 
-```text
+`text
 scan-source
-    ↓
+ ↓
 classify-era
-    ├─ legacy-sid8/sens8
-    ├─ my-lisp
-    ├─ historical-lisp-1-1.5
-    └─ current-exact-width
-    ↓
+ ├─ legacy-sid8/sens8
+ ├─ my-lisp
+ ├─ historical-lisp-1-1.5
+ └─ current-exact-width
+ ↓
 parse-structure
-    ↓
+ ↓
 resolve-semantics
-    ↓
+ ↓
 emit-current-exact-width
-    ↓
+ ↓
 validate-roundtrip
-    ↓
+ ↓
 strip-extension
-    ↓
+ ↓
 publish-to-master
-```
+`
 
 Практично це можуть бути три classifier passes над одним AST, а не три незалежні text-replacement scripts.
 
@@ -277,7 +277,7 @@ publish-to-master
 Міграція має fail closed, якщо:
 
 - executable head лишився нерозпізнаним;
-- old SID8 має більше одного можливого current meaning;
+- old має більше одного можливого current meaning;
 - historical name shadowed локальним definition;
 - parser не може визначити structure;
 - `()` не нормалізувалося в `000`;

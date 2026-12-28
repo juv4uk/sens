@@ -10,11 +10,11 @@
 | `каталог/name.sens` | Фізичне представлення | **Справжні байти T5M** із уже визначених точних доменних слів |
 | `каталог/name` | Похідний побітовий перегляд | Видимі слова `0/1`, між ними один ASCII-пробіл, в кінці один LF; **не** ще одне executable джерело |
 
-Звичайне десяткове **ціле** в українській поверхні вже знижується у D24/D48/D96/D192 (від'ємне також), з перевіркою переповнення і спільною шириною для зв'язаних D5-дерев. Для дробової коми, іншого числа чи недопущеного виклику **не вигадувати** автоматичне кодування: доводити конкретну семантику/опрацьовувати конкретний дефект. T5M не виконує математичний parser, не призначає opcode і не переводить SID8 у D8.
+Звичайне десяткове **ціле** в українській поверхні вже знижується у D24/D48/D96/D192 (від'ємне також), з перевіркою переповнення і спільною шириною для зв'язаних D5-дерев. Для дробової коми, іншого числа чи недопущеного виклику **не вигадувати** автоматичне кодування: доводити конкретну семантику/опрацьовувати конкретний дефект. T5M не виконує математичний parser, не призначає opcode і не переводить у D8.
 
-**Пофайлове правило:** походження старої SID8/Sens8 голови встановити з історичного джерела, а сучасний `укр` відповідник — із ратифікованої таблиці; збіг байтів не є міграцією. Далі перевірити `source → exact words → фізичний T5M → декодовані exact words` і окремо виконання тим самим SENS evaluator. Якщо щось не підтримано, відмова **тільки для цього файла/операції**, без самовільних HOLD/FREEZE всього корпусу, без «зелених» бутафорських тестів.
+**Пофайлове правило:** походження старої Sens8 голови встановити з історичного джерела, а сучасний `укр` відповідник — із ратифікованої таблиці; збіг байтів не є міграцією. Далі перевірити `source → exact words → фізичний T5M → декодовані exact words` і окремо виконання тим самим SENS evaluator. Якщо щось не підтримано, відмова **тільки для цього файла/операції**, без самовільних HOLD/FREEZE всього корпусу, без «зелених» бутафорських тестів.
 
-```sh
+`sh
 # Перегляд готового фізичного артефакту (не виконує):
 cargo run --locked -p sens-cli --bin sens-trit -- open каталог/name.sens
 
@@ -23,7 +23,7 @@ cargo run --locked -p sens-cli --bin sens -- каталог/name.sens
 
 # Перевірка наявної української проєкції цілих:
 cargo test --locked -p sens --lib source_projection::tests:: -- --nocapture
-```
+`
 
 **Нижче — історичний опис мігратора від 08–14.10.2026.** Правила того часу, що вимагали PR для кожного файла або трактували view без розширення як заборонений артефакт, уже виправлено відповідно до поточної політики. Його `--source-era`, карти, шляхи та команди є інструментами для конкретних legacy-файлів, а не універсальним доказом нової української source-проєкції. Не застосовувати `--source-era legacy` до чинного D8, не переписувати масово `main` лише заради підрахунків; вимірювати вихід і порівнювати з поточним контрактом.
 
@@ -33,42 +33,42 @@ cargo test --locked -p sens --lib source_projection::tests:: -- --nocapture
 
 **Приклади**:
 
-```text
+`text
 source: examples/demo.lisp
-target: examples/demo.sens           (фізичні T5-байти)
-view:   examples/demo                (похідний текстовий перегляд, без розширення)
+target: examples/demo.sens (фізичні T5-байти)
+view: examples/demo (похідний текстовий перегляд, без розширення)
 typed words: 10 | 001 | 00 | 000 | 01
-T5 physical (hex): 63 89 06 A1   # 4 байти
-open viewer: 10 001 00 000 01   # людська проєкція, не вміст файла
+T5 physical (hex): 63 89 06 A1 # 4 байти
+open viewer: 10 001 00 000 01 # людська проєкція, не вміст файла
 empty symbol: () → 000, T5 physical byte 00
-```
+`
 
 ## Шлях 1: три проходи історії
 
-```sh
-python3 scripts/migrate-three-pass.py . \
-  --out /tmp/sens-t5-mirror \
-  --foundation knowledge/d1-d7-foundation.json \
-  --domain-surfaces crates/sens/src/domain_surface_registry_generated.rs \
-  --semantic-generated crates/sens/src/semantic_registry_generated.rs \
-  --semantic-registry crates/sens/src/semantic_registry.rs \
-  --necessary-forms crates/sens/src/eval/necessary_forms_generated.rs \
-  --historical-map contracts/core1-historical-sid-map.lisp \
-  --text7 crates/sens/src/text7_projection_generated.rs \
-  --report /tmp/sens-t5-migration-report.json \
-  --dry-run
-```
+`sh
+python3 scripts/migrate-three-pass.py. \
+ --out/tmp/sens-t5-mirror \
+ --foundation knowledge/d1-d7-foundation.json \
+ --domain-surfaces crates/sens/src/domain_surface_registry_generated.rs \
+ --semantic-generated crates/sens/src/semantic_registry_generated.rs \
+ --semantic-registry crates/sens/src/semantic_registry.rs \
+ --necessary-forms crates/sens/src/eval/necessary_forms_generated.rs \
+ --historical-map contracts/core1-historical-sid-map.lisp \
+ --text7 crates/sens/src/text7_projection_generated.rs \
+ --report/tmp/sens-t5-migration-report.json \
+ --dry-run
+`
 
 Після аналізу `--dry-run` прибрати опцію лише для окремого затвердженого підкорпусу. Усі залишкові текстові назви, невідомі функції/числа, UTF-8/ASCII-вставки та нескінченні/невалідні форми блокують **окремий файл**; скрипт не повинен створити `*.sens` із частково кодованою програмою.
 
 ## Шлях 2: manifest-first
 
-```sh
-python3 scripts/migrate-to-sens-codes.py /path/to/approved-corpus \
-  --foundation knowledge/d1-d7-foundation.json \
-  --sens-mirror /tmp/sens-t5-mirror \
-  --report /tmp/sens-manifest-report.json
-```
+`sh
+python3 scripts/migrate-to-sens-codes.py/path/to/approved-corpus \
+ --foundation knowledge/d1-d7-foundation.json \
+ --sens-mirror/tmp/sens-t5-mirror \
+ --report/tmp/sens-manifest-report.json
+`
 
 `--binary-mirror` залишений тільки як дослідне видиме `0/1` **стейджингове подання**. Його ніколи не можна трактувати як готовий фізичний `.sens`! Новий `--sens-mirror` пише тільки справжні байти. Будь-які старі `.sens` у джерелах не можна читати як UTF-8 `.lisp`.
 
@@ -80,7 +80,7 @@ python3 scripts/migrate-to-sens-codes.py /path/to/approved-corpus \
 - **Чинна політика 19.10.2026:** локальні точкові й перевірені зміни можна робити безпосередньо у `main` (за вказівкою власника), без обов'язкового PR чи адміністративного HOLD. Не робити бездоказового масового `git rm`, не перезаписувати незалежні правки, не видавати preview за фізичний T5.
 - Узгоджувати **реально перетинні write-set** між агентами. Непідтверджене зіставлення зупиняє тільки відповідний файл; виправляти конкретний converter/reader defect, продовжуючи незалежні файли. PR — інструмент інтеграції за потреби, не обов'язкова умова кожного файла.
 
-**Задачі:** [головна #4449](https://github.com/juv4uk/sens/issues/4449); [фізичний T5 #4446](https://github.com/juv4uk/sens/pull/4446); [конвертер #4450](https://github.com/juv4uk/sens/issues/4450); [маніфест #4451](https://github.com/juv4uk/sens/issues/4451); [CI #4452](https://github.com/juv4uk/sens/issues/4452).
+**Задачі:** [головна #4449](https:/github.com/juv4uk/sens/issues/4449); [фізичний T5 #4446](https:/github.com/juv4uk/sens/pull/4446); [конвертер #4450](https:/github.com/juv4uk/sens/issues/4450); [маніфест #4451](https:/github.com/juv4uk/sens/issues/4451); [CI #4452](https:/github.com/juv4uk/sens/issues/4452).
 
 73.
 
@@ -88,24 +88,24 @@ python3 scripts/migrate-to-sens-codes.py /path/to/approved-corpus \
 
 Конвертер має вбудовані шляхи до поточної ратифікованої D1–D9 основи, generated surfaces, history map та Text7. Тому окремий підтверджений файл запускається **без переліку всіх реєстрів**:
 
-```sh
+`sh
 python3 scripts/migrate-three-pass.py \
-  tests/fixtures/migration-multiform-cohort/two-forms.lisp \
-  --out /tmp/sens-one --source-era legacy
-```
+ tests/fixtures/migration-multiform-cohort/two-forms.lisp \
+ --out/tmp/sens-one --source-era legacy
+`
 
 Результат: `/tmp/sens-one/two-forms.sens` — **фізичний T5**, а звіт — `/tmp/sens-one.report.json`. Оригінальний `.lisp` залишається незмінним, наявні `.sens` у mirror не перезаписуються.
 
 Для **саме ще не переведених** вихідних файлів, без повторного підрахунку вже наявних T5-пар:
 
-```sh
-python3 scripts/migrate-three-pass.py . \
-  --out /tmp/sens-unpaired-audit \
-  --unpaired-only --dry-run --source-era legacy
-```
+`sh
+python3 scripts/migrate-three-pass.py. \
+ --out/tmp/sens-unpaired-audit \
+ --unpaired-only --dry-run --source-era legacy
+`
 
 `files_skipped_paired` показує кількість пропущених пар; `files_seen` і `files_blocked` належать до тих, які сканувалися. Жоден `.sens` у режимі `--dry-run` не створюється.
 
-**Важлива неоднозначність восьми бітів:** `--source-era legacy` означає історичний SID8; `--source-era current` з ратифікованим D8 фундаментом залишає сучасний D8; `--source-era auto` блокує неоднозначний W8 head, не вгадує за формою бітів. Для змішаного корпусу спочатку класифікуйте походження файлів, тоді запускайте обмежені підкорпуси. Чинний D8 resident сам по собі **не доводить викликуваності**.
+**Важлива неоднозначність восьми бітів:** `--source-era legacy` означає історичний; `--source-era current` з ратифікованим D8 фундаментом залишає сучасний D8; `--source-era auto` блокує неоднозначний W8 head, не вгадує за формою бітів. Для змішаного корпусу спочатку класифікуйте походження файлів, тоді запускайте обмежені підкорпуси. Чинний D8 resident сам по собі **не доводить викликуваності**.
 
 Механічний T5 roundtrip **не є** oracle-parity. Нерозпізнані binders, текст, числа та host-ефекти залишаються BLOCKED, без псевдоконвертації.

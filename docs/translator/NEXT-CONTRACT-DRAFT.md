@@ -1,14 +1,14 @@
 # SENS Translator — проєкт наступного контракту
 
-**Запропонована редакція:** default-program-translator-v1.proposal.lisp — окремий механічний контракт, не мовний Contract 13.0  
-**Статус:** **НЕ РАТИФІКОВАНО**. Не змінює й не замінює Contract 12.0.  
-**Семантична влада:** contracts/language-contract-12.lisp залишається єдиним чинним мовним контрактом.  
-**База:** juv4uk/sens@f0951a1ea8aa3ae8058e137a47683863d1447770  
+**Запропонована редакція:** default-program-translator-v1.proposal.lisp — окремий механічний контракт, не мовний Contract 13.0 
+**Статус:** **НЕ РАТИФІКОВАНО**. Не змінює й не замінює Contract 12.0. 
+**Семантична влада:** contracts/language-contract-12.lisp залишається єдиним чинним мовним контрактом. 
+**База:** juv4uk/sens@f0951a1ea8aa3ae8058e137a47683863d1447770 
 **Відповідальний:** архітектор SENS; фінальне рішення — власник мови
 
 ## 0. Статус і порядок влади
 
-Це архітектурний проєкт окремого default-program-translator-1. Він не є Contract 13.0, не замінює Contract 12.0 та не ратифікує доменів, законів або source grammar. Файл-кандидат: contracts/default-program-translator-v1.proposal.lisp. За будь-якого конфлікту перемагає Contract 12.0 і актуальний CURRENT.md. Статус — PROPOSAL / OWNER RATIFICATION REQUIRED.
+Це архітектурний проєкт окремого default-program-translator-1. Він не є Contract 13.0, не замінює Contract 12.0 та не ратифікує доменів, законів або source grammar. Файл-кандидат: contracts/default-program-translator-v1.proposal.lisp. За будь-якого конфлікту перемагає Contract 12.0 і актуальний CURRENT.md. Статус — PROPOSAL/OWNER RATIFICATION REQUIRED.
 
 ## 1. Визначення Translator
 
@@ -16,10 +16,10 @@
 
 ~~~
 людська проєкція
-    → структурно перевірена програма
-    → точні доменні слова
-    → канонічний тритовий потік
-    → окремо: фізичний T5M .sens
+ → структурно перевірена програма
+ → точні доменні слова
+ → канонічний тритовий потік
+ → окремо: фізичний T5M.sens
 ~~~
 
 Translator:
@@ -56,7 +56,7 @@ Translator використовує тільки чинні owner-ratified domai
 
 Чинний owner block CURRENT.md `OWNER-UKR-DECIMAL-T5M-20261018` скасовує нижчі історичні формулювання про заборону десяткового людського вводу. Активна source projection (`crates/sens/src/source_projection.rs`, blob `625f24daf78b8fc584ec021b8b716fb8810ad692`) допускає знакові десяткові цілі з D12-first exact width та exact decimal/rational forms із українською комою й експонентою. `exact_source_rational` нормалізує кому/експоненту; `project_rational` переводить чисельник і знаменник у спільний exact D12+ width і формує admitted D5 `частка`, без host float. Сирі machine literals `#d/#b/#q2` та tagged wire forms не є людськими числами. Окреме slash-літерал написання `3/4` не слід вважати admitted без reader witness. Отже `12` і `-1` є позитивними integer vectors, `1,25` — позитивний exact decimal/rational vector, а `3/4` не включається як direct slash literal без окремого reader witness.
 
-Невідоме написання, неоднозначна surface або недопущена форма відхиляється. Історичні W8/SID8/Sens8/Function8 маршрути не активуються.
+Невідоме написання, неоднозначна surface або недопущена форма відхиляється. Історичні W8/Sens8/Function8 маршрути не активуються.
 
 ## 4. Структура програми
 
@@ -89,7 +89,7 @@ Reader зберігає кількість і порядок елементів,
 
 ## 7. Канонічний вихід і T5M
 
-Логічний вихід — одна впорядкована послідовність exact words разом із D2 structure. Фізичний .sens створює окремий T5M writer за чинним T5M mechanism. Пакування не змінює структуру або семантику.
+Логічний вихід — одна впорядкована послідовність exact words разом із D2 structure. Фізичний.sens створює окремий T5M writer за чинним T5M mechanism. Пакування не змінює структуру або семантику.
 
 Не вводити новий header/checksum/envelope у логічний Translator output, якщо це не визначено окремим owner-ratified transport contract. T5M default не змінюється цим draft.
 
@@ -105,10 +105,10 @@ Reader зберігає кількість і порядок елементів,
 
 ~~~
 translate_program(source_bytes, projection_profile, limits, allocator)
-    -> CanonicalProgram | TranslationError
+ -> CanonicalProgram | TranslationError
 
 encode_t5m(canonical_program, output_allocator)
-    -> PhysicalSensBytes | TransportError
+ -> PhysicalSensBytes | TransportError
 ~~~
 
 Translator API не приймає evaluator/runtime. T5M API не приймає human source або symbol tables. Одна програма — одна транзакція: caller отримує повний валідний результат або помилку, без partial publish.
@@ -164,7 +164,7 @@ Round-trip перевіряється лише там, де його перед�
 
 ## 14. Сумісність і міграція
 
-- T5M залишається default physical .sens route.
+- T5M залишається default physical.sens route.
 - Старий T5 — лише explicit compatibility/migration.
 - F3C/F3M/E1/E2/E3 лишаються окремими carrier/envelope families.
 - Python migration scripts лишаються migration-only до closeout cohorts.
@@ -188,7 +188,7 @@ Round-trip перевіряється лише там, де його перед�
 - numeric domains D12+;
 - callability/evaluation;
 - default T5M і фізичний packing law;
-- заборону active SID8/Sens8/Function8 semantics.
+- заборону active Sens8/Function8 semantics.
 
 Він додає лише операційне визначення Translator, межі API та acceptance methodology. Будь-яка потреба змінити source grammar/domain admission проходить окрему мовну ратифікацію.
 
@@ -223,7 +223,7 @@ Translator **не вводить нових доменів і нових при�
 
 ### Цілісний результат і публікація
 
-Одиниця роботи — одна повна програма. Один зовнішній виклик повертає весь typed program, фізичний .sens та visible extensionless exact-bit view. Source .lisp лишається незмінним. Існуючі output файли не перезаписуються без окремої контрольованої операції. Невдача будь-якої фази не змінює жодного destination artifact.
+Одиниця роботи — одна повна програма. Один зовнішній виклик повертає весь typed program, фізичний.sens та visible extensionless exact-bit view. Source.lisp лишається незмінним. Існуючі output файли не перезаписуються без окремої контрольованої операції. Невдача будь-якої фази не змінює жодного destination artifact.
 
 ### Typed IR до T5M
 
@@ -239,5 +239,5 @@ Baseline — повний scripts/migrate.py preview із дочірніми sou
 
 ### Поточний кодовий кандидат
 
-PR #6364 є FRONTEND-PROTOTYPE / NOT DEFAULT / NOT PHYSICALLY VERIFIED. Hosted run 47678904247 підтверджує тільки його вузький CI scope. Його code review falsifiers — рольовий контекст, binder/shadowing, quote/data, unresolved heads, повна exact comma-decimal/exponent/rational projection із D12+ boundary tests, typed identity preservation, T5M physical round-trip і view — мають бути закриті окремо.
+PR #6364 є FRONTEND-PROTOTYPE/NOT DEFAULT/NOT PHYSICALLY VERIFIED. Hosted run 47678904247 підтверджує тільки його вузький CI scope. Його code review falsifiers — рольовий контекст, binder/shadowing, quote/data, unresolved heads, повна exact comma-decimal/exponent/rational projection із D12+ boundary tests, typed identity preservation, T5M physical round-trip і view — мають бути закриті окремо.
 

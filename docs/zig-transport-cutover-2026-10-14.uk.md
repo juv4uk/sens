@@ -9,18 +9,18 @@
 прикладом нижче.
 
 - `sens-cli` залежить від `sens` із `default-features = false`; те саме
-  виставлено всім прямим production-залежностям SENS у workspace. Типова
-  production-збірка не вмикає `sens/rust-t5-reference`.
+ виставлено всім прямим production-залежностям SENS у workspace. Типова
+ production-збірка не вмикає `sens/rust-t5-reference`.
 - Фізичні Rust T5 API в `sens` тепер feature-gated. CLI не має runtime feature
-  для ввімкнення Rust fallback; без `zig-transport` фізичні команди відмовляють.
-  Dev-залежність підключає reference API тільки під час сумісних тестів.
+ для ввімкнення Rust fallback; без `zig-transport` фізичні команди відмовляють.
+ Dev-залежність підключає reference API тільки під час сумісних тестів.
 - D7↔W7 українська проєкція SENS винесена в `d7_projection.rs`, отже
-  семантичне зіставлення символу з точним доменним словом не залежить від
-  Rust T5-пакувальника.
+ семантичне зіставлення символу з точним доменним словом не залежить від
+ Rust T5-пакувальника.
 - `sens` зберігає `rust-t5-reference` у власних default features як перехідну
-  сумісність для чинних інтеграційних тестів та споживачів. Тому наступний
-  зріз ізоляції — перенести ці тести на Zig-свідків і лише тоді прибрати
-  compatibility default ядра. Це свідомо не приховано як завершена міграція.
+ сумісність для чинних інтеграційних тестів та споживачів. Тому наступний
+ зріз ізоляції — перенести ці тести на Zig-свідків і лише тоді прибрати
+ compatibility default ядра. Це свідомо не приховано як завершена міграція.
 
 Перевірка цього зрізу: `cargo check --locked -p sens-cli --bin sens-trit`
 успішний; граф звичайних залежностей не містить feature
@@ -33,15 +33,15 @@ roundtrip integration tests також успішні.
 
 Це **архітектурна ціль обов'язкового шляху виконання**, а не твердження, що нинішній `main` уже довів відсутність усіх обходів. Цей документ — технічний handoff; нормативну владу зберігають `CURRENT.md`, `language-contract.lisp`, `contracts/numeric-domains-ratification.lisp` та ратифіковані `lib/domains/dN.lisp`/knowledge-таблиці. **Генератор читає тільки ратифіковані джерела і породжує відповідні проєкції SENS/Zig/Rust** із exact domain, width, bits та SHA джерела; Zig не призначає жодної нової координати й не розв'язує конфліктів semantic registry.
 
-```text
+`text
 Нормативний контракт SENS + ратифіковані домени
-             │ генерація/пін джерела, НЕ Zig-влада
-             ▼
-      проєкції для SENS / Zig / Rust
+ │ генерація/пін джерела, НЕ Zig-влада
+ ▼
+ проєкції для SENS/Zig/Rust
 
 SENS: law + admitted words ──► Zig: exact width/physical encode ──► Rust: opaque bytes/storage
 SENS: law + semantic verdict ◄── Zig: exact physical decode/validate ◄── Rust: opaque bytes/input
-```
+`
 
 **Важлива межа:** у стрілках до/від Zig проходять *типізовані механічні слова або фізичні байти*, не Rust `ExprKind`/`Value`, host `bool` чи самопризначений opcode. На вході Zig перевіряє width/payload/buffer/profile/canonicality; SENS сам вирішує, чи це допустима функція, D2-структура, D1-істина, D7-текст, D24+-число або взагалі не виконуваний об'єкт. На виході Zig повертає механічний носій/помилку; Rust не може підмінити семантичне `D1:NO` host-статусом відмови транспорту. Будь-який `Rust-only` reference/backend — **лише явно обраний порівняльний режим**, не непомітний production fallback.
 
@@ -66,14 +66,14 @@ SENS: law + semantic verdict ◄── Zig: exact physical decode/validate ◄�
 ### Доказ для кожної підланки
 
 - **Позитив:** байт-у-байт Zig↔Rust *reference* roundtrip на **одному git-tracked SHA-корпусі**, збереження width і leading zeros (зокрема `D1:1` ≠ `D2:01`), і окремий позитивний нативний SENS self-verdict.
-- **Негатив:** invalid length/byte/padding, недостатня місткість, перевищення профілю, переплутаний D8/D9 width, `D10` execution поза профілем, test-only D11 як callable, host `NO` замість Zig error або SENS `D1:NO`, спроба обійти Zig прямим Rust-decoder у *обраному production entrypoint*. Не додавати порівняння **історичний SID8→сучасний D8**.
+- **Негатив:** invalid length/byte/padding, недостатня місткість, перевищення профілю, переплутаний D8/D9 width, `D10` execution поза профілем, test-only D11 як callable, host `NO` замість Zig error або SENS `D1:NO`, спроба обійти Zig прямим Rust-decoder у *обраному production entrypoint*. Не додавати порівняння **історичний→сучасний D8**.
 - **Квитанція:** `test_id`, layer, exact file/commit/fixture SHA, expected/actual, перша відмінність, одна команда відтворення, actual central CI exact-SHA status; benchmark на однаковому корпусі та апаратурі. Жодного нового авто-workflow: чинний `.github/workflows/ci.yml` лишається єдиним; семантичний PASS виключно SENS.
 
-**Координація:** [#5029](https://github.com/juv4uk/sens/issues/5029) для неперетинного CLAIM, [#5779](https://github.com/juv4uk/sens/issues/5779) для firewall, [#5777](https://github.com/juv4uk/sens/issues/5777) для ABI, [#5767](https://github.com/juv4uk/sens/issues/5767) для T5, [#5770](https://github.com/juv4uk/sens/issues/5770) для parity. Цей handoff **не** призначає Zig кодів, не запускає CI, не створює нової ратифікації і не уповноважує самовільне злиття.
+**Координація:** [#5029](https:/github.com/juv4uk/sens/issues/5029) для неперетинного CLAIM, [#5779](https:/github.com/juv4uk/sens/issues/5779) для firewall, [#5777](https:/github.com/juv4uk/sens/issues/5777) для ABI, [#5767](https:/github.com/juv4uk/sens/issues/5767) для T5, [#5770](https:/github.com/juv4uk/sens/issues/5770) для parity. Цей handoff **не** призначає Zig кодів, не запускає CI, не створює нової ратифікації і не уповноважує самовільне злиття.
 
 ## Явне рішення власника: «переходим на зіг» → «зроби дефолтним кодеком»
 
-**Переходимо на Zig для фізичних кодеків та транспорту.** Мова SENS, її ратифіковані двійкові слова й D2/D3 закони, SENS evaluator, невідворотні нормативні рішення і 2046 координат **не перетворюються на Zig-семантику**. Zig володіє лише зовнішніми байтами, пакуванням, конвертом; зміна ідентичності через десятковий SID8/W8/Sens8 неприпустима.
+**Переходимо на Zig для фізичних кодеків та транспорту.** Мова SENS, її ратифіковані двійкові слова й D2/D3 закони, SENS evaluator, невідворотні нормативні рішення і 2046 координат **не перетворюються на Zig-семантику**. Zig володіє лише зовнішніми байтами, пакуванням, конвертом; зміна ідентичності через десятковий W8/Sens8 неприпустима.
 
 ### Вже реалізовані механізми (Zig за замовчуванням у sens-cli)
 
@@ -87,20 +87,20 @@ SENS: law + semantic verdict ◄── Zig: exact physical decode/validate ◄�
 
 - Канонічний пін інструмента: `.zig-version` = `0.16.0`.
 - `crates/sens-cli/build.rs` перевіряє точний `zig version` перед збіркою фізичного ABI; `ZIG=/path/to/zig` підтримується.
-- `scripts/migrate.py preview --zig-codec` і `scripts/migrate-t5m-batch.py --zig-codec` додають незалежний Zig `t5-check` / `t5-roundtrip` та byte-exact SHA-свідок до кожного згенерованого T5 файлу. `scripts/migrate-one-to-sens.py --zig-codec` робить те саме до запису.
+- `scripts/migrate.py preview --zig-codec` і `scripts/migrate-t5m-batch.py --zig-codec` додають незалежний Zig `t5-check`/`t5-roundtrip` та byte-exact SHA-свідок до кожного згенерованого T5 файлу. `scripts/migrate-one-to-sens.py --zig-codec` робить те саме до запису.
 - Це **явне включення** перевірки, не прихований автоматичний fallback. Відсутність потрібного Zig або розбіжність байтів зупиняє відповідну Zig-перевірку, але не змінює SENS-законів. Наявні маршрути міграції зберігають попередню поведінку без цього прапорця.
 - Парні T5/F3C benchmark scripts приймають тільки `0.16.0` і перевіряють `.zig-version`. Старі історичні бенчмарки з `0.17.0` не підміняють нові результати.
 
-```sh
+`sh
 python3 scripts/migrate.py preview tests/fixtures/migration-d1-cond-cohort \
-  --source-era current --mirror /tmp/sens-preview --report /tmp/sens-preview.json --zig-codec
-python3 research/zig-codecs/t5/run_paired_bench.py --zig-pin 0.16.0 --pairs 3 --out-dir /tmp/sens-t5-paired
-python3 research/zig-codecs/f3c/run_paired_bench.py --zig-pin 0.16.0 --pairs 3 --out-dir /tmp/sens-f3c-paired
-```
+ --source-era current --mirror/tmp/sens-preview --report/tmp/sens-preview.json --zig-codec
+python3 research/zig-codecs/t5/run_paired_bench.py --zig-pin 0.16.0 --pairs 3 --out-dir/tmp/sens-t5-paired
+python3 research/zig-codecs/f3c/run_paired_bench.py --zig-pin 0.16.0 --pairs 3 --out-dir/tmp/sens-f3c-paired
+`
 
 ## Відтворення на Linux з чинним піном Zig 0.16.0
 
-```sh
+`sh
 zig version
 zig test research/zig-codecs/tests.zig -lc
 zig build-exe research/zig-codecs/transport.zig -O ReleaseFast -lc -femit-bin=target/sens-zig-transport
@@ -109,10 +109,10 @@ target/sens-zig-transport f3c-pack input.sens output.senc
 target/sens-zig-transport f3c-unpack output.senc restored.sens
 cmp input.sens restored.sens
 cargo build --locked -p sens-cli --bin sens-trit
-target/debug/sens-trit backend  # transport=zig abi=2 semantic_authority=SENS
+target/debug/sens-trit backend # transport=zig abi=2 semantic_authority=SENS
 target/debug/sens-trit eval input.sens
 target/debug/sens-trit eval-f3 output.senc
-```
+`
 
 **Типова збірка `sens-cli` тепер потребує Zig в PATH або `ZIG=/шлях/до/zig`.** Показати режим без Zig (лише явна сумісність): `cargo build --locked -p sens-cli --bin sens-trit --no-default-features` і `target/debug/sens-trit backend` → `transport=rust-reference semantic_authority=SENS`. Ця опція НЕ змінює формат T5/F3C і не є автоматичним fallback.
 
@@ -130,9 +130,9 @@ target/debug/sens-trit eval-f3 output.senc
 
 **Zig T5/F3C злитий у `main` через PR #5780; за новим прямим рішенням власника `zig-transport` — DEFAULT FEATURE лише пакета `sens-cli`.** У звичайній збірці `sens-trit` Zig створює фізичні байти, Rust/SENS core здійснює допуск і виконання. Для незалежного reference-run без Zig треба *явно* задати `--no-default-features`; якщо Zig відсутній у типовій збірці, збірка падає, а не відступає мовчки на Rust.
 
-**Межа:** це НЕ зміна типової фізичної структури (`.sens` T5 і `.senc` F3C залишаються як були), не ввімкнення Zig у `sens` core/WASM/freestanding/FPGA, не завершення E1/E2/E3 і не оголошення зеленого релізу. Rust reference збережено до повного corpus-паритету. Загальний CI має відомий окремий RED SID8/D8 (#5778) — не маскувати. F3M лишається дослідним профілем. Конверт Zig не може змінювати SENS-семантику.
+**Межа:** це НЕ зміна типової фізичної структури (`.sens` T5 і `.senc` F3C залишаються як були), не ввімкнення Zig у `sens` core/WASM/freestanding/FPGA, не завершення E1/E2/E3 і не оголошення зеленого релізу. Rust reference збережено до повного corpus-паритету. Загальний CI має відомий окремий RED D8 (#5778) — не маскувати. F3M лишається дослідним профілем. Конверт Zig не може змінювати SENS-семантику.
 
-Докази: [T5/F3C real paired benchmarks](../research/zig-codecs/RESULTS-2026-10-14.uk.md), [#5766](https://github.com/juv4uk/sens/issues/5766), [#5767](https://github.com/juv4uk/sens/issues/5767), [#5768](https://github.com/juv4uk/sens/issues/5768), [#5770](https://github.com/juv4uk/sens/issues/5770), [#5771](https://github.com/juv4uk/sens/issues/5771).
+Докази: [T5/F3C real paired benchmarks](../research/zig-codecs/RESULTS-2026-10-14.uk.md), [#5766](https:/github.com/juv4uk/sens/issues/5766), [#5767](https:/github.com/juv4uk/sens/issues/5767), [#5768](https:/github.com/juv4uk/sens/issues/5768), [#5770](https:/github.com/juv4uk/sens/issues/5770), [#5771](https:/github.com/juv4uk/sens/issues/5771).
 
 ## ABI v2, без Rust layout → SENS (14.10.2026)
 - Основний `sens-trit` передає механічні слова Zig як caller-owned послідовність трійок байтів `[exact_width_u8, payload_MSB_u8, payload_LSB_u8]`. Це **тільки внутрішній ABI шлюзу**, не новий wire-format і не мовне значення SENS.
@@ -143,18 +143,18 @@ target/debug/sens-trit eval-f3 output.senc
 
 ## Обов'язкові парні бенчмарки кожного коміту · рішення власника 14.10.2026
 
-**За прямим рішенням власника T5 та F3C benchmarks є обов'язковими для кожного GitHub push / PR**, незалежно від назви гілки або changed paths. Виконуються **тільки** в чинному автоматичному `.github/workflows/ci.yml`: Zig 0.16.0 (перевірений pinned download) ↔ Rust `--locked --release`, по **3 зовнішні парні серії** для кожного кодека на одному runner з перемішаним порядком запуску.
+**За прямим рішенням власника T5 та F3C benchmarks є обов'язковими для кожного GitHub push/PR**, незалежно від назви гілки або changed paths. Виконуються **тільки** в чинному автоматичному `.github/workflows/ci.yml`: Zig 0.16.0 (перевірений pinned download) ↔ Rust `--locked --release`, по **3 зовнішні парні серії** для кожного кодека на одному runner з перемішаним порядком запуску.
 
-- До кожного timing підтвердити **побайтову ідентичність** Zig↔Rust (фізичний T5/F3C, не SENS-семантику). Parity mismatch, missing sample, невірний SHA / pin / invalid elapsed / відсутній артефакт **блокують CI**. Жодного мовчазного skip.
+- До кожного timing підтвердити **побайтову ідентичність** Zig↔Rust (фізичний T5/F3C, не SENS-семантику). Parity mismatch, missing sample, невірний SHA/pin/invalid elapsed/відсутній артефакт **блокують CI**. Жодного мовчазного skip.
 - Повинні існувати `STATUS`, `environment.json` із Git SHA, compiler version та SHA бінарників, `samples.jsonl`, `summary.md`. Обов'язковий evidence-gate звіряє **240 T5** та **120 F3C** рядків, обидва backend, рівно 3 пари. Окремий `upload-artifact` виконується навіть після помилки; відсутність артефакту — помилка.
 - **Швидкість не є семантичною істиною**, і самі плинні таймінги GitHub-hosted runner не мають hardcoded fail-порогу. CI блокує непідтверджені/неповні виміри, а не повільніший Zig або Rust. Немає неправдивих заяв про 95% K–J interval чи продуктивність усього SENS.
 - Це **обов'язковий фокусний mechanical benchmark**, а не автоматичне покриття всіх профілів, великий corpus, cross-target ESP32 або freestanding proof. Для цих задач вимоги #5770/#5771/#5772–#5775 залишаються відкритими.
 
 Локальне відтворення (Zig 0.16.0 і Rust/Cargo доступні в PATH):
-```sh
-python3 research/zig-codecs/t5/run_paired_bench.py --zig-pin 0.16.0 --pairs 3 --out-dir /tmp/sens-t5-paired
-python3 research/zig-codecs/f3c/run_paired_bench.py --zig-pin 0.16.0 --pairs 3 --out-dir /tmp/sens-f3c-paired
-```
+`sh
+python3 research/zig-codecs/t5/run_paired_bench.py --zig-pin 0.16.0 --pairs 3 --out-dir/tmp/sens-t5-paired
+python3 research/zig-codecs/f3c/run_paired_bench.py --zig-pin 0.16.0 --pairs 3 --out-dir/tmp/sens-f3c-paired
+`
 
 
 ## Очищення транспортного ABI · 14.10.2026
@@ -174,11 +174,11 @@ D8/D9 — точний двобайтовий T5 і зворотна типіз�
 Це **механічні тести**; статус PASS можна заявляти тільки після
 справжнього запуску компілятора, не за фактом GitHub-коміту.
 
-```sh
+`sh
 zig version
 zig test research/zig-codecs/tests.zig --test-filter "typed ladder via public Zig ABI v2"
 zig test research/zig-codecs/tests.zig
-```
+`
 
 Стан на момент зміни: вихідні файли і зміни в `main` перевірено
 через GitHub, але Zig compiler run і device/cross-target proof
@@ -190,21 +190,21 @@ zig test research/zig-codecs/tests.zig
 14.10.2026 не переписуються.
 
 - `sens-trit` має production-шлях T5M через Zig ABI: Rust передає фізичні
-  байти Zig, отримує точні width/bits, а SENS reader окремо вирішує, чи є
-  відповідна ідентичність у чинній драбині та чи допускається програма до
-  виконання. Фізична ширина сама по собі не надає викличності.
+ байти Zig, отримує точні width/bits, а SENS reader окремо вирішує, чи є
+ відповідна ідентичність у чинній драбині та чи допускається програма до
+ виконання. Фізична ширина сама по собі не надає викличності.
 - REPL завантажує T5M bootstrap-слова через Zig і виконує їх у SENS. Rust
-  лишається інтерактивною оболонкою та обробником людського вводу; це не
-  переносить семантичну authority з SENS до Rust.
+ лишається інтерактивною оболонкою та обробником людського вводу; це не
+ переносить семантичну authority з SENS до Rust.
 - D4 `DEFINE` — оператор D4. Точний домен цільового резидента, наприклад
-  D9 або D10, є окремою identity слота; механізм D4 може встановити туди
-  визначення лише за правилами SENS. Не називати сам `DEFINE` оператором D10.
+ D9 або D10, є окремою identity слота; механізм D4 може встановити туди
+ визначення лише за правилами SENS. Не називати сам `DEFINE` оператором D10.
 - На цьому SHA успішно завершились `scripts/check_sterile_zig_corridor.py`,
-  `scripts/rust_lisp_sens_edges.py --by-rust`,
-  `scripts/check_rust_lisp_sens_io.py` та
-  `scripts/check_rust_sens_zig_corridor.py`. Результат першого:
-  `STERILE_ZIG_CORRIDOR_PASS`; production Rust source-embed edges — `0`;
-  обидва наступні guards повернули `*_OK` / `CORRIDOR_OK`.
+ `scripts/rust_lisp_sens_edges.py --by-rust`,
+ `scripts/check_rust_lisp_sens_io.py` та
+ `scripts/check_rust_sens_zig_corridor.py`. Результат першого:
+ `STERILE_ZIG_CORRIDOR_PASS`; production Rust source-embed edges — `0`;
+ обидва наступні guards повернули `*_OK`/`CORRIDOR_OK`.
 
 Цей доказ покриває перевірені production-маршрути CLI та REPL. Він **не**
 стверджує, що незалежний Rust T5 reference-кодек видалено з бібліотеки:

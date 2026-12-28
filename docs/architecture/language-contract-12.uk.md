@@ -12,7 +12,7 @@
 - D3 `ATOM`, `EQ` повертають тільки D1:1/D1:0 за допустимих аргументів. Поза допустимим доменом — типова помилка, а не «не відомо».
 - D3 `COND` має лише **два елементи на клаузу** `(test expression)`: D1:1 вибирає, D1:0 пропускає; `()` в умові — помилка типу; завершення без збігу допускає `()`.
 
-Пошук і міркування — **похідні функції**, що будуються над примітивами. Залежно від свого явно заданого закону вони можуть повернути D1:1, D1:0, порожній D3 список чи іншу структуровану відповідь. `()` дозволено як «не знайдено / не визначено / немає єдиного кандидата» **лише коли це передбачає закон конкретного запиту**. Не можна прирівнювати помилку, відсутню реалізацію або відсутність доказу до D1:0. Просто відсутність доказів не дає права автоматично проголосити окремий епістемічний статус `unknown`.
+Пошук і міркування — **похідні функції**, що будуються над примітивами. Залежно від свого явно заданого закону вони можуть повернути D1:1, D1:0, порожній D3 список чи іншу структуровану відповідь. `()` дозволено як «не знайдено/не визначено/немає єдиного кандидата» **лише коли це передбачає закон конкретного запиту**. Не можна прирівнювати помилку, відсутню реалізацію або відсутність доказу до D1:0. Просто відсутність доказів не дає права автоматично проголосити окремий епістемічний статус `unknown`.
 
 **Простота й прозорість:** звичайний похідний запит повертає мінімальний результат за власним законом: D1 `так`/`ні`, `()` або знайдене значення. Якщо потрібно знати **чому**, це окремий похідний запит, який надає доступні підстави чи причину невизначеності. Він не змінює попередню відповідь, не породжує третього значення D1, нового примітива чи обов’язкового журналу кожної операції. Якщо підстави не збережені або недоступні, пояснення не вигадується. Помилка виконання не маскується під `()`.
 
@@ -30,7 +30,7 @@
 
 **Важлива межа:** вимога повністю двійкової мови не означає, що сьогоднішні людиночитані файли або всі робочі шляхи вже мігровані. Поки старий шлях існує, він має бути зафіксований як блокер, а не оголошений «готовим».
 
-## III. Остаточне усунення SID8 / Sens8 / Function8
+## III. Остаточне усунення/Sens8/Function8
 
 Після ратифікації ці старі плоскі тотожності **не мають жодного активного права** у reader, evaluator, compiler, runtime, Zig/T5M, семантичному реєстрі чи fallback.
 
@@ -59,18 +59,18 @@
 Контракт **вже ратифікований власником**, проте акт ратифікації **не дорівнює завершеній реалізації**. Для випуску потрібні на конкретному SHA:
 
 1. D1 `так/ні` та D3 `()` незалежно перевірені у позитиві, мутанті й помилках типу, зокрема старий трикомпонентний `COND` відхилено.
-2. У чинному читачі, обчислювачі, компіляторі, Zig і runtime — нуль виконуваних маршрутів SID8/Sens8/Function8; історичні архіви не запускаються.
+2. У чинному читачі, обчислювачі, компіляторі, Zig і runtime — нуль виконуваних маршрутів Sens8/Function8; історичні архіви не запускаються.
 3. Бінарний точний roundtrip, збереження нулів на початку слова, домену та ширини; український текст тільки проєкція.
 4. Д12: позитивні й негативні докази крайніх цілих, знака, переповнення з розширенням, дробових композицій і відмови на змішаних доменах.
 5. Реальне виконання SENS → Zig/T5M → SENS та незалежна фізична квитанція, SHA вихідного матеріалу й байтів, без Python/Rust семантичних оракулів.
 6. Жоден червоний тест не переозначається як PASS, невідоме не плутається з хибою, реліз залишається NO-GO до окремого рішення власника.
 
-**Поточна перевірка нового контракту:** рішення власника зафіксовано в Git. Статус `OWNER_RATIFICATION=APPROVED_2026_10_25`; `NATIVE_SENS=NOT_VERIFIED`; `FULL_BINARY_MIGRATION=NOT_ATTESTED`; `SID8_REMAINING_ACTIVE_ROUTES=NOT_AUDITED_TO_ZERO`; `RELEASE=NO-GO`.
+**Поточна перевірка нового контракту:** рішення власника зафіксовано в Git. Статус `OWNER_RATIFICATION=APPROVED_2026_10_25`; `NATIVE_SENS=NOT_VERIFIED`; `FULL_BINARY_MIGRATION=NOT_ATTESTED`; `REMAINING_ACTIVE_ROUTES=NOT_AUDITED_TO_ZERO`; `RELEASE=NO-GO`.
 
 ### Deutsch
 
-Entwurf Vertrag 12.0: D1 liefert nur exakte Prädikatsantworten; die leere D3-Liste ist kein dritter Wahrheitswert. Alte SID8/Sens8/Function8-Laufzeitpfade müssen entfernt werden; die kanonische Identität ist vollständig binär und domänengebunden. Exakte Mathematik beginnt mit dem bereits ratifizierten D12. Die Zustimmung des Eigentümers vom 25.10.2026 ist erteilt; native Ausführungsbeweise und vollständige Migration stehen weiterhin aus.
+Entwurf Vertrag 12.0: D1 liefert nur exakte Prädikatsantworten; die leere D3-Liste ist kein dritter Wahrheitswert. Alte Sens8/Function8-Laufzeitpfade müssen entfernt werden; die kanonische Identität ist vollständig binär und domänengebunden. Exakte Mathematik beginnt mit dem bereits ratifizierten D12. Die Zustimmung des Eigentümers vom 25.10.2026 ist erteilt; native Ausführungsbeweise und vollständige Migration stehen weiterhin aus.
 
 ### English
 
-Contract 12.0 proposal: D1 has only exact yes/no predicate results; the D3 empty list may be a derived query result, never a third primitive truth value. Retire SID8/Sens8/Function8 from every active execution path, use exact domain-qualified binary words, and start mathematics at the already ratified D12. Owner ratification was given on 2026-10-25; complete native migration evidence and release approval are still pending.
+Contract 12.0 proposal: D1 has only exact yes/no predicate results; the D3 empty list may be a derived query result, never a third primitive truth value. Retire Sens8/Function8 from every active execution path, use exact domain-qualified binary words, and start mathematics at the already ratified D12. Owner ratification was given on 2026-10-25; complete native migration evidence and release approval are still pending.

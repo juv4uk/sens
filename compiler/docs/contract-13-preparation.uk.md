@@ -1,6 +1,6 @@
 # Підготовка CML до SENS Contract 13
 
-**Статус: PREPARATION NOTE · НЕ ОГОЛОШУЄ СУМІСНІСТЬ З CONTRACT 13.**  
+**Статус: PREPARATION NOTE · НЕ ОГОЛОШУЄ СУМІСНІСТЬ З CONTRACT 13.** 
 Чинний supported pin та Contract 12 лишаються незмінними до окремого migration PR.
 
 ## Межа відповідальності
@@ -20,7 +20,7 @@
 | `src/compiler.rs`, `src/ast.rs`, `src/ir.rs` | містять перехідні identity/callable paths і target lowering | зберігати exact DomainIdentity; замінити hard-coded семантичні списки на перевірені ролі SENS |
 | `tests/**` | весь чинний Contract 12 набір та legacy fixtures | усі старі тести стають history; новий Contract 13 suite створюється окремо з replacement witnesses |
 
-Не змінювати producer SENS із CML. Не додавати CML-owned mirror таблиць. Не повертати byte aliases, SID8/Sens8 або fallback на старі координати.
+Не змінювати producer SENS із CML. Не додавати CML-owned mirror таблиць. Не повертати byte aliases, Sens8 або fallback на старі координати.
 
 ## Новий whole-program input (робоча назва `compiler-program/1`)
 
@@ -39,14 +39,14 @@ Schema не фіксувати до погодження з SENS Contract 13 pro
 
 ## Першочергові перевірки
 
-1. Exact-head baseline на поточному `master`: `git submodule update --init --recursive`, `cargo check --all-targets`, `cargo test`. Поточна задача [#723](https://github.com/juv4uk/cml/issues/723) документує відсутність цієї перевірки після Contract 12.
+1. Exact-head baseline на поточному `master`: `git submodule update --init --recursive`, `cargo check --all-targets`, `cargo test`. Поточна задача [#723](https:/github.com/juv4uk/cml/issues/723) документує відсутність цієї перевірки після Contract 12.
 2. Відтворити причини червоного CI на поточному SHA, не переносити висновок зі старого коміту.
 3. Для кожного export version: positive valid request, stale/mismatched authority, altered domain/width/bits, unknown role, missing law/proof, non-admitted entry, unsupported mechanism.
 4. Довести, що D3:`001` і D4:`0001` — різні ідентичності, навіть за збігу payload.
 5. Backend conformance перевіряти за тим самим SENS semantic witness, але окремо для кожного заявленого target.
 6. Лише після нового consumer green змінювати CML supported pin або прибирати compatibility reader.
 
-## Власність файлів / координація
+## Власність файлів/координація
 
 - **SENS producer**: `lib/domains/**`, SENS reader, translator, export generator. CML може читати та рев'ювати, але не змінює їх.
 - **CML consumer**: `src/sens_compiler_export.rs`, `src/sens_domain_bridge.rs`, `src/exact_domain_export.rs`, відповідні consumer tests.
@@ -66,12 +66,12 @@ Contract 13 не використовує тести попередніх кон
 
 ## Пов'язані задачі
 
-- [SENS #6491](https://github.com/juv4uk/sens/pull/6491) — native reader доменних таблиць, prerequisite.
-- [SENS #6383](https://github.com/juv4uk/sens/issues/6383) — один translator із повною драбиною і runtime selection.
-- [SENS #6359](https://github.com/juv4uk/sens/issues/6359) — whole-program default translator (не перемикати default до parity/benchmark/owner approval).
-- [SENS #6413](https://github.com/juv4uk/sens/issues/6413) — чинна розбіжність legacy mint і Zig translator.
-- [CML #664](https://github.com/juv4uk/cml/issues/664) — compatibility consumer для export v2.
-- [CML #687](https://github.com/juv4uk/cml/issues/687) — input loader / exact identity.
-- [CML #723](https://github.com/juv4uk/cml/issues/723) — обов'язковий exact-head cargo verification.
+- [SENS #6491](https:/github.com/juv4uk/sens/pull/6491) — native reader доменних таблиць, prerequisite.
+- [SENS #6383](https:/github.com/juv4uk/sens/issues/6383) — один translator із повною драбиною і runtime selection.
+- [SENS #6359](https:/github.com/juv4uk/sens/issues/6359) — whole-program default translator (не перемикати default до parity/benchmark/owner approval).
+- [SENS #6413](https:/github.com/juv4uk/sens/issues/6413) — чинна розбіжність legacy mint і Zig translator.
+- [CML #664](https:/github.com/juv4uk/cml/issues/664) — compatibility consumer для export v2.
+- [CML #687](https:/github.com/juv4uk/cml/issues/687) — input loader/exact identity.
+- [CML #723](https:/github.com/juv4uk/cml/issues/723) — обов'язковий exact-head cargo verification.
 
 Жоден пункт не означає, що відповідний агент уже запущений або що перевірки вже пройшли.

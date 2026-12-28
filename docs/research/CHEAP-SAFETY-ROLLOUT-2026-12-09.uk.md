@@ -1,7 +1,7 @@
 # Впровадження дешевих рішень безпеки SENS
 
-**Дата:** 2026-12-09  
-**Гілка:** `feat/cheap-safety-guards-20261209`  
+**Дата:** 2026-12-09 
+**Гілка:** `feat/cheap-safety-guards-20261209` 
 **Межі:** без зміни Contract 12.0, GC-контракту, production evaluator defaults
 
 ## Що впроваджено
@@ -13,11 +13,11 @@
 | Перевірка | Ефект |
 |---|---|
 | сира бітова голова `(111 …)` | fail lint |
-| `#d1:`, `SID8`, `Sens8`, `sens::sid!` | fail lint |
+| `#d1:`,, `Sens8`, `sens::sid!` | fail lint |
 
-```sh
+`sh
 python3 scripts/check_human_lisp_safety.py --self-test
-```
+`
 
 ### 2. P2 — resource capability model
 
@@ -26,14 +26,13 @@ python3 scripts/check_human_lisp_safety.py --self-test
 | Python spec + self-test | `research/safety/resource_capability_model.py` |
 | Rust std-only table + unit tests | `crates/sens-host/src/resource_cap.rs` |
 
-Помилки: `resource-capability-stale` · `double-close` · `unknown`.  
+Помилки: `resource-capability-stale` · `double-close` · `unknown`. 
 Без weak/finalizers. **Не** admitted domain API.
 
-```sh
+`sh
 python3 research/safety/resource_capability_model.py
-rustc --test crates/sens-host/src/resource_cap.rs -o /tmp/resource_cap_test
-/tmp/resource_cap_test
-```
+rustc --test crates/sens-host/src/resource_cap.rs -o/tmp/resource_cap_test/tmp/resource_cap_test
+`
 
 `resource_cap.rs` навмисно **не** в `install` path `lib.rs` — production surface
 без окремого рішення не змінюється. Тести — `rustc --test`.
@@ -44,7 +43,7 @@ rustc --test crates/sens-host/src/resource_cap.rs -o /tmp/resource_cap_test
 
 ## Не зроблено
 
-- full borrow checker; weak refs; зміна Contract 12 / GC;
+- full borrow checker; weak refs; зміна Contract 12/GC;
 - registration of new semantic special forms;
 - parity з Rust memory safety.
 

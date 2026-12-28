@@ -2,7 +2,7 @@
 
 **Status:** CURRENT ARCHITECTURE MAP · 2026-10-03
 
-The previous SID8-oriented map is preserved at
+The previous oriented map is preserved at
 [`docs/archive/semantic-authority-map-sid8-superseded-2026-10-03.md`](archive/semantic-authority-map-sid8-superseded-2026-10-03.md).
 
 ## One rule
@@ -65,7 +65,7 @@ These explain evidence and must point back to stronger sources.
 - `docs/archive/**`;
 - dated reports;
 - superseded plans;
-- old SID8/Core-profile documentation.
+- old/Core-profile documentation.
 
 History is evidence of lineage, not current ontology.
 
@@ -73,41 +73,41 @@ History is evidence of lineage, not current ontology.
 
 Canonical owner rule (#2490):
 
-```text
+`text
 semantic object
 =
 binary number
 + exact semantic domain
 + proved/admitted law
-```
+`
 
 Therefore:
 
-```text
-bits alone             != meaning
-width alone            != semantic domain
-machine transform      != semantic law identity
-human name             != canonical identity
-free coordinate        != resident
-hash/cache/registry    != semantic authority
-```
+`text
+bits alone != meaning
+width alone != semantic domain
+machine transform != semantic law identity
+human name != canonical identity
+free coordinate != resident
+hash/cache/registry != semantic authority
+`
 
 ## Domain is not carrier
 
 #2540 separates:
 
-```text
-domain     = law-bearing semantic context
-carrier    = exact bits/width representation
-mechanism  = implementation/execution/transport
-```
+`text
+domain = law-bearing semantic context
+carrier = exact bits/width representation
+mechanism = implementation/execution/transport
+`
 
 Example:
 
-```text
+`text
 D7.SoundCell [carrier=W7]
 D7.LocalOrdinal [carrier=W7]
-```
+`
 
 Both may use seven bits without becoming the same semantic domain.
 
@@ -115,13 +115,13 @@ Both may use seven bits without becoming the same semantic domain.
 
 Core research follows #2533:
 
-```text
+`text
 HISTORICAL-INGEST
-        ↓
+ ↓
 STRUCTURAL-DISCOVERY
-        ↓
+ ↓
 SENS-DERIVATION
-```
+`
 
 Historical presence is evidence about the historical language, not automatic proof of SENS fundamentality.
 
@@ -159,13 +159,13 @@ A root may be semantically independent while its exact domain remains UNKNOWN.
 
 Current residue-root research (#2662/#2667/#2669) exists precisely because:
 
-```text
+`text
 PROVEN-ROOT
 !=
 PROVEN-WIDTH
 !=
 PROVEN-COORDINATE
-```
+`
 
 ## Core-Math authority
 
@@ -173,11 +173,11 @@ Core-Math is independently governed by binary mathematical laws.
 
 Minimal model:
 
-```text
+`text
 binary input(s)
 + admitted mathematical law
 -> binary output
-```
+`
 
 Core-Math does not inherit Core placement or historical Lisp authority.
 
@@ -189,9 +189,9 @@ Its proof/certificate/AST/hash/cache formats remain evidence/mechanism unless th
 
 Selector-path and exact-Q group-factor structures can share:
 
-```text
+`text
 child = 2*parent + bit
-```
+`
 
 while remaining different semantic laws in different domains.
 
@@ -201,21 +201,21 @@ Cross-domain application must fail closed.
 
 #2495 admits:
 
-```text
+`text
 DIVERGENT
 COMPLEMENTARY
 CONVERGENT
-```
+`
 
 A convergence claim needs:
 
-```text
+`text
 same binary object
 + same exact domain
 + same semantic equation
 + same law
 + independent cross-proof
-```
+`
 
 #2502 is the bounded positive selector control.
 
@@ -237,12 +237,12 @@ They may be valuable explanation or source syntax, but do not own semantic ident
 
 Useful split:
 
-```text
-semantic object/law     -> SENS authority
-execution               -> mechanism
-authorization           -> trusted host boundary
-wire/framing/RF         -> transport mechanism
-```
+`text
+semantic object/law -> SENS authority
+execution -> mechanism
+authorization -> trusted host boundary
+wire/framing/RF -> transport mechanism
+`
 
 Radio frequency, modulation, CRC, FEC and ARQ are not SENS semantic domains.
 

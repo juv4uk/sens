@@ -1,6 +1,6 @@
 # #2077 — Foundation-0: exact bounded binary word law
 
-Status: **candidate successor foundation**, research/shadow only.  
+Status: **candidate successor foundation**, research/shadow only. 
 This document does not supersede Contract 10 by itself.
 
 ## Why this comes before domains, graphs and compilers
@@ -23,49 +23,49 @@ That law is required before deciding:
 
 Let a canonical word be:
 
-```text
+`text
 w ∈ {0,1}+
-```
+`
 
 with an explicit word boundary. Whether the empty bit sequence `ε` is semantically admissible is intentionally unresolved under #2106.
 
 Two words are identical iff every bit and the exact width match:
 
-```text
+`text
 w1 == w2
 iff
 len(w1) == len(w2)
 and
 bits(w1) == bits(w2)
-```
+`
 
 Therefore:
 
-```text
+`text
 1 != 01 != 001
 001 != 0010
-```
+`
 
 A prefix relation does not collapse identity:
 
-```text
+`text
 001 prefix-of 0010
 001 != 0010
-```
+`
 
 ## Boundary law
 
-```text
+`text
 10 001 01
-```
+`
 
 is three already-bounded words.
 
 It is not silently reinterpreted as:
 
-```text
+`text
 1000101
-```
+`
 
 Likewise, internal `00` is ordinary word data. It is not an implicit separator.
 
@@ -81,11 +81,11 @@ Therefore Foundation-0 carries `ε` mechanically while leaving its semantic admi
 
 Syntactic validity does not create meaning.
 
-```text
+`text
 valid binary word
 !=
 admitted semantic identity
-```
+`
 
 A word may be:
 - admitted by a proven law;
@@ -97,11 +97,11 @@ Width alone cannot decide which one it is.
 
 This prevents a new accidental ontology such as:
 
-```text
+`text
 3 bits -> one semantic domain
 4 bits -> another semantic domain
 8 bits -> functions
-```
+`
 
 unless independent semantic evidence later proves such a classification.
 
@@ -109,10 +109,10 @@ unless independent semantic evidence later proves such a classification.
 
 A storage/backend projection may be optimized:
 
-```text
+`text
 width == 8
-  -> checked Sens8/u8 projection
-```
+ -> checked Sens8/u8 projection
+`
 
 but that projection is not the language universe.
 
@@ -133,7 +133,7 @@ That is a semantic theorem/admission problem, not a storage/identity-law consequ
 
 `scripts/research-2077-binary-word-law.py`:
 
-```text
+`text
 FOUNDATION-0 binary-word witness: PASS
 small exhaustive round-trips: 8190
 leading-zero distinctness: PASS
@@ -145,11 +145,11 @@ internal-00-is-data: PASS
 Sens8 checked projection: PASS
 numeric-collapse-detected: PASS
 semantic-admission-independent-of-width: PASS
-```
+`
 
 The witness framing format is intentionally non-authoritative.
 
-## What survives from the SID8 doctrine
+## What survives from the doctrine
 
 Several strong ideas survive unchanged:
 
@@ -166,7 +166,7 @@ Only one premise is challenged:
 
 ## Required order before contract transfer
 
-```text
+`text
 Foundation-0 executable witness
  -> authority conflict inventory
  -> framing proof
@@ -176,7 +176,7 @@ Foundation-0 executable witness
  -> successor contract ratification
  -> exact8 ontology guard replacement
  -> old exact8-only prose/guards retired
-```
+`
 
 Do not reverse this order by making a Rust type or parser change the new law implicitly.
 

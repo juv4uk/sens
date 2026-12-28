@@ -11,7 +11,7 @@
 - `sens-cml-export.contract` та `semantic-registry.flat.lisp` є inventory/projection артефактами. Вони не замінюють SENS-owned `DomainIdentity`, law, proof, provenance або compiler admission.
 - Останній CML `master` на момент запису: `cf7f0fc74ae4b7757b98e2a2338d7640da47cdc5`. SENS authority owner і CML compiler implementer залишаються різними межами відповідальності.
 
-## Чому не можна зробити масову заміну SID8
+## Чому не можна зробити масову заміну 
 
 Історичний `Sid8` — плоский слот старого реєстру, а не пара `(domain, bits)`. Його довжина не доводить належність до D8, а числове значення не можна інтерпретувати як координату домену. Тому:
 
@@ -28,7 +28,7 @@
 - `src/ast.rs` уже має `Expr::DomainIdentity(sens::DomainIdentity)` поряд із legacy `Expr::Sid`; `src/ir.rs` і стандартний lowerer ще не мають повного exact-domain виконуваного шляху. Голий `DomainIdentity` fail-closed, доки не є SENS-verified call/role/law/proof/provenance та не зв'язаний із CML-private mechanism.
 - Commit `a511e49a71ab256c9bcdc55078ecd1cd112d79cc` у `src/upstream_sid_bridge.rs` переносить exact `DomainIdentity` без втрати ширини й відхиляє `ExprKind::Sid` у current bridge. Це структурний прогрес, але не доказ production CLI або всіх backends.
 - Окремий typed producer/consumer `compiler-semantic-input/1` та `sens_current_lowering` перевіряють вузький 9-запитний D3/D4 compiler nucleus. Gated `current_exact_model` і isolated candidate не означають, що стандартний root CLI/compiler уже використовує повний поточний SENS pipeline.
-- `build.rs` вже розширено для розпізнавання бітових токенів змінної довжини 1–11, але генератор Canon усе ще має legacy SID8 output/consumer. Парсер токенів сам по собі не є міграцією semantic authority.
+- `build.rs` вже розширено для розпізнавання бітових токенів змінної довжини 1–11, але генератор Canon усе ще має legacy output/consumer. Парсер токенів сам по собі не є міграцією semantic authority.
 - Поточний typed producer/consumer contract — `compiler-semantic-input/1`; не називати PR #665 реалізацією `/2`.
 - `compatibility.lisp` лишається `contract=(2 0)`, `observed-upstream-contract=(12 0)`, `status=upgrade-required`.
 
@@ -48,7 +48,7 @@
 - Жоден CI audit із назвою diagnostic/non-release не є доказом release build.
 - Не підміняти відсутній локальний Cargo run заявою про локальну перевірку; використовувати exact-head GitHub Actions.
 
-**Критерій готовності:** CML root production pipeline приймає SENS-owned exact-domain identities, law/proof/authority та provenance; немає активних SID8 compatibility projections у Contract 12 execution path; кожен заявлений backend має позитивні й негативні свідчення; exact-head CI зелений.
+**Критерій готовності:** CML root production pipeline приймає SENS-owned exact-domain identities, law/proof/authority та provenance; немає активних compatibility projections у Contract 12 execution path; кожен заявлений backend має позитивні й негативні свідчення; exact-head CI зелений.
 
 ## Актуальний checkpoint перевірки · 2026-12-07
 

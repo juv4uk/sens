@@ -2,41 +2,41 @@
 
 Цей документ описує поточну модель ідентичності Contract 11.
 
-Історичні flat SENS8 / SID8 / Function8 описи лишаються корисними як
+Історичні flat SENS8/Function8 описи лишаються корисними як
 provenance та compatibility-докази, але не є поточною семантичною владою.
 
 ## Канонічна семантична identity
 
 Канонічний семантичний об'єкт SENS:
 
-```text
+`text
 точний двійковий об'єкт
 + точний домен
-+ доведений / ратифікований закон
-```
++ доведений/ратифікований закон
+`
 
 Біти самі по собі не несуть значення. Ширина сама по собі не дає residency,
 callability або semantic membership.
 
 Однакові packed payload у різних доменах — різні identity.
 
-```text
+`text
 D3 001 != D4 0001 != D5 00001 != D6 000001
-```
+`
 
 Zero-padding, truncation, low-bit extraction чи integer equality не можуть
 створити або відновити domain identity.
 
 ## Поточні Core-домени
 
-```text
-D1  точні однобітні predicate answers
-D2  точна двобітна структура
-D3  точна трибітна foundation
-D4  точна чотирибітна bootstrap
-D5  точний п'ятибітний typed domain
-D6  точний шестибітний typed domain
-```
+`text
+D1 точні однобітні predicate answers
+D2 точна двобітна структура
+D3 точна трибітна foundation
+D4 точна чотирибітна bootstrap
+D5 точний п'ятибітний typed domain
+D6 точний шестибітний typed domain
+`
 
 Для D5/D6 існування носія, residency, derivability, callability та runtime
 implementation — різні факти. Вільна координата не має значення, доки її не
@@ -46,36 +46,36 @@ D7 sound/text — окремий напрям і не є callable лише че�
 
 ## D1 — PredicateBit
 
-```text
+`text
 0 = NO
 1 = YES
-```
+`
 
 PredicateBit — не Number, не host Bool, не T/NIL і не structural empty.
 
 ## D2 — структура
 
-```text
-00  separator
-01  close
-10  open
-11  dot
-```
+`text
+00 separator
+01 close
+10 open
+11 dot
+`
 
 Це об'єкти структурного домену, не function identities.
 
 ## D3 — foundation
 
-```text
-000  structural empty ()
-001  QUOTE
-010  ATOM
-011  CDR
-100  CAR
-101  EQ
-110  COND
-111  CONS
-```
+`text
+000 structural empty ()
+001 QUOTE
+010 ATOM
+011 CDR
+100 CAR
+101 EQ
+110 COND
+111 CONS
+`
 
 Назви ролей — лише документаційні проєкції. Канонічна identity — exact D3
 coordinate під D3 law.
@@ -92,9 +92,9 @@ LAMBDA і DEFINE — поточні D4 bootstrap identity. Нерозміщен�
 
 Канонічне двійкове джерело зберігає точну ширину слова до semantic routing.
 
-```text
+`text
 10 001 01
-```
+`
 
 це D2 open, одне exact W3 слово і D2 close. Source-domain bridge може підняти
 допущені W3/W4/W5/W6 слова прямо у відповідні Core domains.
@@ -111,11 +111,11 @@ Reader не має права відновлювати домен через zer
 
 Людські та symbolic spellings — опціональні проєкції.
 
-```text
+`text
 surface/UI input
-      ↓ mechanical registry projection
+ ↓ mechanical registry projection
 exact domain identity
-```
+`
 
 де domain mapping уже допущений.
 
@@ -125,11 +125,11 @@ eight-bit compatibility identity. Цей шлях має бути позначе
 
 Заборонені моделі:
 
-```text
+`text
 name -> meaning
 legacy byte -> guessed domain
 width -> semantic role
-```
+`
 
 ## Одне активне ядро мови
 
@@ -151,7 +151,7 @@ Backend отримує вже вибраний domain-qualified semantic object 
 позначену compatibility projection. Opcodes, host enums, packed bytes та native
 types не створюють SENS meaning.
 
-## Compiler / IR rule
+## Compiler/IR rule
 
 Канонічні compiler та IR identities зберігають exact domain і exact bits.
 
@@ -160,16 +160,16 @@ compatibility/backend projection. Reverse byte-to-domain inference заборо�
 
 ## Structural empty — не нуль іншого домену
 
-```text
+`text
 D3 000 structural empty
 != D1 0 PredicateBit NO
 != Number 0
 != historical exact8 00000000
-```
+`
 
 Однаковий packed numeric zero не зливає домени.
 
-## Historical Sens8 / Sid8 / Function8
+## Historical Sens8/Sid8/Function8
 
 Історична exact-eight-bit machinery може лишатися тільки в обмежених ролях:
 
@@ -208,18 +208,18 @@ identity; її визначають exact source words і domain law.
 [єдиному semantic-coverage-ledger](archaeology/semantic-coverage-ledger-2026-10-14.tsv):
 
 - **COVERED** — названий SENS-owned виконуваний наступник перевіряє
-  **те саме твердження**; зафіксовані точний домен, фізичний корпус,
-  позитивний/негативний свідки, Git SHA, SHA-256 входу/виконавця,
-  результат і відтворювана команда з дійсним нативним запуском.
-  Загальний зелений smoke, компіляція, in-process Rust test, наявність
-  фікстури чи збіг тематики **не** є автоматично COVERED.
+ **те саме твердження**; зафіксовані точний домен, фізичний корпус,
+ позитивний/негативний свідки, Git SHA, SHA-256 входу/виконавця,
+ результат і відтворювана команда з дійсним нативним запуском.
+ Загальний зелений smoke, компіляція, in-process Rust test, наявність
+ фікстури чи збіг тематики **не** є автоматично COVERED.
 - **EXCLUDED(reason)** — **лише** твердження, яке суперечить чинному
-  ратифікованому закону або явно визнане історичним, з конкретною
-  причиною та provenance. Таке виключення не поглинає живу частину
-  змішаного тесту: її треба окремо зберегти як PENDING/COVERED.
+ ратифікованому закону або явно визнане історичним, з конкретною
+ причиною та provenance. Таке виключення не поглинає живу частину
+ змішаного тесту: її треба окремо зберегти як PENDING/COVERED.
 - **PENDING** — відсутній або ще не доведений ідентичний SENS-наступник.
-  Такий рядок є адресною роботою найвищого пріоритету для відновлення
-  семантичного захисту, **не** адміністративним HOLD усього рою.
+ Такий рядок є адресною роботою найвищого пріоритету для відновлення
+ семантичного захисту, **не** адміністративним HOLD усього рою.
 
 Нові вилучення семантичних перевірок дозволені **лише після COVERED або
 мотивованого EXCLUDED**, але вже вилучені тести не відновлюються в Rust

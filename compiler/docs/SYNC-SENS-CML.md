@@ -24,7 +24,7 @@
 - **Observed-current:** `upstream-revisions.lisp` фіксує `observed-current-sha=229ebbe06e8ea04b2d2bca485eda1b680c331f1b` — поточний `juv4uk/sens:main` після merge PR #6514 і #6515. Це drift/intake reference, не зміна build pin і не доказ підтримки.
 - **SENS exact-domain export:** `sens-exact-domain-export-v1.tsv`, blob `105940ed128f7e29ff270dea972fff8fdf295673`, містить 1 022 рядки даних і 14 колонок. Це каталог domain/bits/width/surfaces/authority metadata/provenance, але не повний compiler-role/law/proof admission і не CML mechanism permission.
 - **Cargo graph:** lockfile містить `sens 0.42.3`; resolution пакета не доводить компіляцію CML root compiler.
-- **Compatibility claim:** `compatibility.lisp` = `contract=(2 0)`, `observed-upstream-contract=(12 0)`, `status=upgrade-required`. Заборонено повертати 11.8 або додавати alias/crosswalk для старого SID8 заради зеленого CI.
+- **Compatibility claim:** `compatibility.lisp` = `contract=(2 0)`, `observed-upstream-contract=(12 0)`, `status=upgrade-required`. Заборонено повертати 11.8 або додавати alias/crosswalk для старого заради зеленого CI.
 
 ### CI: фактичні результати на перевірених SHA
 
@@ -67,11 +67,11 @@
 
 ## Історичні checkpoint-записи (зберігаються як provenance; їхні старі статуси не є поточними)
 
-Перевірено 2026-12-07. Цей checkpoint описує фактичний split build pin / observed-current і незавершений root port.
+Перевірено 2026-12-07. Цей checkpoint описує фактичний split build pin/observed-current і незавершений root port.
 
 ## Джерела влади та pins
 
-- Перевірений SENS Contract 12.0 snapshot / `observed-current`: `a1438816cd3fa4490e592a69dcc2b9084f68d960` (окремо від build pin).
+- Перевірений SENS Contract 12.0 snapshot/`observed-current`: `a1438816cd3fa4490e592a69dcc2b9084f68d960` (окремо від build pin).
 - Канонічний `contracts/language-contract-12.lisp`: blob `c0732b6403dfaf653415d3b13de94ad35a11202c`.
 - CML `external/sens`, `build-source`, `supported-pin`: `a1438816cd3fa4490e592a69dcc2b9084f68d960` (SENS **Contract 12.0**). Проміжну позицію на 11.8 `d0787a40` знято 2026-12-07.
 - `observed-current`: окремий канал (джерело — `upstream-revisions.lisp:32`).
@@ -88,13 +88,13 @@
 - `Cargo.lock` узгоджено з SENS 11.8 manifest: `sens 0.41.0` + `serde`/`serde_derive`; початковий lockfile фіксував `sens 0.42.3` і ламав clean Cargo graph.
 - Видалено небезпечний `sens_legacy_identity` slot crosswalk, універсальний D8 helper `contract12.rs` і міграційний script, що міг повторно застосувати неперевірений rewrite. `src/sens_compat.rs` наразі присутній як тимчасовий pass-through для збірного SENS 11.8 pin: `Sid8`/`Sens8` — alias до `sens::Sens8`, макроси делегують без зміни точних 8 біт до `sens::sens!`. Це не domain mapping, не Contract-12 `DomainIdentity` і не дозвіл на використання цього shim у новому Contract-12 reader/backend.
 - Відкотили тільки механічні substitutions `crate::sens_compat::*` із 19 root Rust-файлів назад до справжнього `sens::Sid8` API відповідного тимчасового build pin; це не проголошує Contract 12 сумісним.
-- `build.rs` tokenizer тепер зберігає quoted strings; окремий валідатор приймає двійкові слова довжини 1–11. Проте Canon generator і root AST/IR pipeline ще мають SID8 consumer/output.
+- `build.rs` tokenizer тепер зберігає quoted strings; окремий валідатор приймає двійкові слова довжини 1–11. Проте Canon generator і root AST/IR pipeline ще мають consumer/output.
 - `docs/CURRENT.md`, task ledger та цей документ узгоджуються з поточним станом.
 
 ## Підтверджені блокери
 
-1. **Root API:** AST/IR/lowering/compiler/backend досі зберігають legacy SID8 маршрут на build pin 11.8. Contract 12 потребує прямого `DomainIdentity`, окремої callable role, proof/law/authority provenance і explicit mechanism status.
-2. **Build generator:** зміна валідатора ширини 1–11 — лише підготовка. `build.rs` усе ще має legacy semantic registry parsing/output і генерує SID8; він не читає SENS 12 D1–D11 як authoritative exact-domain compiler intake.
+1. **Root API:** AST/IR/lowering/compiler/backend досі зберігають legacy маршрут на build pin 11.8. Contract 12 потребує прямого `DomainIdentity`, окремої callable role, proof/law/authority provenance і explicit mechanism status.
+2. **Build generator:** зміна валідатора ширини 1–11 — лише підготовка. `build.rs` усе ще має legacy semantic registry parsing/output і генерує; він не читає SENS 12 D1–D11 як authoritative exact-domain compiler intake.
 3. **Залишкова прогалина — `defmacro`:** SENS прямо фіксує, що історичний `DEFMACRO` не має підтвердженої координати в чинній драбині; не синтезувати її з D5/D4 чи назв проєкцій. Тримати операцію fail-closed або прибрати її лише з явним рішенням власника. `def` окремо має live witness `D4:0011`. Три exact-Q операції (`equalp?`, `not-greaterp?`, `not-lessp?`) мають власний запис у `contracts/exact-q-binary-contract.lisp`, але його восьмибітні поля — окремі історичні identity values, а не DomainIdentity Contract 12; не переінтерпретовувати їх як доменні координати без SENS-owned точного правила. Деталі й виміряна таблиця — нижче.
 4. **Schema:** чинна typed compiler boundary — `compiler-semantic-input/1`; PR #665 під назвою `/2` фактично лишив `/1`, не приймати його як schema v2.
 5. **CI:** lock/toolchain issues адресовані; workflow окремо встановлює CML Rust 1.88, SENS Rust 1.99 та Zig 0.16. Exact-head C2 `47734137805` стартував на code SHA `a0bfcea5`; D1 replay `47734023184` та diagnostic audit `47734023277` — на `12830c17`. На час останнього опитування C2 і D1 лишалися `in_progress`; audit не є release build. Жоден із цих запусків поки не дає підстав заявити Contract-12 support.
@@ -112,7 +112,7 @@
 - Під’єднані робочі станції offline; локальний Cargo не запущений. Custom Agents у Notion недоступні через entitlement, тому субагенти фактично не запускалися.
 - Жоден diagnostic-only compile audit не вважається release build.
 
-**Критерій завершення:** root CML pipeline приймає exact SENS identities + law/proof/provenance, усі активні Contract-12 execution paths не використовують SID8 compatibility projections, кожен backend має докази й зелені перевірки, а compatibility claim відповідає доведеному перетину.
+**Критерій завершення:** root CML pipeline приймає exact SENS identities + law/proof/provenance, усі активні Contract-12 execution paths не використовують compatibility projections, кожен backend має докази й зелені перевірки, а compatibility claim відповідає доведеному перетину.
 ## Виміряно: джерела координат для 24 операцій (2026-12-07)
 
 Уточнення до розділу про блокери. Спочатку здавалося, що п'ять операцій CML не
@@ -128,21 +128,21 @@
 
 `exact-q-binary-contract.lisp` існує і на 12.0 (`2986ad67`), і на `main`:
 
-    identity 00011010  strictly-increasing   (<)
-    identity 00011011  strictly-decreasing   (>)
-    identity 00011100  numeric-equality      (=)
-    identity 00011101  nondecreasing         (<=)
-    identity 00011110  nonincreasing         (>=)
+ identity 00011010 strictly-increasing (<)
+ identity 00011011 strictly-decreasing (>)
+ identity 00011100 numeric-equality (=)
+ identity 00011101 nondecreasing (<=)
+ identity 00011110 nonincreasing (>=)
 
 `def` підтверджено власницьким свідком:
 
-    (identity . "D4:0011") (укр . визначити) (en-name . def)
-    (witnesses (witness (kernel . sens) (status . live)))
+ (identity. "D4:0011") (укр. визначити) (en-name. def)
+ (witnesses (witness (kernel. sens) (status. live)))
 
 `defmacro` — єдина прогалина, і вона вирішена в самому SENS:
 
-    ; Історичний DEFMACRO не має підтвердженої координати в чинній драбині.
-    ; Без точного доменного закону не створюємо української псевдопроєкції.
+ ; Історичний DEFMACRO не має підтвердженої координати в чинній драбині.
+ ; Без точного доменного закону не створюємо української псевдопроєкції.
 
 Тобто вигадувати координату заборонено джерелом, а не обережністю агента.
 Вибір лишається один: прибрати `defmacro` з таблиці (CML втратить обробку
@@ -217,9 +217,9 @@
 
 ### Три exact-q відношення (перевірено на 12.0)
 
-    identity 00011100  numeric-equality    (=)
-    identity 00011101  nondecreasing       (<=)
-    identity 00011110  nonincreasing       (>=)
+ identity 00011100 numeric-equality (=)
+ identity 00011101 nondecreasing (<=)
+ identity 00011110 nonincreasing (>=)
 
 Вони існують, вони живі, і `exact-q-binary-contract.lisp` є і на `2986ad67`,
 і на `main`. Їм не потрібна доменна координата — їм потрібен власний тип.
