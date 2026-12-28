@@ -1,38 +1,41 @@
-(APPEND
-  (CONS
-    (APPLY (QUOTE CONS) (QUOTE (A B)))
-    (CONS
-      (APPQ (QUOTE (A B)))
-      (CONS
-        (EVAL (QUOTE ((LAMBDA (X) (CONS X X)) (QUOTE A))) NIL)
-        (CONS
-          (EVAL (QUOTE ((LABEL ID (LAMBDA (X) X)) (QUOTE A))) NIL)
-          (CONS
-            (EVAL
-              (QUOTE (ID (QUOTE Z)))
-              (QUOTE ((ID . (LAMBDA (X) X)))))
-            (CONS
-              (EVAL
-                (QUOTE (COND ((QUOTE T) (QUOTE YES)) (T (QUOTE NO))))
-                NIL)
-              (CONS
-                (EVCON (QUOTE (((QUOTE T) (QUOTE YES)))) NIL)
-                (CONS
-                  (EVLIS (QUOTE ((QUOTE A) (QUOTE B))) NIL)
-                  (CONS
-                    (ASSOC (QUOTE X) (QUOTE ((X . VALUE))))
-                    (CONS
-                      (PAIR (QUOTE (X Y)) (QUOTE (A B)))
-                      (CONS
-                        (APPEND (QUOTE (A B)) (QUOTE (C D)))
-                        NIL))))))))))))
 (LIST
-  (BITS 010)
-  (BITS 00101)
-  (BITS 111)
-  (BITS 0)
-  (BITS 1)
-  (PLUS 010 1)
-  (EQ (BITS 010) (BITS 10))
-  (EQ (QUOTE BITS) (QUOTE BITS)))
+  (ENV-ENTRY (QUOTE Y) (QUOTE ((X . 1) (Y . 2))))
+  (ENV-ENTRY (QUOTE Z) (QUOTE ((X . 1) (Y . 2))))
+  (ENV-LOOKUP (QUOTE Y) (QUOTE ((X . 1) (Y . 2))))
+  (ENV-DEFAULT (QUOTE Y) (QUOTE ((X . 1) (Y . 2))) (QUOTE MISSING))
+  (ENV-DEFAULT (QUOTE Z) (QUOTE ((X . 1) (Y . 2))) (QUOTE MISSING))
+  (ENV-DEFAULT (QUOTE Y) (QUOTE ((Y . NIL))) (QUOTE MISSING))
+  (ENV-BIND (QUOTE X) (QUOTE 3) (QUOTE ((Y . 2))))
+  (ENV-KEYS (QUOTE ((X . 1) (Y . 2))))
+  (ENV-VALUES (QUOTE ((X . 1) (Y . 2))))
+  (LIST-MAP (QUOTE CAR) (QUOTE ((A . B) (C . D))))
+  (LIST-MAP-CAR (QUOTE ((A B) (C D))))
+  (LIST-MAP-CDR (QUOTE ((A B) (C D))))
+  (LIST-REVERSE (QUOTE (A B C)))
+  (LIST-COPY (QUOTE (A (B . C) D)))
+  (LIST-MEMBER (QUOTE B) (QUOTE (A B C)))
+  (LIST-MEMBER (QUOTE Z) (QUOTE (A B C)))
+  (LIST-APPEND (QUOTE (A B)) (QUOTE (C D)))
+  (LIST-PAIR (QUOTE (X Y)) (QUOTE (A B)))
+  (TREE-COPY (QUOTE (A (B . C) (D E))))
+  (TREE-MEMBER (QUOTE C) (QUOTE (A (B . C) (D E))))
+  (TREE-MEMBER (QUOTE Z) (QUOTE (A (B . C) (D E)))))
 
+(LIST
+  (BITS 0000)
+  (BITS 0001)
+  (BITS 0010)
+  (BITS 0011)
+  (BITS 0100)
+  (BITS 0101)
+  (BITS 0110)
+  (BITS 0111)
+  (BITS 1000)
+  (BITS 1001)
+  (BITS 1010)
+  (BITS 1011)
+  (BITS 1100)
+  (BITS 1101)
+  (BITS 1110)
+  (BITS 1111)
+)

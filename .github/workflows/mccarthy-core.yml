@@ -90,7 +90,7 @@ jobs:
         run: |
           set -euo pipefail
           bash mccarthy-core/tests/dim-6-functions/run.sh
-      - name: Перевірити точну копію DIM7 на Linux runner
+      - name: Перевірити 128 координат DIM7 на Linux runner
         shell: bash
         run: |
           set -euo pipefail
