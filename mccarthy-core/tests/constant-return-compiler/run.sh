@@ -17,7 +17,7 @@ PROGRAM="$TMP/compiler-run.lisp"
 CODE_FILE="$TMP/generated-code.bin"
 CODE_FILE_ARG="$CODE_FILE"
 if command -v cygpath >/dev/null 2>&1; then CODE_FILE_ARG="$(cygpath -w "$CODE_FILE")"; fi
-cat "$ROOT/compiler/constant-return.lisp" > "$PROGRAM"
+cat "$ROOT/dim-6.lisp" "$ROOT/compiler/constant-return.lisp" > "$PROGRAM"
 cat >> "$PROGRAM" <<'SOURCE'
 
 (COMPILE-RETURN 42)
@@ -74,7 +74,7 @@ PLUS_CODE_FILE="$TMP/generated-plus.bin"
 PLUS_CODE_FILE_ARG="$PLUS_CODE_FILE"
 : > "$PLUS_CODE_FILE"
 if command -v cygpath >/dev/null 2>&1; then PLUS_CODE_FILE_ARG="$(cygpath -w "$PLUS_CODE_FILE")"; fi
-cat "$ROOT/compiler/constant-return.lisp" "$ROOT/compiler/constant-plus.lisp" > "$PLUS_PROGRAM"
+cat "$ROOT/dim-6.lisp" "$ROOT/compiler/constant-return.lisp" "$ROOT/compiler/constant-plus.lisp" > "$PLUS_PROGRAM"
 cat >> "$PLUS_PROGRAM" <<'SOURCE'
 (DEFINE DEBUG-PLUS-PREDICATES
   (LAMBDA (EXPR)
