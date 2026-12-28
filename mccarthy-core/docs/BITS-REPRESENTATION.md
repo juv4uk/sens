@@ -112,13 +112,13 @@ KERNEL=/path/to/mccarthy-kernel.exe bash tests/windows-tcc/run.sh
 
 ### Підтвердження CI
 
-На актуальному перевіреному стані `main@8c6f7c52bcfd589bcadb8b30fbfb00a619d65f67` GitHub Actions завершив успішно обидві платформи та перевірку авторства:
+На реалізаційному стані `main@fbb46c8c5b37803c92b7d2e7b51eda34c022e7c0` GitHub Actions успішно перевірив відновлення BITS на Linux і Windows та перевірку авторства:
 
-- [Linux TCC і сумісні регресії](https://github.com/juv4uk/sens/actions/runs/52227929726) — `kernel-tcc: success`;
-- [Windows TCC і регресії](https://github.com/juv4uk/sens/actions/runs/52227929726) — `windows: success`;
-- [перевірка авторства commit](https://github.com/juv4uk/sens/actions/runs/52227929830) — `success`.
+- [Linux TCC і всі регресії](https://github.com/juv4uk/sens/actions/runs/52232294172) — `kernel-tcc: success`, 19 наборів без помилок;
+- [Windows TCC і всі регресії](https://github.com/juv4uk/sens/actions/runs/52232294172) — `windows: success`, 17 наборів без помилок;
+- [перевірка авторства commit](https://github.com/juv4uk/sens/actions/runs/52232294154) — `success`.
 
-Це підтвердження саме зазначеного commit, а не автоматична заява про локальний запуск на машині власника. Після подальших змін у цьому документі потрібно окремо перевірити CI нового commit.
+В обох платформних журналах є підтвердження: новий процес відновив усі вісім початкових bit-offset і рівно 24 payload-біти. Це підтвердження саме зазначеного реалізаційного commit, а не заява про локальний запуск або апаратну перевірку на машині власника.
 
 
 ## Відновлення зі знімка
