@@ -12,12 +12,12 @@ Workflow перевіряє два різні CPU-профілі:
 2. **Skylake Client** — QEMU-модель цільового CPU з явними family/model/stepping і без TSX:
 
    \`\`\`sh
-   qemu-x86_64 -cpu 'Skylake-Client,family=6,model=94,stepping=3,hle=off,rtm=off,xsavec=off' program
+   qemu-x86_64 -cpu 'Skylake-Client,family=6,model=94,stepping=3,hle=off,rtm=off,xsavec=off,clflushopt=on' program
    \`\`\`
 
 \`tests/seed-machine/qemu-skylake.sh\` запускає CPUID-свідка, який перевіряє виробника Intel, family/model/stepping, базовий ISA, gated-можливості з профілю i5-6400 та відсутність TSX, AVX-512F й AMX. Після цього той самий seed виконується під Skylake Client і Conroe та порівнюється з незмінними контрольними трасами.
 
-Параметр `xsavec=off` потрібен через обмеження QEMU TCG: TCG не підтримує CPUID XSAVEC. XSAVE лишається ввімкненим і перевіряється; XSAVEC не входить до переліку вимог evaluator у профілі обладнання. Отже, QEMU запускає профільно сумісний набір можливостей i5-6400, але не відтворює кожен необов'язковий CPUID-прапорець фізичного CPU.
+`xsavec=off` потрібен через підтверджене обмеження QEMU TCG у runner: запит XSAVEC спричинив попередження TCG. XSAVE лишається ввімкненим і перевіряється. `clflushopt=on` задано явно: перший CPUID-запуск моделі не віддав цей біт, хоча він є в профілі i5-6400; замість того щоб послаблювати перевірку, вмикаємо можливість явно. CPUID-свідок і далі перевіряє BMI1, AVX2, BMI2, RDSEED, ADX та CLFLUSHOPT окремо. Це профільна QEMU-конфігурація для CPU/ISA-перевірки, а не повне відтворення кожного CPUID-прапорця чи фізичної поведінки процесора.
 
 Цей QEMU-тест підтверджує CPUID/ISA-сумісність моделі та виконання програми під нею. Він **не** відтворює частоту 2.70 GHz, реальну затримку кешів, фізичну RAM або фактичну поведінку чотирьох фізичних ядер. QEMU user-mode також не моделює кеш-топологію хоста. Його результати не є бенчмарком i5-6400.
 

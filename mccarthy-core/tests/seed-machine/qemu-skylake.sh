@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 CC="${CC:-tcc}"
 QEMU="${QEMU_X86_64:-qemu-x86_64}"
-CPU_MODEL="${MCCARTHY_SKYLAKE_QEMU_CPU:-Skylake-Client,family=6,model=94,stepping=3,hle=off,rtm=off,xsavec=off}"
+CPU_MODEL="${MCCARTHY_SKYLAKE_QEMU_CPU:-Skylake-Client,family=6,model=94,stepping=3,hle=off,rtm=off,xsavec=off,clflushopt=on}"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 

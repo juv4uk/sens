@@ -64,6 +64,12 @@ jobs:
           set -euo pipefail
           CC=tcc bash mccarthy-core/tests/seed-machine/qemu-skylake.sh
 
+      - name: Smoke benchmark evaluator на hosted Linux (не baseline i5-6400)
+        shell: bash
+        run: |
+          set -euo pipefail
+          CC=tcc bash mccarthy-core/tests/seed-machine/benchmark.sh 100000 3
+
   windows:
     # Цільова ОС ядра: єдиний компілятор — TinyCC.
     runs-on: windows-latest
@@ -138,3 +144,9 @@ jobs:
           "$TCC" -v
           bash mccarthy-core/windows/build-tcc.sh "$RUNNER_TEMP/sens-core-tcc.exe"
           KERNEL="$RUNNER_TEMP/sens-core-tcc.exe" bash mccarthy-core/tests/windows-tcc/run.sh
+
+      - name: Smoke benchmark evaluator на hosted Windows (не baseline i5-6400)
+        shell: bash
+        run: |
+          set -euo pipefail
+          CC="$PWD/tinycc-src/win32/tcc.exe" bash mccarthy-core/tests/seed-machine/benchmark.sh 100000 3
