@@ -19,5 +19,5 @@
     (QUOTE CAR)
     (QUOTE ((QUOTE (A . B)))))
   (EVALQUOTE
-    (QUOTE QUOTE)
+    (QUOTE ATOM)
     (QUOTE ((QUOTE A)))))
