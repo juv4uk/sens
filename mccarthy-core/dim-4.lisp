@@ -1,11 +1,10 @@
-; SPDX-License-Identifier: SEE LICENSE IN LICENSE
-; DIM4 — щільний чотирибітний простір: 16 унікальних ідентичностей, 16/16.
-; Кожна позиція згрупована під батьківською семантичною основою DIM3.
+; DIM4 — чотирибітний простір із 16 можливих позицій; 12 призначені.
+; Чотири координати залишаються незайнятими за прямим уточненням власника.
 ; 000 EMPTY  -> APPLY / EVAL
 ; 001 QUOTE  -> LAMBDA / DEFINE
 ; 010 ATOM   -> NOT / NULL
-; 011 CDR    -> CDAR / CDDR
-; 100 CAR    -> CAAR / CADR
+; 011 CDR    -> обидві позиції не призначені
+; 100 CAR    -> обидві позиції не призначені
 ; 101 EQ     -> LOOKUP / BIND
 ; 110 COND   -> EVCON / EVLIS
 ; 111 CONS   -> LIST / APPEND
@@ -16,10 +15,10 @@
 ; DIM4 0011 DEFINE
 ; DIM4 0100 NOT
 ; DIM4 0101 NULL
-; DIM4 0110 CDAR
-; DIM4 0111 CDDR
-; DIM4 1000 CAAR
-; DIM4 1001 CADR
+; DIM4 0110 UNASSIGNED
+; DIM4 0111 UNASSIGNED
+; DIM4 1000 UNASSIGNED
+; DIM4 1001 UNASSIGNED
 ; DIM4 1010 LOOKUP
 ; DIM4 1011 BIND
 ; DIM4 1100 EVCON
@@ -143,16 +142,6 @@
           (CONS
             (CAR X)
             (APPEND (CDR X) Y)))))))
-
-; ---------------------------------------------------------------------------
-; Похідні селектори пар доповнюють гілку CDR у кодбуку DIM4.
-(DEFINE CDAR
-  (LAMBDA (X)
-    (CDR (CAR X))))
-
-(DEFINE CDDR
-  (LAMBDA (X)
-    (CDR (CDR X))))
 
 ; DIM — точне двійкове слово.
 ;
