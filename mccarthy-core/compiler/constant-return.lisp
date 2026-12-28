@@ -266,7 +266,7 @@
           (254 . (BITS 11111110))
           (255 . (BITS 11111111))
           ))
-          (LAMBDA () NIL))))))
+          (QUOTE (LAMBDA () NIL))))))
 
 (DEFINE COMPILE-RETURN
   (LABEL COMPILE-RETURN

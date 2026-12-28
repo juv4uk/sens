@@ -15,7 +15,7 @@ typedef unsigned long size_t;
 
 enum { SYS_read = 0, SYS_write = 1, SYS_open = 2, SYS_close = 3, SYS_ioctl = 16,
        SYS_getrlimit = 97, SYS_setrlimit = 160, SYS_exit_group = 231,
-       O_WRONLY = 1, O_CREAT = 0100, O_TRUNC = 01000 };
+       O_WRONLY = 1, O_CREAT = 0100, O_TRUNC = 01000, O_APPEND = 02000 };
 
 static long sys3(long n, long a, long b, long c) {
     long r;
@@ -157,6 +157,9 @@ ENTRY FILE *fopen(const char *path, const char *mode) {
         permissions = 0;
     } else if (mode[0] == 'w') {
         flags = O_WRONLY | O_CREAT | O_TRUNC;
+        permissions = 0644;
+    } else if (mode[0] == 'a') {
+        flags = O_WRONLY | O_CREAT | O_APPEND;
         permissions = 0644;
     } else {
         return 0;
