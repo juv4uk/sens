@@ -11,7 +11,9 @@
   (PAIRLIS
     (QUOTE (A B C))
     (QUOTE (X Y Z))
-    (QUOTE ((D . W))))
+    (QUOTE ((D . W)))))
+
+(LIST
   (EVALQUOTE
     (QUOTE CONS)
     (QUOTE ((QUOTE A) (QUOTE B))))
