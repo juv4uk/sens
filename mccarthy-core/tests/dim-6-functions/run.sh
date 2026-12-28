@@ -23,8 +23,8 @@ if [[ "$actual_codes" != "$expected_codes" ]]; then
 fi
 
 assigned_count="$(printf '%s\n' "$actual_codes" | wc -l | tr -d ' ')"
-if [[ "$assigned_count" -ne 2 ]]; then
-  echo "ПОМИЛКА: очікувалися два фактичні призначення DIM6, отримано $assigned_count" >&2
+if [[ "$assigned_count" -ne 5 ]]; then
+  echo "ПОМИЛКА: очікувалися п’ять фактичних призначень DIM6, отримано $assigned_count" >&2
   exit 1
 fi
 
