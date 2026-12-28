@@ -11,31 +11,34 @@
         (BITS 00000000)
         (BITS 00000000)))))
 
+; Перевірки йдуть послідовно: помилкова форма не передає відсутній
+; або нечисловий операнд до LESSP/REMAINDER/QUOTIENT.
 (DEFINE COMPILE-PLUS
   (LABEL COMPILE-PLUS
     (LAMBDA (EXPR)
       (COND
-        ((AND
-           (NOT (ATOM EXPR))
-           (EQ (CAR EXPR) (QUOTE PLUS))
-           (NUMBERP (CAR (CDR EXPR)))
-           (NUMBERP (CAR (CDR (CDR EXPR))))
-           (NOT (LESSP (CAR (CDR EXPR)) 0))
-           (LESSP (CAR (CDR EXPR)) 65536)
-           (NOT (LESSP (CAR (CDR (CDR EXPR))) 0))
-           (LESSP (CAR (CDR (CDR EXPR))) 65536)
-           (NULL (CDR (CDR (CDR EXPR)))))
-         (WRITE-BYTES
-           (CONS
-             (BITS 10111000)
-             (APPEND
-               (EMIT-32 (CAR (CDR EXPR)))
-               (CONS
-                 (BITS 00000101)
-                 (APPEND
-                   (EMIT-32 (CAR (CDR (CDR EXPR))))
-                   (CONS (BITS 11000011) NIL)))))))
-        (T NIL)))))
+        ((ATOM EXPR) NIL)
+        ((NOT (EQ (CAR EXPR) (QUOTE PLUS))) NIL)
+        ((EQ (CDR EXPR) NIL) NIL)
+        ((EQ (CDR (CDR EXPR)) NIL) NIL)
+        ((NOT (EQ (CDR (CDR (CDR EXPR))) NIL)) NIL)
+        ((NOT (NUMBERP (CAR (CDR EXPR)))) NIL)
+        ((NOT (NUMBERP (CAR (CDR (CDR EXPR))))) NIL)
+        ((LESSP (CAR (CDR EXPR)) 0) NIL)
+        ((NOT (LESSP (CAR (CDR EXPR)) 65536)) NIL)
+        ((LESSP (CAR (CDR (CDR EXPR))) 0) NIL)
+        ((NOT (LESSP (CAR (CDR (CDR EXPR))) 65536)) NIL)
+        (T
+          (WRITE-BYTES
+            (CONS
+              (BITS 10111000)
+              (APPEND
+                (EMIT-32 (CAR (CDR EXPR)))
+                (CONS
+                  (BITS 00000101)
+                  (APPEND
+                    (EMIT-32 (CAR (CDR (CDR EXPR))))
+                    (CONS (BITS 11000011) NIL)))))))))))
 
 (DEFINE COMPILE-EXPR
   (LABEL COMPILE-EXPR
