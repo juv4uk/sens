@@ -39,7 +39,7 @@ jobs:
           sudo apt-get install -y -q "tcc=$BOOTSTRAP_PACKAGE"
           TCC_BOOTSTRAP_BIN="$(command -v tcc)"
           TCC_BOOTSTRAP_BANNER="$("$TCC_BOOTSTRAP_BIN" -v 2>&1)"
-          printf '%s\\n' "$TCC_BOOTSTRAP_BANNER"
+          printf '%s\n' "$TCC_BOOTSTRAP_BANNER"
           grep -F "0.9.27" <<< "$TCC_BOOTSTRAP_BANNER"
           mkdir -p "$RUNNER_TEMP/tcc-bootstrap-linux"
           {
@@ -248,7 +248,7 @@ jobs:
           cp tinycc-src/win32/lib/kernel32.def "$RUNNER_TEMP/tcc-bootstrap/tcc/lib/kernel32.def"
           TCC_BOOTSTRAP_BIN="$RUNNER_TEMP/tcc-bootstrap/tcc/tcc.exe"
           TCC_BOOTSTRAP_BANNER="$("$TCC_BOOTSTRAP_BIN" -v 2>&1)"
-          printf '%s\\n' "$TCC_BOOTSTRAP_BANNER"
+          printf '%s\n' "$TCC_BOOTSTRAP_BANNER"
           {
             echo "format=SENS-MCCARTHY-TCC-BOOTSTRAP-v1"
             echo "bootstrap_origin=verified-upstream-archive-on-github-hosted-runner"
