@@ -37,9 +37,13 @@ while read -r function_name code; do
   fi
 done <<< "$expected_codes"
 
-duplicates="$(grep -hEc '^\\(DEFINE \\((BYTE-WORD|EMIT-32|COMPILE-RETURN|COMPILE-PLUS|COMPILE-EXPR|EMIT-ADD-IMM32)[[:space:]]+\\(BITS [01]{6}\\)\\)' \
-  "$ROOT/dim-6.lisp" "$ROOT/compiler/constant-return.lisp" "$ROOT/compiler/constant-plus.lisp" |
-  awk '{total += $1} END {print total+0}')"
+duplicates=0
+while read -r function_name code; do
+  matches="$(grep -hF "(DEFINE ($function_name (BITS " \
+    "$ROOT/dim-6.lisp" "$ROOT/compiler/constant-return.lisp" "$ROOT/compiler/constant-plus.lisp" |
+    wc -l | tr -d ' ')"
+  duplicates=$((duplicates + matches))
+done <<< "$expected_codes"
 if [[ "$duplicates" -ne 6 ]]; then
   echo "ПОМИЛКА: шість функцій DIM6 мають дубльовані або відсутні визначення" >&2
   exit 1
