@@ -65,7 +65,7 @@ jobs:
           "$TCC_BIN" -v 2>&1 | tee "$RUNNER_TEMP/tcc-version.txt"
           grep -F "0.9.28rc 2026-12-27 mob@ec246b3" "$RUNNER_TEMP/tcc-version.txt"
           echo "$RUNNER_TEMP/tcc-0.9.28rc/bin" >> "$GITHUB_PATH"
-      - name: Перевірити власний кодбук DIM4 16/16 і функції на Linux runner
+      - name: Перевірити повний кодбук DIM4 на Linux runner
         env:
           CC: tcc
           TCC: tcc
@@ -82,7 +82,7 @@ jobs:
         run: |
           set -euo pipefail
           bash mccarthy-core/tests/dim-5-functions/run.sh
-      - name: Перевірити п’ять функцій DIM6 (5/64) на Linux runner
+      - name: Перевірити функції DIM6 на Linux runner
         env:
           CC: tcc
           TCC: tcc
@@ -90,7 +90,7 @@ jobs:
         run: |
           set -euo pipefail
           bash mccarthy-core/tests/dim-6-functions/run.sh
-      - name: Перевірити 128 координат DIM7 на Linux runner
+      - name: Перевірити точну копію DIM7 на Linux runner
         shell: bash
         run: |
           set -euo pipefail
