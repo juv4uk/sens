@@ -91,8 +91,13 @@ main:
     cmp     $7, %rax
     jne     .Labi_fail
 
-    lea     cddr(%rip), %r11
+    lea     cdr(%rip), %r11
     mov     %r14, %rdi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    mov     %rax, %rdi
+    lea     cdr(%rip), %r11
     call    .Labi_call
     test    %edx, %edx
     jnz     .Labi_fail
