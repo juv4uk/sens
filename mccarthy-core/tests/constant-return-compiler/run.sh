@@ -63,6 +63,7 @@ assert_condition() {
     exit 1
   fi
   echo "УСПІХ: $expected"
+}
 assert_condition '(WRITE-BYTES (LIST 0))' CODEGEN-BYTES-TYPE
 assert_condition '(WRITE-BYTES (LIST (BITS 1)))' CODEGEN-BYTES-WIDTH
 assert_condition '(WRITE-BYTES (CONS (BITS 00000000) 0))' CODEGEN-BYTES-LIST
