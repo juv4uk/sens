@@ -127,6 +127,49 @@ jobs:
           set -euo pipefail
           CC=tcc bash mccarthy-core/tests/seed-machine/benchmark.sh 100000 3
 
+      - name: Зібрати й зафіксувати seed-свідка Linux
+        shell: bash
+        run: |
+          set -euo pipefail
+          WITNESS="$RUNNER_TEMP/mccarthy-seed-witness-linux"
+          mkdir -p "$WITNESS"
+          cp mccarthy-core/mccarthy-eval.s "$WITNESS/mccarthy-eval.S"
+          cp mccarthy-core/mccarthy-list-ops.S "$WITNESS/mccarthy-list-ops.S"
+          cp mccarthy-core/mccarthy-symbols.inc "$WITNESS/mccarthy-symbols.inc"
+          cp mccarthy-core/mccarthy-seed-symbols.inc "$WITNESS/mccarthy-seed-symbols.inc"
+          TCC_BIN="$(command -v tcc)"
+          "$TCC_BIN" -O0 -o "$WITNESS/mccarthy-seed" \
+            "$WITNESS/mccarthy-eval.S" "$WITNESS/mccarthy-list-ops.S"
+          printf '(A . B)\\n(A . A)\\n' > "$WITNESS/expected"
+          "$WITNESS/mccarthy-seed" > "$WITNESS/actual"
+          diff -u "$WITNESS/expected" "$WITNESS/actual"
+          "$TCC_BIN" -v > "$WITNESS/tcc-version.txt" 2>&1
+          {
+            echo "format=SENS-MCCARTHY-SEED-WITNESS-v1"
+            echo "role=historical-evaluator-seed-not-compiler"
+            echo "self_hosted_compiler=false"
+            echo "source_commit=$GITHUB_SHA"
+            echo "runner_os=$RUNNER_OS"
+            echo "runner_arch=$RUNNER_ARCH"
+            echo "bootstrap_status=legacy-hosted-runner-bootstrap-not-owner-pc"
+            echo "target_tcc_source_commit=ec246b34fea6d0ff5851f954194a9cfa392067ce"
+            echo "tcc_path=$TCC_BIN"
+            echo "tcc_sha256=$(sha256sum "$TCC_BIN" | awk '{print $1}')"
+            echo "seed_sha256=$(sha256sum "$WITNESS/mccarthy-seed" | awk '{print $1}')"
+            echo "source_eval_sha256=$(sha256sum mccarthy-core/mccarthy-eval.s | awk '{print $1}')"
+            echo "source_list_ops_sha256=$(sha256sum mccarthy-core/mccarthy-list-ops.S | awk '{print $1}')"
+            echo "source_symbols_sha256=$(sha256sum mccarthy-core/mccarthy-seed-symbols.inc | awk '{print $1}')"
+          } > "$WITNESS/manifest.txt"
+          echo "SEED_WITNESS_OK: Linux seed built, executed, and hashed; this is not compiler self-hosting."
+      - name: Зберегти seed-свідка Linux
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mccarthy-seed-witness-linux-${{ github.run_id }}
+          path: ${{ runner.temp }}/mccarthy-seed-witness-linux/
+          retention-days: 30
+          if-no-files-found: error
+
   windows:
     # Цільова ОС ядра: єдиний компілятор — TinyCC.
     runs-on: windows-latest
@@ -207,3 +250,45 @@ jobs:
         run: |
           set -euo pipefail
           CC="$PWD/tinycc-src/win32/tcc.exe" bash mccarthy-core/tests/seed-machine/benchmark.sh 100000 3
+
+      - name: Зібрати й зафіксувати seed-свідка Windows x64
+        shell: bash
+        run: |
+          set -euo pipefail
+          WITNESS="$RUNNER_TEMP/mccarthy-seed-witness-windows"
+          mkdir -p "$WITNESS"
+          TCC_BIN="$PWD/tinycc-src/win32/tcc.exe"
+          export TCC="$TCC_BIN"
+          bash mccarthy-core/windows/build-seed-tcc.sh "$WITNESS/mccarthy-seed.exe"
+          printf '(A . B)\\n(A . A)\\n' > "$WITNESS/expected"
+          "$WITNESS/mccarthy-seed.exe" > "$WITNESS/actual-raw"
+          tr -d '\\r' < "$WITNESS/actual-raw" > "$WITNESS/actual"
+          diff -u "$WITNESS/expected" "$WITNESS/actual"
+          "$TCC_BIN" -v > "$WITNESS/tcc-version.txt" 2>&1
+          {
+            echo "format=SENS-MCCARTHY-SEED-WITNESS-v1"
+            echo "role=historical-evaluator-seed-not-compiler"
+            echo "self_hosted_compiler=false"
+            echo "source_commit=$GITHUB_SHA"
+            echo "runner_os=$RUNNER_OS"
+            echo "runner_arch=$RUNNER_ARCH"
+            echo "bootstrap_status=legacy-hosted-runner-bootstrap-not-owner-pc"
+            echo "target_tcc_source_commit=ec246b34fea6d0ff5851f954194a9cfa392067ce"
+            echo "tcc_path=$TCC_BIN"
+            echo "tcc_sha256=$(sha256sum "$TCC_BIN" | awk '{print $1}')"
+            echo "seed_sha256=$(sha256sum "$WITNESS/mccarthy-seed.exe" | awk '{print $1}')"
+            echo "source_eval_sha256=$(sha256sum mccarthy-core/mccarthy-eval.s | awk '{print $1}')"
+            echo "source_list_ops_sha256=$(sha256sum mccarthy-core/mccarthy-list-ops.S | awk '{print $1}')"
+            echo "source_symbols_sha256=$(sha256sum mccarthy-core/mccarthy-seed-symbols.inc | awk '{print $1}')"
+            echo "source_windows_thunks_sha256=$(sha256sum mccarthy-core/windows/seed-thunks.S | awk '{print $1}')"
+            echo "source_windows_shim_sha256=$(sha256sum mccarthy-core/windows/seed-shim.c | awk '{print $1}')"
+          } > "$WITNESS/manifest.txt"
+          echo "SEED_WITNESS_OK: Windows x64 seed built, executed, and hashed; this is not compiler self-hosting."
+      - name: Зберегти seed-свідка Windows x64
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mccarthy-seed-witness-windows-${{ github.run_id }}
+          path: ${{ runner.temp }}/mccarthy-seed-witness-windows/
+          retention-days: 30
+          if-no-files-found: error
