@@ -53,6 +53,7 @@ suites=(
   eval-module
   dim-bits
   dim-domains
+  dim-5-functions
   constant-return-compiler
   historical-errata-1959
   historical-facility-extensions
