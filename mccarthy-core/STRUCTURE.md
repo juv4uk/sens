@@ -54,7 +54,7 @@
 - **Збірка:** `tests/tcc/`, `tests/windows-tcc/`, `tests/isa-baseline/`.
 - **Читач і REPL:** `tests/repl/`, `tests/repl-diagnostics/`, `tests/reader-dotted-pairs/`, `tests/dim-bits/`, `tests/dim-domains/` (повні кодові простори DIM1–DIM3).
 - **Історична Lisp-проєкція:** `tests/dim-4-projection/` перевіряє функції з `dim-4.lisp` і точне читання DIM через `BITS`.
-- **Перевірка DIM4:** `tests/dim-4-projection/` перевіряє Lisp-проєкцію, допоміжні визначення, відсутність попередньо призначеного кодбука та точність DIM/BITS; `tests/dim-5-functions/` перевіряє всі 32 п'ятибітні коди та похідні функції DIM5; `tests/dim-6-functions/` перевіряє порожній резерв DIM6; `tests/dim-7-projection/` підтверджує єдину явно дозволену копію D7. Набори виконуються на GitHub runners.
+- **Перевірка DIM4:** `tests/dim-4-projection/` перевіряє Lisp-проєкцію, допоміжні визначення, відсутність попередньо призначеного кодбука та точність DIM/BITS; `tests/dim-5-functions/` перевіряє всі 32 п'ятибітні коди та похідні функції DIM5; `tests/dim-6-functions/` перевіряє реальні визначення `BYTE-WORD`/`EMIT-32`, їхні координати та smoke-виклики; `tests/dim-7-projection/` підтверджує єдину явно дозволену копію D7. Набори виконуються на GitHub runners.
 - **Історичний обчислювач:** `tests/historical-core/`, `tests/historical-errata-1959/`, `tests/historical-facility-extensions/`, `tests/historical-reclamation/`.
 - **Функції LISP 1.5:** `tests/lisp15-library-primitives/`, `tests/lisp15-library-functions/`, `tests/appendix-b-funarg/`, `tests/appendix-b-prog/`, `tests/appendix-b-proplists/`.
 - **Можливості runtime:** `tests/array-feature/`, `tests/kernel-boundaries/`, `tests/eval-module/`.
