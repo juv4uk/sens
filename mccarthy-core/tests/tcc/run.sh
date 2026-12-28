@@ -25,7 +25,13 @@ cp "$ROOT/mccarthy-symbols.inc" "$TMP/mccarthy-symbols.inc"
 cp "$ROOT/mccarthy-seed-symbols.inc" "$TMP/mccarthy-seed-symbols.inc"
 "$CC" -O0 -o "$TMP/mccarthy-eval" "$TMP/mccarthy-eval.S" "$TMP/mccarthy-list-ops.S"
 printf '(A . B)\n(A . A)\n' > "$TMP/mccarthy-eval.expected"
-"$TMP/mccarthy-eval" > "$TMP/mccarthy-eval.actual"
+seed_status=0
+"$TMP/mccarthy-eval" > "$TMP/mccarthy-eval.actual" || seed_status=$?
+if [[ "$seed_status" -ne 0 ]]; then
+  echo "ПОМИЛКА: автономне насіння завершилося з кодом $seed_status" >&2
+  cat "$TMP/mccarthy-eval.actual" >&2
+  exit "$seed_status"
+fi
 if ! diff -u "$TMP/mccarthy-eval.expected" "$TMP/mccarthy-eval.actual"; then
   echo "ПОМИЛКА: контрольні траси eval не збігаються" >&2
   exit 1
