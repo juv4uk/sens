@@ -1394,9 +1394,9 @@ eval:
 .Lme_try_lambda:
     cmp     $LAMBDA_SYM, %rax
     jne     .Lme_try_funarg
-    /* APPLY declares its own DIM4 identity inline:
-     * (DECLARE (BITS 0010)). This is metadata, not an expression;
-     * skip the leading declaration and execute the following body form. */
+    /* Перша форма тіла може оголосити ідентичність LAMBDA:
+     * (DECLARE (BITS 0010)). Це метадані, не виконуваний вираз.
+     * Під час виклику пропускаємо її та виконуємо наступне тіло. */
     mov     %r12, %rdi
     call    caddar
     mov     %rax, %rbx

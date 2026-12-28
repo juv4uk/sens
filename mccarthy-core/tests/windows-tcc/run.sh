@@ -54,6 +54,8 @@ suites=(
   dim-bits
   dim-domains
   dim-4-projection
+  dim-5-functions
+  dim-6-functions
   dim-7-projection
   constant-return-compiler
   historical-errata-1959

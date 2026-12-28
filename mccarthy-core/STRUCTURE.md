@@ -9,10 +9,10 @@
 | `mccarthy-kernel.s` | Машинні служби: пам'ять, збирання сміття, комірки, читач, друкар, файловий режим, REPL та запуск. |
 | `mccarthy-eval-runtime.s` | Повний обчислювач Lisp, який компонують із машинними службами ядра. Експортує `eval`. |
 | `mccarthy-list-ops.S` | Єдине місце для `assoc`, `pair`, `append`, `evlis` та композицій доступу `caar`, `cadr`, `caddr`, `cadar`, `caddar`, спільних для насіння й повного ядра. |
-| `dim-4.lisp` | Lisp-проєкція DIM4; наразі єдина явна ідентичність — `APPLY` з декларацією `(BITS 0010)`, інші координати наперед не призначаються. |
-| `dim-5.lisp` | Наявний файл збережено, але DIM5 не є активним етапом до завершення DIM4. |
-| `dim-6.lisp` | Неактивний шестибітний простір; до наступних рівнів не переходять раніше завершення DIM4 та окремого дозволу. |
-| `dim-7.lisp` | Точна копія затвердженої клавіатурної таблиці D7: 128 семибітних координат без Lisp-визначень. |
+| `dim-4.lisp` | Самостійний кодбук DIM4 16/16: функції середовищ, обходу списків і дерев; допоміжні процедури обчислювача не мають координат DIM4. |
+| `dim-5.lisp` | Повний кодбук DIM5 32/32: сім функцій оточення/підстановки та 25 похідних селекторів, конструкторів списків і перевірки правильного списку. |
+| `dim-6.lisp` | Шестибітний простір із 64 позицій; `BYTE-WORD`, `EMIT-32`, `COMPILE-RETURN`, `COMPILE-PLUS`, `COMPILE-EXPR`, `EMIT-ADD-IMM32` (6/64) формують байти та компілюють вузький зріз. |
+| `dim-7.lisp` | Одноразово скопійована й перейменована таблиця DIM7: 128 унікальних семибітних координат без Lisp-функцій; runner-тест не читає зовнішніх файлів. |
 | `dim-1.lisp` | Два точні однобітні коди DIM1 через `BITS`. |
 | `dim-2.lisp` | Чотири точні двобітні коди DIM2 через `BITS`. |
 | `dim-3.lisp` | Вісім точних трьохбітних кодів DIM3 та виконувані приклади операцій ядра. |
@@ -53,8 +53,8 @@
 
 - **Збірка:** `tests/tcc/`, `tests/windows-tcc/`, `tests/isa-baseline/`.
 - **Читач і REPL:** `tests/repl/`, `tests/repl-diagnostics/`, `tests/reader-dotted-pairs/`, `tests/dim-bits/`, `tests/dim-domains/` (повні кодові простори DIM1–DIM3).
-- **Історична Lisp-проєкція:** `tests/dim-4-projection/` перевіряє функції з `dim-4.lisp` і точне читання DIM через `BITS`.
-- **Перевірка DIM4:** `tests/dim-4-projection/` перевіряє декларацію `APPLY` та виконувану поведінку проєкції; DIM5 і DIM6 наразі не запускаються до завершення DIM4; `tests/dim-7-projection/` підтверджує єдину явно дозволену копію D7. Набори виконуються на GitHub runners.
+- **Lisp-проєкція DIM4:** `tests/dim-4-projection/` перевіряє 16 власних кодів DIM4, реальні визначення функцій, їхню поведінку та точне читання DIM через `BITS`.
+- **Драбина DIM4+:** `tests/dim-4-projection/` перевіряє 16 власних чотирибітних функцій DIM4; `tests/dim-5-functions/` перевіряє 32 п'ятибітні функції DIM5; `tests/dim-6-functions/` перевіряє шість DIM6-кодів і єдині визначення; `tests/constant-return-compiler/` перевіряє виконання компіляційних функцій та відтворюваність байтів; `tests/dim-7-projection/` перевіряє 128 координат DIM7 лише за вмістом її файла. Набори виконуються на GitHub runners.
 - **Історичний обчислювач:** `tests/historical-core/`, `tests/historical-errata-1959/`, `tests/historical-facility-extensions/`, `tests/historical-reclamation/`.
 - **Функції LISP 1.5:** `tests/lisp15-library-primitives/`, `tests/lisp15-library-functions/`, `tests/appendix-b-funarg/`, `tests/appendix-b-prog/`, `tests/appendix-b-proplists/`.
 - **Можливості runtime:** `tests/array-feature/`, `tests/kernel-boundaries/`, `tests/eval-module/`.
