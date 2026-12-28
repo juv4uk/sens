@@ -86,6 +86,7 @@ SYSV FILE *K(fopen)(const char *path, const char *mode) {
 }
 
 SYSV size_t K(fread)(void *b, size_t size, size_t n, FILE *f) { return fread(b, size, n, f); }
+SYSV size_t K(fwrite)(const void *b, size_t size, size_t n, FILE *f) { return fwrite(b, size, n, f); }
 SYSV int K(fclose)(FILE *f) { return fclose(f); }
 SYSV int K(fflush)(FILE *f) { return fflush(f); }
 /* З консолі читаємо широкими символами: інакше набрана кирилиця прийшла б у

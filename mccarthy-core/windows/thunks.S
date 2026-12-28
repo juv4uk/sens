@@ -85,6 +85,22 @@ k_fread:
     leave
     ret
 
+    .globl k_fwrite
+k_fwrite:
+    push    %rbp
+    mov     %rsp, %rbp
+    and     $-16, %rsp
+    sub     $48, %rsp
+    mov     %r8,  32(%rsp)
+    mov     %r9,  40(%rsp)
+    mov     %rcx, %r9
+    mov     %rdx, %r8
+    mov     %rsi, %rdx
+    mov     %rdi, %rcx
+    call    w_fwrite
+    leave
+    ret
+
     .globl k_fclose
 k_fclose:
     push    %rbp

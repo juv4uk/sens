@@ -236,7 +236,8 @@ cat > "$TMP/text-output.expected" <<'EXPECTED'
 EXPECTED
 status=0
 (cd "$ROOT" && "$kernel" "$TMP/text-output-source.lisp" > "$TMP/text-output.actual" 2> "$TMP/text-output.stderr") || status=$?
-if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/text-output.expected" "$TMP/text-output.actual"; then
+tr -d '\r' < "$TMP/text-output.actual" > "$TMP/text-output.normalized"
+if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/text-output.expected" "$TMP/text-output.normalized"; then
   echo "ПОМИЛКА: текстовий файл змінив ширину або початкові нулі BITS" >&2
   cat "$TMP/text-output.actual" "$TMP/text-output.stderr" >&2
   exit 1
@@ -251,6 +252,12 @@ cat > "$TMP/binary-export-source.lisp" <<'SOURCE'
 (BITS 0)
 (BITS 010)
 SOURCE
+bits_export_path="$TMP/binary-export.actual.bin"
+bits_export_bad_path="$TMP/no-such-directory/bits.bin"
+if command -v cygpath >/dev/null 2>&1; then
+  bits_export_path="$(cygpath -w "$bits_export_path")"
+  bits_export_bad_path="$(cygpath -w "$bits_export_bad_path")"
+fi
 printf 'MBITSv1\0' > "$TMP/binary-export.expected.bin"
 # Header: four unique words and ten exact payload bits, both u64 little-endian.
 printf '\004\000\000\000\000\000\000\000' >> "$TMP/binary-export.expected.bin"
@@ -263,8 +270,9 @@ printf '\005\000\000\000\000\000\000\000' >> "$TMP/binary-export.expected.bin"
 # Concatenated payload 0101000101 -> 0x51 0x40; only 10 bits are valid.
 printf '\121\100' >> "$TMP/binary-export.expected.bin"
 status=0
-(cd "$ROOT" && MCCARTHY_BITS_FILE="$TMP/binary-export.actual.bin" "$kernel" "$TMP/binary-export-source.lisp" > "$TMP/binary-export.actual" 2> "$TMP/binary-export.stderr") || status=$?
-if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/text-output.expected" "$TMP/binary-export.actual"; then
+(cd "$ROOT" && MCCARTHY_BITS_FILE="$bits_export_path" "$kernel" "$TMP/binary-export-source.lisp" > "$TMP/binary-export.actual" 2> "$TMP/binary-export.stderr") || status=$?
+tr -d '\r' < "$TMP/binary-export.actual" > "$TMP/binary-export.normalized"
+if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/text-output.expected" "$TMP/binary-export.normalized"; then
   echo "ПОМИЛКА: текстова проєкція змінилася під час бінарного експорту" >&2
   cat "$TMP/binary-export.actual" "$TMP/binary-export.stderr" >&2
   exit 1
@@ -307,8 +315,13 @@ for _ in 1 2 3 4 5 6 7 8; do
 done
 printf '\051\313\270' >> "$TMP/all-offsets.expected.bin"
 status=0
-(cd "$ROOT" && MCCARTHY_BITS_FILE="$TMP/all-offsets.actual.bin" "$kernel" "$TMP/all-offsets.lisp" > "$TMP/all-offsets.actual" 2> "$TMP/all-offsets.stderr") || status=$?
-if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/all-offsets.expected" "$TMP/all-offsets.actual"; then
+all_offsets_path="$TMP/all-offsets.actual.bin"
+if command -v cygpath >/dev/null 2>&1; then
+  all_offsets_path="$(cygpath -w "$all_offsets_path")"
+fi
+(cd "$ROOT" && MCCARTHY_BITS_FILE="$all_offsets_path" "$kernel" "$TMP/all-offsets.lisp" > "$TMP/all-offsets.actual" 2> "$TMP/all-offsets.stderr") || status=$?
+tr -d '\r' < "$TMP/all-offsets.actual" > "$TMP/all-offsets.normalized"
+if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/all-offsets.expected" "$TMP/all-offsets.normalized"; then
   echo "ПОМИЛКА: BITS змінився на одному з восьми початкових bit-offset" >&2
   cat "$TMP/all-offsets.actual" "$TMP/all-offsets.stderr" >&2
   exit 1
@@ -325,8 +338,9 @@ if [[ "$storage_stats_enabled" == "1" ]] && ! grep -Fxq 'BITS-STATS words=8 payl
 fi
 
 # An inaccessible path must fail closed, not silently skip the binary export.
+printf '(BITS 0)\n' > "$TMP/export-open.lisp"
 status=0
-(cd "$ROOT" && MCCARTHY_BITS_FILE="$TMP/no-such-directory/bits.bin" "$kernel" "$TMP/one-bit.lisp" > "$TMP/export-open.stdout" 2> "$TMP/export-open.stderr") || status=$?
+(cd "$ROOT" && MCCARTHY_BITS_FILE="$bits_export_bad_path" "$kernel" "$TMP/export-open.lisp" > "$TMP/export-open.stdout" 2> "$TMP/export-open.stderr") || status=$?
 if [[ "$status" -ne 3 ]] || ! grep -Fxq 'CONDITION kind=BITS-FILE-OPEN' "$TMP/export-open.stderr"; then
   echo "ПОМИЛКА: помилку відкриття бінарного файла не виявлено" >&2
   cat "$TMP/export-open.stdout" "$TMP/export-open.stderr" >&2

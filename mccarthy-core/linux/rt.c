@@ -14,7 +14,8 @@ typedef unsigned long size_t;
 #define ENTRY __attribute__((force_align_arg_pointer))
 
 enum { SYS_read = 0, SYS_write = 1, SYS_open = 2, SYS_close = 3, SYS_ioctl = 16,
-       SYS_getrlimit = 97, SYS_setrlimit = 160, SYS_exit_group = 231 };
+       SYS_getrlimit = 97, SYS_setrlimit = 160, SYS_exit_group = 231,
+       O_WRONLY = 1, O_CREAT = 0100, O_TRUNC = 01000 };
 
 static long sys3(long n, long a, long b, long c) {
     long r;
@@ -150,10 +151,19 @@ __attribute__((used)) static long rt_snprintf(long *reg, long *stack) {
 }
 
 ENTRY FILE *fopen(const char *path, const char *mode) {
-    if (mode[0] != 'r') return 0;               /* ядро тільки читає */
+    long flags, permissions;
+    if (mode[0] == 'r') {
+        flags = 0;                             /* O_RDONLY */
+        permissions = 0;
+    } else if (mode[0] == 'w') {
+        flags = O_WRONLY | O_CREAT | O_TRUNC;
+        permissions = 0644;
+    } else {
+        return 0;
+    }
     for (int i = 0; i < 8; i++) {
         if (files[i].used) continue;
-        long fd = sys3(SYS_open, (long)path, 0, 0);
+        long fd = sys3(SYS_open, (long)path, flags, permissions);
         if (fd < 0) return 0;
         files[i] = (FILE){ .fd = (int)fd, .used = 1 };
         return &files[i];
@@ -176,6 +186,22 @@ ENTRY size_t fread(void *to, size_t size, size_t n, FILE *f) {
         d[got++] = f->buf[f->pos++];
     }
     return size ? got / size : 0;
+}
+
+/* Binary file output for the exact BITS arena snapshot. The return value
+ * follows fwrite: number of complete elements written, not byte count. */
+ENTRY size_t fwrite(const void *from, size_t size, size_t n, FILE *f) {
+    const char *s = from;
+    size_t want, done = 0;
+    if (!f || !f->used || !size || n > (~(size_t)0) / size) return 0;
+    want = size * n;
+    while (done < want) {
+        long r = sys3(SYS_write, f->fd, (long)(s + done), (long)(want - done));
+        if (r == -4) continue;                 /* EINTR */
+        if (r <= 0) break;
+        done += (size_t)r;
+    }
+    return done / size;
 }
 
 ENTRY char *fgets(char *to, int n, FILE *f) {
