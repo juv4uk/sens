@@ -106,13 +106,13 @@ KERNEL=/path/to/mccarthy-kernel.exe bash tests/windows-tcc/run.sh
 
 ### Підтвердження CI
 
-На реалізаційному стані `main@49f7af4a35749a2355b3c6eabce0542e7bc3d305` GitHub Actions завершив успішно обидві платформи:
+На актуальному перевіреному стані `main@8c6f7c52bcfd589bcadb8b30fbfb00a619d65f67` GitHub Actions завершив успішно обидві платформи та перевірку авторства:
 
-- [Linux TCC і сумісні регресії](https://github.com/juv4uk/sens/actions/runs/52226967866) — `kernel-tcc: success`;
-- [Windows TCC і регресії](https://github.com/juv4uk/sens/actions/runs/52226967866) — `windows: success`;
-- [перевірка авторства commit](https://github.com/juv4uk/sens/actions/runs/52226967838) — `success`.
+- [Linux TCC і сумісні регресії](https://github.com/juv4uk/sens/actions/runs/52227929726) — `kernel-tcc: success`;
+- [Windows TCC і регресії](https://github.com/juv4uk/sens/actions/runs/52227929726) — `windows: success`;
+- [перевірка авторства commit](https://github.com/juv4uk/sens/actions/runs/52227929830) — `success`.
 
-Це підтвердження саме зазначеного commit, а не автоматична заява про локальний запуск на машині власника. Після змін у цьому документі потрібно окремо перевірити CI нового commit.
+Це підтвердження саме зазначеного commit, а не автоматична заява про локальний запуск на машині власника. Після подальших змін у цьому документі потрібно окремо перевірити CI нового commit.
 
 ## Що ще не доведено
 
