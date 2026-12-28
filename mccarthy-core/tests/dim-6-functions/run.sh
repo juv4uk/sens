@@ -10,6 +10,9 @@ trap 'rm -rf -- "$TMP"' EXIT
 expected_codes="$(cat <<'EXPECTED'
 BYTE-WORD 000000
 EMIT-32 000001
+COMPILE-RETURN 000010
+COMPILE-PLUS 000011
+COMPILE-EXPR 000100
 EXPECTED
 )"
 actual_codes="$(sed -nE 's/^; DIM6: ([01]{6}) ([A-Z0-9-]+)$/\2 \1/p' "$ROOT/dim-6.lisp")"
@@ -25,7 +28,7 @@ if [[ "$assigned_count" -ne 2 ]]; then
   exit 1
 fi
 
-for function_name in BYTE-WORD EMIT-32; do
+for function_name in BYTE-WORD EMIT-32 COMPILE-RETURN COMPILE-PLUS COMPILE-EXPR; do
   definitions="$(grep -Ec "^\\(DEFINE $function_name([[:space:]]|$)" "$ROOT/dim-6.lisp" || true)"
   if [[ "$definitions" -ne 1 ]]; then
     echo "ПОМИЛКА: $function_name має $definitions визначень у DIM6 замість одного" >&2
@@ -33,11 +36,11 @@ for function_name in BYTE-WORD EMIT-32; do
   fi
 done
 
-duplicates="$(grep -hEc '^\(DEFINE (BYTE-WORD|EMIT-32)([[:space:]]|$)' \
+duplicates="$(grep -hEc '^\(DEFINE (BYTE-WORD|EMIT-32|COMPILE-RETURN|COMPILE-PLUS|COMPILE-EXPR)([[:space:]]|$)' \
   "$ROOT/dim-6.lisp" "$ROOT/compiler/constant-return.lisp" "$ROOT/compiler/constant-plus.lisp" |
   awk '{total += $1} END {print total+0}')"
-if [[ "$duplicates" -ne 2 ]]; then
-  echo "ПОМИЛКА: визначення BYTE-WORD/EMIT-32 дублюються поза DIM6" >&2
+if [[ "$duplicates" -ne 5 ]]; then
+  echo "ПОМИЛКА: п'ять функцій DIM6 мають дубльовані або відсутні визначення" >&2
   exit 1
 fi
 
@@ -64,4 +67,4 @@ if [[ "$status" -ne 0 ]] || ! cmp -s "$TEST_DIR/smoke.expected" "$TMP/actual"; t
   exit 1
 fi
 
-echo "УСПІХ: DIM6 — 2/64 реальні функції формування байтів пройшли smoke-тест"
+echo "УСПІХ: DIM6 — 5/64 функцій байтів і компіляції пройшли перевірку"
