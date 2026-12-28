@@ -9,6 +9,12 @@
     .globl pair
     .globl append
     .globl evlis
+    .globl caar
+    .globl cadr
+    .globl caddr
+    .globl cddr
+    .globl cadar
+    .globl caddar
 
 assoc:                          /* assoc(rdi=sym, rsi=alist) -> rax */
 #ifdef MCCARTHY_TEST_STACK_ALIGNMENT
@@ -213,6 +219,138 @@ evlis:                          /* evlis(rdi=m, rsi=a) -> rax */
     pop     %r13
     pop     %r12
     ret
+
+
+/* Композиції car/cdr — спільний чистий шар доступу до cons-комірок.
+ * car/cdr лишаються у власних runtime: їхня перевірка тегів різна.
+ * Ці функції однакові для обох layout: car@0, cdr@8, NIL=1.
+ */
+cadr:                           /* car(cdr(rdi)) */
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .Llist_stack_alignment_failure
+#endif
+    sub     $8, %rsp
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .Llist_stack_alignment_failure
+#endif
+    call    cdr
+    mov     %rax, %rdi
+    add     $8, %rsp
+    jmp     car
+
+caddr:                          /* car(cdr(cdr(rdi))) */
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .Llist_stack_alignment_failure
+#endif
+    sub     $8, %rsp
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .Llist_stack_alignment_failure
+#endif
+    call    cdr
+    mov     %rax, %rdi
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .Llist_stack_alignment_failure
+#endif
+    call    cdr
+    mov     %rax, %rdi
+    add     $8, %rsp
+    jmp     car
+
+cddr:                           /* cdr(cdr(rdi)) */
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .Llist_stack_alignment_failure
+#endif
+    sub     $8, %rsp
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .Llist_stack_alignment_failure
+#endif
+    call    cdr
+    mov     %rax, %rdi
+    add     $8, %rsp
+    jmp     cdr
+
+caar:                           /* car(car(rdi)) */
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .Llist_stack_alignment_failure
+#endif
+    sub     $8, %rsp
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .Llist_stack_alignment_failure
+#endif
+    call    car
+    mov     %rax, %rdi
+    add     $8, %rsp
+    jmp     car
+
+cadar:                          /* car(cdr(car(rdi))) */
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .Llist_stack_alignment_failure
+#endif
+    sub     $8, %rsp
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .Llist_stack_alignment_failure
+#endif
+    call    car
+    mov     %rax, %rdi
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .Llist_stack_alignment_failure
+#endif
+    call    cdr
+    mov     %rax, %rdi
+    add     $8, %rsp
+    jmp     car
+
+caddar:                         /* car(cdr(cdr(car(rdi)))) */
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .Llist_stack_alignment_failure
+#endif
+    sub     $8, %rsp
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .Llist_stack_alignment_failure
+#endif
+    call    car
+    mov     %rax, %rdi
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .Llist_stack_alignment_failure
+#endif
+    call    cdr
+    mov     %rax, %rdi
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .Llist_stack_alignment_failure
+#endif
+    call    cdr
+    mov     %rax, %rdi
+    add     $8, %rsp
+    jmp     car
+
 
 #ifdef MCCARTHY_TEST_STACK_ALIGNMENT
 .Llist_stack_alignment_failure:

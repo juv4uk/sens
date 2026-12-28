@@ -48,6 +48,90 @@ main:
     cmp     $1, %rax
     jne     .Labi_fail
 
+    /* Побудувати список A B C для незалежних перевірок композицій car/cdr. */
+    lea     cons(%rip), %r11
+    mov     $7, %edi
+    mov     $1, %esi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    test    $15, %rax
+    jnz     .Labi_fail
+    mov     %rax, %r12
+
+    lea     cons(%rip), %r11
+    mov     $5, %edi
+    mov     %r12, %rsi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    mov     %rax, %r13
+
+    lea     cons(%rip), %r11
+    mov     $3, %edi
+    mov     %r13, %rsi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    mov     %rax, %r14
+
+    lea     cadr(%rip), %r11
+    mov     %r14, %rdi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    cmp     $5, %rax
+    jne     .Labi_fail
+
+    lea     caddr(%rip), %r11
+    mov     %r14, %rdi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    cmp     $7, %rax
+    jne     .Labi_fail
+
+    lea     cddr(%rip), %r11
+    mov     %r14, %rdi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    cmp     %r12, %rax
+    jne     .Labi_fail
+
+    /* Зовнішня пара має car=(A B C); перевіряємо CAAR/CADAR/CADDAR. */
+    lea     cons(%rip), %r11
+    mov     %r14, %rdi
+    mov     $1, %esi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    mov     %rax, %r15
+
+    lea     caar(%rip), %r11
+    mov     %r15, %rdi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    cmp     $3, %rax
+    jne     .Labi_fail
+
+    lea     cadar(%rip), %r11
+    mov     %r15, %rdi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    cmp     $5, %rax
+    jne     .Labi_fail
+
+    lea     caddar(%rip), %r11
+    mov     %r15, %rdi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    cmp     $7, %rax
+    jne     .Labi_fail
+
     /* Атом без прив'язки повертає NIL: перевірка ABI окремого evaluator. */
     lea     eval(%rip), %r11
     mov     $3, %edi

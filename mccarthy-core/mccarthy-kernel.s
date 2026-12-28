@@ -666,44 +666,6 @@ getfix:
     sar     $2, %rax
     ret
 
-cadr:
-    call    cdr
-    mov     %rax, %rdi
-    jmp     car
-
-caddr:
-    call    cdr
-    mov     %rax, %rdi
-    call    cdr
-    mov     %rax, %rdi
-    jmp     car
-
-cddr:
-    call    cdr
-    mov     %rax, %rdi
-    jmp     cdr
-
-caar:
-    call    car
-    mov     %rax, %rdi
-    jmp     car
-
-cadar:
-    call    car
-    mov     %rax, %rdi
-    call    cdr
-    mov     %rax, %rdi
-    jmp     car
-
-caddar:
-    call    car
-    mov     %rax, %rdi
-    call    cdr
-    mov     %rax, %rdi
-    call    cdr
-    mov     %rax, %rdi
-    jmp     car
-
 /* prog_feature/prog_cond/prog_find_label/prog_setvar -- the PROG
  * feature (Appendix B ст.71 + the canonical worked LENGTH/REV
  * examples in the main body, "V. THE PROGRAM FEATURE", ст.29-30,
