@@ -8,12 +8,17 @@
 
     .section .rodata
 env_gc_stats:        .asciz "MCCARTHY_GC_STATS"
+env_bits_file:       .asciz "MCCARTHY_BITS_FILE"
+env_bits_file_mode:  .asciz "wb"
 env_bitword_stats:   .asciz "MCCARTHY_TEST_BITWORD_STATS"
 env_repl_surface:    .asciz "MCCARTHY_SURFACE"
 value_repl_ukr:      .asciz "ukr"
 value_repl_lisp:     .asciz "lisp"
 fmt_gc_stats:        .asciz "GC-STATS cycles=%ld last-reclaimed=%ld used-cells=%ld capacity=%ld\n"
 fmt_bitword_stats:   .asciz "BITS-STATS words=%ld payload-bits=%ld\n"
+magic_bits_file:     .asciz "MBITSv1"
+msg_bits_file_open:  .asciz "CONDITION kind=BITS-FILE-OPEN\n"
+msg_bits_file_write: .asciz "CONDITION kind=BITS-FILE-WRITE\n"
 msg_stack_exhausted: .asciz "CONDITION kind=STACK-EXHAUSTED\n"
 msg_heap_exhausted:  .asciz "CONDITION kind=HEAP-EXHAUSTED\n"
 msg_symtab_full:     .asciz "CONDITION kind=SYMTAB-FULL\n"
@@ -2548,6 +2553,111 @@ print_sexpr:
     pop     %rbx
     ret
 
+/* export_bitwords:
+ * Optional binary arena snapshot selected by MCCARTHY_BITS_FILE.
+ * Layout (little endian): 8-byte "MBITSv1\\0", u64 unique-word count,
+ * u64 exact payload-bit count, one u64 width per descriptor, then the
+ * contiguous MSB-first payload bytes. Only the final byte may have unused
+ * low-order zero bits; there is no inter-word alignment or conversion. */
+export_bitwords:
+    push    %rbx
+    push    %r12
+    push    %r13
+    push    %r14
+    push    %r15
+    lea     env_bits_file(%rip), %rdi
+    call    getenv
+    test    %rax, %rax
+    jz      .ebw_done
+    mov     %rax, %r12
+    mov     %r12, %rdi
+    lea     env_bits_file_mode(%rip), %rsi
+    call    fopen
+    test    %rax, %rax
+    jz      .ebw_open_error
+    mov     %rax, %r13
+
+    /* Eight-byte magic including the terminating zero. */
+    lea     magic_bits_file(%rip), %rdi
+    mov     $1, %rsi
+    mov     $8, %rdx
+    mov     %r13, %rcx
+    call    fwrite
+    cmp     $8, %rax
+    jne     .ebw_write_error
+
+    /* Header: descriptor count and exact valid payload-bit count. */
+    lea     bitword_count(%rip), %rdi
+    mov     $8, %rsi
+    mov     $1, %rdx
+    mov     %r13, %rcx
+    call    fwrite
+    cmp     $1, %rax
+    jne     .ebw_write_error
+
+    lea     bitheap_bit_cursor(%rip), %rdi
+    mov     $8, %rsi
+    mov     $1, %rdx
+    mov     %r13, %rcx
+    call    fwrite
+    cmp     $1, %rax
+    jne     .ebw_write_error
+
+    /* Prefix-summed widths recover descriptor boundaries. */
+    xor     %r14, %r14
+.ebw_width_loop:
+    cmp     bitword_count(%rip), %r14
+    jae     .ebw_payload
+    mov     %r14, %rax
+    shl     $4, %rax
+    lea     bitword_meta(%rip), %rdi
+    add     %rax, %rdi
+    mov     $8, %rsi
+    mov     $1, %rdx
+    mov     %r13, %rcx
+    call    fwrite
+    cmp     $1, %rax
+    jne     .ebw_write_error
+    inc     %r14
+    jmp     .ebw_width_loop
+
+.ebw_payload:
+    /* Only the final physical byte can contain low-order padding bits. */
+    mov     bitheap_bit_cursor(%rip), %r15
+    add     $7, %r15
+    shr     $3, %r15
+    lea     bitheap(%rip), %rdi
+    mov     $1, %rsi
+    mov     %r15, %rdx
+    mov     %r13, %rcx
+    call    fwrite
+    cmp     %r15, %rax
+    jne     .ebw_write_error
+
+    mov     %r13, %rdi
+    call    fclose
+    test    %eax, %eax
+    jnz     .ebw_close_error
+.ebw_done:
+    pop     %r15
+    pop     %r14
+    pop     %r13
+    pop     %r12
+    pop     %rbx
+    ret
+
+.ebw_open_error:
+    lea     msg_bits_file_open(%rip), %rdi
+    jmp     fatal_condition
+.ebw_write_error:
+    mov     %r13, %rdi
+    call    fclose
+    lea     msg_bits_file_write(%rip), %rdi
+    jmp     fatal_condition
+.ebw_close_error:
+    lea     msg_bits_file_write(%rip), %rdi
+    jmp     fatal_condition
+
 /* =================================================================
  * Top-level driver: read forms from `program`, evaluate each with
  * an accumulating global_env, print results. (DEFINE name expr)
@@ -2786,6 +2896,7 @@ main:
     call    printf
 
 .main_done:
+    call    export_bitwords
     lea     env_gc_stats(%rip), %rdi
     call    getenv
     test    %rax, %rax

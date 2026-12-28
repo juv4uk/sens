@@ -189,4 +189,148 @@ else
   echo "ПРИМІТКА: облік payload пропущено для готового виконуваного файла без тестового лічильника"
 fi
 
-echo "УСПІХ: DIM зберігає ширину в списках; EQ розрізняє ширину; ATOM і числова межа правильні"
+# BITS must survive evaluator argument binding and environment lookup.
+cat > "$TMP/runtime-pass-through.lisp" <<'SOURCE'
+(DEFINE ID (LABEL ID (LAMBDA (X) X)))
+(ID (BITS 0))
+(ID (BITS 1))
+(ID (BITS 0001))
+(EQ (ID (BITS 0001)) (BITS 0001))
+(EQ (ID (BITS 0001)) (BITS 001))
+(EQ (ID (BITS 0)) 0)
+(EQ (ID (BITS 1)) 1)
+SOURCE
+cat > "$TMP/runtime-pass-through.expected" <<'EXPECTED'
+0
+1
+0001
+T
+NIL
+NIL
+NIL
+EXPECTED
+status=0
+(cd "$ROOT" && "$kernel" "$TMP/runtime-pass-through.lisp" > "$TMP/runtime-pass-through.actual" 2> "$TMP/runtime-pass-through.stderr") || status=$?
+if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/runtime-pass-through.expected" "$TMP/runtime-pass-through.actual"; then
+  echo "ПОМИЛКА: BITS змінив тип або ширину під час передавання через функцію" >&2
+  cat "$TMP/runtime-pass-through.actual" "$TMP/runtime-pass-through.stderr" >&2
+  exit 1
+fi
+
+# Redirected stdout is deliberately text: it must preserve every bit character and zero.
+cat > "$TMP/text-output-source.lisp" <<'SOURCE'
+(BITS 0)
+(BITS 1)
+(BITS 010)
+(BITS 00101)
+(BITS 0)
+(BITS 010)
+SOURCE
+cat > "$TMP/text-output.expected" <<'EXPECTED'
+0
+1
+010
+00101
+0
+010
+EXPECTED
+status=0
+(cd "$ROOT" && "$kernel" "$TMP/text-output-source.lisp" > "$TMP/text-output.actual" 2> "$TMP/text-output.stderr") || status=$?
+if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/text-output.expected" "$TMP/text-output.actual"; then
+  echo "ПОМИЛКА: текстовий файл змінив ширину або початкові нулі BITS" >&2
+  cat "$TMP/text-output.actual" "$TMP/text-output.stderr" >&2
+  exit 1
+fi
+
+# Binary export is separate from readable stdout and records exact payload length.
+cat > "$TMP/binary-export-source.lisp" <<'SOURCE'
+(BITS 0)
+(BITS 1)
+(BITS 010)
+(BITS 00101)
+(BITS 0)
+(BITS 010)
+SOURCE
+printf 'MBITSv1\0' > "$TMP/binary-export.expected.bin"
+# Header: four unique words and ten exact payload bits, both u64 little-endian.
+printf '\004\000\000\000\000\000\000\000' >> "$TMP/binary-export.expected.bin"
+printf '\012\000\000\000\000\000\000\000' >> "$TMP/binary-export.expected.bin"
+# Width table: 1, 1, 3, 5 bits.
+printf '\001\000\000\000\000\000\000\000' >> "$TMP/binary-export.expected.bin"
+printf '\001\000\000\000\000\000\000\000' >> "$TMP/binary-export.expected.bin"
+printf '\003\000\000\000\000\000\000\000' >> "$TMP/binary-export.expected.bin"
+printf '\005\000\000\000\000\000\000\000' >> "$TMP/binary-export.expected.bin"
+# Concatenated payload 0101000101 -> 0x51 0x40; only 10 bits are valid.
+printf '\121\100' >> "$TMP/binary-export.expected.bin"
+status=0
+(cd "$ROOT" && MCCARTHY_BITS_FILE="$TMP/binary-export.actual.bin" "$kernel" "$TMP/binary-export-source.lisp" > "$TMP/binary-export.actual" 2> "$TMP/binary-export.stderr") || status=$?
+if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/text-output.expected" "$TMP/binary-export.actual"; then
+  echo "ПОМИЛКА: текстова проєкція змінилася під час бінарного експорту" >&2
+  cat "$TMP/binary-export.actual" "$TMP/binary-export.stderr" >&2
+  exit 1
+fi
+if ! cmp -s "$TMP/binary-export.expected.bin" "$TMP/binary-export.actual.bin"; then
+  echo "ПОМИЛКА: бінарний файл змінив payload, довжину або межі слів" >&2
+  echo "очікувані байти:" >&2
+  od -An -tx1 "$TMP/binary-export.expected.bin" >&2
+  echo "фактичні байти:" >&2
+  od -An -tx1 "$TMP/binary-export.actual.bin" >&2
+  exit 1
+fi
+
+# Eight unique 3-bit words begin at each possible bit offset 0..7.
+cat > "$TMP/all-offsets.lisp" <<'SOURCE'
+(BITS 001)
+(BITS 010)
+(BITS 011)
+(BITS 100)
+(BITS 101)
+(BITS 110)
+(BITS 111)
+(BITS 000)
+SOURCE
+cat > "$TMP/all-offsets.expected" <<'EXPECTED'
+001
+010
+011
+100
+101
+110
+111
+000
+EXPECTED
+printf 'MBITSv1\0' > "$TMP/all-offsets.expected.bin"
+printf '\010\000\000\000\000\000\000\000' >> "$TMP/all-offsets.expected.bin"
+printf '\030\000\000\000\000\000\000\000' >> "$TMP/all-offsets.expected.bin"
+for _ in 1 2 3 4 5 6 7 8; do
+  printf '\003\000\000\000\000\000\000\000' >> "$TMP/all-offsets.expected.bin"
+done
+printf '\051\313\270' >> "$TMP/all-offsets.expected.bin"
+status=0
+(cd "$ROOT" && MCCARTHY_BITS_FILE="$TMP/all-offsets.actual.bin" "$kernel" "$TMP/all-offsets.lisp" > "$TMP/all-offsets.actual" 2> "$TMP/all-offsets.stderr") || status=$?
+if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/all-offsets.expected" "$TMP/all-offsets.actual"; then
+  echo "ПОМИЛКА: BITS змінився на одному з восьми початкових bit-offset" >&2
+  cat "$TMP/all-offsets.actual" "$TMP/all-offsets.stderr" >&2
+  exit 1
+fi
+if ! cmp -s "$TMP/all-offsets.expected.bin" "$TMP/all-offsets.actual.bin"; then
+  echo "ПОМИЛКА: бінарні байти не відповідають неперервному 24-бітному потоку" >&2
+  od -An -tx1 "$TMP/all-offsets.actual.bin" >&2
+  exit 1
+fi
+if [[ "$storage_stats_enabled" == "1" ]] && ! grep -Fxq 'BITS-STATS words=8 payload-bits=24' "$TMP/all-offsets.stderr"; then
+  echo "ПОМИЛКА: вісім 3-бітних слів не займають рівно 24 біти" >&2
+  cat "$TMP/all-offsets.stderr" >&2
+  exit 1
+fi
+
+# An inaccessible path must fail closed, not silently skip the binary export.
+status=0
+(cd "$ROOT" && MCCARTHY_BITS_FILE="$TMP/no-such-directory/bits.bin" "$kernel" "$TMP/one-bit.lisp" > "$TMP/export-open.stdout" 2> "$TMP/export-open.stderr") || status=$?
+if [[ "$status" -ne 3 ]] || ! grep -Fxq 'CONDITION kind=BITS-FILE-OPEN' "$TMP/export-open.stderr"; then
+  echo "ПОМИЛКА: помилку відкриття бінарного файла не виявлено" >&2
+  cat "$TMP/export-open.stdout" "$TMP/export-open.stderr" >&2
+  exit 1
+fi
+
+echo "УСПІХ: runtime, текстовий і бінарний файловий вивід зберігають точну ширину payload"
