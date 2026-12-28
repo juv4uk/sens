@@ -44,7 +44,12 @@ EXEC_CODE_ARG="$CODE_FILE"
 if command -v cygpath >/dev/null 2>&1; then EXEC_CODE_ARG="$(cygpath -w "$CODE_FILE")"; fi
 "$EXECUTOR" "$EXEC_CODE_ARG" > "$TMP/executed.actual"
 printf '42\n0\n255\n' > "$TMP/executed.expected"
-cmp -s "$TMP/executed.expected" "$TMP/executed.actual" || { cat "$TMP/executed.actual" >&2; exit 1; }
+tr -d '\r' < "$TMP/executed.actual" > "$TMP/executed.normalized"
+cmp -s "$TMP/executed.expected" "$TMP/executed.normalized" || {
+  echo "ПОМИЛКА: згенеровані функції повернули неправильні результати" >&2
+  cat "$TMP/executed.normalized" >&2
+  exit 1
+}
 assert_condition() {
   local expression="$1" expected="$2" status=0
   printf '%s\n' "$expression" > "$TMP/invalid.lisp"
