@@ -319,7 +319,7 @@ all_offsets_path="$TMP/all-offsets.actual.bin"
 if command -v cygpath >/dev/null 2>&1; then
   all_offsets_path="$(cygpath -w "$all_offsets_path")"
 fi
-(cd "$ROOT" && MCCARTHY_BITS_FILE="$all_offsets_path" "$kernel" "$TMP/all-offsets.lisp" > "$TMP/all-offsets.actual" 2> "$TMP/all-offsets.stderr") || status=$?
+(cd "$ROOT" && MCCARTHY_TEST_BITWORD_STATS=1 MCCARTHY_BITS_FILE="$all_offsets_path" "$kernel" "$TMP/all-offsets.lisp" > "$TMP/all-offsets.actual" 2> "$TMP/all-offsets.stderr") || status=$?
 tr -d '\r' < "$TMP/all-offsets.actual" > "$TMP/all-offsets.normalized"
 if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/all-offsets.expected" "$TMP/all-offsets.normalized"; then
   echo "ПОМИЛКА: BITS змінився на одному з восьми початкових bit-offset" >&2
