@@ -14,7 +14,6 @@ DEFINE 0011
 NOT 0100
 NULL 0101
 CDAR 0110
-CDDR 0111
 CAAR 1000
 CADR 1001
 LOOKUP 1010
@@ -27,12 +26,17 @@ EXPECTED
 )"
 actual_codebook="$(sed -nE 's/^\(DEFINE DIM4-([A-Z-]+)-CODE \(BITS ([01]{4})\)\)$/\1 \2/p' "$ROOT/dim-4.lisp")"
 if [[ "$actual_codebook" != "$expected_codebook" ]]; then
-  echo "ПОМИЛКА: DIM4 не відповідає ратифікованому кодбуку" >&2
+  echo "ПОМИЛКА: DIM4 не відповідає чинному кодбуку власника" >&2
   diff -u <(printf '%s\n' "$expected_codebook") <(printf '%s\n' "$actual_codebook") >&2 || true
   exit 1
 fi
-if [[ "$(printf '%s\n' "$actual_codebook" | wc -l)" -ne 16 ]]; then
-  echo "ПОМИЛКА: кодбук DIM4 має не 16 позицій" >&2
+if [[ "$(printf '%s\n' "$actual_codebook" | wc -l)" -ne 15 ]]; then
+  echo "ПОМИЛКА: DIM4 має містити рівно 15 призначених резидентів" >&2
+  exit 1
+fi
+
+if grep -Eq 'DIM4-[A-Z-]+-CODE \\(BITS 0111\\)' "$ROOT/dim-4.lisp"; then
+  echo "ПОМИЛКА: позиція DIM4 0111 не повинна мати резидента" >&2
   exit 1
 fi
 
