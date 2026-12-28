@@ -44,8 +44,8 @@
   (LABEL COMPILE-EXPR
     (LAMBDA (EXPR)
       (COND
-        ((NUMBERP EXPR)
-          (COMPILE-RETURN EXPR))
         ((NOT (ATOM EXPR))
           (COMPILE-PLUS EXPR))
+        ((NUMBERP EXPR)
+          (COMPILE-RETURN EXPR))
         (T NIL)))))
