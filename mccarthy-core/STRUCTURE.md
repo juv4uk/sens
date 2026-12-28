@@ -19,7 +19,7 @@
 | `mccarthy-eval.s` | Початкове машинне насіння майбутньої мови: `QUOTE`, `ATOM`, `EQ`, `COND`, доступ до списків і `LAMBDA`; дві історичні траси та внутрішні позитивні/негативні свідки. Активна основа для розвитку, не незмінний архів. |
 | `mccarthy-symbols.inc` | Спільні числові ідентичності звичайних Lisp-символів для повного ядра. |
 | `mccarthy-seed-symbols.inc` | Окремі ідентичності символів однобітно-тегованого seed; не змішувати з таблицею повного runtime. |
-| `startup.lisp` | Автоматично підключувані визначення бібліотечних функцій, зокрема `BITS`. |
+| `startup.lisp` | Автоматично підключувані визначення бібліотечних функцій, зокрема `BITS`. |\n| `compiler/constant-return.lisp` | Кодогенератор 16-бітних констант; `compiler/constant-plus.lisp` — генератор обмеженої форми `(PLUS A B)` у x86-64. |
 | `docs/references/hardware/OWNER-HARDWARE-PROFILE.md` | Зафіксований профіль фізичного обладнання власника: CPU, кеші, ISA, RAM, GPU та межі WSL; містить походження й дату останньої живої перевірки. |
 | `docs/SKylake-QEMU-AND-BENCHMARK.md` | Точна модель Skylake Client у QEMU, межі емуляції та повторюване вимірювання evaluator на фізичному хості. |
 | `linux/build.sh` | Збірка Linux-ядра через TinyCC. |
@@ -58,7 +58,7 @@
 - **Історичний обчислювач:** `tests/historical-core/`, `tests/historical-errata-1959/`, `tests/historical-facility-extensions/`, `tests/historical-reclamation/`.
 - **Функції LISP 1.5:** `tests/lisp15-library-primitives/`, `tests/lisp15-library-functions/`, `tests/appendix-b-funarg/`, `tests/appendix-b-prog/`, `tests/appendix-b-proplists/`.
 - **Можливості runtime:** `tests/array-feature/`, `tests/kernel-boundaries/`, `tests/eval-module/`.
-- **Машинне насіння:** `tests/seed-machine/` перевіряє угоду виклику 15 входів seed/спільного шару списків, вирівнювання стека, вичерпання купи, виконання seed під QEMU Skylake Client, окремий Conroe ISA-baseline та Windows x64 виконуваний файл.
+- **Машинне насіння:** `tests/seed-machine/` перевіряє угоду виклику 15 входів seed/спільного шару списків, вирівнювання стека, вичерпання купи, виконання seed під QEMU Skylake Client, окремий Conroe ISA-baseline та Windows x64 виконуваний файл.\n- **Кодогенератор:** `tests/constant-return-compiler/` звіряє BITS-потік і виконує згенеровані функції для 16-бітних констант та виразів `(PLUS A B)` на Linux/Windows.
 - **Продуктивність seed:** `tests/seed-machine/benchmark.sh` вимірює повторні виклики `eval` без побудови виразу й друку в часовій ділянці; фізичний Windows i5-6400 і WSL2 фіксуються як різні середовища. Інструкції: `docs/SKylake-QEMU-AND-BENCHMARK.md`.
 - **Окремі свідки:** `tests/cml-bridge/`.
 

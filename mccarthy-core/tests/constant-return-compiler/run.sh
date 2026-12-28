@@ -69,6 +69,52 @@ cmp -s "$TMP/executed.expected" "$TMP/executed.normalized" || {
   exit 1
 }
 echo "УСПІХ: виконані x86-64 функції повернули 42, 0, 255, 256 і 65535"
+PLUS_PROGRAM="$TMP/compiler-plus.lisp"
+PLUS_CODE_FILE="$TMP/generated-plus.bin"
+PLUS_CODE_FILE_ARG="$PLUS_CODE_FILE"
+if command -v cygpath >/dev/null 2>&1; then PLUS_CODE_FILE_ARG="$(cygpath -w "$PLUS_CODE_FILE")"; fi
+cat "$ROOT/compiler/constant-return.lisp" "$ROOT/compiler/constant-plus.lisp" > "$PLUS_PROGRAM"
+cat >> "$PLUS_PROGRAM" <<'SOURCE'
+
+(COMPILE-EXPR (QUOTE (PLUS 40 2)))
+(COMPILE-EXPR (QUOTE (PLUS 65535 1)))
+(COMPILE-EXPR (QUOTE (PLUS 1234 5678)))
+(COMPILE-EXPR (QUOTE (PLUS 65536 1)))
+(COMPILE-EXPR (QUOTE (PLUS -1 1)))
+(COMPILE-EXPR (QUOTE (PLUS 1)))
+(COMPILE-EXPR (QUOTE (PLUS 1 2 3)))
+(COMPILE-EXPR (QUOTE (TIMES 2 3)))
+SOURCE
+plus_status=0
+(cd "$ROOT" && MCCARTHY_CODE_FILE="$PLUS_CODE_FILE_ARG" "$KERNEL_BIN" "$PLUS_PROGRAM" > "$TMP/plus.stdout" 2> "$TMP/plus.stderr") || plus_status=$?
+if [[ "$plus_status" -ne 0 ]]; then
+  echo "ПОМИЛКА: компілятор виразу PLUS завершився з кодом $plus_status" >&2
+  cat "$TMP/plus.stdout" "$TMP/plus.stderr" >&2
+  exit 1
+fi
+printf '\\270\\050\\000\\000\\000\\005\\002\\000\\000\\000\\303\\270\\377\\377\\000\\000\\005\\001\\000\\000\\000\\303\\270\\322\\004\\000\\000\\005\\056\\026\\000\\000\\303' > "$TMP/plus.expected.bin"
+if ! cmp -s "$TMP/plus.expected.bin" "$PLUS_CODE_FILE"; then
+  echo "ПОМИЛКА: неправильні байти для двооперандного PLUS" >&2
+  od -An -tx1 "$TMP/plus.expected.bin" >&2
+  od -An -tx1 "$PLUS_CODE_FILE" >&2
+  cat "$TMP/plus.stderr" >&2
+  exit 1
+fi
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) PLUS_EXECUTOR="$TMP/execute-plus.exe" ;;
+  *) PLUS_EXECUTOR="$TMP/execute-plus" ;;
+esac
+"$TCC_BIN" -O2 -o "$PLUS_EXECUTOR" "$TEST_DIR/execute-plus.c"
+"$PLUS_EXECUTOR" "$PLUS_CODE_FILE_ARG" > "$TMP/plus.actual"
+printf '42\\n65536\\n6912\\n' > "$TMP/plus.expected"
+tr -d '\\r' < "$TMP/plus.actual" > "$TMP/plus.normalized"
+cmp -s "$TMP/plus.expected" "$TMP/plus.normalized" || {
+  echo "ПОМИЛКА: згенеровані PLUS-функції повернули неправильні результати" >&2
+  cat "$TMP/plus.normalized" >&2
+  exit 1
+}
+echo "УСПІХ: SENS скомпілювала й виконала (PLUS A B); недопустимі форми не створили байтів"
+
 assert_condition() {
   local expression="$1" expected="$2" status=0
   echo "Перевірка відмови: $expected"
@@ -85,4 +131,4 @@ assert_condition '(WRITE-BYTES (LIST 0))' CODEGEN-BYTES-TYPE
 assert_condition '(WRITE-BYTES (LIST (BITS 1)))' CODEGEN-BYTES-WIDTH
 assert_condition '(WRITE-BYTES (CONS (BITS 00000000) 0))' CODEGEN-BYTES-LIST
 assert_condition '(WRITE-BYTES (LIST (BITS 00000000)))' CODEGEN-BYTES-OPEN
-echo "УСПІХ: п'ять x86-64 функцій згенеровано й виконано; 65536 та -1 відхилено; межі й помилки перевірено"
+echo "УСПІХ: кодогенератор констант і двооперандного PLUS перевірено; межі й помилки перевірено"
