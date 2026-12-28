@@ -65,6 +65,15 @@ jobs:
           "$TCC_BIN" -v 2>&1 | tee "$RUNNER_TEMP/tcc-version.txt"
           grep -F "0.9.28rc 2026-12-27 mob@ec246b3" "$RUNNER_TEMP/tcc-version.txt"
           echo "$RUNNER_TEMP/tcc-0.9.28rc/bin" >> "$GITHUB_PATH"
+      - name: Перевірити похідні функції DIM5 на Linux runner
+        env:
+          CC: tcc
+          TCC: tcc
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash mccarthy-core/tests/dim-5-functions/run.sh
+
       - name: Перевірити перший кодогенератор SENS → x86-64
         env:
           CC: tcc
