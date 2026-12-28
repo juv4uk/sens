@@ -27,7 +27,16 @@ cat >> "$PROGRAM" <<'SOURCE'
 (COMPILE-RETURN -1)
 SOURCE
 status=0
-(cd "$ROOT" && MCCARTHY_CODE_FILE="$CODE_FILE_ARG" "$KERNEL_BIN" "$PROGRAM" > "$TMP/compiler.stdout" 2> "$TMP/compiler.stderr") || status=$?
+kernel_status=0
+(cd "$ROOT" && MCCARTHY_CODE_FILE="$CODE_FILE_ARG" "$KERNEL_BIN" "$PROGRAM" > "$TMP/compiler.stdout" 2> "$TMP/compiler.stderr") || kernel_status=$?
+if [[ "$kernel_status" -ne 0 ]]; then
+  echo "ПОМИЛКА: програма генератора завершилася з кодом $kernel_status" >&2
+  echo "--- stdout ядра ---" >&2
+  cat "$TMP/compiler.stdout" >&2
+  echo "--- stderr ядра ---" >&2
+  cat "$TMP/compiler.stderr" >&2
+  exit "$kernel_status"
+fi || status=$?
 if [[ "$status" -ne 0 ]]; then
   echo "ПОМИЛКА: ядро завершило компіляцію з кодом $status" >&2
   cat "$TMP/compiler.stdout" "$TMP/compiler.stderr" >&2
