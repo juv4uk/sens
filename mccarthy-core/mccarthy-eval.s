@@ -9,9 +9,9 @@
  * The two original traces remain the executable compatibility baseline:
  *   Trace 1: eval[(CONS (QUOTE A) (QUOTE B)); NIL]          = (A . B)
  *   Trace 2: eval[((LAMBDA (X) (CONS X X)) (QUOTE A)); NIL] = (A . A)
- * Implemented forms: atom->assoc, QUOTE, ATOM, EQ, CAR, CDR, CONS, LAMBDA.
- * ATOM and EQ return tagged T or NIL symbols, not raw machine booleans.
- * COND and LABEL remain outside this small verified step.
+ * Implemented forms: atom->assoc, QUOTE, ATOM, EQ, COND, CAR, CDR, CONS, LAMBDA.
+ * ATOM, EQ and COND return the tagged values selected by the McCarthy evaluator.
+ * LABEL and general function application remain outside this small verified step.
  */
 
 #include "mccarthy-seed-symbols.inc"
@@ -25,6 +25,8 @@ fmt_atom_test_failed:
     .asciz "ПОМИЛКА: порушено семантику ATOM (атом має давати T, cons — NIL)\n"
 fmt_eq_test_failed:
     .asciz "ПОМИЛКА: порушено семантику EQ (очікувалося T або NIL)\n"
+fmt_cond_test_failed:
+    .asciz "ПОМИЛКА: порушено семантику COND (неправильний вибір гілки)\n"
 
     .section .data
     .align 16
@@ -108,6 +110,56 @@ seed_eq_distinct_cons_args:
     .quad seed_eq_cons_distinct_quote_a, seed_eq_distinct_cons_args_tail
 seed_eq_distinct_cons_expr:
     .quad SEED_EQ_SYM, seed_eq_distinct_cons_args
+
+/* COND witnesses:
+ * (COND ((QUOTE NIL) (QUOTE B)) ((QUOTE T) (QUOTE A))) => A
+ * (COND ((QUOTE T) (QUOTE B)) ((QUOTE T) (QUOTE A)))   => B
+ * (COND ((QUOTE NIL) (QUOTE B)))                        => NIL
+ */
+seed_cond_quote_nil_args:
+    .quad SEED_NIL_SYM, SEED_NIL_SYM
+seed_cond_quote_nil:
+    .quad SEED_QUOTE_SYM, seed_cond_quote_nil_args
+seed_cond_quote_t_args:
+    .quad SEED_T_SYM, SEED_NIL_SYM
+seed_cond_quote_t:
+    .quad SEED_QUOTE_SYM, seed_cond_quote_t_args
+seed_cond_quote_b_args:
+    .quad SEED_B_SYM, SEED_NIL_SYM
+seed_cond_quote_b:
+    .quad SEED_QUOTE_SYM, seed_cond_quote_b_args
+
+seed_cond_false_clause_tail:
+    .quad seed_cond_quote_b, SEED_NIL_SYM
+seed_cond_false_clause:
+    .quad seed_cond_quote_nil, seed_cond_false_clause_tail
+seed_cond_true_a_clause_tail:
+    .quad seed_atom_true_a_quote, SEED_NIL_SYM
+seed_cond_true_a_clause:
+    .quad seed_cond_quote_t, seed_cond_true_a_clause_tail
+seed_cond_true_b_clause_tail:
+    .quad seed_cond_quote_b, SEED_NIL_SYM
+seed_cond_true_b_clause:
+    .quad seed_cond_quote_t, seed_cond_true_b_clause_tail
+
+seed_cond_skip_clauses_tail:
+    .quad seed_cond_true_a_clause, SEED_NIL_SYM
+seed_cond_skip_clauses:
+    .quad seed_cond_false_clause, seed_cond_skip_clauses_tail
+seed_cond_skip_expr:
+    .quad SEED_COND_SYM, seed_cond_skip_clauses
+
+seed_cond_first_true_clauses_tail:
+    .quad seed_cond_true_a_clause, SEED_NIL_SYM
+seed_cond_first_true_clauses:
+    .quad seed_cond_true_b_clause, seed_cond_first_true_clauses_tail
+seed_cond_first_true_expr:
+    .quad SEED_COND_SYM, seed_cond_first_true_clauses
+
+seed_cond_no_match_clauses:
+    .quad seed_cond_false_clause, SEED_NIL_SYM
+seed_cond_no_match_expr:
+    .quad SEED_COND_SYM, seed_cond_no_match_clauses
 
     .section .bss
     .align 16
@@ -295,6 +347,16 @@ eval:
     mov     $SEED_NIL_SYM, %rax
     jmp     .eval_done
 
+.try_cond:
+    cmp     $SEED_COND_SYM, %r14
+    jne     .try_car
+    mov     %r12, %rdi
+    call    cdr
+    mov     %rax, %rdi
+    mov     %r13, %rsi
+    call    evcon
+    jmp     .eval_done
+
 .try_car:
     cmp     $SEED_CAR_SYM, %r14
     jne     .try_cdr
@@ -368,6 +430,50 @@ eval:
 .eval_done:
     add     $16, %rsp
     pop     %r14
+    pop     %r13
+    pop     %r12
+    ret
+
+/* evcon(rdi=clauses, rsi=environment) -> value.
+ * Select the first clause whose test is not NIL; return NIL if none match.
+ */
+evcon:
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    mov     %rsp, %r11
+    and     $15, %r11
+    cmp     $8, %r11
+    jne     .stack_alignment_failure
+#endif
+    push    %r12
+    push    %r13
+    sub     $8, %rsp
+    mov     %rdi, %r12
+    mov     %rsi, %r13
+.evcon_loop:
+    cmp     $SEED_NIL_SYM, %r12
+    je      .evcon_no_match
+    mov     %r12, %rdi
+    call    caar
+    mov     %rax, %rdi
+    mov     %r13, %rsi
+    call    eval
+    cmp     $SEED_NIL_SYM, %rax
+    jne     .evcon_match
+    mov     %r12, %rdi
+    call    cdr
+    mov     %rax, %r12
+    jmp     .evcon_loop
+.evcon_match:
+    mov     %r12, %rdi
+    call    cadar
+    mov     %rax, %rdi
+    mov     %r13, %rsi
+    call    eval
+    jmp     .evcon_done
+.evcon_no_match:
+    mov     $SEED_NIL_SYM, %rax
+.evcon_done:
+    add     $8, %rsp
     pop     %r13
     pop     %r12
     ret
@@ -596,6 +702,25 @@ main:
     cmp     $SEED_NIL_SYM, %rax
     jne     .seed_eq_test_failed
 
+    /* COND: skip false clauses, choose the first true clause, return NIL on no match. */
+    lea     seed_cond_skip_expr(%rip), %rdi
+    mov     $SEED_NIL_SYM, %rsi
+    call    eval
+    cmp     $SEED_A_SYM, %rax
+    jne     .seed_cond_test_failed
+
+    lea     seed_cond_first_true_expr(%rip), %rdi
+    mov     $SEED_NIL_SYM, %rsi
+    call    eval
+    cmp     $SEED_B_SYM, %rax
+    jne     .seed_cond_test_failed
+
+    lea     seed_cond_no_match_expr(%rip), %rdi
+    mov     $SEED_NIL_SYM, %rsi
+    call    eval
+    cmp     $SEED_NIL_SYM, %rax
+    jne     .seed_cond_test_failed
+
     xor     %eax, %eax
     jmp     .seed_main_done
 
@@ -619,6 +744,18 @@ main:
 #endif
     call    printf
     mov     $72, %eax
+    jmp     .seed_main_done
+
+.seed_cond_test_failed:
+    lea     fmt_cond_test_failed(%rip), %rdi
+    xor     %eax, %eax
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .stack_alignment_failure
+#endif
+    call    printf
+    mov     $73, %eax
+    jmp     .seed_main_done
 
 .seed_main_done:
     add     $8, %rsp
