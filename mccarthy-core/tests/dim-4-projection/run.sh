@@ -52,10 +52,10 @@ done
 
 if ! awk '
   $0 == "(DEFINE APPLY" { in_apply=1; next }
-  in_apply && /^\\(DEFINE / { in_apply=0 }
+  in_apply && /^\(DEFINE / { in_apply=0 }
   in_apply && $0 == "  (LAMBDA (F ARGS)" { in_lambda=1; next }
   in_lambda && $0 == "    (DECLARE (BITS 0010))" { found=1; exit }
-  in_lambda && /^  \\)/ { in_lambda=0 }
+  in_lambda && /^  \)/ { in_lambda=0 }
   END { exit (found ? 0 : 1) }
 ' "$ROOT/dim-4.lisp"; then
   echo "ПОМИЛКА: APPLY має явно декларувати ідентичність LAMBDA як (BITS 0010)" >&2
