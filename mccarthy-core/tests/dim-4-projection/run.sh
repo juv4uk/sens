@@ -75,13 +75,13 @@ if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/large-dim.expected" "$TMP/large-dim.a
   exit 1
 fi
 
-echo "=== Фаза 3: DIM шириною 58691 біт через файловий режим D3/T5M ==="
+echo "=== Фаза 3: DIM шириною 58691 біт через файловий режим читання DIM ==="
 printf '%s' "$large_word" > "$TMP/dim58691"
 printf '%s\n' "$large_word" > "$TMP/dim58691.expected"
 status=0
 (cd "$ROOT" && timeout 15 "$kernel" "$TMP/dim58691" > "$TMP/dim58691.actual" 2> "$TMP/dim58691.stderr") || status=$?
 if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/dim58691.expected" "$TMP/dim58691.actual"; then
-  echo "ПОМИЛКА: фаза 3 — читач D3/T5M (код $status)" >&2
+  echo "ПОМИЛКА: фаза 3 — читач DIM (код $status)" >&2
   cat "$TMP/dim58691.stderr" >&2
   exit 1
 fi
