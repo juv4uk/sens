@@ -18,13 +18,14 @@
 | `mccarthy-seed-symbols.inc` | Окремі ідентичності символів однобітно-тегованого seed; не змішувати з таблицею повного runtime. |
 | `startup.lisp` | Автоматично підключувані визначення бібліотечних функцій, зокрема `BITS`. |
 | `docs/references/hardware/OWNER-HARDWARE-PROFILE.md` | Зафіксований профіль фізичного обладнання власника: CPU, кеші, ISA, RAM, GPU та межі WSL; містить походження й дату останньої живої перевірки. |
+| `docs/SKylake-QEMU-AND-BENCHMARK.md` | Точна модель Skylake Client у QEMU, межі емуляції та повторюване вимірювання evaluator на фізичному хості. |
 | `linux/build.sh` | Збірка Linux-ядра через TinyCC. |
 | `windows/build-tcc.sh` | Збірка повного Windows-ядра через TinyCC, Win64 ABI-перехідники та платформну прокладку. |
 | `windows/build-seed-tcc.sh` | Окрема збірка автономного насіння `mccarthy-eval.s` у нативний Windows x64 `.exe`. |
 | `windows/seed-thunks.S` | Перехідники між System V ABI насіння та Win64 ABI зовнішніх викликів. |
 | `windows/seed-shim.c` | Мінімальна Win64 точка входу, UTF-8-консоль і CRT-вивід; без Lisp-семантики. |
 | `build.sh` | Збірка автономного насіння `mccarthy-eval.s` через TinyCC. |
-| `tests/seed-machine/` | ABI-проба, динамічна перевірка вирівнювання стека, межі купи та Windows x64 запуску насіння. |
+| `tests/seed-machine/` | ABI-проба, вирівнювання стека, межі купи, QEMU-профілі Skylake/Conroe та окремий фізичний evaluator benchmark. |
 | `build-kernel.sh` | Збірка й запуск повного ядра. |
 | `README.md` | Опис можливостей, збірки та перевірок. |
 | `AGENTS.md` | Обов'язкові правила внесення змін. |
@@ -53,7 +54,8 @@
 - **Історичний обчислювач:** `tests/historical-core/`, `tests/historical-errata-1959/`, `tests/historical-facility-extensions/`, `tests/historical-reclamation/`.
 - **Функції LISP 1.5:** `tests/lisp15-library-primitives/`, `tests/lisp15-library-functions/`, `tests/appendix-b-funarg/`, `tests/appendix-b-prog/`, `tests/appendix-b-proplists/`.
 - **Можливості runtime:** `tests/array-feature/`, `tests/kernel-boundaries/`, `tests/eval-module/`.
-- **Машинне насіння:** `tests/seed-machine/` перевіряє угоду виклику, вирівнювання стека, вичерпання купи та окремий Windows x64 виконуваний файл.
+- **Машинне насіння:** `tests/seed-machine/` перевіряє угоду виклику, вирівнювання стека, вичерпання купи, виконання під QEMU Skylake Client і Conroe та окремий Windows x64 виконуваний файл.
+- **Продуктивність seed:** `tests/seed-machine/benchmark.sh` вимірює повторні виклики `eval` без побудови виразу й друку в часовій ділянці; фізичний Windows i5-6400 і WSL2 фіксуються як різні середовища. Інструкції: `docs/SKylake-QEMU-AND-BENCHMARK.md`.
 - **Окремі свідки:** `tests/cml-bridge/`.
 
 `tests/tcc/run.sh` збирає повне ядро двічі, перевіряє детермінізм і запускає сумісні набори. `tests/windows-tcc/run.sh` запускає підтримувані набори на готовому Windows-виконуваному файлі. `tests/closeout/run.sh` — окрема перевірка для фізичної машини; не оголошуй її виконаною на CI.

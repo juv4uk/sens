@@ -58,6 +58,12 @@ jobs:
           sudo apt-get install -y -q qemu-user
           CC=tcc bash mccarthy-core/tests/isa-baseline/check-isa-baseline.sh
 
+      - name: Skylake Client / i5-6400 у QEMU та запуск seed
+        shell: bash
+        run: |
+          set -euo pipefail
+          CC=tcc bash mccarthy-core/tests/seed-machine/qemu-skylake.sh
+
   windows:
     # Цільова ОС ядра: єдиний компілятор — TinyCC.
     runs-on: windows-latest
