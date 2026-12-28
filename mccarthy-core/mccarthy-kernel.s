@@ -3438,6 +3438,7 @@ sym_ARRAY:      .asciz "ARRAY"
 sym_ARRAYOBJ:   .asciz "ARRAYOBJ"
 sym_WRITE_BYTES: .asciz "WRITE-BYTES"
 sym_BITS:        .asciz "BITS"
+sym_DECLARE:     .asciz "DECLARE"
 sym_APPEND:     .asciz "APPEND"
 
 /* Exact Ukrainian (укр) names from current SENS tables for every

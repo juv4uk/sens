@@ -114,8 +114,7 @@ echo "=== Фаза 5: відхилення некоректного заголо
 printf '%s\n' '(DEFINE (BROKEN (QUOTE FOO)) (LAMBDA (X) X))' > "$TMP/invalid-define-bits.lisp"
 status=0
 (cd "$ROOT" && timeout 20 "$kernel" "$TMP/invalid-define-bits.lisp" > "$TMP/invalid-define-bits.actual" 2>&1) || status=$?
-if [[ "$status" -eq 0 ]] || ! grep -q '^CONDITION kind=DEFINE-BITS-WORD expected=bitword
- "$TMP/invalid-define-bits.actual"; then
+if [[ "$status" -eq 0 ]] || ! grep -Fq 'CONDITION kind=DEFINE-BITS-WORD expected=bitword' "$TMP/invalid-define-bits.actual"; then
   echo "ПОМИЛКА: DEFINE прийняв некоректну BITS-властивість" >&2
   cat "$TMP/invalid-define-bits.actual" >&2
   exit 1
