@@ -1,5 +1,18 @@
 # Провенанс Lisp-проєкції D4
 
+## Повний кодбук DIM4
+
+DIM4 має чотири біти й рівно 16 можливих ідентичностей. У `dim-4.lisp` усі
+позиції визначені явно: `0000`–`0111` призначені для `APPLY`, `APPQ`,
+`EVAL`, `EVCON`, `EVLIS`, `ASSOC`, `PAIR`, `APPEND`; `1000`–`1111`
+— для `QUOTE`, `ATOM`, `CAR`, `CDR`, `CONS`, `EQ`, `COND`, `BITS`.
+Це локальна таблиця ідентичностей проєкції, а не новий runtime-диспетчер.
+
+Регресія `smoke.lisp` виводить усі 16 кодів у визначеному порядку; точне
+порівняння з `smoke.expected` перевіряє повноту, унікальність, ширину та
+збереження початкових нулів. Арифметичних функцій у DIM4 немає.
+
+
 ## Історичне ядро Маккарті 1960 року
 
 - Історичні формули APPLY, APPQ, EVAL, EVCON і EVLIS: John McCarthy, “Recursive Functions of Symbolic Expressions and Their Computation by Machine, Part I” (1960), с. 16–18; локальна транскрипція й посилання: [docs/correspondence/mccarthy-1960-eval-apply-primary-source-2026-08-28.md](../../docs/correspondence/mccarthy-1960-eval-apply-primary-source-2026-08-28.md).
