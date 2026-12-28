@@ -21,6 +21,7 @@
 ; DIM4 — кодова проєкція, а не окремий runtime-диспетчер.
 (DEFINE APPLY
   (LAMBDA (F ARGS)
+    (DECLARE (BITS 0010))
     (EVAL (CONS F (APPQ ARGS)) NIL)))
 
 (DEFINE APPQ
