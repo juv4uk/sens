@@ -76,6 +76,18 @@ PLUS_CODE_FILE_ARG="$PLUS_CODE_FILE"
 if command -v cygpath >/dev/null 2>&1; then PLUS_CODE_FILE_ARG="$(cygpath -w "$PLUS_CODE_FILE")"; fi
 cat "$ROOT/compiler/constant-return.lisp" "$ROOT/compiler/constant-plus.lisp" > "$PLUS_PROGRAM"
 cat >> "$PLUS_PROGRAM" <<'SOURCE'
+(DEFINE PLUS-DIAGNOSTIC-EXPR (QUOTE (PLUS 40 2)))
+(LIST
+  (ATOM PLUS-DIAGNOSTIC-EXPR)
+  (EQ (CAR PLUS-DIAGNOSTIC-EXPR) (QUOTE PLUS))
+  (NUMBERP (CADR PLUS-DIAGNOSTIC-EXPR))
+  (NUMBERP (CADDR PLUS-DIAGNOSTIC-EXPR))
+  (NOT (LESSP (CADR PLUS-DIAGNOSTIC-EXPR) 0))
+  (LESSP (CADR PLUS-DIAGNOSTIC-EXPR) 65536)
+  (NOT (LESSP (CADDR PLUS-DIAGNOSTIC-EXPR) 0))
+  (LESSP (CADDR PLUS-DIAGNOSTIC-EXPR) 65536)
+  (EQ (CDR (CDR (CDR PLUS-DIAGNOSTIC-EXPR))) NIL)
+  (CDR (CDR (CDR PLUS-DIAGNOSTIC-EXPR))))
 
 (COMPILE-EXPR (QUOTE (PLUS 40 2)))
 (COMPILE-EXPR (QUOTE (PLUS 65535 1)))
@@ -98,8 +110,11 @@ if ! cmp -s "$TMP/plus.expected.bin" "$PLUS_CODE_FILE"; then
   echo "ПОМИЛКА: неправильні байти для двооперандного PLUS" >&2
   od -An -tx1 "$TMP/plus.expected.bin" >&2
   od -An -tx1 "$PLUS_CODE_FILE" >&2
-  cat "$TMP/plus.stdout" "$TMP/plus.stderr" >&2
-  if [[ ! -f "$PLUS_CODE_FILE" ]]; then echo "ВИХІДНИЙ ФАЙЛ PLUS НЕ СТВОРЕНО" >&2; fi
+  echo "--- умови COMPILE-PLUS та stdout ---" >&2
+  cat "$TMP/plus.stdout" >&2
+  echo "--- stderr ---" >&2
+  cat "$TMP/plus.stderr" >&2
+  if [[ -f "$PLUS_CODE_FILE" ]]; then od -An -tx1 "$PLUS_CODE_FILE" >&2; else echo "ВИХІДНИЙ ФАЙЛ PLUS НЕ СТВОРЕНО" >&2; fi
   exit 1
 fi
 case "$(uname -s)" in
