@@ -1,7 +1,122 @@
-/* Перевірка збереження регістрів System V AMD64 навколо точки входу насіння. */
+/* Перевірка System V AMD64 ABI кожної відкритої точки входу насіння. */
     .text
     .globl main
+
 main:
+    push    %rbp
+    push    %rbx
+    push    %r12
+    push    %r13
+    push    %r14
+    push    %r15
+    sub     $8, %rsp
+
+    /* Основний запуск зберігає початкові дві траси та перевірки ATOM. */
+    lea     mccarthy_program_main(%rip), %r11
+    xor     %edi, %edi
+    xor     %esi, %esi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    test    %eax, %eax
+    jnz     .Labi_fail
+
+    /* Створити одну справжню комірку для окремих перевірок CAR/CDR. */
+    lea     cons(%rip), %r11
+    mov     $3, %edi
+    mov     $1, %esi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    test    $15, %rax
+    jnz     .Labi_fail
+    mov     %rax, .Lprobe_cell(%rip)
+
+    lea     car(%rip), %r11
+    mov     .Lprobe_cell(%rip), %rdi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    cmp     $3, %rax
+    jne     .Labi_fail
+
+    lea     cdr(%rip), %r11
+    mov     .Lprobe_cell(%rip), %rdi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    cmp     $1, %rax
+    jne     .Labi_fail
+
+    /* Атом без прив'язки повертає NIL: перевірка ABI окремого evaluator. */
+    lea     eval(%rip), %r11
+    mov     $3, %edi
+    mov     $1, %esi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    cmp     $1, %rax
+    jne     .Labi_fail
+
+    /* ASSOC і рекурсивні операції списків: порожні базові випадки. */
+    lea     assoc(%rip), %r11
+    mov     $3, %edi
+    mov     $1, %esi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    cmp     $1, %rax
+    jne     .Labi_fail
+
+    lea     pair(%rip), %r11
+    mov     $1, %edi
+    mov     $1, %esi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    cmp     $1, %rax
+    jne     .Labi_fail
+
+    lea     append(%rip), %r11
+    mov     $1, %edi
+    mov     $1, %esi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    cmp     $1, %rax
+    jne     .Labi_fail
+
+    lea     evlis(%rip), %r11
+    mov     $1, %edi
+    mov     $1, %esi
+    call    .Labi_call
+    test    %edx, %edx
+    jnz     .Labi_fail
+    cmp     $1, %rax
+    jne     .Labi_fail
+
+    xor     %eax, %eax
+    jmp     .Labi_done
+
+.Labi_fail:
+    mov     $1, %eax
+
+.Labi_done:
+    add     $8, %rsp
+    pop     %r15
+    pop     %r14
+    pop     %r13
+    pop     %r12
+    pop     %rbx
+    pop     %rbp
+    ret
+
+/*
+ * Вхід: r11 = адреса функції, rdi/rsi = її аргументи.
+ * Вихід: rax = результат функції, edx = 0/1 (ABI PASS/FAIL).
+ * Збережені регістри засіваються після збереження кадру самої проби.
+ */
+.Labi_call:
     push    %rbp
     push    %rbx
     push    %r12
@@ -16,32 +131,36 @@ main:
     mov     $0x33445566, %r13d
     mov     $0x44556677, %r14d
     mov     $0x66778899, %r15d
-    call    mccarthy_program_main
+    call    *%r11
+    mov     %rax, (%rsp)
 
     mov     $0x55667788, %eax
     cmp     %rax, %rbp
-    jne     .abi_fail
+    jne     .Labi_call_fail
     mov     $0x11223344, %eax
     cmp     %rax, %rbx
-    jne     .abi_fail
+    jne     .Labi_call_fail
     mov     $0x22334455, %eax
     cmp     %rax, %r12
-    jne     .abi_fail
+    jne     .Labi_call_fail
     mov     $0x33445566, %eax
     cmp     %rax, %r13
-    jne     .abi_fail
+    jne     .Labi_call_fail
     mov     $0x44556677, %eax
     cmp     %rax, %r14
-    jne     .abi_fail
+    jne     .Labi_call_fail
     mov     $0x66778899, %eax
     cmp     %rax, %r15
-    jne     .abi_fail
+    jne     .Labi_call_fail
 
-    xor     %eax, %eax
-    jmp     .abi_done
-.abi_fail:
-    mov     $1, %eax
-.abi_done:
+    xor     %edx, %edx
+    jmp     .Labi_call_done
+
+.Labi_call_fail:
+    mov     $1, %edx
+
+.Labi_call_done:
+    mov     (%rsp), %rax
     add     $8, %rsp
     pop     %r15
     pop     %r14
@@ -50,5 +169,10 @@ main:
     pop     %rbx
     pop     %rbp
     ret
+
+    .section .bss
+    .align 8
+.Lprobe_cell:
+    .skip 8
 
     .section .note.GNU-stack,"",@progbits
