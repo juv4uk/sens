@@ -16,20 +16,20 @@ if grep -Eq '^; DIM4 [01]{4} [A-Z-]+' "$ROOT/dim-4.lisp"; then
   exit 1
 fi
 
-for function_name in APPQ ASSOC PAIR BITS; do
+for function_name in APPLY APPQ EVAL EVCON EVLIS ASSOC PAIR APPEND BITS; do
   definitions="$(grep -Ec "^\\(DEFINE $function_name([[:space:]]|$)" "$ROOT/dim-4.lisp" || true)"
   if [[ "$definitions" -ne 1 ]]; then
     echo "ПОМИЛКА: допоміжне визначення $function_name має $definitions визначень замість одного" >&2
     exit 1
   fi
 done
+definition_count="$(grep -c '^(DEFINE ' "$ROOT/dim-4.lisp")"
+if [[ "$definition_count" -ne 9 ]]; then
+  echo "ПОМИЛКА: Lisp-проєкція DIM4 має містити рівно 9 визначень" >&2
+  exit 1
+fi
 
-for selector in CDAR CDDR CAAR CADR; do
-  if grep -Eq "^\\(DEFINE $selector([[:space:]]|$)" "$ROOT/dim-4.lisp"; then
-    echo "ПОМИЛКА: непогоджене визначення селектора $selector у проєкції DIM4" >&2
-    exit 1
-  fi
-done
+
 
 kernel="$(printenv KERNEL 2>/dev/null || true)"
 if [[ -z "$kernel" ]]; then
