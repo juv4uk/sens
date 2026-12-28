@@ -81,24 +81,34 @@ jobs:
 
       - name: QEMU user-mode — профіль власника Skylake Client v3 / CPUID
         env:
+          QEMU_X86_64: qemu-x86_64
+          MCCARTHY_QEMU_TIMEOUT: 60s
           MCCARTHY_SKYLAKE_QEMU_CPU: "Skylake-Client-v3,family=6,model=94,stepping=3,hle=off,rtm=off,xsavec=off,clflushopt=on"
         shell: bash
         run: |
           set -euo pipefail
-          QEMU_BIN="$(command -v qemu-x86_64)"
+          QEMU_BIN="$(command -v "$QEMU_X86_64")"
           echo "QEMU: $QEMU_BIN"
-          qemu-x86_64 --version | tee "$RUNNER_TEMP/mccarthy-skylake/qemu-version.txt"
+          "$QEMU_BIN" --version | tee "$RUNNER_TEMP/mccarthy-skylake/qemu-version.txt"
+          echo "$QEMU_BIN" > "$RUNNER_TEMP/mccarthy-skylake/qemu-path.txt"
           echo "CPU: $MCCARTHY_SKYLAKE_QEMU_CPU" | tee "$RUNNER_TEMP/mccarthy-skylake/cpu-model.txt"
-          qemu-x86_64 -cpu "$MCCARTHY_SKYLAKE_QEMU_CPU" "$RUNNER_TEMP/mccarthy-skylake/skylake-cpuid-probe" | tee "$RUNNER_TEMP/mccarthy-skylake/cpu-profile.txt"
+          timeout --signal=TERM --kill-after=5s "$MCCARTHY_QEMU_TIMEOUT" \
+            "$QEMU_BIN" -cpu "$MCCARTHY_SKYLAKE_QEMU_CPU" "$RUNNER_TEMP/mccarthy-skylake/skylake-cpuid-probe" \
+            2> "$RUNNER_TEMP/mccarthy-skylake/cpuid.stderr" | tee "$RUNNER_TEMP/mccarthy-skylake/cpu-profile.txt"
           grep -Fx "CPU_PROFILE_OK family=6 model=94 stepping=3 vendor=GenuineIntel" "$RUNNER_TEMP/mccarthy-skylake/cpu-profile.txt"
 
       - name: QEMU user-mode — виконати seed під профілем i5-6400
         env:
+          QEMU_X86_64: qemu-x86_64
+          MCCARTHY_QEMU_TIMEOUT: 60s
           MCCARTHY_SKYLAKE_QEMU_CPU: "Skylake-Client-v3,family=6,model=94,stepping=3,hle=off,rtm=off,xsavec=off,clflushopt=on"
         shell: bash
         run: |
           set -euo pipefail
-          qemu-x86_64 -cpu "$MCCARTHY_SKYLAKE_QEMU_CPU" "$RUNNER_TEMP/mccarthy-skylake/mccarthy-eval" > "$RUNNER_TEMP/mccarthy-skylake/seed.actual"
+          QEMU_BIN="$(command -v "$QEMU_X86_64")"
+          timeout --signal=TERM --kill-after=5s "$MCCARTHY_QEMU_TIMEOUT" \
+            "$QEMU_BIN" -cpu "$MCCARTHY_SKYLAKE_QEMU_CPU" "$RUNNER_TEMP/mccarthy-skylake/mccarthy-eval" \
+            2> "$RUNNER_TEMP/mccarthy-skylake/seed.stderr" > "$RUNNER_TEMP/mccarthy-skylake/seed.actual"
           diff -u "$RUNNER_TEMP/mccarthy-skylake/expected" "$RUNNER_TEMP/mccarthy-skylake/seed.actual"
           echo "УСПІХ: seed пройшов обидві історичні траси та внутрішні ATOM-перевірки на Skylake Client v3."
 
