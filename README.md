@@ -59,7 +59,7 @@
 
 ## Що вже зроблено: ядро на асемблері
 
-- **Ядро Ліспу на асемблері x86-64 поділено на модулі:** [`mccarthy-kernel.s`](mccarthy-core/mccarthy-kernel.s) містить машинну основу, пам'ять, читач, друкар і запуск; [`mccarthy-eval-runtime.s`](mccarthy-core/mccarthy-eval-runtime.s) — окремий обчислювач. `mccarthy-eval.s` лишається незмінним мінімальним seed-прикладом. Обидва модулі компонуються через TinyCC. Основа обчислювача виросла з мінімального початкового насіння. Докладно: [mccarthy-core](mccarthy-core/README.md).
+- **Ядро Ліспу на асемблері x86-64 поділено на модулі:** [`mccarthy-kernel.s`](mccarthy-core/mccarthy-kernel.s) містить машинну основу, пам'ять, читач, друкар і запуск; [`mccarthy-eval-runtime.s`](mccarthy-core/mccarthy-eval-runtime.s) — окремий обчислювач. `mccarthy-eval.s` є початковим машинним насінням майбутньої мови й має розвиватися; дві історичні траси лишаються його регресійним базисом. Обидва модулі компонуються через TinyCC. Основа обчислювача виросла з мінімального початкового насіння. Докладно: [mccarthy-core](mccarthy-core/README.md).
 - **Те саме ядро працює на Linux і Windows.** На Linux — ще й [без системної бібліотеки](mccarthy-core/linux/build.sh); дві збірки мають збігатися до байта. Відповіді ядра звіряються з відповідями SENS [тим самим набором](mccarthy-core/tests/sens-ladder/cases) у [перевірці на GitHub](.github/workflows/mccarthy-core.yml).
 - **Перекладач мови на машинний код** живе тут само, у [`compiler/`](compiler/README.md), разом з усією своєю історією.
 
