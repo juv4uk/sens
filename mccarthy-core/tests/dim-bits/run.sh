@@ -286,7 +286,123 @@ if ! cmp -s "$TMP/binary-export.expected.bin" "$TMP/binary-export.actual.bin"; t
   exit 1
 fi
 
-# Eight unique 3-bit words begin at each possible bit offset 0..7.
+
+# Відновлення snapshot у новому процесі без повторного введення BITS.
+# Порожня програма доводить, що таблиця та payload прочитані саме з файла.
+: > "$TMP/roundtrip-empty.lisp"
+roundtrip_path="$TMP/roundtrip.actual.mbits"
+if command -v cygpath >/dev/null 2>&1; then
+  roundtrip_path="$(cygpath -w "$roundtrip_path")"
+fi
+status=0
+(cd "$ROOT" && MCCARTHY_BITS_LOAD_FILE="$bits_export_path" MCCARTHY_BITS_FILE="$roundtrip_path" MCCARTHY_TEST_BITWORD_STATS=1 "$kernel" "$TMP/roundtrip-empty.lisp" > "$TMP/roundtrip-empty.stdout" 2> "$TMP/roundtrip-empty.stderr") || status=$?
+if [[ "$status" -ne 0 ]] || [[ -s "$TMP/roundtrip-empty.stdout" ]] || ! cmp -s "$TMP/binary-export.actual.bin" "$TMP/roundtrip.actual.mbits"; then
+  echo "ПОМИЛКА: snapshot не відновився ідентично в новому процесі" >&2
+  cat "$TMP/roundtrip-empty.stdout" "$TMP/roundtrip-empty.stderr" >&2
+  exit 1
+fi
+if [[ "$storage_stats_enabled" == "1" ]] && ! grep -Fxq 'BITS-STATS words=4 payload-bits=10' "$TMP/roundtrip-empty.stderr"; then
+  echo "ПОМИЛКА: після відновлення таблиця BITS має іншу кількість слів або бітів" >&2
+  cat "$TMP/roundtrip-empty.stderr" >&2
+  exit 1
+fi
+
+# Перевірка порожнього, але коректного знімка.
+printf 'MBITSv1\\0' > "$TMP/empty-snapshot.expected.mbits"
+printf '\\000\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/empty-snapshot.expected.mbits"
+printf '\\000\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/empty-snapshot.expected.mbits"
+empty_load_path="$TMP/empty-snapshot.expected.mbits"
+empty_export_path="$TMP/empty-snapshot.actual.mbits"
+if command -v cygpath >/dev/null 2>&1; then
+  empty_load_path="$(cygpath -w "$empty_load_path")"
+  empty_export_path="$(cygpath -w "$empty_export_path")"
+fi
+status=0
+(cd "$ROOT" && MCCARTHY_BITS_LOAD_FILE="$empty_load_path" MCCARTHY_BITS_FILE="$empty_export_path" "$kernel" "$TMP/roundtrip-empty.lisp" > "$TMP/empty-snapshot.stdout" 2> "$TMP/empty-snapshot.stderr") || status=$?
+if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/empty-snapshot.expected.mbits" "$TMP/empty-snapshot.actual.mbits"; then
+  echo "ПОМИЛКА: порожній snapshot не проходить відновлення" >&2
+  cat "$TMP/empty-snapshot.stdout" "$TMP/empty-snapshot.stderr" >&2
+  exit 1
+fi
+
+# Значення зі знімка доступні читачеві та не дублюються повторним intern.
+cat > "$TMP/roundtrip-values.lisp" <<'SOURCE'
+(BITS 0)
+(BITS 1)
+(BITS 010)
+(BITS 00101)
+SOURCE
+printf '0\\n1\\n010\\n00101\\n' > "$TMP/roundtrip-values.expected"
+status=0
+(cd "$ROOT" && MCCARTHY_BITS_LOAD_FILE="$bits_export_path" MCCARTHY_BITS_FILE="$roundtrip_path" MCCARTHY_TEST_BITWORD_STATS=1 "$kernel" "$TMP/roundtrip-values.lisp" > "$TMP/roundtrip-values.actual" 2> "$TMP/roundtrip-values.stderr") || status=$?
+tr -d '\\r' < "$TMP/roundtrip-values.actual" > "$TMP/roundtrip-values.normalized"
+if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/roundtrip-values.expected" "$TMP/roundtrip-values.normalized" || ! cmp -s "$TMP/binary-export.actual.bin" "$TMP/roundtrip.actual.mbits"; then
+  echo "ПОМИЛКА: відновлені BITS не доступні в runtime або змінили файл" >&2
+  cat "$TMP/roundtrip-values.actual" "$TMP/roundtrip-values.stderr" >&2
+  exit 1
+fi
+if [[ "$storage_stats_enabled" == "1" ]] && ! grep -Fxq 'BITS-STATS words=4 payload-bits=10' "$TMP/roundtrip-values.stderr"; then
+  echo "ПОМИЛКА: читання відновлених BITS створило дублікати" >&2
+  cat "$TMP/roundtrip-values.stderr" >&2
+  exit 1
+fi
+echo "УСПІХ: .mbits відновлює таблицю, точний payload і доступність BITS у новому процесі"
+
+# Некоректні знімки відхиляються до обробки програми.
+assert_bits_load_error() {
+  local fixture="$1"
+  local expected_kind="$2"
+  local fixture_path="$fixture"
+  if command -v cygpath >/dev/null 2>&1; then
+    fixture_path="$(cygpath -w "$fixture_path")"
+  fi
+  local status=0
+  (cd "$ROOT" && MCCARTHY_BITS_LOAD_FILE="$fixture_path" "$kernel" "$TMP/roundtrip-empty.lisp" > "$TMP/load-error.stdout" 2> "$TMP/load-error.stderr") || status=$?
+  if [[ "$status" -ne 3 ]] || ! grep -Fxq "CONDITION kind=$expected_kind" "$TMP/load-error.stderr"; then
+    echo "ПОМИЛКА: знімок $fixture не відхилено як $expected_kind" >&2
+    cat "$TMP/load-error.stdout" "$TMP/load-error.stderr" >&2
+    exit 1
+  fi
+}
+bad_load_path="$TMP/no-such-directory/missing.mbits"
+if command -v cygpath >/dev/null 2>&1; then
+  bad_load_path="$(cygpath -w "$bad_load_path")"
+fi
+status=0
+(cd "$ROOT" && MCCARTHY_BITS_LOAD_FILE="$bad_load_path" "$kernel" "$TMP/roundtrip-empty.lisp" > "$TMP/load-open.stdout" 2> "$TMP/load-open.stderr") || status=$?
+if [[ "$status" -ne 3 ]] || ! grep -Fxq 'CONDITION kind=BITS-FILE-OPEN' "$TMP/load-open.stderr"; then
+  echo "ПОМИЛКА: відсутній файл знімка не відхилено як BITS-FILE-OPEN" >&2
+  cat "$TMP/load-open.stdout" "$TMP/load-open.stderr" >&2
+  exit 1
+fi
+
+printf 'BADBITS1' > "$TMP/load-bad-magic.mbits"
+assert_bits_load_error "$TMP/load-bad-magic.mbits" BITS-FILE-FORMAT
+printf 'MBITSv1\\0' > "$TMP/load-truncated-header.mbits"
+assert_bits_load_error "$TMP/load-truncated-header.mbits" BITS-FILE-READ
+printf 'MBITSv1\\0' > "$TMP/load-truncated-payload.mbits"
+printf '\\001\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-truncated-payload.mbits"
+printf '\\001\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-truncated-payload.mbits"
+printf '\\001\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-truncated-payload.mbits"
+assert_bits_load_error "$TMP/load-truncated-payload.mbits" BITS-FILE-READ
+printf 'MBITSv1\\0' > "$TMP/load-width-mismatch.mbits"
+printf '\\001\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-width-mismatch.mbits"
+printf '\\001\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-width-mismatch.mbits"
+printf '\\002\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-width-mismatch.mbits"
+printf '\\000' >> "$TMP/load-width-mismatch.mbits"
+assert_bits_load_error "$TMP/load-width-mismatch.mbits" BITS-FILE-FORMAT
+printf 'MBITSv1\\0' > "$TMP/load-nonzero-padding.mbits"
+printf '\\001\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-nonzero-padding.mbits"
+printf '\\001\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-nonzero-padding.mbits"
+printf '\\001\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-nonzero-padding.mbits"
+printf '\\001' >> "$TMP/load-nonzero-padding.mbits"
+assert_bits_load_error "$TMP/load-nonzero-padding.mbits" BITS-FILE-FORMAT
+cp "$TMP/binary-export.actual.bin" "$TMP/load-trailing-data.mbits"
+printf 'X' >> "$TMP/load-trailing-data.mbits"
+assert_bits_load_error "$TMP/load-trailing-data.mbits" BITS-FILE-FORMAT
+echo "УСПІХ: пошкоджені, обрізані та неканонічні .mbits відхиляються"
+
+# Вісім унікальних трьохбітних слів мають починатися з кожного зміщення 0..7.
 cat > "$TMP/all-offsets.lisp" <<'SOURCE'
 (BITS 001)
 (BITS 010)

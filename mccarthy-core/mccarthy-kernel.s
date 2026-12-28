@@ -9,7 +9,9 @@
     .section .rodata
 env_gc_stats:        .asciz "MCCARTHY_GC_STATS"
 env_bits_file:       .asciz "MCCARTHY_BITS_FILE"
+env_bits_load_file:  .asciz "MCCARTHY_BITS_LOAD_FILE"
 env_bits_file_mode:  .asciz "wb"
+fmt_mode_rb:         .asciz "rb"
 env_bitword_stats:   .asciz "MCCARTHY_TEST_BITWORD_STATS"
 env_repl_surface:    .asciz "MCCARTHY_SURFACE"
 value_repl_ukr:      .asciz "ukr"
@@ -19,6 +21,8 @@ fmt_bitword_stats:   .asciz "BITS-STATS words=%ld payload-bits=%ld\n"
 magic_bits_file:     .asciz "MBITSv1"
 msg_bits_file_open:  .asciz "CONDITION kind=BITS-FILE-OPEN\n"
 msg_bits_file_write: .asciz "CONDITION kind=BITS-FILE-WRITE\n"
+msg_bits_file_read:   .asciz "CONDITION kind=BITS-FILE-READ\n"
+msg_bits_file_format: .asciz "CONDITION kind=BITS-FILE-FORMAT\n"
 msg_stack_exhausted: .asciz "CONDITION kind=STACK-EXHAUSTED\n"
 msg_heap_exhausted:  .asciz "CONDITION kind=HEAP-EXHAUSTED\n"
 msg_symtab_full:     .asciz "CONDITION kind=SYMTAB-FULL\n"
@@ -108,6 +112,12 @@ bitheap:
 bitheap_end:
 bitheap_bit_cursor:
     .skip 8
+bits_load_magic_buffer:
+    .skip 8
+bits_load_u64:
+    .skip 8
+bits_load_extra:
+    .skip 1
 
 filebuf:                    /* loaded contents of the argv[1] .lisp file */
     .skip FILEBUF_SIZE
@@ -2553,6 +2563,177 @@ print_sexpr:
     pop     %rbx
     ret
 
+/* load_bitwords:
+ * Відновлює таблицю BITS і payload із MCCARTHY_BITS_LOAD_FILE.
+ * Перевіряє межі, ширини, точний обсяг payload, нульове хвостове заповнення
+ * та відсутність зайвих байтів. Lisp-структури цей формат не містить.
+ */
+load_bitwords:
+    push    %rbx
+    push    %r12
+    push    %r13
+    push    %r14
+    push    %r15
+    lea     env_bits_load_file(%rip), %rdi
+    call    getenv
+    test    %rax, %rax
+    jz      .lbw_done
+    mov     %rax, %rdi
+    lea     fmt_mode_rb(%rip), %rsi
+    call    fopen
+    test    %rax, %rax
+    jz      .lbw_open_error
+    mov     %rax, %r12
+
+    /* Magic: рівно вісім байтів, включно з NUL. */
+    lea     bits_load_magic_buffer(%rip), %rdi
+    mov     $1, %rsi
+    mov     $8, %rdx
+    mov     %r12, %rcx
+    call    fread
+    cmp     $8, %rax
+    jne     .lbw_read_error
+    lea     bits_load_magic_buffer(%rip), %rsi
+    lea     magic_bits_file(%rip), %rdi
+    mov     $8, %rcx
+.lbw_magic_loop:
+    movzbl  (%rsi), %eax
+    cmpb    (%rdi), %al
+    jne     .lbw_format_error
+    inc     %rsi
+    inc     %rdi
+    loop    .lbw_magic_loop
+
+    /* Кількість дескрипторів u64 little-endian. */
+    lea     bits_load_u64(%rip), %rdi
+    mov     $8, %rsi
+    mov     $1, %rdx
+    mov     %r12, %rcx
+    call    fread
+    cmp     $1, %rax
+    jne     .lbw_read_error
+    mov     bits_load_u64(%rip), %r13
+    cmp     $BITWORD_CAP, %r13
+    ja      .lbw_format_error
+
+    /* Точна кількість payload-бітів u64 little-endian. */
+    lea     bits_load_u64(%rip), %rdi
+    mov     $8, %rsi
+    mov     $1, %rdx
+    mov     %r12, %rcx
+    call    fread
+    cmp     $1, %rax
+    jne     .lbw_read_error
+    mov     bits_load_u64(%rip), %r14
+    cmp     $BITHEAP_BITS, %r14
+    ja      .lbw_format_error
+
+    /* Ширини додатні; їхня сума точно дорівнює довжині payload. */
+    xor     %rbx, %rbx
+    xor     %r15, %r15
+.lbw_width_loop:
+    cmp     %r13, %r15
+    jae     .lbw_width_done
+    lea     bits_load_u64(%rip), %rdi
+    mov     $8, %rsi
+    mov     $1, %rdx
+    mov     %r12, %rcx
+    call    fread
+    cmp     $1, %rax
+    jne     .lbw_read_error
+    mov     bits_load_u64(%rip), %rax
+    test    %rax, %rax
+    jz      .lbw_format_error
+    mov     %rax, %rdx
+    add     %rbx, %rdx
+    jc      .lbw_format_error
+    cmp     %r14, %rdx
+    ja      .lbw_format_error
+    mov     %r15, %rcx
+    shl     $4, %rcx
+    lea     bitword_meta(%rip), %rsi
+    mov     %rax, (%rsi,%rcx,1)
+    mov     %rbx, 8(%rsi,%rcx,1)
+    mov     %rdx, %rbx
+    inc     %r15
+    jmp     .lbw_width_loop
+.lbw_width_done:
+    cmp     %r14, %rbx
+    jne     .lbw_format_error
+
+    /* Прочитати рівно ceil(payload_bits / 8) байтів у спільну арену. */
+    mov     %r14, %r15
+    add     $7, %r15
+    shr     $3, %r15
+    test    %r15, %r15
+    jz      .lbw_payload_done
+    lea     bitheap(%rip), %rdi
+    mov     $1, %rsi
+    mov     %r15, %rdx
+    mov     %r12, %rcx
+    call    fread
+    cmp     %r15, %rax
+    jne     .lbw_read_error
+.lbw_payload_done:
+
+    /* Невикористані молодші біти останнього байта мають бути нульовими. */
+    mov     %r14, %rax
+    and     $7, %eax
+    test    %eax, %eax
+    jz      .lbw_padding_done
+    mov     $8, %ecx
+    sub     %eax, %ecx
+    mov     $1, %edx
+    shl     %cl, %edx
+    dec     %edx
+    mov     %r14, %rax
+    shr     $3, %rax
+    lea     bitheap(%rip), %rcx
+    movzbl  (%rcx,%rax), %eax
+    test    %edx, %eax
+    jnz     .lbw_format_error
+.lbw_padding_done:
+
+    /* Формат не допускає байтів після payload. */
+    lea     bits_load_extra(%rip), %rdi
+    mov     $1, %rsi
+    mov     $1, %rdx
+    mov     %r12, %rcx
+    call    fread
+    test    %rax, %rax
+    jnz     .lbw_format_error
+
+    mov     %r12, %rdi
+    call    fclose
+    test    %eax, %eax
+    jnz     .lbw_close_error
+    mov     %r13, bitword_count(%rip)
+    mov     %r14, bitheap_bit_cursor(%rip)
+.lbw_done:
+    pop     %r15
+    pop     %r14
+    pop     %r13
+    pop     %r12
+    pop     %rbx
+    ret
+
+.lbw_open_error:
+    lea     msg_bits_file_open(%rip), %rdi
+    jmp     fatal_condition
+.lbw_read_error:
+    mov     %r12, %rdi
+    call    fclose
+    lea     msg_bits_file_read(%rip), %rdi
+    jmp     fatal_condition
+.lbw_format_error:
+    mov     %r12, %rdi
+    call    fclose
+    lea     msg_bits_file_format(%rip), %rdi
+    jmp     fatal_condition
+.lbw_close_error:
+    lea     msg_bits_file_read(%rip), %rdi
+    jmp     fatal_condition
+
 /* export_bitwords:
  * Необов'язковий бінарний знімок арени за MCCARTHY_BITS_FILE.
  * Формат little-endian: ASCII "MBITSv1" і байт 0x00, кількість
@@ -2684,6 +2865,7 @@ main:
 
     movq    $0, bitheap_bit_cursor(%rip)
     movq    $0, bitword_count(%rip)
+    call    load_bitwords
 
     lea     sym_NIL(%rip), %rdi
     call    intern                /* guarantees NIL_SYM == 1 */
