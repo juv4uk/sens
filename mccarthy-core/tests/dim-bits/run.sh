@@ -347,4 +347,19 @@ if [[ "$status" -ne 3 ]] || ! grep -Fxq 'CONDITION kind=BITS-FILE-OPEN' "$TMP/ex
   exit 1
 fi
 
+# /dev/full opens successfully but rejects writes with ENOSPC. This verifies
+# that a failed binary snapshot write is not reported as a successful export.
+if [[ "$(uname -s)" == "Linux" && -e /dev/full ]]; then
+  status=0
+  (cd "$ROOT" && MCCARTHY_BITS_FILE=/dev/full "$kernel" "$TMP/export-open.lisp" > "$TMP/export-write.stdout" 2> "$TMP/export-write.stderr") || status=$?
+  if [[ "$status" -ne 3 ]] || ! grep -Fxq 'CONDITION kind=BITS-FILE-WRITE' "$TMP/export-write.stderr"; then
+    echo "ПОМИЛКА: помилку запису бінарного файла не виявлено" >&2
+    cat "$TMP/export-write.stdout" "$TMP/export-write.stderr" >&2
+    exit 1
+  fi
+  echo "УСПІХ: помилка запису бінарного знімка завершується BITS-FILE-WRITE"
+else
+  echo "ПРИМІТКА: перевірку BITS-FILE-WRITE пропущено — потрібен Linux із /dev/full"
+fi
+
 echo "УСПІХ: runtime, текстовий і бінарний файловий вивід зберігають точну ширину payload"

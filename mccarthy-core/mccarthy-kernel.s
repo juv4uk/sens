@@ -2554,11 +2554,11 @@ print_sexpr:
     ret
 
 /* export_bitwords:
- * Optional binary arena snapshot selected by MCCARTHY_BITS_FILE.
- * Layout (little endian): 8-byte "MBITSv1\\0", u64 unique-word count,
- * u64 exact payload-bit count, one u64 width per descriptor, then the
- * contiguous MSB-first payload bytes. Only the final byte may have unused
- * low-order zero bits; there is no inter-word alignment or conversion. */
+ * Необов'язковий бінарний знімок арени за MCCARTHY_BITS_FILE.
+ * Формат little-endian: ASCII "MBITSv1" і байт 0x00, кількість
+ * дескрипторів u64, точна кількість payload-бітів u64, ширина u64
+ * для кожного дескриптора, далі неперервний MSB-first payload.
+ * Невикористані молодші біти можуть бути лише в останньому байті. */
 export_bitwords:
     push    %rbx
     push    %r12
