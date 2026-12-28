@@ -28,7 +28,7 @@ cp "$ROOT/mccarthy-seed-symbols.inc" "$TMP/mccarthy-seed-symbols.inc"
 printf '(A . B)\n(A . A)\n' > "$TMP/expected"
 "$TMP/abi-probe" > "$TMP/actual"
 diff -u "$TMP/expected" "$TMP/actual"
-echo "УСПІХ: усі 15 входів seed і спільного шару списків зберігають rbp, rbx та r12–r15"
+echo "УСПІХ: усі 14 входів seed і спільного шару списків зберігають rbp, rbx та r12–r15"
 echo "УСПІХ: ATOM; EQ для атомів/cons; COND для порядку гілок і відсутності збігу"
 
 echo "=== Переповнення купи: контрольована відмова ==="
