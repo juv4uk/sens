@@ -35,6 +35,7 @@ if ! cmp -s "$TMP/expected.bin" "$CODE_FILE"; then
   cat "$TMP/compiler.stderr" >&2
   exit 1
 fi
+echo "УСПІХ: згенеровані байти точно відповідають трьом допустимим значенням"
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) EXECUTOR="$TMP/execute-generated.exe" ;;
   *) EXECUTOR="$TMP/execute-generated" ;;
@@ -50,8 +51,10 @@ cmp -s "$TMP/executed.expected" "$TMP/executed.normalized" || {
   cat "$TMP/executed.normalized" >&2
   exit 1
 }
+echo "УСПІХ: виконані x86-64 функції повернули 42, 0 і 255"
 assert_condition() {
   local expression="$1" expected="$2" status=0
+  echo "Перевірка відмови: $expected"
   printf '%s\n' "$expression" > "$TMP/invalid.lisp"
   (cd "$ROOT" && "$KERNEL_BIN" "$TMP/invalid.lisp" > "$TMP/invalid.stdout" 2> "$TMP/invalid.stderr") || status=$?
   if [[ "$status" -ne 3 ]] || ! grep -Fxq "CONDITION kind=$expected" "$TMP/invalid.stderr"; then
@@ -59,7 +62,7 @@ assert_condition() {
     cat "$TMP/invalid.stdout" "$TMP/invalid.stderr" >&2
     exit 1
   fi
-}
+  echo "УСПІХ: $expected"
 assert_condition '(WRITE-BYTES (LIST 0))' CODEGEN-BYTES-TYPE
 assert_condition '(WRITE-BYTES (LIST (BITS 1)))' CODEGEN-BYTES-WIDTH
 assert_condition '(WRITE-BYTES (CONS (BITS 00000000) 0))' CODEGEN-BYTES-LIST
