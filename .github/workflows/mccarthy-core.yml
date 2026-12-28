@@ -67,7 +67,7 @@ jobs:
               continue
             fi
 
-            if printf '%s  %s\\n' "$TCC_SHA256" "$TCC_ARCHIVE" | sha256sum --check --status; then
+            if echo "$TCC_SHA256  $TCC_ARCHIVE" | sha256sum --check --status; then
               echo "Контрольний відбиток TinyCC підтверджено."
               TCC_READY=true
               break
