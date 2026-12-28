@@ -44,7 +44,7 @@ if [[ "$status" -ne 0 ]]; then
   cat "$TMP/compiler.stdout" "$TMP/compiler.stderr" >&2
   exit 1
 fi
-printf '\270\052\000\000\000\303\270\000\000\000\000\303\270\377\000\000\000\303' > "$TMP/expected.bin"
+printf '\270\052\000\000\000\303\270\000\000\000\000\303\270\377\000\000\000\303\270\000\001\000\000\303\270\377\377\000\000\303' > "$TMP/expected.bin"
 if ! cmp -s "$TMP/expected.bin" "$CODE_FILE"; then
   echo "ПОМИЛКА: неправильний потік машинних байтів" >&2
   od -An -tx1 "$TMP/expected.bin" >&2
