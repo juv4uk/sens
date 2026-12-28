@@ -62,7 +62,7 @@ while read -r function_name code; do
     PAIRLIS|EVALQUOTE|ACONS|ASSOC-ENTRY|RASSOC|SUBLIS-ATOM|SUBLIS) definition="$function_name" ;;
     *) definition="DIM5-$function_name" ;;
   esac
-  if ! grep -Fq "(DEFINE $definition" "$ROOT/dim-5.lisp"; then
+  if ! grep -Fq "(DEFINE ($definition (BITS $code))" "$ROOT/dim-5.lisp"; then
     echo "ПОМИЛКА: відсутнє визначення функції $definition" >&2
     exit 1
   fi
@@ -93,4 +93,54 @@ if [[ "$status" -ne 0 ]] || ! cmp -s "$TEST_DIR/smoke.expected" "$TMP/actual"; t
   exit 1
 fi
 
-echo "УСПІХ: усі 32 документовані координати та 32 реальні функції DIM5 пройшли smoke-тест"
+
+echo "=== DIM5: BITS-властивості всіх призначених функцій ==="
+{
+  cat "$ROOT/dim-4.lisp"
+  cat "$ROOT/dim-5.lisp"
+  printf '%s\\n' '(LIST'
+  printf '%s\\n' '(GET (QUOTE PAIRLIS) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE EVALQUOTE) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE ACONS) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE ASSOC-ENTRY) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE RASSOC) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE SUBLIS-ATOM) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE SUBLIS) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-IDENTITY) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-SECOND) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-THIRD) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-FOURTH) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-FIFTH) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-SIXTH) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-SEVENTH) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-EIGHTH) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-HEAD-OF-HEAD) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-REST-OF-HEAD) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-REST-OF-REST) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-HEAD-OF-HEAD-OF-HEAD) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-HEAD-OF-HEAD-OF-REST) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-HEAD-OF-REST-OF-HEAD) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-HEAD-OF-REST-OF-REST) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-REST-OF-HEAD-OF-HEAD) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-REST-OF-HEAD-OF-REST) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-REST-OF-REST-OF-HEAD) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-REST-OF-REST-OF-REST) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-LIST-ONE) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-LIST-TWO) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-LIST-THREE) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-LIST-FOUR) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-LIST-FIVE) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE DIM5-PROPER-LISTP) (QUOTE BITS))'
+  printf '%s\\n' ')'
+} > "$TMP/DIM5-bits.lisp"
+printf '%s\\n' '(00000 00001 00010 00011 00100 00101 00110 00111 01000 01001 01010 01011 01100 01101 01110 01111 10000 10001 10010 10011 10100 10101 10110 10111 11000 11001 11010 11011 11100 11101 11110 11111)' > "$TMP/DIM5-bits.expected"
+status=0
+(cd "$ROOT" && timeout 20 "$kernel" "$TMP/DIM5-bits.lisp" > "$TMP/DIM5-bits.actual" 2> "$TMP/DIM5-bits.stderr") || status=$?
+if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/DIM5-bits.expected" "$TMP/DIM5-bits.actual"; then
+  echo "ПОМИЛКА: не всі DIM5 BITS-властивості відповідають кодбуку (код $status)" >&2
+  cat "$TMP/DIM5-bits.actual" >&2
+  cat "$TMP/DIM5-bits.stderr" >&2
+  exit 1
+fi
+
+echo "УСПІХ: DIM5 — усі 32 заголовки DEFINE та GET-властивості перевірено"

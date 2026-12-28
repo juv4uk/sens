@@ -29,15 +29,15 @@ if [[ "$assigned_count" -ne 6 ]]; then
   exit 1
 fi
 
-for function_name in BYTE-WORD EMIT-32 COMPILE-RETURN COMPILE-PLUS COMPILE-EXPR EMIT-ADD-IMM32; do
-  definitions="$(grep -Ec "^\\(DEFINE $function_name([[:space:]]|$)" "$ROOT/dim-6.lisp" || true)"
+while read -r function_name code; do
+  definitions="$(grep -Fc "(DEFINE ($function_name (BITS $code))" "$ROOT/dim-6.lisp" || true)"
   if [[ "$definitions" -ne 1 ]]; then
-    echo "ПОМИЛКА: $function_name має $definitions визначень у DIM6 замість одного" >&2
+    echo "ПОМИЛКА: $function_name має $definitions заголовків DEFINE з BITS замість одного" >&2
     exit 1
   fi
-done
+done <<< "$expected_codes"
 
-duplicates="$(grep -hEc '^\(DEFINE (BYTE-WORD|EMIT-32|COMPILE-RETURN|COMPILE-PLUS|COMPILE-EXPR|EMIT-ADD-IMM32)([[:space:]]|$)' \
+duplicates="$(grep -hEc '^\\(DEFINE \\((BYTE-WORD|EMIT-32|COMPILE-RETURN|COMPILE-PLUS|COMPILE-EXPR|EMIT-ADD-IMM32)[[:space:]]+\\(BITS [01]{6}\\)\\)' \
   "$ROOT/dim-6.lisp" "$ROOT/compiler/constant-return.lisp" "$ROOT/compiler/constant-plus.lisp" |
   awk '{total += $1} END {print total+0}')"
 if [[ "$duplicates" -ne 6 ]]; then
@@ -68,4 +68,27 @@ if [[ "$status" -ne 0 ]] || ! cmp -s "$TEST_DIR/smoke.expected" "$TMP/actual"; t
   exit 1
 fi
 
-echo "УСПІХ: DIM6 — 6/64 функцій байтів і компіляції пройшли перевірку"
+
+echo "=== DIM6: BITS-властивості всіх призначених функцій ==="
+{
+  cat "$ROOT/dim-6.lisp"
+  printf '%s\\n' '(LIST'
+  printf '%s\\n' '(GET (QUOTE BYTE-WORD) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE EMIT-32) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE COMPILE-RETURN) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE COMPILE-PLUS) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE COMPILE-EXPR) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE EMIT-ADD-IMM32) (QUOTE BITS))'
+  printf '%s\\n' ')'
+} > "$TMP/DIM6-bits.lisp"
+printf '%s\\n' '(000000 000001 000010 000011 000100 000101)' > "$TMP/DIM6-bits.expected"
+status=0
+(cd "$ROOT" && timeout 20 "$kernel" "$TMP/DIM6-bits.lisp" > "$TMP/DIM6-bits.actual" 2> "$TMP/DIM6-bits.stderr") || status=$?
+if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/DIM6-bits.expected" "$TMP/DIM6-bits.actual"; then
+  echo "ПОМИЛКА: не всі DIM6 BITS-властивості відповідають кодбуку (код $status)" >&2
+  cat "$TMP/DIM6-bits.actual" >&2
+  cat "$TMP/DIM6-bits.stderr" >&2
+  exit 1
+fi
+
+echo "УСПІХ: DIM6 — усі 6 заголовків DEFINE та GET-властивостей перевірено"

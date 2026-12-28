@@ -1,9 +1,23 @@
 ; SPDX-License-Identifier: SEE LICENSE IN LICENSE
-; DIM4 — чотирибітний простір ідентичностей: 16 можливих координат.
-; Єдине прямо задане призначення в цій проєкції:
+; DIM4 — чотирибітний простір: усі 16 координат мають реальні функції.
+; Кожна кодова ідентичність записана у заголовку DEFINE як BITS.
+; DIM4: 0000 ENV-ENTRY
+; DIM4: 0001 ENV-LOOKUP
+; DIM4: 0010 ENV-DEFAULT
+; DIM4: 0011 ENV-BIND
 ; DIM4: 0100 APPLY
-; ENV/LIST/TREE нижче — допоміжні функції, не координати DIM4.
-; Базові процедури обчислювача визначені окремо від кодових ідентичностей.
+; DIM4: 0101 ENV-VALUES
+; DIM4: 0110 LIST-MAP
+; DIM4: 0111 LIST-MAP-CAR
+; DIM4: 1000 LIST-MAP-CDR
+; DIM4: 1001 LIST-REVERSE
+; DIM4: 1010 LIST-COPY
+; DIM4: 1011 LIST-MEMBER
+; DIM4: 1100 LIST-APPEND
+; DIM4: 1101 LIST-PAIR
+; DIM4: 1110 TREE-COPY
+; DIM4: 1111 TREE-MEMBER
+; ENV-KEYS, LIST-REVERSE-ONTO та базові процедури обчислювача — допоміжні.
 
 (DEFINE (APPLY (BITS 0100))
   (LAMBDA (F ARGS)
@@ -135,7 +149,7 @@
 
 
 ; Допоміжні функції для середовищ; без координат DIM4.
-(DEFINE ENV-ENTRY
+(DEFINE (ENV-ENTRY (BITS 0000))
   (LABEL ENV-ENTRY
     (LAMBDA (KEY ENV)
       (COND
@@ -145,14 +159,14 @@
         (T
           (ENV-ENTRY KEY (CDR ENV)))))))
 
-(DEFINE ENV-LOOKUP
+(DEFINE (ENV-LOOKUP (BITS 0001))
   (LAMBDA (KEY ENV)
     (COND
       ((ENV-ENTRY KEY ENV)
         (CDR (ENV-ENTRY KEY ENV)))
       (T NIL))))
 
-(DEFINE ENV-DEFAULT
+(DEFINE (ENV-DEFAULT (BITS 0010))
   (LABEL ENV-DEFAULT
     (LAMBDA (KEY ENV DEFAULT)
       (COND
@@ -162,7 +176,7 @@
         (T
           (ENV-DEFAULT KEY (CDR ENV) DEFAULT))))))
 
-(DEFINE ENV-BIND
+(DEFINE (ENV-BIND (BITS 0011))
   (LAMBDA (KEY VALUE ENV)
     (CONS
       (CONS KEY VALUE)
@@ -178,7 +192,7 @@
             (CAR (CAR ENV))
             (ENV-KEYS (CDR ENV))))))))
 
-(DEFINE ENV-VALUES
+(DEFINE (ENV-VALUES (BITS 0101))
   (LABEL ENV-VALUES
     (LAMBDA (ENV)
       (COND
@@ -189,7 +203,7 @@
             (ENV-VALUES (CDR ENV))))))))
 
 ; Допоміжні функції для обходу списків; без координат DIM4.
-(DEFINE LIST-MAP
+(DEFINE (LIST-MAP (BITS 0110))
   (LABEL LIST-MAP
     (LAMBDA (FN VALUES)
       (COND
@@ -199,11 +213,11 @@
             (APPLY FN (CONS (CAR VALUES) NIL))
             (LIST-MAP FN (CDR VALUES))))))))
 
-(DEFINE LIST-MAP-CAR
+(DEFINE (LIST-MAP-CAR (BITS 0111))
   (LAMBDA (PAIRS)
     (LIST-MAP (QUOTE CAR) PAIRS)))
 
-(DEFINE LIST-MAP-CDR
+(DEFINE (LIST-MAP-CDR (BITS 1000))
   (LAMBDA (PAIRS)
     (LIST-MAP (QUOTE CDR) PAIRS)))
 
@@ -217,11 +231,11 @@
             (CDR VALUES)
             (CONS (CAR VALUES) RESULT)))))))
 
-(DEFINE LIST-REVERSE
+(DEFINE (LIST-REVERSE (BITS 1001))
   (LAMBDA (VALUES)
     (LIST-REVERSE-ONTO VALUES NIL)))
 
-(DEFINE LIST-COPY
+(DEFINE (LIST-COPY (BITS 1010))
   (LABEL LIST-COPY
     (LAMBDA (VALUES)
       (COND
@@ -231,7 +245,7 @@
             (CAR VALUES)
             (LIST-COPY (CDR VALUES))))))))
 
-(DEFINE LIST-MEMBER
+(DEFINE (LIST-MEMBER (BITS 1011))
   (LABEL LIST-MEMBER
     (LAMBDA (ITEM VALUES)
       (COND
@@ -240,7 +254,7 @@
         (T
           (LIST-MEMBER ITEM (CDR VALUES)))))))
 
-(DEFINE LIST-APPEND
+(DEFINE (LIST-APPEND (BITS 1100))
   (LABEL LIST-APPEND
     (LAMBDA (LEFT RIGHT)
       (COND
@@ -250,7 +264,7 @@
             (CAR LEFT)
             (LIST-APPEND (CDR LEFT) RIGHT)))))))
 
-(DEFINE LIST-PAIR
+(DEFINE (LIST-PAIR (BITS 1101))
   (LABEL LIST-PAIR
     (LAMBDA (KEYS VALUES)
       (COND
@@ -261,7 +275,7 @@
             (LIST-PAIR (CDR KEYS) (CDR VALUES))))))))
 
 ; Допоміжні функції для дерев; без координат DIM4.
-(DEFINE TREE-COPY
+(DEFINE (TREE-COPY (BITS 1110))
   (LABEL TREE-COPY
     (LAMBDA (TREE)
       (COND
@@ -271,7 +285,7 @@
             (TREE-COPY (CAR TREE))
             (TREE-COPY (CDR TREE))))))))
 
-(DEFINE TREE-MEMBER
+(DEFINE (TREE-MEMBER (BITS 1111))
   (LABEL TREE-MEMBER
     (LAMBDA (ITEM TREE)
       (COND

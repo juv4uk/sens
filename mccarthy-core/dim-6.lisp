@@ -11,7 +11,7 @@
 ; EMIT-32 формує чотири байти little-endian для беззнакової 16-бітної сталої.
 ; COMPILE-RETURN, COMPILE-PLUS і COMPILE-EXPR формують виконуваний зріз x86-64.
 
-(DEFINE BYTE-WORD
+(DEFINE (BYTE-WORD (BITS 000000))
   (LABEL BYTE-WORD
     (LAMBDA (N)
       (CDR
@@ -277,7 +277,7 @@
           ))
           (QUOTE (LAMBDA () NIL)))))))
 
-(DEFINE EMIT-32
+(DEFINE (EMIT-32 (BITS 000001))
   (LABEL EMIT-32
     (LAMBDA (N)
       (LIST
@@ -286,13 +286,13 @@
         (BITS 00000000)
         (BITS 00000000)))))
 
-(DEFINE EMIT-ADD-IMM32
+(DEFINE (EMIT-ADD-IMM32 (BITS 000101))
   (LAMBDA (N)
     (CONS
       (BITS 00000101)
       (EMIT-32 N))))
 
-(DEFINE COMPILE-RETURN
+(DEFINE (COMPILE-RETURN (BITS 000010))
   (LABEL COMPILE-RETURN
     (LAMBDA (N)
       (COND
@@ -309,7 +309,7 @@
              (BITS 11000011))))
         (T NIL)))))
 
-(DEFINE COMPILE-PLUS
+(DEFINE (COMPILE-PLUS (BITS 000011))
   (LABEL COMPILE-PLUS
     (LAMBDA (EXPR)
       (COND
@@ -334,7 +334,7 @@
                   (EMIT-ADD-IMM32 (CAR (CDR (CDR EXPR))))
                   (CONS (BITS 11000011) NIL))))))))))
 
-(DEFINE COMPILE-EXPR
+(DEFINE (COMPILE-EXPR (BITS 000100))
   (LABEL COMPILE-EXPR
     (LAMBDA (EXPR)
       (COND

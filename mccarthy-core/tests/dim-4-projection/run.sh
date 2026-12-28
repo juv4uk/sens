@@ -7,17 +7,32 @@ TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 
 expected_dim4_codes="$(cat <<'EXPECTED'
+0000 ENV-ENTRY
+0001 ENV-LOOKUP
+0010 ENV-DEFAULT
+0011 ENV-BIND
 0100 APPLY
+0101 ENV-VALUES
+0110 LIST-MAP
+0111 LIST-MAP-CAR
+1000 LIST-MAP-CDR
+1001 LIST-REVERSE
+1010 LIST-COPY
+1011 LIST-MEMBER
+1100 LIST-APPEND
+1101 LIST-PAIR
+1110 TREE-COPY
+1111 TREE-MEMBER
 EXPECTED
 )"
 actual_dim4_codes="$(sed -nE 's/^; DIM4: ([01]{4}) ([A-Z-]+)$/\1 \2/p' "$ROOT/dim-4.lisp")"
 if [[ "$actual_dim4_codes" != "$expected_dim4_codes" ]]; then
-  echo "ПОМИЛКА: DIM4 не відповідає явному призначенню 0100 APPLY" >&2
+  echo "ПОМИЛКА: DIM4 не відповідає затвердженому 16-функційному кодбуку" >&2
   diff -u <(printf '%s\n' "$expected_dim4_codes") <(printf '%s\n' "$actual_dim4_codes") >&2 || true
   exit 1
 fi
-if [[ "$(printf '%s\n' "$actual_dim4_codes" | wc -l)" -ne 1 ]]; then
-  echo "ПОМИЛКА: очікується лише одне підтверджене призначення DIM4" >&2
+if [[ "$(printf '%s\n' "$actual_dim4_codes" | wc -l)" -ne 16 ]]; then
+  echo "ПОМИЛКА: DIM4 має містити рівно 16 призначених функцій" >&2
   exit 1
 fi
 while read -r code function_name; do
@@ -72,6 +87,39 @@ if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/define-bits-smoke.expected" "$TMP/def
   exit 1
 fi
 
+
+echo "=== DIM4: BITS-властивості всіх призначених функцій ==="
+{
+  cat "$ROOT/dim-4.lisp"
+  printf '%s\\n' '(LIST'
+  printf '%s\\n' '(GET (QUOTE ENV-ENTRY) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE ENV-LOOKUP) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE ENV-DEFAULT) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE ENV-BIND) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE APPLY) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE ENV-VALUES) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE LIST-MAP) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE LIST-MAP-CAR) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE LIST-MAP-CDR) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE LIST-REVERSE) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE LIST-COPY) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE LIST-MEMBER) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE LIST-APPEND) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE LIST-PAIR) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE TREE-COPY) (QUOTE BITS))'
+  printf '%s\\n' '(GET (QUOTE TREE-MEMBER) (QUOTE BITS))'
+  printf '%s\\n' ')'
+} > "$TMP/DIM4-bits.lisp"
+printf '%s\\n' '(0000 0001 0010 0011 0100 0101 0110 0111 1000 1001 1010 1011 1100 1101 1110 1111)' > "$TMP/DIM4-bits.expected"
+status=0
+(cd "$ROOT" && timeout 20 "$kernel" "$TMP/DIM4-bits.lisp" > "$TMP/DIM4-bits.actual" 2> "$TMP/DIM4-bits.stderr") || status=$?
+if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/DIM4-bits.expected" "$TMP/DIM4-bits.actual"; then
+  echo "ПОМИЛКА: не всі DIM4 BITS-властивості відповідають кодбуку (код $status)" >&2
+  cat "$TMP/DIM4-bits.actual" >&2
+  cat "$TMP/DIM4-bits.stderr" >&2
+  exit 1
+fi
+
 echo "=== Фаза 2: DIM-слово завширшки 58691 біт ==="
 printf -v large_tail '1%.0s' {1..58689}
 large_word="00$large_tail"
@@ -120,4 +168,4 @@ if [[ "$status" -eq 0 ]] || ! grep -Fq 'CONDITION kind=DEFINE-BITS-WORD expected
   exit 1
 fi
 
-echo "УСПІХ: заголовок DEFINE, BITS-властивість і APPLY перевірено"
+echo "УСПІХ: усі 16 DIM4-функцій мають точні BITS-заголовки й властивості GET"
