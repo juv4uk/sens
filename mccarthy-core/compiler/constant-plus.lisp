@@ -1,15 +1,7 @@
 ; Похідний кодогенератор для рівно двооперандної форми (PLUS A B).
+; EMIT-32 надає dim-6.lisp; цей файл містить COMPILE-PLUS і COMPILE-EXPR.
 ; Обидва аргументи — беззнакові 16-бітні сталі.
 ; Вихід: B8 <A:imm32 little-endian> 05 <B:imm32 little-endian> C3.
-
-(DEFINE EMIT-32
-  (LABEL EMIT-32
-    (LAMBDA (N)
-      (LIST
-        (BYTE-WORD (REMAINDER N 256))
-        (BYTE-WORD (QUOTIENT N 256))
-        (BITS 00000000)
-        (BITS 00000000)))))
 
 ; Перевірки йдуть послідовно: помилкова форма не передає відсутній
 ; або нечисловий операнд до LESSP/REMAINDER/QUOTIENT.
