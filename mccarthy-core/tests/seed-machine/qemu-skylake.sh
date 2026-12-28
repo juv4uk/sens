@@ -30,7 +30,15 @@ cp "$ROOT/mccarthy-seed-symbols.inc" "$TMP/mccarthy-seed-symbols.inc"
 
 echo "=== QEMU CPU profile: $CPU_MODEL ==="
 "$CC" -o "$TMP/skylake-cpuid-probe" "$TMP/skylake-cpuid-probe.S"
-"$QEMU" -cpu "$CPU_MODEL" "$TMP/skylake-cpuid-probe" | tee "$TMP/cpu-profile.txt"
+if "$QEMU" -cpu "$CPU_MODEL" "$TMP/skylake-cpuid-probe" > "$TMP/cpu-profile.txt"; then
+  cat "$TMP/cpu-profile.txt"
+else
+  status=$?
+  echo "ПОМИЛКА: CPUID-свідок QEMU завершився зі статусом $status"
+  echo "Коди: 10=max CPUID leaf; 11-13=vendor; 20-22=stepping/family/model; 30-32=базовий/gated leaf 1; 40=leaf 7; 41=TSX/AVX-512F; 42=AMX."
+  cat "$TMP/cpu-profile.txt"
+  exit "$status"
+fi
 grep -Fx "CPU_PROFILE_OK family=6 model=94 stepping=3 vendor=GenuineIntel" "$TMP/cpu-profile.txt"
 
 echo "=== Збірка seed через TCC ==="
