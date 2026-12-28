@@ -9,7 +9,7 @@
 | `mccarthy-kernel.s` | Машинні служби: пам'ять, збирання сміття, комірки, читач, друкар, файловий режим, REPL та запуск. |
 | `mccarthy-eval-runtime.s` | Повний обчислювач Lisp, який компонують із машинними службами ядра. Експортує `eval`. |
 | `mccarthy-list-ops.S` | Єдине місце для `assoc`, `pair`, `append`, `evlis` та композицій доступу `caar`, `cadr`, `caddr`, `cadar`, `caddar`, спільних для насіння й повного ядра. |
-| `dim-4.lisp` | DIM4 16/16: кожна резидентна функція має точний BITS у заголовку `DEFINE`; `ENV-KEYS` і процедури обчислювача — допоміжні без координат. |
+| `dim-4.lisp` | Lisp-проєкція функцій; єдине явно призначене значення DIM4 — `0100 APPLY`. |
 | `dim-5.lisp` | DIM5 32/32: кожна функція зберігає точну п'ятибітну координату в заголовку `DEFINE`; сім операцій оточення/підстановки та 25 похідних функцій. |
 | `dim-6.lisp` | DIM6 6/64: шість призначених функцій мають точні шестибітні BITS у заголовках `DEFINE`; формують байти й компілюють вузький зріз. |
 | `dim-7.lisp` | Одноразово скопійована й перейменована таблиця DIM7: 128 унікальних семибітних координат без Lisp-функцій; runner-тест не читає зовнішніх файлів. |
@@ -53,8 +53,8 @@
 
 - **Збірка:** `tests/tcc/`, `tests/windows-tcc/`, `tests/isa-baseline/`.
 - **Читач і REPL:** `tests/repl/`, `tests/repl-diagnostics/`, `tests/reader-dotted-pairs/`, `tests/dim-bits/`, `tests/dim-domains/` (повні кодові простори DIM1–DIM3).
-- **Lisp-проєкція DIM4:** `tests/dim-4-projection/` перевіряє всі 16 заголовків `DEFINE`, збереження кодів у властивості `BITS`, читання всіх значень через `GET` і поведінкові результати.
-- **Драбина DIM4+:** DIM4 runner перевіряє всі 16 призначень, заголовки й GET-властивості; DIM5 runner — усі 32 функції, заголовки та GET-властивості; DIM6 runner — шість кодів, заголовків і GET-властивостей. `tests/constant-return-compiler/` перевіряє виконання й відтворюваність байтів; `tests/dim-7-projection/` перевіряє 128 координат DIM7 лише за вмістом її файла. Набори виконуються на GitHub runners.
+- **Lisp-проєкція DIM4:** `tests/dim-4-projection/` перевіряє `APPLY = 0100`, відсутність інших DIM4-призначень і поведінкові результати функцій проєкції.
+- **Драбина DIM4+:** DIM4 runner перевіряє єдине явне призначення `APPLY = 0100`; DIM5 runner — усі 32 функції, заголовки та GET-властивості; DIM6 runner — шість кодів, заголовків і GET-властивостей. `tests/constant-return-compiler/` перевіряє виконання й відтворюваність байтів; `tests/dim-7-projection/` перевіряє 128 координат DIM7 лише за вмістом її файла. Набори виконуються на GitHub runners.
 - **Історичний обчислювач:** `tests/historical-core/`, `tests/historical-errata-1959/`, `tests/historical-facility-extensions/`, `tests/historical-reclamation/`.
 - **Функції LISP 1.5:** `tests/lisp15-library-primitives/`, `tests/lisp15-library-functions/`, `tests/appendix-b-funarg/`, `tests/appendix-b-prog/`, `tests/appendix-b-proplists/`.
 - **Можливості runtime:** `tests/array-feature/`, `tests/kernel-boundaries/`, `tests/eval-module/`.
