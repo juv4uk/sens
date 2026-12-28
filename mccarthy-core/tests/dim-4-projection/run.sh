@@ -37,11 +37,16 @@ if [[ "$actual_dim4_codes" != "$expected_dim4_codes" ]]; then
   exit 1
 fi
 
-assigned_count="$(printf '%s\n' "$actual_dim4_codes" | grep -vc ' UNASSIGNED
+assigned_count="$(printf '%s\n' "$actual_dim4_codes" | grep -vc ' UNASSIGNED')"
+if [[ "$assigned_count" -ne 12 ]]; then
   echo "ПОМИЛКА: DIM4 має містити рівно 12 призначених позицій" >&2
   exit 1
 fi
-
+definition_count="$(grep -c '^(DEFINE ' "$ROOT/dim-4.lisp")"
+if [[ "$definition_count" -ne 9 ]]; then
+  echo "ПОМИЛКА: DIM4 має містити лише 9 погоджених Lisp-визначень" >&2
+  exit 1
+fi
 
 kernel=""
 if [[ -v KERNEL ]]; then kernel="$KERNEL"; fi
