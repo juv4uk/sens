@@ -210,7 +210,6 @@ gc_markstack:               /* explicit marking stack: each cell pushed at most 
     .globl caddr
     .globl cadr
     .globl car
-    .globl cddr
     .globl cdr
     .globl cons
     .globl deflist_prim
@@ -1029,7 +1028,7 @@ prog_setvar:                      /* rdi=var, rsi=val, rdx=env */
  *
  * CORRECTED 2026-09-22, after shipping this in PR #49: get[x;y]'s own
  * recursive step is a single cdr, exactly as scanned -- get[cdr[x];y],
- * NOT get[cddr[x];y] as this kernel first (wrongly) implemented it.
+ * NOT двокрокове пропускання елементів у GET as this kernel first (wrongly) implemented it.
  * The original reasoning ("a single cdr would compare a VALUE against
  * an indicator on the next call") assumed every property list entry
  * is a strict (indicator value) pair -- true for DEFLIST's own
@@ -1040,7 +1039,7 @@ prog_setvar:                      /* rdi=var, rsi=val, rdx=env */
  * looking for the first occurrence of the target indicator and
  * returns whatever comes right after it (cadr) -- correct whether
  * that occurrence sits at an even or odd position, i.e. regardless of
- * how many flags or pairs came before it. A cddr-stepping scan is
+ * how many flags or pairs came before it. A two-cell-stepping scan is
  * only correct if EVERY entry is a 2-element pair, which flag/remflag
  * (below) breaks by design. Found while reasoning through how to
  * implement flag/remflag correctly -- the bug had not yet been
@@ -1187,7 +1186,9 @@ remprop_filter:                    /* rdi=plist, rsi=indicator -> filtered plist
     call    cadr
     mov     %rax, %r15              /* this-val */
     mov     %r12, %rdi
-    call    cddr
+    call    cdr
+    mov     %rax, %rdi
+    call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    remprop_filter
@@ -1200,7 +1201,9 @@ remprop_filter:                    /* rdi=plist, rsi=indicator -> filtered plist
     jmp     .remprop_filter_done
 .remprop_filter_skip:
     mov     %r12, %rdi
-    call    cddr
+    call    cdr
+    mov     %rax, %rdi
+    call    cdr
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    remprop_filter
@@ -1222,7 +1225,7 @@ remprop_filter:                    /* rdi=plist, rsi=indicator -> filtered plist
  * it is already there ("no property list ever receives a duplicated
  * flag"); remflag removes all such bare occurrences. This is exactly
  * why get_prim_walk above was corrected to a single-cdr scan: a
- * cddr-stepping scan would misalign against a plist that mixes flags
+ * two-cell-stepping scan would misalign against a plist that mixes flags
  * (1 element) with ordinary (indicator value) pairs (2 elements). */
 plist_member_prim:                 /* rdi=plist, rsi=target -> 1/0 */
     push    %r12
