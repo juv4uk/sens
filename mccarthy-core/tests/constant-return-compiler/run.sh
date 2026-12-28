@@ -61,7 +61,7 @@ esac
 EXEC_CODE_ARG="$CODE_FILE"
 if command -v cygpath >/dev/null 2>&1; then EXEC_CODE_ARG="$(cygpath -w "$CODE_FILE")"; fi
 "$EXECUTOR" "$EXEC_CODE_ARG" > "$TMP/executed.actual"
-printf '42\n0\n255\n' > "$TMP/executed.expected"
+printf '42\n0\n255\n256\n65535\n' > "$TMP/executed.expected"
 tr -d '\r' < "$TMP/executed.actual" > "$TMP/executed.normalized"
 cmp -s "$TMP/executed.expected" "$TMP/executed.normalized" || {
   echo "ПОМИЛКА: згенеровані функції повернули неправильні результати" >&2
