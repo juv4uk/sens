@@ -21,17 +21,25 @@
         (T
           (RASSOC VALUE (CDR ALIST)))))))
 
-; Рекурсивно підставити атоми згідно з асоціативним списком.
-; Знайдене значення повертається як є й повторно не розгортається.
+; Знайти значення атома без перевірки його істинності:
+; наявна асоціація може законно містити NIL.
+(DEFINE SUBLIS-ATOM
+  (LABEL SUBLIS-ATOM
+    (LAMBDA (VALUE ALIST)
+      (COND
+        ((EQ ALIST NIL) VALUE)
+        ((EQ VALUE (CAR (CAR ALIST)))
+          (CDR (CAR ALIST)))
+        (T
+          (SUBLIS-ATOM VALUE (CDR ALIST)))))))
+
+; Рекурсивно підставити атоми; значення, що вставляються, не розгортаються.
 (DEFINE SUBLIS
   (LABEL SUBLIS
     (LAMBDA (ALIST EXPRESSION)
       (COND
         ((ATOM EXPRESSION)
-          (COND
-            ((ASSOC EXPRESSION ALIST)
-              (CDR (ASSOC EXPRESSION ALIST)))
-            (T EXPRESSION)))
+          (SUBLIS-ATOM EXPRESSION ALIST))
         (T
           (CONS
             (SUBLIS ALIST (CAR EXPRESSION))
