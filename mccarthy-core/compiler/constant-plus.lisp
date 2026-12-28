@@ -19,9 +19,9 @@
       (COND
         ((ATOM EXPR) NIL)
         ((NOT (EQ (CAR EXPR) (QUOTE PLUS))) NIL)
-        ((EQ (CDR EXPR) NIL) NIL)
-        ((EQ (CDR (CDR EXPR)) NIL) NIL)
-        ((NOT (EQ (CDR (CDR (CDR EXPR))) NIL)) NIL)
+        ((NULL (CDR EXPR)) NIL)
+        ((NULL (CDR (CDR EXPR))) NIL)
+        ((NOT (NULL (CDR (CDR (CDR EXPR))))) NIL)
         ((NOT (NUMBERP (CAR (CDR EXPR)))) NIL)
         ((NOT (NUMBERP (CAR (CDR (CDR EXPR))))) NIL)
         ((LESSP (CAR (CDR EXPR)) 0) NIL)
