@@ -24,6 +24,7 @@ cp "$ROOT/mccarthy-list-ops.S" "$TMP/mccarthy-list-ops.S"
 cp "$ROOT/mccarthy-symbols.inc" "$TMP/mccarthy-symbols.inc"
 cp "$ROOT/mccarthy-seed-symbols.inc" "$TMP/mccarthy-seed-symbols.inc"
 cp "$ROOT/tests/seed-machine/benchmark-expression.S" "$TMP/benchmark-expression.S"
+cp "$ROOT/tests/seed-machine/benchmark-driver.c" "$TMP/benchmark-driver.c"
 
 echo "=== Контекст вимірювання ==="
 echo "commit=$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || echo невідомо)"
@@ -42,7 +43,18 @@ else
   echo "environment=платформу CPU потрібно зафіксувати окремо"
 fi
 echo "--- TinyCC ---"
-"$CC" -v 2>&1 | sed -n '1,4p'
+CC_PATH="$(command -v "$CC" 2>/dev/null || printf '%s' "$CC")"
+if [[ ! -f "$CC_PATH" ]]; then
+  echo "ПОМИЛКА: не вдалося визначити файл TinyCC: $CC_PATH" >&2
+  exit 2
+fi
+command -v sha256sum >/dev/null 2>&1 || {
+  echo "ПОМИЛКА: sha256sum не знайдено; неможливо зафіксувати ідентичність TinyCC" >&2
+  exit 2
+}
+echo "tcc_path=$CC_PATH"
+echo "tcc_sha256=$(sha256sum "$CC_PATH" | awk '{print $1}')"
+"$CC" -v 2>&1 | tee "$TMP/tcc-version.txt"
 
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
@@ -50,8 +62,6 @@ case "$(uname -s)" in
     cp "$ROOT/windows/seed-thunks.S" "$TMP/seed-thunks.S"
     cp "$ROOT/tests/seed-machine/benchmark-win64-thunk.S" "$TMP/benchmark-win64-thunk.S"
     cp "$ROOT/tests/seed-machine/benchmark-windows-shim.c" "$TMP/benchmark-windows-shim.c"
-    cp "$ROOT/tests/seed-machine/benchmark-driver.c" "$TMP/benchmark-driver.c"
-
     "$CC" -c -Dmain=seed_sysv_main -Dprintf=k_printf -Dexit=k_exit \
       "$TMP/mccarthy-eval.S" -o "$TMP/eval.o"
     "$CC" -c "$TMP/mccarthy-list-ops.S" -o "$TMP/list-ops.o"
