@@ -14,9 +14,6 @@
     (QUOTE ((D . W)))))
 
 (LIST
-)
-
-(LIST
   (EVALQUOTE
     (QUOTE CONS)
     (QUOTE ((QUOTE A) (QUOTE B))))
