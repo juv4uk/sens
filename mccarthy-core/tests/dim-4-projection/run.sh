@@ -8,26 +8,26 @@ trap 'rm -rf -- "$TMP"' EXIT
 
 expected_codebook="$(cat <<'EXPECTED'
 APPLY 0000
-APPQ 0001
-EVAL 0010
-EVCON 0011
-EVLIS 0100
-ASSOC 0101
-PAIR 0110
-APPEND 0111
-QUOTE 1000
-ATOM 1001
-CAR 1010
-CDR 1011
-CONS 1100
-EQ 1101
-COND 1110
-BITS 1111
+EVAL 0001
+LAMBDA 0010
+DEFINE 0011
+NOT 0100
+NULL 0101
+CDAR 0110
+CDDR 0111
+CAAR 1000
+CADR 1001
+LOOKUP 1010
+BIND 1011
+EVCON 1100
+EVLIS 1101
+LIST 1110
+APPEND 1111
 EXPECTED
 )"
 actual_codebook="$(sed -nE 's/^\(DEFINE DIM4-([A-Z-]+)-CODE \(BITS ([01]{4})\)\)$/\1 \2/p' "$ROOT/dim-4.lisp")"
 if [[ "$actual_codebook" != "$expected_codebook" ]]; then
-  echo "ПОМИЛКА: DIM4 має неповний або неоднозначний кодбук" >&2
+  echo "ПОМИЛКА: DIM4 не відповідає ратифікованому кодбуку" >&2
   diff -u <(printf '%s\n' "$expected_codebook") <(printf '%s\n' "$actual_codebook") >&2 || true
   exit 1
 fi
