@@ -563,6 +563,7 @@ main:
 #endif
     call    printf
     mov     $71, %eax
+    jmp     .seed_main_done
 
 .seed_eq_test_failed:
     lea     fmt_eq_test_failed(%rip), %rdi
