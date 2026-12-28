@@ -453,6 +453,25 @@ if [[ "$storage_stats_enabled" == "1" ]] && ! grep -Fxq 'BITS-STATS words=8 payl
   exit 1
 fi
 
+# Повторне завантаження має зберегти всі вісім початкових зміщень.
+all_offsets_roundtrip_path="$TMP/all-offsets-roundtrip.actual.mbits"
+if command -v cygpath >/dev/null 2>&1; then
+  all_offsets_roundtrip_path="$(cygpath -w "$all_offsets_roundtrip_path")"
+fi
+status=0
+(cd "$ROOT" && MCCARTHY_BITS_LOAD_FILE="$all_offsets_path" MCCARTHY_BITS_FILE="$all_offsets_roundtrip_path" MCCARTHY_TEST_BITWORD_STATS=1 "$kernel" "$TMP/roundtrip-empty.lisp" > "$TMP/all-offsets-roundtrip.stdout" 2> "$TMP/all-offsets-roundtrip.stderr") || status=$?
+if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/all-offsets.expected.bin" "$TMP/all-offsets-roundtrip.actual.mbits"; then
+  echo "ПОМИЛКА: round-trip усіх восьми bit-offset змінив snapshot" >&2
+  cat "$TMP/all-offsets-roundtrip.stdout" "$TMP/all-offsets-roundtrip.stderr" >&2
+  exit 1
+fi
+if [[ "$storage_stats_enabled" == "1" ]] && ! grep -Fxq 'BITS-STATS words=8 payload-bits=24' "$TMP/all-offsets-roundtrip.stderr"; then
+  echo "ПОМИЛКА: після відновлення всіх зміщень очікуються 8 слів і рівно 24 біти" >&2
+  cat "$TMP/all-offsets-roundtrip.stderr" >&2
+  exit 1
+fi
+echo "УСПІХ: новий процес відновив усі вісім зміщень і рівно 24 payload-біти"
+
 # An inaccessible path must fail closed, not silently skip the binary export.
 printf '(BITS 0)\n' > "$TMP/export-open.lisp"
 status=0
