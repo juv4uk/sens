@@ -1,10 +1,18 @@
 ; SPDX-License-Identifier: SEE LICENSE IN LICENSE
-; DIM4 — повний локальний простір шістнадцяти чотирибітних ідентичностей.
-; Місткість DIM4: 2^4 = 16; кожен код має точну ширину чотири біти.
-; 0000..0111 охоплюють функції обчислювача та спискові помічники.
-; 1000..1111 охоплюють базові операції ядра й точне слово BITS.
-; Це кодове розміщення Lisp-проєкції, а не додатковий runtime-диспетчер.
-; Арифметичні та інші математичні функції тут не вводяться: їхній рівень — DIM12+.
+; DIM4 — повний чотирибітний кодбук із 16 ідентичностей, ратифікований у #3272.
+; DIM3 уже визначає вісім трьохбітних основ; DIM4 не дублює їх як резиденти.
+; Кожній основі DIM3 відповідає пара окремих позицій DIM4:
+; 000 EMPTY  -> 0000 APPLY  / 0001 EVAL
+; 001 QUOTE  -> 0010 LAMBDA / 0011 DEFINE
+; 010 ATOM   -> 0100 NOT    / 0101 NULL
+; 011 CDR    -> 0110 CDAR   / 0111 CDDR
+; 100 CAR    -> 1000 CAAR   / 1001 CADR
+; 101 EQ     -> 1010 LOOKUP / 1011 BIND
+; 110 COND   -> 1100 EVCON  / 1101 EVLIS
+; 111 CONS   -> 1110 LIST   / 1111 APPEND
+; APPQ, ASSOC, PAIR і BITS нижче — допоміжні визначення проєкції, не позиції DIM4.
+; Кодбук фіксує ідентичності, але сам не створює окремого runtime-диспетчера.
+; Арифметичні й математичні функції належать DIM12+.
 
 ; Списки оточення використовують dotted pairs (NAME . VALUE), як у ядрі.
 ; T самовідтворюється; NIL повертається як порожнє значення.
@@ -145,18 +153,18 @@
 ; ---------------------------------------------------------------------------
 
 (DEFINE DIM4-APPLY-CODE (BITS 0000))
-(DEFINE DIM4-APPQ-CODE (BITS 0001))
-(DEFINE DIM4-EVAL-CODE (BITS 0010))
-(DEFINE DIM4-EVCON-CODE (BITS 0011))
-(DEFINE DIM4-EVLIS-CODE (BITS 0100))
-(DEFINE DIM4-ASSOC-CODE (BITS 0101))
-(DEFINE DIM4-PAIR-CODE (BITS 0110))
-(DEFINE DIM4-APPEND-CODE (BITS 0111))
-(DEFINE DIM4-QUOTE-CODE (BITS 1000))
-(DEFINE DIM4-ATOM-CODE (BITS 1001))
-(DEFINE DIM4-CAR-CODE (BITS 1010))
-(DEFINE DIM4-CDR-CODE (BITS 1011))
-(DEFINE DIM4-CONS-CODE (BITS 1100))
-(DEFINE DIM4-EQ-CODE (BITS 1101))
-(DEFINE DIM4-COND-CODE (BITS 1110))
-(DEFINE DIM4-BITS-CODE (BITS 1111))
+(DEFINE DIM4-EVAL-CODE (BITS 0001))
+(DEFINE DIM4-LAMBDA-CODE (BITS 0010))
+(DEFINE DIM4-DEFINE-CODE (BITS 0011))
+(DEFINE DIM4-NOT-CODE (BITS 0100))
+(DEFINE DIM4-NULL-CODE (BITS 0101))
+(DEFINE DIM4-CDAR-CODE (BITS 0110))
+(DEFINE DIM4-CDDR-CODE (BITS 0111))
+(DEFINE DIM4-CAAR-CODE (BITS 1000))
+(DEFINE DIM4-CADR-CODE (BITS 1001))
+(DEFINE DIM4-LOOKUP-CODE (BITS 1010))
+(DEFINE DIM4-BIND-CODE (BITS 1011))
+(DEFINE DIM4-EVCON-CODE (BITS 1100))
+(DEFINE DIM4-EVLIS-CODE (BITS 1101))
+(DEFINE DIM4-LIST-CODE (BITS 1110))
+(DEFINE DIM4-APPEND-CODE (BITS 1111))
