@@ -63,6 +63,8 @@ Archive: tcc-0.9.27-win64-bin.zip
 - `runner_os`, `runner_arch`, `source_commit`;
 - SHA-256 зібраного seed і джерел, з яких його отримано.
 
+На Windows Git Bash перед обчисленням SHA-256 шлях із `RUNNER_TEMP` переводиться через `cygpath -u` у POSIX-форму. У manifest записується чистий 64-символьний SHA-256 без escape-префікса, а початковий Windows-шлях залишається в полі `bootstrap_path` для походження.
+
 Приймання кроку runner-bootstrap:
 
 - [ ] Linux і Windows Stage 0 повністю запускаються на GitHub-hosted runners.
