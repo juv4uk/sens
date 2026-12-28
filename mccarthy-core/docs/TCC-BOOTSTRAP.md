@@ -33,15 +33,16 @@ CI #307 на цьому SHA пройшов Linux (19/19 наборів; QEMU Con
 
 ## Доставка до CI
 
-Потрібно передати до CI ті самі байти через незмінний артефакт або використовувати контрольований self-hosted runner з тим самим executable. Перед компіляцією workflow перевіряє SHA-256 і повний banner. Не використовувати випадковий hosted-runner TCC, не робити fallback на 0.9.27 і не прирівнювати target source version до bootstrap binary.
+Windows CI має отримати саме PC tcc.exe, байт-у-байт, та перевірити його SHA-256. Linux CI не може запускати Windows executable: якщо він використовує цей bootstrap, йому потрібен нативний Linux binary тієї самої bootstrap-версії й upstream/build revision, із власним SHA-256. Обидва platform binaries мають походити з одного підтвердженого TCC source/build identity; не підбирати іншу версію лише для зручності runner. Кожна платформа перевіряє власний hash і повний banner до першої компіляції.
 
-Якщо спосіб доставки ще не налаштовано, це відкрита частина задачі #6865; не маркувати перехід завершеним.
+Доставка — незмінні перевірені артефакти або контрольовані platform-native runners. Якщо точний PC binary і відповідний Linux binary ще недоступні, це відкрита частина #6865; не позначати перехід завершеним.
 
 ## Приймання
 
-- [ ] Локальний binary ідентифіковано за шляхом, banner, архітектурою та SHA-256.
-- [ ] Той самий binary доступний CI через незмінний канал.
-- [ ] Linux/Windows workflow перевіряють binary hash до збірки.
+- [ ] PC binary ідентифіковано за шляхом, banner, архітектурою та SHA-256.
+- [ ] Windows CI використовує саме цей PC tcc.exe із тим самим SHA-256.
+- [ ] Якщо Linux CI використовує bootstrap, йому доступний native Linux binary тієї самої версії/source revision з окремим SHA-256.
+- [ ] Кожен workflow перевіряє platform-specific hash і повний banner до збірки.
 - [ ] Старі Windows 0.9.27 та Linux hosted-package bootstraps усунуті як неявні джерела.
 - [ ] Target pin `ec246b34...` залишається окремо перевіреним.
 - [ ] Новий exact-SHA Linux і Windows CI проходить усі набори.
