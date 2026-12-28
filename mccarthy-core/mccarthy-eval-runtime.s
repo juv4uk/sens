@@ -119,9 +119,7 @@ eval:
     mov     %rdi, %r12
     mov     %rsi, %r13
 
-    mov     %r12, %rdi
-    call    atomp
-    test    %rax, %rax
+    test    $3, %r12
     jz      .Lme_not_atom
     /* T self-evaluates, matching how NIL already, implicitly,
      * self-evaluates via assoc's not-found fallback. Without this,
@@ -155,12 +153,8 @@ eval:
     jmp     .Lme_eval_done
 
 .Lme_not_atom:
-    mov     %r12, %rdi
-    call    car
-    mov     %rax, %r14
-    mov     %r14, %rdi
-    call    atomp
-    test    %rax, %rax
+    mov     (%r12), %r14
+    test    $3, %r14
     jz      .Lme_head_not_atom
 
     cmp     $QUOTE_SYM, %r14
@@ -220,9 +214,7 @@ eval:
     mov     %rax, %rdi
     mov     %r13, %rsi
     call    eval
-    mov     %rax, %rdi
-    call    atomp
-    test    %rax, %rax
+    test    $3, %rax
     jz      .Lme_atom_false
     mov     $T_SYM, %rax
     jmp     .Lme_eval_done
