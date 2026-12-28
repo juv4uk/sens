@@ -29,7 +29,8 @@ jobs:
           ref: ec246b34fea6d0ff5851f954194a9cfa392067ce
           path: tinycc-src
           fetch-depth: 1
-      - name: Підготувати початковий TinyCC для самозбирання
+      # LEGACY bootstrap із hosted runner. Нова політика власника — точний PC TCC; міграція в #6865.
+      - name: LEGACY — початковий TinyCC із Linux runner до #6865
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q tcc
@@ -70,7 +71,8 @@ jobs:
           ref: ec246b34fea6d0ff5851f954194a9cfa392067ce
           path: tinycc-src
           fetch-depth: 1
-      - name: Отримати початковий TinyCC для самозбирання Windows
+      # LEGACY bootstrap 0.9.27. Не вважати його PC-bootstrap; замінити за доказами з #6865.
+      - name: LEGACY — Windows bootstrap 0.9.27 до #6865
         shell: bash
         run: |
           set -euo pipefail
