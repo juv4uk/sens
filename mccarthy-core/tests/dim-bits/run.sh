@@ -308,9 +308,9 @@ if [[ "$storage_stats_enabled" == "1" ]] && ! grep -Fxq 'BITS-STATS words=4 payl
 fi
 
 # Перевірка порожнього, але коректного знімка.
-printf 'MBITSv1\\0' > "$TMP/empty-snapshot.expected.mbits"
-printf '\\000\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/empty-snapshot.expected.mbits"
-printf '\\000\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/empty-snapshot.expected.mbits"
+printf 'MBITSv1\0' > "$TMP/empty-snapshot.expected.mbits"
+printf '\000\000\000\000\000\000\000\000' >> "$TMP/empty-snapshot.expected.mbits"
+printf '\000\000\000\000\000\000\000\000' >> "$TMP/empty-snapshot.expected.mbits"
 empty_load_path="$TMP/empty-snapshot.expected.mbits"
 empty_export_path="$TMP/empty-snapshot.actual.mbits"
 if command -v cygpath >/dev/null 2>&1; then
@@ -332,10 +332,10 @@ cat > "$TMP/roundtrip-values.lisp" <<'SOURCE'
 (BITS 010)
 (BITS 00101)
 SOURCE
-printf '0\\n1\\n010\\n00101\\n' > "$TMP/roundtrip-values.expected"
+printf '0\n1\n010\n00101\n' > "$TMP/roundtrip-values.expected"
 status=0
 (cd "$ROOT" && MCCARTHY_BITS_LOAD_FILE="$bits_export_path" MCCARTHY_BITS_FILE="$roundtrip_path" MCCARTHY_TEST_BITWORD_STATS=1 "$kernel" "$TMP/roundtrip-values.lisp" > "$TMP/roundtrip-values.actual" 2> "$TMP/roundtrip-values.stderr") || status=$?
-tr -d '\\r' < "$TMP/roundtrip-values.actual" > "$TMP/roundtrip-values.normalized"
+tr -d '\r' < "$TMP/roundtrip-values.actual" > "$TMP/roundtrip-values.normalized"
 if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/roundtrip-values.expected" "$TMP/roundtrip-values.normalized" || ! cmp -s "$TMP/binary-export.actual.bin" "$TMP/roundtrip.actual.mbits"; then
   echo "ПОМИЛКА: відновлені BITS не доступні в runtime або змінили файл" >&2
   cat "$TMP/roundtrip-values.actual" "$TMP/roundtrip-values.stderr" >&2
@@ -378,24 +378,24 @@ fi
 
 printf 'BADBITS1' > "$TMP/load-bad-magic.mbits"
 assert_bits_load_error "$TMP/load-bad-magic.mbits" BITS-FILE-FORMAT
-printf 'MBITSv1\\0' > "$TMP/load-truncated-header.mbits"
+printf 'MBITSv1\0' > "$TMP/load-truncated-header.mbits"
 assert_bits_load_error "$TMP/load-truncated-header.mbits" BITS-FILE-READ
-printf 'MBITSv1\\0' > "$TMP/load-truncated-payload.mbits"
-printf '\\001\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-truncated-payload.mbits"
-printf '\\001\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-truncated-payload.mbits"
-printf '\\001\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-truncated-payload.mbits"
+printf 'MBITSv1\0' > "$TMP/load-truncated-payload.mbits"
+printf '\001\000\000\000\000\000\000\000' >> "$TMP/load-truncated-payload.mbits"
+printf '\001\000\000\000\000\000\000\000' >> "$TMP/load-truncated-payload.mbits"
+printf '\001\000\000\000\000\000\000\000' >> "$TMP/load-truncated-payload.mbits"
 assert_bits_load_error "$TMP/load-truncated-payload.mbits" BITS-FILE-READ
-printf 'MBITSv1\\0' > "$TMP/load-width-mismatch.mbits"
-printf '\\001\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-width-mismatch.mbits"
-printf '\\001\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-width-mismatch.mbits"
-printf '\\002\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-width-mismatch.mbits"
-printf '\\000' >> "$TMP/load-width-mismatch.mbits"
+printf 'MBITSv1\0' > "$TMP/load-width-mismatch.mbits"
+printf '\001\000\000\000\000\000\000\000' >> "$TMP/load-width-mismatch.mbits"
+printf '\001\000\000\000\000\000\000\000' >> "$TMP/load-width-mismatch.mbits"
+printf '\002\000\000\000\000\000\000\000' >> "$TMP/load-width-mismatch.mbits"
+printf '\000' >> "$TMP/load-width-mismatch.mbits"
 assert_bits_load_error "$TMP/load-width-mismatch.mbits" BITS-FILE-FORMAT
-printf 'MBITSv1\\0' > "$TMP/load-nonzero-padding.mbits"
-printf '\\001\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-nonzero-padding.mbits"
-printf '\\001\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-nonzero-padding.mbits"
-printf '\\001\\000\\000\\000\\000\\000\\000\\000' >> "$TMP/load-nonzero-padding.mbits"
-printf '\\001' >> "$TMP/load-nonzero-padding.mbits"
+printf 'MBITSv1\0' > "$TMP/load-nonzero-padding.mbits"
+printf '\001\000\000\000\000\000\000\000' >> "$TMP/load-nonzero-padding.mbits"
+printf '\001\000\000\000\000\000\000\000' >> "$TMP/load-nonzero-padding.mbits"
+printf '\001\000\000\000\000\000\000\000' >> "$TMP/load-nonzero-padding.mbits"
+printf '\001' >> "$TMP/load-nonzero-padding.mbits"
 assert_bits_load_error "$TMP/load-nonzero-padding.mbits" BITS-FILE-FORMAT
 cp "$TMP/binary-export.actual.bin" "$TMP/load-trailing-data.mbits"
 printf 'X' >> "$TMP/load-trailing-data.mbits"
