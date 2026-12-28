@@ -6,20 +6,23 @@
 
 ## QEMU CI
 
-Workflow перевіряє два різні CPU-профілі:
+Workflow має два незалежні QEMU-профілі:
 
-1. **Conroe** — консервативний тест базового x86-64 без пізніших розширень.
-2. **Skylake Client** — QEMU-модель цільового CPU з явними family/model/stepping і без TSX:
+1. **Conroe** — сувора перевірка базового x86-64 без пізніших розширень.
+2. **Skylake Client v3** — цільова CPU-модель із профілю власника: Intel family 6 / model 94 / stepping 3.
 
-   \`\`\`sh
-   qemu-x86_64 -cpu 'Skylake-Client,family=6,model=94,stepping=3,hle=off,rtm=off,xsavec=off,clflushopt=on' program
-   \`\`\`
+Профіль, закріплений безпосередньо в CI YAML:
 
-\`tests/seed-machine/qemu-skylake.sh\` запускає CPUID-свідка, який перевіряє виробника Intel, family/model/stepping, базовий ISA, gated-можливості з профілю i5-6400 та відсутність TSX, AVX-512F й AMX. Після цього той самий seed виконується під Skylake Client і Conroe та порівнюється з незмінними контрольними трасами.
+```sh
+qemu-x86_64 -cpu 'Skylake-Client-v3,family=6,model=94,stepping=3,hle=off,rtm=off,xsavec=off,clflushopt=on' program
+```
 
-`xsavec=off` потрібен через підтверджене обмеження QEMU TCG у runner: запит XSAVEC спричинив попередження TCG. XSAVE лишається ввімкненим і перевіряється. `clflushopt=on` задано явно: перший CPUID-запуск моделі не віддав цей біт, хоча він є в профілі i5-6400; замість того щоб послаблювати перевірку, вмикаємо можливість явно. CPUID-свідок і далі перевіряє BMI1, AVX2, BMI2, RDSEED, ADX та CLFLUSHOPT окремо. Це профільна QEMU-конфігурація для CPU/ISA-перевірки, а не повне відтворення кожного CPUID-прапорця чи фізичної поведінки процесора.
+Workflow виконує QEMU-команди безпосередньо в YAML: спершу запускає CPUID-свідка, потім сам `mccarthy-eval` під тим самим CPU-профілем. `qemu-skylake.sh --prepare КАТАЛОГ` лише збирає й готує два виконувані свідки через TCC; звичайний виклик `qemu-skylake.sh` лишається локальним повним сценарієм. CI зберігає версію QEMU, переданий CPU-профіль, CPUID-результат і вивід seed як artifact.
 
-Seed перевіряється на цільовій моделі Skylake. Conroe лишається окремим суворим тестом базової ISA; запуск усього seed під старою моделлю не потрібен, бо зовнішні системні бібліотеки hosted runner можуть самі використовувати новіші інструкції. Цей QEMU-тест підтверджує CPUID/ISA-сумісність моделі та виконання програми під нею. Він **не** відтворює частоту 2.70 GHz, реальну затримку кешів, фізичну RAM або фактичну поведінку чотирьох фізичних ядер. QEMU user-mode також не моделює кеш-топологію хоста. Його результати не є бенчмарком i5-6400.
+Джерело назви моделі: локальний повносистемний запуск Вишні в [`juv4uk/wsm-desktop/kernel/run-qemu.ps1`](https://github.com/juv4uk/wsm-desktop/blob/main/kernel/run-qemu.ps1) використовує `Skylake-Client-v3`, чотири ядра без SMT (`-smp 4,cores=4,threads=1`) і 4 GiB RAM. Це `qemu-system-x86_64` профіль цілої VM. Наш тест навмисно використовує `qemu-x86_64` user-mode для окремої Linux ELF програми: параметри `-machine q35`, `-smp`, `-m` та Windows-прискорювач WHPX до цього режиму не застосовуються. У `sens` немає гостьової ОС/UEFI-образу, який було б коректно завантажувати в system-mode QEMU для тесту самого evaluator.
+
+CPUID-свідок перевіряє виробника Intel, family/model/stepping, базовий ISA, gated-можливості з профілю i5-6400 та відсутність TSX, AVX-512F й AMX. Після цього seed виконується під тією ж моделлю й порівнюється з двома незмінними історичними трасами; внутрішні ATOM-перевірки виконуються самим seed.
+
 
 ## Фізичний baseline
 
