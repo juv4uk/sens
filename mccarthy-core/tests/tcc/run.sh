@@ -62,7 +62,7 @@ file "$TMP/kernel-1" | grep -q "statically linked"
 sha256sum "$TMP/kernel-1"
 
 echo "=== Штатна точка входу build-kernel.sh ==="
-MCCARTHY_KERNEL_OUT="$TMP/kernel-entrypoint" bash "$ROOT/build-kernel.sh" "$ROOT/demo.lisp" > "$TMP/kernel-entrypoint.log"
+MCCARTHY_TEST_STACK_ALIGNMENT=1 MCCARTHY_TEST_BITWORD_STATS=1 MCCARTHY_KERNEL_OUT="$TMP/kernel-entrypoint" bash "$ROOT/build-kernel.sh" "$ROOT/demo.lisp" > "$TMP/kernel-entrypoint.log"
 test -x "$TMP/kernel-entrypoint"
 cmp "$TMP/kernel-1" "$TMP/kernel-entrypoint"
 echo "УСПІХ: build-kernel.sh зібрав тотожний бінарник і виконав demo.lisp"
