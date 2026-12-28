@@ -147,24 +147,3 @@
 (DEFINE BITS
   (LAMBDA (WORD)
     WORD))
-
-; ---------------------------------------------------------------------------
-; У DIM4 призначено 15 із 16 можливих чотирибітних позицій.
-; 0111 залишається незайнятою; нову ідентичність визначає лише власник.
-; ---------------------------------------------------------------------------
-
-(DEFINE DIM4-APPLY-CODE (BITS 0000))
-(DEFINE DIM4-EVAL-CODE (BITS 0001))
-(DEFINE DIM4-LAMBDA-CODE (BITS 0010))
-(DEFINE DIM4-DEFINE-CODE (BITS 0011))
-(DEFINE DIM4-NOT-CODE (BITS 0100))
-(DEFINE DIM4-NULL-CODE (BITS 0101))
-(DEFINE DIM4-CDAR-CODE (BITS 0110))
-(DEFINE DIM4-CAAR-CODE (BITS 1000))
-(DEFINE DIM4-CADR-CODE (BITS 1001))
-(DEFINE DIM4-LOOKUP-CODE (BITS 1010))
-(DEFINE DIM4-BIND-CODE (BITS 1011))
-(DEFINE DIM4-EVCON-CODE (BITS 1100))
-(DEFINE DIM4-EVLIS-CODE (BITS 1101))
-(DEFINE DIM4-LIST-CODE (BITS 1110))
-(DEFINE DIM4-APPEND-CODE (BITS 1111))
