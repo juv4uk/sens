@@ -9,7 +9,13 @@ trap 'rm -rf -- "$TMP"' EXIT
 verify_codebook() {
   local number="$1"
   local width="$2"
-  local expected="$3"
+  local expected
+  case "$number" in
+    1) expected=$'0\n1' ;;
+    2) expected=$'00\n01\n10\n11' ;;
+    3) expected=$'000\n001\n010\n011\n100\n101\n110\n111' ;;
+    *) echo "ПОМИЛКА: невідомий вимір DIM$number" >&2; return 2 ;;
+  esac
   local actual
   actual="$(grep -oE 'BITS [01]+' "$ROOT/dim-${number}.lisp" | awk '{print $2}')"
   if [[ "$actual" != "$expected" ]]; then
@@ -20,9 +26,9 @@ verify_codebook() {
   echo "УСПІХ: DIM${number} — $((1 << width)) кодів шириною ${width} бітів"
 }
 
-verify_codebook 1 1 $'0\n1'
-verify_codebook 2 2 $'00\n01\n10\n11'
-verify_codebook 3 3 $'000\n001\n010\n011\n100\n101\n110\n111'
+verify_codebook 1 1
+verify_codebook 2 2
+verify_codebook 3 3
 
 kernel="${KERNEL:-}"
 if [[ -z "$kernel" ]]; then
