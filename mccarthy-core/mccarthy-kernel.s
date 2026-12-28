@@ -18,6 +18,8 @@ msg_symtab_full:     .asciz "CONDITION kind=SYMTAB-FULL\n"
 msg_strheap_full:    .asciz "CONDITION kind=STRHEAP-FULL\n"
 msg_token_too_long:  .asciz "CONDITION kind=TOKEN-TOO-LONG\n"
 msg_invalid_bits_form: .asciz "CONDITION kind=INVALID-BITS-FORM\n"
+msg_bitheap_full:     .asciz "CONDITION kind=BITHEAP-FULL\n"
+msg_bitword_table_full: .asciz "CONDITION kind=BITWORD-TABLE-FULL\n"
 msg_unexpected_eof:  .asciz "CONDITION kind=UNEXPECTED-EOF\n"
 msg_unexpected_close: .asciz "CONDITION kind=UNEXPECTED-CLOSE\n"
 msg_source_too_large: .asciz "CONDITION kind=SOURCE-TOO-LARGE\n"
@@ -36,6 +38,8 @@ fmt_space:
     .asciz " "
 fmt_dot:
     .asciz " . "
+fmt_char:
+    .asciz "%c"
 fmt_open:
     .asciz "("
 fmt_close:
@@ -69,6 +73,8 @@ sym_T:      .asciz "T"
 .set STRHEAP_SIZE, 1048576
 .set TOKBUF_SIZE,  256
 .set FILEBUF_SIZE, 16777216
+.set BITWORD_CAP,  65536
+.set BITHEAP_SIZE, 2097152
 
     .align 16
 strheap:                    /* permanent storage for interned symbol names */
@@ -80,6 +86,19 @@ strheap_ptr:
 symtab:                     /* array of pointers to interned name strings */
     .skip 8 * SYMTAB_CAP
 symtab_count:
+    .skip 8
+
+/* Bitword storage for exact (BITS ...) values of arbitrary width.
+ * bitword_meta: per id {width:qword, byte_off:qword}. Bits are packed
+ * MSB-first in bitheap bytes; leading zeros are preserved by width. */
+bitword_meta:
+    .skip 16 * BITWORD_CAP
+bitword_count:
+    .skip 8
+bitheap:
+    .skip BITHEAP_SIZE
+bitheap_end:
+bitheap_ptr:
     .skip 8
 
 filebuf:                    /* loaded contents of the argv[1] .lisp file */
@@ -1651,11 +1670,52 @@ strlen_z:
 .strlen_done:
     ret
 
-/* dim_width(rdi=value) -> exact width of an interned [01]+ symbol;
- * zero for every other value. Stored text is the canonical bit sequence. */
+/* bitword_width(rdi=value) -> rax width or 0 for non-bitword. */
+bitword_width:
+    mov     %rdi, %rax
+    and     $3, %rax
+    cmp     $2, %rax
+    jne     .bitword_width_no
+    mov     %rdi, %rax
+    shr     $2, %rax
+    cmp     bitword_count(%rip), %rax
+    jae     .bitword_width_no
+    shl     $4, %rax                      /* id * 16 bytes */
+    lea     bitword_meta(%rip), %rdx
+    mov     (%rdx,%rax,1), %rax           /* width */
+    ret
+.bitword_width_no:
+    xor     %eax, %eax
+    ret
+
+/* bitword_bytes(rdi=value) -> rax pointer to packed bytes or 0. */
+bitword_bytes:
+    mov     %rdi, %rax
+    and     $3, %rax
+    cmp     $2, %rax
+    jne     .bitword_bytes_no
+    mov     %rdi, %rax
+    shr     $2, %rax
+    cmp     bitword_count(%rip), %rax
+    jae     .bitword_bytes_no
+    shl     $4, %rax
+    lea     bitword_meta(%rip), %rdx
+    mov     8(%rdx,%rax,1), %rax          /* byte offset */
+    lea     bitheap(%rip), %rdx
+    add     %rdx, %rax
+    ret
+.bitword_bytes_no:
+    xor     %eax, %eax
+    ret
+
+/* dim_width(rdi=value) -> exact width of a (BITS ...) value.
+ * Accepts bitword tag (10). Legacy [01]+ symbols are also accepted for
+ * compatibility with older images. */
 dim_width:
     mov     %rdi, %rax
     and     $3, %rax
+    cmp     $2, %rax
+    je      bitword_width
     cmp     $1, %rax
     jne     .dim_width_no
     mov     %rdi, %rax
@@ -1925,8 +1985,144 @@ intern_surface:
 .intern_surface_raw:
     jmp     intern
 
-/* read_binary_dim -> interned exact DIM atom from [01]+ at input_ptr.
- * No decimal conversion, packed integer, width cap, or dropped zeroes. */
+/* intern_bitword(rdi=start, rsi=end) -> tagged bitword (tag 10).
+ * Packs [01]+ MSB-first into bitheap, preserves leading zeros and width.
+ * Deduplicates by (width,bytes) so identical BITS values are EQ. */
+intern_bitword:
+    push    %rbx
+    push    %r12
+    push    %r13
+    push    %r14
+    push    %r15
+    sub     $48, %rsp
+    mov     %rdi, %r12          /* start */
+    mov     %rsi, %r13          /* end (exclusive) */
+    sub     %r12, %r13          /* width */
+    jz      .ibw_invalid
+    mov     %r13, (%rsp)        /* width */
+    lea     7(%r13), %rax
+    shr     $3, %rax
+    mov     %rax, 8(%rsp)       /* nbytes */
+
+    /* Pack bits from source into a temporary on-stack? No, width can be large.
+     * Instead: allocate bitheap space first, pack, then dedup against existing. */
+    mov     bitheap_ptr(%rip), %r14
+    mov     %r14, 16(%rsp)      /* candidate bytes ptr */
+    mov     8(%rsp), %rax
+    lea     (%r14,%rax,1), %rcx
+    lea     bitheap_end(%rip), %rdx
+    cmp     %rdx, %rcx
+    ja      .ibw_bitheap_full
+    /* zero bytes */
+    mov     %r14, %rdi
+    xor     %eax, %eax
+    mov     8(%rsp), %rcx
+    rep stosb
+    /* pack source bits */
+    xor     %r11, %r11          /* bit index */
+.ibw_pack:
+    cmp     (%rsp), %r11
+    jae     .ibw_pack_done
+    movzbl  (%r12,%r11,1), %eax
+    cmp     $'1', %al
+    jne     .ibw_pack_next      /* '0' already zero */
+    mov     %r11, %rax
+    shr     $3, %rax            /* byte index */
+    mov     %r11, %rcx
+    and     $7, %ecx
+    mov     $7, %edx
+    sub     %ecx, %edx          /* bitpos = 7 - (i%8) */
+    mov     %edx, %ecx
+    mov     $1, %r8d
+    shl     %cl, %r8d
+    orb     %r8b, (%r14,%rax,1)
+.ibw_pack_next:
+    inc     %r11
+    jmp     .ibw_pack
+.ibw_pack_done:
+
+    /* Dedup */
+    xor     %r15, %r15          /* id */
+.ibw_dedup_loop:
+    cmp     bitword_count(%rip), %r15
+    jae     .ibw_alloc_new
+    mov     %r15, %rax
+    shl     $4, %rax
+    lea     bitword_meta(%rip), %rdx
+    mov     (%rdx,%rax,1), %rcx /* width */
+    cmp     (%rsp), %rcx
+    jne     .ibw_dedup_next
+    mov     8(%rdx,%rax,1), %rbx /* existing byte offset */
+    lea     bitheap(%rip), %rdx
+    add     %rdx, %rbx          /* existing bytes ptr */
+    /* compare nbytes */
+    mov     8(%rsp), %rcx       /* nbytes */
+    mov     %r14, %rdi          /* candidate */
+    mov     %rbx, %rsi          /* existing */
+    /* rcx bytes compare */
+    push    %rcx
+    repe cmpsb
+    pop     %rcx
+    jne     .ibw_dedup_next_restore
+    /* equal */
+    mov     %r15, %rax
+    shl     $2, %rax
+    or      $2, %rax
+    jmp     .ibw_done
+.ibw_dedup_next_restore:
+    /* cmpsb advanced rdi/rsi but we don't rely on them; continue */
+.ibw_dedup_next:
+    inc     %r15
+    jmp     .ibw_dedup_loop
+
+.ibw_alloc_new:
+    mov     bitword_count(%rip), %r15
+    cmpq    $BITWORD_CAP, %r15
+    jae     .ibw_table_full
+    /* store meta */
+    mov     %r15, %rax
+    shl     $4, %rax
+    lea     bitword_meta(%rip), %rdx
+    mov     (%rsp), %rcx        /* width */
+    mov     %rcx, (%rdx,%rax,1)
+    /* offset = candidate ptr - bitheap base */
+    mov     %r14, %rcx
+    lea     bitheap(%rip), %r8
+    sub     %r8, %rcx
+    mov     %rcx, 8(%rdx,%rax,1)
+    /* advance bitheap_ptr */
+    mov     8(%rsp), %rax
+    add     %rax, %r14
+    mov     %r14, bitheap_ptr(%rip)
+    /* bump count */
+    lea     1(%r15), %rax
+    mov     %rax, bitword_count(%rip)
+    /* return tagged id */
+    mov     %r15, %rax
+    shl     $2, %rax
+    or      $2, %rax
+    jmp     .ibw_done
+
+.ibw_bitheap_full:
+    lea     msg_bitheap_full(%rip), %rdi
+    jmp     fatal_condition
+.ibw_table_full:
+    lea     msg_bitword_table_full(%rip), %rdi
+    jmp     fatal_condition
+.ibw_invalid:
+    lea     msg_invalid_bits_form(%rip), %rdi
+    jmp     fatal_condition
+.ibw_done:
+    add     $48, %rsp
+    pop     %r15
+    pop     %r14
+    pop     %r13
+    pop     %r12
+    pop     %rbx
+    ret
+
+/* read_binary_dim -> exact DIM bitword from [01]+ at input_ptr.
+ * No decimal conversion, no width cap except memory, preserves leading zeros. */
 read_binary_dim:
     push    %rbx
     push    %r12
@@ -1960,11 +2156,9 @@ read_binary_dim:
     cmp     %r12, %rsi
     je      .read_binary_dim_invalid
     mov     %rsi, %r13
-    movzbl  (%r13), %ebx
-    movb    $0, (%r13)
     mov     %r12, %rdi
-    call    intern
-    movb    %bl, (%r13)
+    mov     %r13, %rsi
+    call    intern_bitword
     mov     %r13, input_ptr(%rip)
     pop     %r13
     pop     %r12
@@ -2256,6 +2450,48 @@ print_fixnum:                   /* rdi = тегований fixnum -> друк �
     add     $8, %rsp
     ret
 
+/* print_bitword(rdi = tagged bitword) */
+print_bitword:
+    push    %rbx
+    push    %r12
+    push    %r13
+    push    %r14
+    sub     $8, %rsp
+    mov     %rdi, %rbx
+    call    bitword_width
+    mov     %rax, %r12          /* width */
+    mov     %rbx, %rdi
+    call    bitword_bytes
+    mov     %rax, %r13          /* bytes */
+    xor     %r14, %r14          /* bit index */
+.pbw_loop:
+    cmp     %r12, %r14
+    jae     .pbw_done
+    mov     %r14, %rax
+    shr     $3, %rax
+    movzbl  (%r13,%rax,1), %edx
+    mov     %r14d, %ecx
+    and     $7, %ecx
+    mov     $7, %eax
+    sub     %ecx, %eax
+    mov     %eax, %ecx
+    shr     %cl, %edx
+    and     $1, %edx
+    add     $'0', %edx
+    movzbl  %dl, %esi
+    lea     fmt_char(%rip), %rdi
+    xor     %eax, %eax
+    call    printf
+    inc     %r14
+    jmp     .pbw_loop
+.pbw_done:
+    add     $8, %rsp
+    pop     %r14
+    pop     %r13
+    pop     %r12
+    pop     %rbx
+    ret
+
 print_sexpr:
     push    %rbx
     mov     %rdi, %rbx
@@ -2263,6 +2499,15 @@ print_sexpr:
     call    atomp
     test    %rax, %rax
     jz      .print_cons
+    /* bitword tag 10 */
+    mov     %rbx, %rax
+    and     $3, %rax
+    cmp     $2, %rax
+    jne     .print_not_bitword
+    mov     %rbx, %rdi
+    call    print_bitword
+    jmp     .print_done
+.print_not_bitword:
     mov     %rbx, %rdi
     call    fixnump
     test    %rax, %rax
@@ -2332,6 +2577,10 @@ main:
     lea     strheap(%rip), %rax
     mov     %rax, strheap_ptr(%rip)
     movq    $0, symtab_count(%rip)
+
+    lea     bitheap(%rip), %rax
+    mov     %rax, bitheap_ptr(%rip)
+    movq    $0, bitword_count(%rip)
 
     lea     sym_NIL(%rip), %rdi
     call    intern                /* guarantees NIL_SYM == 1 */
