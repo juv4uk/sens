@@ -13,7 +13,36 @@ if [[ ! -f "$KERNEL_BIN" ]]; then
   exit 2
 fi
 
+TCC_BIN="${TCC:-}"
+if [[ -z "$TCC_BIN" && -f "$ROOT/../tinycc-src/win32/tcc.exe" ]]; then
+  TCC_BIN="$ROOT/../tinycc-src/win32/tcc.exe"
+fi
+if [[ -z "$TCC_BIN" ]]; then
+  TCC_BIN="$(command -v tcc.exe || command -v tcc || true)"
+fi
+if [[ -z "$TCC_BIN" || ! -f "$TCC_BIN" && ! -x "$TCC_BIN" ]]; then
+  echo "ПОМИЛКА: для перевірки повторюваності потрібен той самий TinyCC, яким збирається ядро" >&2
+  exit 2
+fi
+
 cd "$ROOT"
+TMP="$(mktemp -d)"
+trap 'rm -rf -- "$TMP"' EXIT
+
+echo "=== Повторюваність повної збірки ядра Windows ==="
+for generation in 1 2; do
+  TCC="$TCC_BIN" bash "$ROOT/windows/build-tcc.sh" "$TMP/kernel-repeat-$generation.exe"
+done
+for candidate in "$TMP/kernel-repeat-1.exe" "$TMP/kernel-repeat-2.exe"; do
+  if ! cmp -s "$KERNEL_BIN" "$candidate"; then
+    echo "ПОМИЛКА: повторна збірка ядра Windows відрізняється від основного виконуваного файла" >&2
+    sha256sum "$KERNEL_BIN" "$candidate" >&2
+    exit 1
+  fi
+done
+echo "УСПІХ: три збірки повного ядра Windows побайтно тотожні"
+sha256sum "$KERNEL_BIN"
+
 export KERNEL="$KERNEL_BIN"
 suites=(
   appendix-b-funarg
