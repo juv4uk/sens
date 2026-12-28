@@ -161,6 +161,40 @@ seed_cond_no_match_clauses:
 seed_cond_no_match_expr:
     .quad SEED_COND_SYM, seed_cond_no_match_clauses
 
+/* Додаткові свідки: умови COND мають обчислюватися evaluator. */
+seed_cond_atom_pred_args:
+    .quad seed_atom_true_a_quote, SEED_NIL_SYM
+seed_cond_atom_pred:
+    .quad SEED_ATOM_SYM, seed_cond_atom_pred_args
+
+/* (COND ((ATOM (QUOTE A)) (QUOTE A)) ((QUOTE T) (QUOTE B))) => A */
+seed_cond_computed_true_clause_tail:
+    .quad seed_atom_true_a_quote, SEED_NIL_SYM
+seed_cond_computed_true_clause:
+    .quad seed_cond_atom_pred, seed_cond_computed_true_clause_tail
+seed_cond_computed_true_clauses_tail:
+    .quad seed_cond_true_b_clause, SEED_NIL_SYM
+seed_cond_computed_true_clauses:
+    .quad seed_cond_computed_true_clause, seed_cond_computed_true_clauses_tail
+seed_cond_computed_true_expr:
+    .quad SEED_COND_SYM, seed_cond_computed_true_clauses
+
+/* (COND ((EQ (QUOTE A) (QUOTE B)) (QUOTE B)) ((ATOM (QUOTE A)) (QUOTE B))) => B */
+seed_cond_computed_false_clause_tail:
+    .quad seed_cond_quote_b, SEED_NIL_SYM
+seed_cond_computed_false_clause:
+    .quad seed_eq_false_expr, seed_cond_computed_false_clause_tail
+seed_cond_computed_fallback_clause_tail:
+    .quad seed_cond_quote_b, SEED_NIL_SYM
+seed_cond_computed_fallback_clause:
+    .quad seed_cond_atom_pred, seed_cond_computed_fallback_clause_tail
+seed_cond_computed_false_clauses_tail:
+    .quad seed_cond_computed_fallback_clause, SEED_NIL_SYM
+seed_cond_computed_false_clauses:
+    .quad seed_cond_computed_false_clause, seed_cond_computed_false_clauses_tail
+seed_cond_computed_false_expr:
+    .quad SEED_COND_SYM, seed_cond_computed_false_clauses
+
     .section .bss
     .align 16
 heap:
@@ -719,6 +753,19 @@ main:
     mov     $SEED_NIL_SYM, %rsi
     call    eval
     cmp     $SEED_NIL_SYM, %rax
+    jne     .seed_cond_test_failed
+
+    /* Обчислені умови: ATOM повертає T; EQ для A та B повертає NIL. */
+    lea     seed_cond_computed_true_expr(%rip), %rdi
+    mov     $SEED_NIL_SYM, %rsi
+    call    eval
+    cmp     $SEED_A_SYM, %rax
+    jne     .seed_cond_test_failed
+
+    lea     seed_cond_computed_false_expr(%rip), %rdi
+    mov     $SEED_NIL_SYM, %rsi
+    call    eval
+    cmp     $SEED_B_SYM, %rax
     jne     .seed_cond_test_failed
 
     xor     %eax, %eax
