@@ -26,7 +26,7 @@ while read -r code function_name; do
     exit 1
   fi
 done <<< "$actual_dim4_codes"
-if grep -Eq 'DECLARE[[:space:]]*\(BITS|DECLARE_SYM' "$ROOT/dim-4.lisp" "$ROOT/mccarthy-eval-runtime.s" "$ROOT/mccarthy-symbols.inc"; then
+if grep -Eq 'DECLARE[[:space:]]*\(BITS|DECLARE_SYM|sym_DECLARE' "$ROOT/dim-4.lisp" "$ROOT/mccarthy-eval-runtime.s" "$ROOT/mccarthy-symbols.inc" "$ROOT/mccarthy-kernel.s"; then
   echo "ПОМИЛКА: застаріла декларація BITS усередині LAMBDA" >&2
   exit 1
 fi
