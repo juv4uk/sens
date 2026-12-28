@@ -11,7 +11,7 @@
 | `mccarthy-list-ops.S` | Єдине місце для `assoc`, `pair`, `append`, `evlis` та композицій доступу `caar`, `cadr`, `caddr`, `cddr`, `cadar`, `caddar`, спільних для насіння й повного ядра. |
 | `dim-4.lisp` | Повний локальний кодбук DIM4 (16 чотирибітних ідентичностей) і Lisp-проєкція операцій обчислювача; без окремого runtime-диспетчера. |
 | `dim-5.lisp` | Похідні функції `PAIRLIS` і `EVALQUOTE`, побудовані з наявних операцій DIM4. |
-| `dim-6.lisp` | Похідні функції `ACONS`, `RASSOC` і `SUBLIS` для асоціативних списків та рекурсивної підстановки; без арифметики. |
+| `dim-6.lisp` | Одинадцять похідних функцій з точними шестибітними кодами: `ACONS`, `RASSOC`, `SUBLIS`, `MAP`, `FILTER`, `MAP-ONTO`, `FILTER-ONTO`, `ZIP`, `UNZIP`, `ANY`, `ALL`; без арифметики. |
 | `dim-7.lisp` | Точна копія затвердженої клавіатурної таблиці D7: 128 семибітних координат без Lisp-визначень. |
 | `dim-1.lisp` | Виконуваний свідок точного DIM1-слова через `BITS`; не є канонічною таблицею D1. |
 | `dim-2.lisp` | Виконуваний свідок точних DIM2-слів через `BITS`; не є канонічною таблицею D2. |
@@ -54,7 +54,7 @@
 - **Збірка:** `tests/tcc/`, `tests/windows-tcc/`, `tests/isa-baseline/`.
 - **Читач і REPL:** `tests/repl/`, `tests/repl-diagnostics/`, `tests/reader-dotted-pairs/`, `tests/dim-bits/`, `tests/dim-domains/` (виконувані свідки DIM1–DIM3).
 - **Історична Lisp-проєкція:** `tests/dim-4-projection/` перевіряє функції з `dim-4.lisp` і точне читання DIM через `BITS`.
-- **Драбина функцій DIM4+:** `tests/dim-5-functions/` перевіряє `PAIRLIS` та `EVALQUOTE`; наступні сходинки `tests/dim-6-functions/` і `tests/dim-7-projection/` перевіряють DIM6-функції та точну копію D7.
+- **Драбина функцій DIM4+:** `tests/dim-5-functions/` перевіряє `PAIRLIS` та `EVALQUOTE`; `tests/dim-6-functions/` перевіряє одинадцять DIM6-функцій і їхні коди; `tests/dim-7-projection/` підтверджує точну копію D7. Усі три набори виконуються Linux і Windows GitHub runners.
 - **Історичний обчислювач:** `tests/historical-core/`, `tests/historical-errata-1959/`, `tests/historical-facility-extensions/`, `tests/historical-reclamation/`.
 - **Функції LISP 1.5:** `tests/lisp15-library-primitives/`, `tests/lisp15-library-functions/`, `tests/appendix-b-funarg/`, `tests/appendix-b-prog/`, `tests/appendix-b-proplists/`.
 - **Можливості runtime:** `tests/array-feature/`, `tests/kernel-boundaries/`, `tests/eval-module/`.

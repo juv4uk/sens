@@ -19,10 +19,11 @@ fi
 
 cat "$ROOT/dim-4.lisp" "$ROOT/dim-5.lisp" "$ROOT/dim-6.lisp" "$TEST_DIR/smoke.lisp" > "$TMP/dim-6-smoke.lisp"
 status=0
-(cd "$ROOT" && timeout 15 "$kernel" "$TMP/dim-6-smoke.lisp" > "$TMP/actual" 2> "$TMP/stderr") || status=$?
+(cd "$ROOT" && timeout 15 "$kernel" "$TMP/dim-6-smoke.lisp" > "$TMP/actual.raw" 2> "$TMP/stderr") || status=$?
+tr -d "\r" < "$TMP/actual.raw" > "$TMP/actual"
 
 if [[ "$status" -ne 0 ]] || ! cmp -s "$TEST_DIR/smoke.expected" "$TMP/actual"; then
-  echo "ПОМИЛКА: DIM6 ACONS/RASSOC/SUBLIS — код завершення $status" >&2
+  echo "ПОМИЛКА: DIM6 — код завершення $status" >&2
   echo "Очікувалося:" >&2
   cat "$TEST_DIR/smoke.expected" >&2
   echo "Отримано:" >&2
@@ -32,4 +33,4 @@ if [[ "$status" -ne 0 ]] || ! cmp -s "$TEST_DIR/smoke.expected" "$TMP/actual"; t
   exit 1
 fi
 
-echo "УСПІХ: DIM6 ACONS/RASSOC/SUBLIS — асоціація, пошук і рекурсивна підстановка"
+echo "УСПІХ: DIM6 — 11 кодів і похідних функцій перевірено"
