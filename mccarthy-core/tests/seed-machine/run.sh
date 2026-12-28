@@ -29,7 +29,7 @@ printf '(A . B)\n(A . A)\n' > "$TMP/expected"
 "$TMP/abi-probe" > "$TMP/actual"
 diff -u "$TMP/expected" "$TMP/actual"
 echo "УСПІХ: усі 15 входів seed і спільного шару списків зберігають rbp, rbx та r12–r15"
-echo "УСПІХ: ATOM; EQ для атомів, того самого cons і різних рівних за структурою cons"
+echo "УСПІХ: ATOM; EQ для атомів/cons; COND для порядку гілок і відсутності збігу"
 
 echo "=== Переповнення купи: контрольована відмова ==="
 "$CC" -DMCCARTHY_TEST_STACK_ALIGNMENT -DMCCARTHY_TEST_HEAP_LIMIT \
