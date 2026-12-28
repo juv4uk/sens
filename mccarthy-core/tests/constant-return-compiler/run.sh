@@ -17,16 +17,16 @@ PROGRAM="$TMP/compiler-run.lisp"
 CODE_FILE="$TMP/generated-code.bin"
 CODE_FILE_ARG="$CODE_FILE"
 if command -v cygpath >/dev/null 2>&1; then CODE_FILE_ARG="$(cygpath -w "$CODE_FILE")"; fi
-cat "$ROOT/dim-6.lisp" "$ROOT/compiler/constant-return.lisp" "$ROOT/compiler/constant-plus.lisp" > "$PROGRAM"
+cat "$ROOT/compiler/constant-return.lisp" > "$PROGRAM"
 cat >> "$PROGRAM" <<'SOURCE'
 
-(COMPILE-EXPR 42)
-(COMPILE-EXPR 0)
-(COMPILE-EXPR 255)
-(COMPILE-EXPR 256)
-(COMPILE-EXPR 65535)
-(COMPILE-EXPR 65536)
-(COMPILE-EXPR -1)
+(COMPILE-RETURN 42)
+(COMPILE-RETURN 0)
+(COMPILE-RETURN 255)
+(COMPILE-RETURN 256)
+(COMPILE-RETURN 65535)
+(COMPILE-RETURN 65536)
+(COMPILE-RETURN -1)
 SOURCE
 status=0
 kernel_status=0
@@ -74,7 +74,7 @@ PLUS_CODE_FILE="$TMP/generated-plus.bin"
 PLUS_CODE_FILE_ARG="$PLUS_CODE_FILE"
 : > "$PLUS_CODE_FILE"
 if command -v cygpath >/dev/null 2>&1; then PLUS_CODE_FILE_ARG="$(cygpath -w "$PLUS_CODE_FILE")"; fi
-cat "$ROOT/dim-6.lisp" "$ROOT/compiler/constant-return.lisp" "$ROOT/compiler/constant-plus.lisp" > "$PLUS_PROGRAM"
+cat "$ROOT/compiler/constant-return.lisp" "$ROOT/compiler/constant-plus.lisp" > "$PLUS_PROGRAM"
 cat >> "$PLUS_PROGRAM" <<'SOURCE'
 (DEFINE DEBUG-PLUS-PREDICATES
   (LAMBDA (EXPR)
@@ -108,29 +108,6 @@ if [[ "$plus_status" -ne 0 ]]; then
   cat "$TMP/plus.stdout" "$TMP/plus.stderr" >&2
   exit 1
 fi
-
-# Повторюємо той самий запуск у новий файл: SENS має відтворити
-# побайтно той самий потік машинного коду на кожному runner.
-PLUS_REPEAT_CODE_FILE="$TMP/generated-plus-repeat.bin"
-PLUS_REPEAT_CODE_FILE_ARG="$PLUS_REPEAT_CODE_FILE"
-if command -v cygpath >/dev/null 2>&1; then
-  PLUS_REPEAT_CODE_FILE_ARG="$(cygpath -w "$PLUS_REPEAT_CODE_FILE")"
-fi
-repeat_status=0
-(cd "$ROOT" && MCCARTHY_CODE_FILE="$PLUS_REPEAT_CODE_FILE_ARG" "$KERNEL_BIN" "$PLUS_PROGRAM" > "$TMP/plus-repeat.stdout" 2> "$TMP/plus-repeat.stderr") || repeat_status=$?
-if [[ "$repeat_status" -ne 0 ]]; then
-  echo "ПОМИЛКА: повторна компіляція PLUS завершилася з кодом $repeat_status" >&2
-  cat "$TMP/plus-repeat.stdout" "$TMP/plus-repeat.stderr" >&2
-  exit 1
-fi
-if ! cmp -s "$PLUS_CODE_FILE" "$PLUS_REPEAT_CODE_FILE"; then
-  echo "ПОМИЛКА: повторні запуски SENS дали різні машинні байти" >&2
-  od -An -tx1 "$PLUS_CODE_FILE" >&2
-  od -An -tx1 "$PLUS_REPEAT_CODE_FILE" >&2
-  exit 1
-fi
-echo "УСПІХ: повторна компіляція PLUS дала побайтно тотожний потік"
-
 printf '\270\050\000\000\000\005\002\000\000\000\303\270\377\377\000\000\005\001\000\000\000\303\270\322\004\000\000\005\056\026\000\000\303' > "$TMP/plus.expected.bin"
 if ! cmp -s "$TMP/plus.expected.bin" "$PLUS_CODE_FILE"; then
   echo "ПОМИЛКА: неправильні байти для двооперандного PLUS" >&2

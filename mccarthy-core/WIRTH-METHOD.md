@@ -201,7 +201,7 @@ KERNEL=/path/to/mccarthy-kernel.exe bash mccarthy-core/tests/windows-tcc/run.sh
 
 Поточний зріз у `compiler/constant-return.lisp` та `compiler/constant-plus.lisp` містить два шляхи:
 - `COMPILE-RETURN` — беззнакова 16-бітна константа;
-- `COMPILE-EXPR` — спільна точка входу: числова константа передається до `COMPILE-RETURN`, а рівно двооперандна форма `(PLUS A B)` — до `COMPILE-PLUS`; усі сталі є беззнаковими 16-бітними цілими.
+- `COMPILE-EXPR` — рівно двооперандна форма `(PLUS A B)`, де обидва аргументи є беззнаковими 16-бітними константами.
 
 `COMPILE-PLUS` створює машинну функцію `B8 <A:imm32 little-endian> 05 <B:imm32 little-endian> C3` (`mov eax,A; add eax,B; ret`). Кожен байт формується як окреме восьмибітне `BITS`, а `WRITE-BYTES` перевіряє ширину, зберігає порядок і дописує точні байти до сирого файла машинного коду. Тест виконує згенеровані функції після переходу пам'яті з режиму запису в режим виконання.
 

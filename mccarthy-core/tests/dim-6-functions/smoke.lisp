@@ -1,8 +1,1 @@
-(LIST
-  (BYTE-WORD 0)
-  (BYTE-WORD 42)
-  (BYTE-WORD 255)
-  (EMIT-32 0)
-  (EMIT-32 42)
-  (EMIT-32 65535)
-  (EMIT-ADD-IMM32 42))
+; DIM6 наразі не містить кодів або функцій.

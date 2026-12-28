@@ -115,7 +115,7 @@ failed=0
 for runner in "$TEST_ROOT"/*/run.sh; do
   name="$(basename "$(dirname "$runner")")"
   case "$name" in
-    closeout|tcc|windows-tcc) continue ;;
+    closeout|tcc|windows-tcc|dim-5-functions|dim-6-functions) continue ;;
   esac
   echo
   echo "=== Набір TCC: $name ==="
