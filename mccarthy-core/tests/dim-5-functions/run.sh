@@ -12,7 +12,7 @@ PAIRLIS 00000
 EVALQUOTE 00001
 EXPECTED
 )"
-actual_dim5_codes="$(sed -nE 's/^\(DEFINE D5-([A-Z-]+)-CODE \(BITS ([01]{5})\)\)$/\1 \2/p' "$ROOT/dim-5.lisp")"
+actual_dim5_codes="$(sed -nE 's/^\(DEFINE DIM5-([A-Z-]+)-CODE \(BITS ([01]{5})\)\)$/\1 \2/p' "$ROOT/dim-5.lisp")"
 if [[ "$actual_dim5_codes" != "$expected_dim5_codes" ]]; then
   echo "ПОМИЛКА: коди DIM5 неповні, мають неправильну ширину або повторюються" >&2
   diff -u <(printf '%s\n' "$expected_dim5_codes") <(printf '%s\n' "$actual_dim5_codes") >&2 || true
@@ -38,7 +38,7 @@ status=0
 (cd "$ROOT" && timeout 15 "$kernel" "$TMP/dim-5-smoke.lisp" > "$TMP/actual" 2> "$TMP/stderr") || status=$?
 
 if [[ "$status" -ne 0 ]] || ! cmp -s "$TEST_DIR/smoke.expected" "$TMP/actual"; then
-  echo "ПОМИЛКА: DIM5 PAIRLIS — код завершення $status" >&2
+  echo "ПОМИЛКА: DIM5 PAIRLIS/EVALQUOTE — код завершення $status" >&2
   echo "Очікувалося:" >&2
   cat "$TEST_DIR/smoke.expected" >&2
   echo "Отримано:" >&2
@@ -48,4 +48,4 @@ if [[ "$status" -ne 0 ]] || ! cmp -s "$TEST_DIR/smoke.expected" "$TMP/actual"; t
   exit 1
 fi
 
-echo "УСПІХ: DIM5 PAIRLIS — пари, порожній випадок і хвіст оточення"
+echo "УСПІХ: DIM5 PAIRLIS/EVALQUOTE — пари, порожній випадок і хвіст оточення"

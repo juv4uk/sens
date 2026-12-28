@@ -11,7 +11,7 @@
 | `mccarthy-list-ops.S` | Єдине місце для `assoc`, `pair`, `append`, `evlis` та композицій доступу `caar`, `cadr`, `caddr`, `cddr`, `cadar`, `caddar`, спільних для насіння й повного ядра. |
 | `dim-4.lisp` | Повний локальний кодбук DIM4 (16 чотирибітних ідентичностей) і Lisp-проєкція операцій обчислювача; без окремого runtime-диспетчера. |
 | `dim-5.lisp` | Похідні функції `PAIRLIS` (`00000`) і `EVALQUOTE` (`00001`) з п'ятибітного простору DIM5; наразі зайнято 2 із 32 позицій. |
-| `dim-6.lisp` | Одинадцять похідних функцій з точними шестибітними кодами: `ACONS`, `RASSOC`, `SUBLIS`, `MAP`, `FILTER`, `MAP-ONTO`, `FILTER-ONTO`, `ZIP`, `UNZIP`, `ANY`, `ALL`; без арифметики. |
+| `dim-6.lisp` | Зарезервований шестибітний простір із 64 позицій; не має призначених кодів чи функцій до завершення DIM5. |
 | `dim-7.lisp` | Точна копія затвердженої клавіатурної таблиці D7: 128 семибітних координат без Lisp-визначень. |
 | `dim-1.lisp` | Два точні однобітні коди DIM1 через `BITS`. |
 | `dim-2.lisp` | Чотири точні двобітні коди DIM2 через `BITS`. |
@@ -52,9 +52,9 @@
 Кожен предметний каталог має власний сценарій `run.sh` та, за потреби, вхідні програми, еталони й опис походження.
 
 - **Збірка:** `tests/tcc/`, `tests/windows-tcc/`, `tests/isa-baseline/`.
-- **Читач і REPL:** `tests/repl/`, `tests/repl-diagnostics/`, `tests/reader-dotted-pairs/`, `tests/dim-bits/`, `tests/dim-domains/` (виконувані свідки DIM1–DIM3).
+- **Читач і REPL:** `tests/repl/`, `tests/repl-diagnostics/`, `tests/reader-dotted-pairs/`, `tests/dim-bits/`, `tests/dim-domains/` (повні кодові простори DIM1–DIM3).
 - **Історична Lisp-проєкція:** `tests/dim-4-projection/` перевіряє функції з `dim-4.lisp` і точне читання DIM через `BITS`.
-- **Драбина функцій DIM4+:** `tests/dim-5-functions/` перевіряє `PAIRLIS` та `EVALQUOTE`; `tests/dim-6-functions/` перевіряє одинадцять DIM6-функцій і їхні коди; `tests/dim-7-projection/` підтверджує точну копію D7. Усі три набори виконуються Linux і Windows GitHub runners.
+- **Драбина DIM4+:** `tests/dim-4-projection/` перевіряє всі 16 чотирибітних позицій; `tests/dim-5-functions/` перевіряє два призначені коди з 32 і функції `PAIRLIS`/ `EVALQUOTE`; `tests/dim-6-functions/` перевіряє порожній резерв DIM6; `tests/dim-7-projection/` підтверджує єдину явно дозволену копію D7. Набори виконуються на GitHub runners.
 - **Історичний обчислювач:** `tests/historical-core/`, `tests/historical-errata-1959/`, `tests/historical-facility-extensions/`, `tests/historical-reclamation/`.
 - **Функції LISP 1.5:** `tests/lisp15-library-primitives/`, `tests/lisp15-library-functions/`, `tests/appendix-b-funarg/`, `tests/appendix-b-prog/`, `tests/appendix-b-proplists/`.
 - **Можливості runtime:** `tests/array-feature/`, `tests/kernel-boundaries/`, `tests/eval-module/`.

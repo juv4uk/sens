@@ -14,8 +14,8 @@
 
 ; DIM5 має п'ять бітів і місткість 2⁵ = 32 ідентичності.
 ; Поки зайнято дві позиції; інші 30 залишаються вільними до появи функцій.
-(DEFINE D5-PAIRLIS-CODE (BITS 00000))
-(DEFINE D5-EVALQUOTE-CODE (BITS 00001))
+(DEFINE DIM5-PAIRLIS-CODE (BITS 00000))
+(DEFINE DIM5-EVALQUOTE-CODE (BITS 00001))
 
 (DEFINE PAIRLIS
   (LAMBDA (KEYS VALUES TAIL)
