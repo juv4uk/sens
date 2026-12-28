@@ -15,6 +15,31 @@ ASSOC-ENTRY 00011
 RASSOC 00100
 SUBLIS-ATOM 00101
 SUBLIS 00110
+IDENTITY 00111
+SECOND 01000
+THIRD 01001
+FOURTH 01010
+FIFTH 01011
+SIXTH 01100
+SEVENTH 01101
+EIGHTH 01110
+HEAD-OF-HEAD 01111
+REST-OF-HEAD 10000
+REST-OF-REST 10001
+HEAD-OF-HEAD-OF-HEAD 10010
+HEAD-OF-HEAD-OF-REST 10011
+HEAD-OF-REST-OF-HEAD 10100
+HEAD-OF-REST-OF-REST 10101
+REST-OF-HEAD-OF-HEAD 10110
+REST-OF-HEAD-OF-REST 10111
+REST-OF-REST-OF-HEAD 11000
+REST-OF-REST-OF-REST 11001
+LIST-ONE 11010
+LIST-TWO 11011
+LIST-THREE 11100
+LIST-FOUR 11101
+LIST-FIVE 11110
+PROPER-LISTP 11111
 EXPECTED
 )"
 actual_dim5_codes="$(sed -nE 's/^\(DEFINE DIM5-([A-Z-]+)-CODE \(BITS ([01]{5})\)\)$/\1 \2/p' "$ROOT/dim-5.lisp")"
@@ -23,10 +48,21 @@ if [[ "$actual_dim5_codes" != "$expected_dim5_codes" ]]; then
   diff -u <(printf '%s\n' "$expected_dim5_codes") <(printf '%s\n' "$actual_dim5_codes") >&2 || true
   exit 1
 fi
-if [[ "$(printf '%s\n' "$actual_dim5_codes" | wc -l)" -ne 7 ]]; then
-  echo "ПОМИЛКА: DIM5 має не дві наразі визначені позиції" >&2
+if [[ "$(printf '%s\n' "$actual_dim5_codes" | wc -l)" -ne 32 ]] then
+  echo "ПОМИЛКА: DIM5 має не 32 призначені позиції" >&2
   exit 1
 fi
+
+while read -r function_name code; do
+  case "$function_name" in
+    PAIRLIS|EVALQUOTE|ACONS|ASSOC-ENTRY|RASSOC|SUBLIS-ATOM|SUBLIS) definition="$function_name" ;;
+    *) definition="DIM5-$function_name" ;;
+  esac
+  if ! grep -Fq "(DEFINE $definition" "$ROOT/dim-5.lisp"; then
+    echo "ПОМИЛКА: код DIM5-$function_name не має власного визначення" >&2
+    exit 1
+  fi
+done <<< "$expected_dim5_codes"
 
 kernel="${KERNEL:-}"
 if [[ -z "$kernel" ]]; then
@@ -43,7 +79,7 @@ status=0
 (cd "$ROOT" && timeout 15 "$kernel" "$TMP/dim-5-smoke.lisp" > "$TMP/actual" 2> "$TMP/stderr") || status=$?
 
 if [[ "$status" -ne 0 ]] || ! cmp -s "$TEST_DIR/smoke.expected" "$TMP/actual"; then
-  echo "ПОМИЛКА: DIM5 PAIRLIS/EVALQUOTE — код завершення $status" >&2
+  echo "ПОМИЛКА: регресія функцій DIM5 — код завершення $status" >&2
   echo "Очікувалося:" >&2
   cat "$TEST_DIR/smoke.expected" >&2
   echo "Отримано:" >&2
@@ -53,4 +89,4 @@ if [[ "$status" -ne 0 ]] || ! cmp -s "$TEST_DIR/smoke.expected" "$TMP/actual"; t
   exit 1
 fi
 
-echo "УСПІХ: DIM5 PAIRLIS/EVALQUOTE — пари, порожній випадок і хвіст оточення"
+echo "УСПІХ: усі 32 коди та 32 функції DIM5 пройшли точний smoke-тест"
