@@ -11,48 +11,21 @@ if grep -Eq '^\(DEFINE DIM4-[A-Z-]+-CODE ' "$ROOT/dim-4.lisp"; then
   exit 1
 fi
 
-expected_dim4_codes="$(cat <<'EXPECTED'
-0000 APPLY
-0001 EVAL
-0010 LAMBDA
-0011 DEFINE
-0100 NOT
-0101 NULL
-0110 APPQ
-0111 ASSOC
-1000 PAIR
-1001 BITS
-1010 LOOKUP
-1011 BIND
-1100 EVCON
-1101 EVLIS
-1110 LIST
-1111 APPEND
-EXPECTED
-)"
-actual_dim4_codes="$(sed -nE 's/^; DIM4 ([01]{4}) ([A-Z-]+)$/\1 \2/p' "$ROOT/dim-4.lisp")"
-if [[ "$actual_dim4_codes" != "$expected_dim4_codes" ]]; then
-  echo "ПОМИЛКА: DIM4 має не повний однозначний кодбук 0000–1111" >&2
-  diff -u <(printf '%s\n' "$expected_dim4_codes") <(printf '%s\n' "$actual_dim4_codes") >&2 || true
-  exit 1
-fi
-
-assigned_count="$(printf '%s\n' "$actual_dim4_codes" | wc -l | tr -d ' ')"
-if [[ "$assigned_count" -ne 16 ]]; then
-  echo "ПОМИЛКА: DIM4 має $assigned_count призначених позицій замість 16" >&2
+if grep -Eq '^; DIM4 [01]{4} [A-Z-]+' "$ROOT/dim-4.lisp"; then
+  echo "ПОМИЛКА: DIM4 не отримує попередньо призначеного кодбука без прямого дозволу власника" >&2
   exit 1
 fi
 
 for function_name in APPQ ASSOC PAIR BITS; do
-  definitions="$(grep -Ec "^\(DEFINE $function_name([[:space:]]|$)" "$ROOT/dim-4.lisp" || true)"
+  definitions="$(grep -Ec "^\\(DEFINE $function_name([[:space:]]|$)" "$ROOT/dim-4.lisp" || true)"
   if [[ "$definitions" -ne 1 ]]; then
-    echo "ПОМИЛКА: DIM4-функція $function_name має $definitions визначень замість одного" >&2
+    echo "ПОМИЛКА: допоміжне визначення $function_name має $definitions визначень замість одного" >&2
     exit 1
   fi
 done
 
 for selector in CDAR CDDR CAAR CADR; do
-  if grep -Eq "^\(DEFINE $selector([[:space:]]|$)" "$ROOT/dim-4.lisp"; then
+  if grep -Eq "^\\(DEFINE $selector([[:space:]]|$)" "$ROOT/dim-4.lisp"; then
     echo "ПОМИЛКА: непогоджене визначення селектора $selector у проєкції DIM4" >&2
     exit 1
   fi
@@ -68,7 +41,7 @@ if [[ ! -f "$kernel" ]]; then
   exit 2
 fi
 
-echo "=== Фаза 1: 16 кодів і smoke Lisp-проєкції DIM4 ==="
+echo "=== Фаза 1: smoke Lisp-проєкції без призначень координат DIM4 ==="
 cat "$ROOT/dim-4.lisp" "$TEST_DIR/smoke.lisp" > "$TMP/dim-4-smoke.lisp"
 status=0
 (cd "$ROOT" && timeout 15 "$kernel" "$TMP/dim-4-smoke.lisp" > "$TMP/dim-4-smoke.actual" 2> "$TMP/dim-4-smoke.stderr") || status=$?
@@ -122,4 +95,4 @@ if ! grep -q '^CONDITION kind=INVALID-BITS-FORM$' "$TMP/invalid-bits.actual"; th
   exit 1
 fi
 
-echo "УСПІХ: DIM4 — 16/16, функції APPQ/ASSOC/PAIR/BITS, усі фази DIM/BITS"
+echo "УСПІХ: Lisp-проєкція, допоміжні визначення та всі фази DIM/BITS"
