@@ -35,3 +35,8 @@
   (PLUS 010 1)
   (EQ (BITS 010) (BITS 10))
   (EQ (QUOTE BITS) (QUOTE BITS)))
+
+(LIST
+  (CDAR (QUOTE ((A B) C)))
+  (CDDR (QUOTE (A B C D)))
+  (CDDR (QUOTE (A B))))
