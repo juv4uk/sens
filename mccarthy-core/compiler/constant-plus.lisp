@@ -18,22 +18,22 @@
         ((AND
            (NOT (ATOM EXPR))
            (EQ (CAR EXPR) (QUOTE PLUS))
-           (NUMBERP (CADR EXPR))
-           (NUMBERP (CADDR EXPR))
-           (NOT (LESSP (CADR EXPR) 0))
-           (LESSP (CADR EXPR) 65536)
-           (NOT (LESSP (CADDR EXPR) 0))
-           (LESSP (CADDR EXPR) 65536)
+           (NUMBERP (CAR (CDR EXPR)))
+           (NUMBERP (CAR (CDR (CDR EXPR))))
+           (NOT (LESSP (CAR (CDR EXPR)) 0))
+           (LESSP (CAR (CDR EXPR)) 65536)
+           (NOT (LESSP (CAR (CDR (CDR EXPR))) 0))
+           (LESSP (CAR (CDR (CDR EXPR))) 65536)
            (EQ (CDR (CDR (CDR EXPR))) NIL))
          (WRITE-BYTES
            (CONS
              (BITS 10111000)
              (APPEND
-               (EMIT-32 (CADR EXPR))
+               (EMIT-32 (CAR (CDR EXPR)))
                (CONS
                  (BITS 00000101)
                  (APPEND
-                   (EMIT-32 (CADDR EXPR))
+                   (EMIT-32 (CAR (CDR (CDR EXPR))))
                    (CONS (BITS 11000011) NIL)))))))
         (T NIL)))))
 
