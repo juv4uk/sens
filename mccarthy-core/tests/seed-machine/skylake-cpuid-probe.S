@@ -75,11 +75,19 @@ main:
     mov     %ebx, %r11d
     mov     %edx, %r8d
 
-    /* BMI1, AVX2, BMI2, RDSEED, ADX та CLFLUSHOPT. */
-    mov     %r11d, %eax
-    and     $0x008c0128, %eax
-    cmp     $0x008c0128, %eax
-    jne     .fail_gated_ebx
+    /* Перевіряємо кожну ознаку окремо, щоб відрізнити обмеження QEMU TCG. */
+    test    $0x00000008, %r11d       /* BMI1 */
+    jz      .fail_bmi1
+    test    $0x00000020, %r11d       /* AVX2 */
+    jz      .fail_avx2
+    test    $0x00000100, %r11d       /* BMI2 */
+    jz      .fail_bmi2
+    test    $0x00040000, %r11d      /* RDSEED */
+    jz      .fail_rdseed
+    test    $0x00080000, %r11d      /* ADX */
+    jz      .fail_adx
+    test    $0x00800000, %r11d      /* CLFLUSHOPT */
+    jz      .fail_clflushopt
 
     /* У i5-6400 немає TSX/HLE/RTM, AVX-512F та AMX. */
     test    $0x00010810, %r11d
@@ -124,14 +132,29 @@ main:
 .fail_gated_ecx:
     mov     $32, %eax
     jmp     .profile_done
-.fail_gated_ebx:
+.fail_bmi1:
     mov     $40, %eax
     jmp     .profile_done
-.fail_tsx_avx512:
+.fail_avx2:
     mov     $41, %eax
     jmp     .profile_done
-.fail_amx:
+.fail_bmi2:
     mov     $42, %eax
+    jmp     .profile_done
+.fail_rdseed:
+    mov     $43, %eax
+    jmp     .profile_done
+.fail_adx:
+    mov     $44, %eax
+    jmp     .profile_done
+.fail_clflushopt:
+    mov     $45, %eax
+    jmp     .profile_done
+.fail_tsx_avx512:
+    mov     $46, %eax
+    jmp     .profile_done
+.fail_amx:
+    mov     $47, %eax
 .profile_done:
     pop     %rbx
     ret

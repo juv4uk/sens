@@ -35,7 +35,7 @@ if "$QEMU" -cpu "$CPU_MODEL" "$TMP/skylake-cpuid-probe" > "$TMP/cpu-profile.txt"
 else
   status=$?
   echo "ПОМИЛКА: CPUID-свідок QEMU завершився зі статусом $status"
-  echo "Коди: 10=max CPUID leaf; 11-13=vendor; 20-22=stepping/family/model; 30-32=базовий/gated leaf 1; 40=leaf 7; 41=TSX/AVX-512F; 42=AMX."
+  echo "Коди: 10=max CPUID leaf; 11-13=vendor; 20-22=stepping/family/model; 30-32=leaf 1; 40=BMI1; 41=AVX2; 42=BMI2; 43=RDSEED; 44=ADX; 45=CLFLUSHOPT; 46=TSX/AVX-512F; 47=AMX."
   cat "$TMP/cpu-profile.txt"
   exit "$status"
 fi
