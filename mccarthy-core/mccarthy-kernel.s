@@ -109,7 +109,6 @@ bitword_count:
     .skip 8
 bitheap:
     .skip BITHEAP_SIZE
-bitheap_end:
 bitheap_bit_cursor:
     .skip 8
 bits_load_magic_buffer:
@@ -579,38 +578,30 @@ eq_prim:
 equal_prim:
     push    %r12
     push    %r13
-    push    %r14
-    push    %r15
     sub     $8, %rsp
     mov     %rdi, %r12
     mov     %rsi, %r13
-    mov     %r12, %rdi
-    call    atomp
-    mov     %rax, %r14
-    mov     %r13, %rdi
-    call    atomp
-    cmp     %r14, %rax
+
+    /* Клас тегу перевірено один раз. Для двох cons-покажчиків поля
+     * читаються напряму: повторна перевірка в car/cdr тут зайва. */
+    mov     %r12, %rax
+    and     $3, %rax
+    setne   %al
+    mov     %r13, %rcx
+    and     $3, %rcx
+    setne   %cl
+    cmpb    %cl, %al
     jne     .equal_prim_false
-    test    %r14, %r14
+    testb   %al, %al
     jnz     .equal_prim_atoms
 .equal_prim_recurse:
-    mov     %r12, %rdi
-    call    car
-    mov     %rax, %r14
-    mov     %r13, %rdi
-    call    car
-    mov     %rax, %rsi
-    mov     %r14, %rdi
+    mov     (%r12), %rdi
+    mov     (%r13), %rsi
     call    equal_prim
     test    %rax, %rax
     jz      .equal_prim_false
-    mov     %r12, %rdi
-    call    cdr
-    mov     %rax, %r14
-    mov     %r13, %rdi
-    call    cdr
-    mov     %rax, %rsi
-    mov     %r14, %rdi
+    mov     8(%r12), %rdi
+    mov     8(%r13), %rsi
     call    equal_prim
     jmp     .equal_prim_done
 .equal_prim_atoms:
@@ -622,8 +613,6 @@ equal_prim:
     xor     %eax, %eax
 .equal_prim_done:
     add     $8, %rsp
-    pop     %r15
-    pop     %r14
     pop     %r13
     pop     %r12
     ret
