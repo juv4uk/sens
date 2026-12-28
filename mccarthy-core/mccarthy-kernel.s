@@ -3095,6 +3095,8 @@ main:
     call    intern
     lea     sym_WRITE_BYTES(%rip), %rdi
     call    intern
+    lea     sym_DECLARE(%rip), %rdi
+    call    intern
 
     movq    $NIL_SYM, global_env(%rip)
 
@@ -3365,6 +3367,7 @@ sym_REMFLAG:    .asciz "REMFLAG"
 sym_ARRAY:      .asciz "ARRAY"
 sym_ARRAYOBJ:   .asciz "ARRAYOBJ"
 sym_WRITE_BYTES: .asciz "WRITE-BYTES"
+sym_DECLARE:     .asciz "DECLARE"
 sym_APPEND:     .asciz "APPEND"
 
 /* Exact Ukrainian (укр) names from current SENS tables for every

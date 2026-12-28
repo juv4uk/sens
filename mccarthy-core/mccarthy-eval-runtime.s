@@ -1394,6 +1394,30 @@ eval:
 .Lme_try_lambda:
     cmp     $LAMBDA_SYM, %rax
     jne     .Lme_try_funarg
+    /* Перша форма тіла може оголосити ідентичність LAMBDA:
+     * (DECLARE (BITS 0010)). Це метадані, не виконуваний вираз.
+     * Під час виклику пропускаємо її та виконуємо наступне тіло. */
+    mov     %r12, %rdi
+    call    caddar
+    mov     %rax, %rbx
+    test    $3, %rax
+    jnz     .Lme_lambda_body_ready
+    mov     %rax, %rdi
+    call    car
+    cmp     $DECLARE_SYM, %rax
+    jne     .Lme_lambda_body_ready
+    mov     %r12, %rdi
+    call    car
+    mov     %rax, %rdi
+    call    cdr
+    mov     %rax, %rdi
+    call    cdr
+    mov     %rax, %rdi
+    call    cdr
+    mov     %rax, %rdi
+    call    car
+    mov     %rax, %rbx
+.Lme_lambda_body_ready:
     mov     %r12, %rdi
     call    cdr
     mov     %rax, %rdi
@@ -1409,9 +1433,7 @@ eval:
     mov     %r13, %rsi
     call append
     mov     %rax, %r15
-    mov     %r12, %rdi
-    call    caddar
-    mov     %rax, %rdi
+    mov     %rbx, %rdi
     mov     %r15, %rsi
     call    eval
     jmp     .Lme_eval_done

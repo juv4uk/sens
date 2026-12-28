@@ -67,6 +67,7 @@
 .set ARRAY_SYM,      229
 .set ARRAYOBJ_SYM,   233
 .set WRITE_BYTES_SYM, 237
+.set DECLARE_SYM,     241
 
 /* Explicit empty-list datum. Tag 01 is atom-like; the encoded index is
  * deliberately outside SYMTAB_CAP, so this value is never an interned name. */
