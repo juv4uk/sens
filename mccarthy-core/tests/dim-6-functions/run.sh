@@ -72,16 +72,16 @@ fi
 echo "=== DIM6: BITS-властивості всіх призначених функцій ==="
 {
   cat "$ROOT/dim-6.lisp"
-  printf '%s\\n' '(LIST'
-  printf '%s\\n' '(GET (QUOTE BYTE-WORD) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE EMIT-32) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE COMPILE-RETURN) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE COMPILE-PLUS) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE COMPILE-EXPR) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE EMIT-ADD-IMM32) (QUOTE BITS))'
-  printf '%s\\n' ')'
+  printf '%s\n' '(LIST'
+  printf '%s\n' '(GET (QUOTE BYTE-WORD) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE EMIT-32) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE COMPILE-RETURN) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE COMPILE-PLUS) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE COMPILE-EXPR) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE EMIT-ADD-IMM32) (QUOTE BITS))'
+  printf '%s\n' ')'
 } > "$TMP/DIM6-bits.lisp"
-printf '%s\\n' '(000000 000001 000010 000011 000100 000101)' > "$TMP/DIM6-bits.expected"
+printf '%s\n' '(000000 000001 000010 000011 000100 000101)' > "$TMP/DIM6-bits.expected"
 status=0
 (cd "$ROOT" && timeout 20 "$kernel" "$TMP/DIM6-bits.lisp" > "$TMP/DIM6-bits.actual" 2> "$TMP/DIM6-bits.stderr") || status=$?
 if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/DIM6-bits.expected" "$TMP/DIM6-bits.actual"; then

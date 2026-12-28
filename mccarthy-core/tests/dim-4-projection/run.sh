@@ -91,26 +91,26 @@ fi
 echo "=== DIM4: BITS-властивості всіх призначених функцій ==="
 {
   cat "$ROOT/dim-4.lisp"
-  printf '%s\\n' '(LIST'
-  printf '%s\\n' '(GET (QUOTE ENV-ENTRY) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE ENV-LOOKUP) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE ENV-DEFAULT) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE ENV-BIND) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE APPLY) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE ENV-VALUES) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE LIST-MAP) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE LIST-MAP-CAR) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE LIST-MAP-CDR) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE LIST-REVERSE) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE LIST-COPY) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE LIST-MEMBER) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE LIST-APPEND) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE LIST-PAIR) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE TREE-COPY) (QUOTE BITS))'
-  printf '%s\\n' '(GET (QUOTE TREE-MEMBER) (QUOTE BITS))'
-  printf '%s\\n' ')'
+  printf '%s\n' '(LIST'
+  printf '%s\n' '(GET (QUOTE ENV-ENTRY) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE ENV-LOOKUP) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE ENV-DEFAULT) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE ENV-BIND) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE APPLY) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE ENV-VALUES) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE LIST-MAP) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE LIST-MAP-CAR) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE LIST-MAP-CDR) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE LIST-REVERSE) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE LIST-COPY) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE LIST-MEMBER) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE LIST-APPEND) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE LIST-PAIR) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE TREE-COPY) (QUOTE BITS))'
+  printf '%s\n' '(GET (QUOTE TREE-MEMBER) (QUOTE BITS))'
+  printf '%s\n' ')'
 } > "$TMP/DIM4-bits.lisp"
-printf '%s\\n' '(0000 0001 0010 0011 0100 0101 0110 0111 1000 1001 1010 1011 1100 1101 1110 1111)' > "$TMP/DIM4-bits.expected"
+printf '%s\n' '(0000 0001 0010 0011 0100 0101 0110 0111 1000 1001 1010 1011 1100 1101 1110 1111)' > "$TMP/DIM4-bits.expected"
 status=0
 (cd "$ROOT" && timeout 20 "$kernel" "$TMP/DIM4-bits.lisp" > "$TMP/DIM4-bits.actual" 2> "$TMP/DIM4-bits.stderr") || status=$?
 if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/DIM4-bits.expected" "$TMP/DIM4-bits.actual"; then
