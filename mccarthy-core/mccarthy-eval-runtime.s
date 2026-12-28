@@ -436,6 +436,8 @@ eval:
     call    eval
     cmp     $NIL_SYM, %rax
     je      .Lme_null_true
+    cmp     $EMPTY_LIST_VALUE, %rax
+    je      .Lme_null_true
     mov     $NIL_SYM, %rax
     jmp     .Lme_eval_done
 .Lme_null_true:

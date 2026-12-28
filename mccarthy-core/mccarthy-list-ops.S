@@ -52,6 +52,8 @@ pair:                           /* pair(rdi=x, rsi=y) -> rax */
     sub     $16, %rsp
     mov     %rdi, %r12
     mov     %rsi, %r13
+    cmp     $EMPTY_LIST_VALUE, %r12
+    je      .Lpair_nil
     cmp     $NIL_SYM, %r12
     je      .Lpair_nil
     mov     %r12, %rdi
