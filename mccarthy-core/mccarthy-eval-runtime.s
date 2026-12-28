@@ -1508,6 +1508,7 @@ eval:
     call    cdr                /* skip value */
     mov     %rax, %rdi
     call    cdr                /* coordinates */
+    mov     %rax, %rdi
     mov     %r14, %rsi          /* dims */
     call    array_linear_index
     mov     %rax, %rsi
