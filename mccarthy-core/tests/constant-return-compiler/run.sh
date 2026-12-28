@@ -26,7 +26,13 @@ cat >> "$PROGRAM" <<'SOURCE'
 (COMPILE-RETURN 256)
 (COMPILE-RETURN -1)
 SOURCE
-(cd "$ROOT" && MCCARTHY_CODE_FILE="$CODE_FILE_ARG" "$KERNEL_BIN" "$PROGRAM" > "$TMP/compiler.stdout" 2> "$TMP/compiler.stderr")
+status=0
+(cd "$ROOT" && MCCARTHY_CODE_FILE="$CODE_FILE_ARG" "$KERNEL_BIN" "$PROGRAM" > "$TMP/compiler.stdout" 2> "$TMP/compiler.stderr") || status=$?
+if [[ "$status" -ne 0 ]]; then
+  echo "ПОМИЛКА: ядро завершило компіляцію з кодом $status" >&2
+  cat "$TMP/compiler.stdout" "$TMP/compiler.stderr" >&2
+  exit 1
+fi
 printf '\270\052\000\000\000\303\270\000\000\000\000\303\270\377\000\000\000\303' > "$TMP/expected.bin"
 if ! cmp -s "$TMP/expected.bin" "$CODE_FILE"; then
   echo "ПОМИЛКА: неправильний потік машинних байтів" >&2
