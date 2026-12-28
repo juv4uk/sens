@@ -2,6 +2,8 @@
  * Не містить Lisp-семантики: лише точка входу, консоль і CRT-ввід/вивід.
  */
 #include <windows.h>
+#include <fcntl.h>
+#include <io.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,5 +25,7 @@ void w_exit(int status) {
 
 int main(void) {
     SetConsoleOutputCP(65001);
+    /* Keep evaluator stdout byte-identical across Linux and Windows. */
+    _setmode(_fileno(stdout), _O_BINARY);
     return call_seed_sysv();
 }
