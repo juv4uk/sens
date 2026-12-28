@@ -11,22 +11,31 @@ if grep -Eq '^\(DEFINE DIM4-[A-Z-]+-CODE ' "$ROOT/dim-4.lisp"; then
   exit 1
 fi
 
-awk '
-/^; DIM4 [0-9]/ {
-    if (NF != 4 || $2 != "DIM4" || $3 !~ /^[01][01][01][01]$/ || $4 !~ /^[A-Z][A-Z0-9-]*$/ || $4 == "UNASSIGNED") {
-        exit 1
-    }
-    if (seen_code[$3] || seen_name[$4]) {
-        exit 1
-    }
-    seen_code[$3] = 1
-    seen_name[$4] = 1
-}
-' "$ROOT/dim-4.lisp" || {
-  echo "ПОМИЛКА: DIM4 допускає лише явні унікальні призначення без рядків-заповнювачів" >&2
+expected_dim4_codes="$(cat <<'EXPECTED'
+APPLY 0000
+EVAL 0001
+LAMBDA 0010
+DEFINE 0011
+NOT 0100
+NULL 0101
+APPQ 0110
+ASSOC 0111
+PAIR 1000
+BITS 1001
+LOOKUP 1010
+BIND 1011
+EVCON 1100
+EVLIS 1101
+LIST 1110
+APPEND 1111
+EXPECTED
+)"
+actual_dim4_codes="$(sed -nE 's/^; DIM4 ([01]{4}) ([A-Z][A-Z0-9-]*)$/\2 \1/p' "$ROOT/dim-4.lisp")"
+if [[ "$actual_dim4_codes" != "$expected_dim4_codes" ]]; then
+  echo "ПОМИЛКА: DIM4 має неканонічний або неповний кодбук" >&2
+  diff -u <(printf '%s\n' "$expected_dim4_codes") <(printf '%s\n' "$actual_dim4_codes") >&2 || true
   exit 1
-}
-
+fi
 for function_name in APPLY APPQ EVAL EVCON EVLIS ASSOC PAIR APPEND BITS; do
   definitions="$(grep -Ec "^\\(DEFINE $function_name([[:space:]]|$)" "$ROOT/dim-4.lisp" || true)"
   if [[ "$definitions" -ne 1 ]]; then
