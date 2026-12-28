@@ -42,14 +42,18 @@ LIST-FIVE 11110
 PROPER-LISTP 11111
 EXPECTED
 )"
-actual_dim5_codes="$(sed -nE 's/^\(DEFINE DIM5-([A-Z-]+)-CODE \(BITS ([01]{5})\)\)$/\1 \2/p' "$ROOT/dim-5.lisp")"
+actual_dim5_codes="$(sed -nE 's/^; DIM5: ([01]{5}) ([A-Z-]+)$/\2 \1/p' "$ROOT/dim-5.lisp")"
 if [[ "$actual_dim5_codes" != "$expected_dim5_codes" ]]; then
-  echo "ПОМИЛКА: коди DIM5 неповні, мають неправильну ширину або повторюються" >&2
+  echo "ПОМИЛКА: документаційний кодбук DIM5 не відповідає призначеним функціям" >&2
   diff -u <(printf '%s\n' "$expected_dim5_codes") <(printf '%s\n' "$actual_dim5_codes") >&2 || true
   exit 1
 fi
-if [[ "$(printf '%s\n' "$actual_dim5_codes" | wc -l)" -ne 32 ]] then
-  echo "ПОМИЛКА: DIM5 має не 32 призначені позиції" >&2
+if [[ "$(printf '%s\n' "$actual_dim5_codes" | wc -l)" -ne 32 ]]; then
+  echo "ПОМИЛКА: DIM5 має містити рівно 32 призначені координати" >&2
+  exit 1
+fi
+if grep -Eq 'DIM5-[A-Z-]+-CODE' "$ROOT/dim-5.lisp" "$TEST_DIR/smoke.lisp"; then
+  echo "ПОМИЛКА: додаткові псевдоімена DIM5 для функцій не допускаються" >&2
   exit 1
 fi
 
@@ -59,7 +63,7 @@ while read -r function_name code; do
     *) definition="DIM5-$function_name" ;;
   esac
   if ! grep -Fq "(DEFINE $definition" "$ROOT/dim-5.lisp"; then
-    echo "ПОМИЛКА: код DIM5-$function_name не має власного визначення" >&2
+    echo "ПОМИЛКА: відсутнє визначення функції $definition" >&2
     exit 1
   fi
 done <<< "$expected_dim5_codes"
@@ -89,4 +93,4 @@ if [[ "$status" -ne 0 ]] || ! cmp -s "$TEST_DIR/smoke.expected" "$TMP/actual"; t
   exit 1
 fi
 
-echo "УСПІХ: усі 32 коди та 32 функції DIM5 пройшли точний smoke-тест"
+echo "УСПІХ: усі 32 документовані координати та 32 реальні функції DIM5 пройшли smoke-тест"
