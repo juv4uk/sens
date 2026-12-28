@@ -6,6 +6,36 @@ ROOT="$(cd "$TEST_DIR/../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 
+expected_codebook="$(cat <<'EXPECTED'
+APPLY 0000
+APPQ 0001
+EVAL 0010
+EVCON 0011
+EVLIS 0100
+ASSOC 0101
+PAIR 0110
+APPEND 0111
+QUOTE 1000
+ATOM 1001
+CAR 1010
+CDR 1011
+CONS 1100
+EQ 1101
+COND 1110
+BITS 1111
+EXPECTED
+)"
+actual_codebook="$(sed -nE 's/^\(DEFINE D4-([A-Z-]+)-CODE \(BITS ([01]{4})\)\)$/\1 \2/p' "$ROOT/dim-4.lisp")"
+if [[ "$actual_codebook" != "$expected_codebook" ]]; then
+  echo "ПОМИЛКА: DIM4 має неповний або неоднозначний кодбук" >&2
+  diff -u <(printf '%s\n' "$expected_codebook") <(printf '%s\n' "$actual_codebook") >&2 || true
+  exit 1
+fi
+if [[ "$(printf '%s\n' "$actual_codebook" | wc -l)" -ne 16 ]]; then
+  echo "ПОМИЛКА: кодбук DIM4 має не 16 позицій" >&2
+  exit 1
+fi
+
 kernel="${KERNEL:-}"
 if [[ -z "$kernel" ]]; then
   kernel="$TMP/mccarthy-kernel"
