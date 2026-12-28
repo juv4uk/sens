@@ -76,6 +76,39 @@ seed_eq_false_args:
 seed_eq_false_expr:
     .quad SEED_EQ_SYM, seed_eq_false_args
 
+/* EQ порівнює тотожність cons-покажчиків, а не структуру комірок. */
+seed_eq_cons_shared_value:
+    .quad SEED_A_SYM, SEED_NIL_SYM
+seed_eq_cons_shared_quote_args:
+    .quad seed_eq_cons_shared_value, SEED_NIL_SYM
+seed_eq_cons_shared_quote:
+    .quad SEED_QUOTE_SYM, seed_eq_cons_shared_quote_args
+seed_eq_same_cons_args_tail:
+    .quad seed_eq_cons_shared_quote, SEED_NIL_SYM
+seed_eq_same_cons_args:
+    .quad seed_eq_cons_shared_quote, seed_eq_same_cons_args_tail
+seed_eq_same_cons_expr:
+    .quad SEED_EQ_SYM, seed_eq_same_cons_args
+
+seed_eq_cons_distinct_value_a:
+    .quad SEED_A_SYM, SEED_NIL_SYM
+seed_eq_cons_distinct_value_b:
+    .quad SEED_A_SYM, SEED_NIL_SYM
+seed_eq_cons_distinct_quote_a_args:
+    .quad seed_eq_cons_distinct_value_a, SEED_NIL_SYM
+seed_eq_cons_distinct_quote_a:
+    .quad SEED_QUOTE_SYM, seed_eq_cons_distinct_quote_a_args
+seed_eq_cons_distinct_quote_b_args:
+    .quad seed_eq_cons_distinct_value_b, SEED_NIL_SYM
+seed_eq_cons_distinct_quote_b:
+    .quad SEED_QUOTE_SYM, seed_eq_cons_distinct_quote_b_args
+seed_eq_distinct_cons_args_tail:
+    .quad seed_eq_cons_distinct_quote_b, SEED_NIL_SYM
+seed_eq_distinct_cons_args:
+    .quad seed_eq_cons_distinct_quote_a, seed_eq_distinct_cons_args_tail
+seed_eq_distinct_cons_expr:
+    .quad SEED_EQ_SYM, seed_eq_distinct_cons_args
+
     .section .bss
     .align 16
 heap:
@@ -538,7 +571,7 @@ main:
     cmp     $SEED_NIL_SYM, %rax
     jne     .seed_atom_test_failed
 
-    /* EQ повертає T для однакових атомів і NIL для різних. */
+    /* EQ: тотожні атоми/cons -> T; різні атоми/cons -> NIL. */
     lea     seed_eq_true_expr(%rip), %rdi
     mov     $SEED_NIL_SYM, %rsi
     call    eval
@@ -546,6 +579,18 @@ main:
     jne     .seed_eq_test_failed
 
     lea     seed_eq_false_expr(%rip), %rdi
+    mov     $SEED_NIL_SYM, %rsi
+    call    eval
+    cmp     $SEED_NIL_SYM, %rax
+    jne     .seed_eq_test_failed
+
+    lea     seed_eq_same_cons_expr(%rip), %rdi
+    mov     $SEED_NIL_SYM, %rsi
+    call    eval
+    cmp     $SEED_T_SYM, %rax
+    jne     .seed_eq_test_failed
+
+    lea     seed_eq_distinct_cons_expr(%rip), %rdi
     mov     $SEED_NIL_SYM, %rsi
     call    eval
     cmp     $SEED_NIL_SYM, %rax
