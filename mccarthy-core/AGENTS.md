@@ -79,6 +79,7 @@ AIM-008, його errata, AIM-011, стаття 1960 року, LISP I, LISP 1.5 
 - Windows: `TCC=/шлях/до/tcc.exe bash windows/build-tcc.sh /шлях/до/mccarthy-kernel.exe`.
 - Linux-регресії: `CC=tcc bash tests/tcc/run.sh`.
 - Windows-регресії: `KERNEL=/шлях/до/mccarthy-kernel.exe bash tests/windows-tcc/run.sh`.
+- Похідні функції DIM4+: кожну нову функцію супроводжуй точним контрактом та окремим тестом; для поточного `PAIRLIS` використовуй `tests/dim-5-functions/`.
 
 C-файли платформної прокладки та асемблерні перехідники мають обслуговувати лише системний ввід-вивід і ABI. Не перенось туди Lisp-семантику.
 
