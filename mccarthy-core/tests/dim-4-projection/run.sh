@@ -25,7 +25,7 @@ COND 1110
 BITS 1111
 EXPECTED
 )"
-actual_codebook="$(sed -nE 's/^\(DEFINE D4-([A-Z-]+)-CODE \(BITS ([01]{4})\)\)$/\1 \2/p' "$ROOT/dim-4.lisp")"
+actual_codebook="$(sed -nE 's/^\(DEFINE DIM4-([A-Z-]+)-CODE \(BITS ([01]{4})\)\)$/\1 \2/p' "$ROOT/dim-4.lisp")"
 if [[ "$actual_codebook" != "$expected_codebook" ]]; then
   echo "ПОМИЛКА: DIM4 має неповний або неоднозначний кодбук" >&2
   diff -u <(printf '%s\n' "$expected_codebook") <(printf '%s\n' "$actual_codebook") >&2 || true
@@ -46,20 +46,20 @@ if [[ ! -f "$kernel" ]]; then
   exit 2
 fi
 
-echo "=== Фаза 1: контрольні формули Lisp-проєкції D4 ==="
+echo "=== Фаза 1: контрольні формули Lisp-проєкції DIM4 ==="
 cat "$ROOT/dim-4.lisp" "$TEST_DIR/smoke.lisp" > "$TMP/dim-4-smoke.lisp"
 status=0
 (cd "$ROOT" && timeout 15 "$kernel" "$TMP/dim-4-smoke.lisp" > "$TMP/dim-4-smoke.actual" 2> "$TMP/dim-4-smoke.stderr") || status=$?
 actual="$(cat "$TMP/dim-4-smoke.actual")"
 expected="$(cat "$TEST_DIR/smoke.expected")"
 if [[ "$status" -ne 0 || "$actual" != "$expected" ]]; then
-  echo "ПОМИЛКА: фаза 1 — Lisp-проєкція D4 не збігається (код $status)" >&2
+  echo "ПОМИЛКА: фаза 1 — Lisp-проєкція DIM4 не збігається (код $status)" >&2
   printf 'очікувалося: [%s]\nотримано:    [%s]\n' "$expected" "$actual" >&2
   cat "$TMP/dim-4-smoke.stderr" >&2
   exit 1
 fi
 
-echo "=== Фаза 2: DIM шириною 58691 біт після завантаження D4 ==="
+echo "=== Фаза 2: DIM шириною 58691 біт після завантаження DIM4 ==="
 printf -v large_tail '1%.0s' {1..58689}
 large_word="00$large_tail"
 printf '(BITS %s)\n' "$large_word" > "$TMP/large-dim.lisp"
@@ -100,4 +100,4 @@ if ! grep -q '^CONDITION kind=INVALID-BITS-FORM$' "$TMP/invalid-bits.actual"; th
   exit 1
 fi
 
-echo "УСПІХ: усі фази Lisp-проєкції D4 та DIM"
+echo "УСПІХ: усі фази Lisp-проєкції DIM4 та DIM"
