@@ -33,7 +33,7 @@ for function_name in BYTE-WORD EMIT-32; do
   fi
 done
 
-duplicates="$(grep -hEc '^\\(DEFINE (BYTE-WORD|EMIT-32)([[:space:]]|$)' \
+duplicates="$(grep -hEc '^\(DEFINE (BYTE-WORD|EMIT-32)([[:space:]]|$)' \
   "$ROOT/dim-6.lisp" "$ROOT/compiler/constant-return.lisp" "$ROOT/compiler/constant-plus.lisp" |
   awk '{total += $1} END {print total+0}')"
 if [[ "$duplicates" -ne 2 ]]; then
