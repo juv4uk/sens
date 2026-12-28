@@ -1,7 +1,7 @@
-; Narrow executable code-generation slice for the full SENS evaluator.
-; COMPILE-RETURN accepts an unsigned 16-bit integer and emits B8 <imm32> C3.
-; The immediate is assembled from two generated little-endian bytes.
-; Output is a raw x86-64 function fragment, not an ELF/PE file or full compiler.
+; Вузький виконуваний зріз генератора коду повного evaluator SENS.
+; COMPILE-RETURN приймає беззнакове 16-бітне ціле й видає B8 <imm32> C3.
+; Безпосереднє значення формується з двох згенерованих байтів у порядку little-endian.
+; Результат — сирий фрагмент x86-64-функції, а не ELF/PE-файл чи повний компілятор.
 
 (DEFINE BYTE-WORD
   (LABEL BYTE-WORD
