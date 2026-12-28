@@ -27,6 +27,16 @@ fmt_eq_test_failed:
     .asciz "ПОМИЛКА: порушено семантику EQ (очікувалося T або NIL)\n"
 fmt_cond_test_failed:
     .asciz "ПОМИЛКА: порушено семантику COND (неправильний вибір гілки)\n"
+fmt_cond_skip_failed:
+    .asciz "ПОМИЛКА: COND не пропустив хибну першу умову\n"
+fmt_cond_first_true_failed:
+    .asciz "ПОМИЛКА: COND не вибрав першу істинну умову\n"
+fmt_cond_no_match_failed:
+    .asciz "ПОМИЛКА: COND неправильно обробив відсутність істинних умов\n"
+fmt_cond_computed_true_failed:
+    .asciz "ПОМИЛКА: COND неправильно обчислив істинну умову\n"
+fmt_cond_computed_false_failed:
+    .asciz "ПОМИЛКА: COND неправильно обчислив хибну умову\n"
 
     .section .data
     .align 16
@@ -741,32 +751,32 @@ main:
     mov     $SEED_NIL_SYM, %rsi
     call    eval
     cmp     $SEED_A_SYM, %rax
-    jne     .seed_cond_test_failed
+    jne     .seed_cond_skip_failed
 
     lea     seed_cond_first_true_expr(%rip), %rdi
     mov     $SEED_NIL_SYM, %rsi
     call    eval
     cmp     $SEED_B_SYM, %rax
-    jne     .seed_cond_test_failed
+    jne     .seed_cond_first_true_failed
 
     lea     seed_cond_no_match_expr(%rip), %rdi
     mov     $SEED_NIL_SYM, %rsi
     call    eval
     cmp     $SEED_NIL_SYM, %rax
-    jne     .seed_cond_test_failed
+    jne     .seed_cond_no_match_failed
 
     /* Обчислені умови: ATOM повертає T; EQ для A та B повертає NIL. */
     lea     seed_cond_computed_true_expr(%rip), %rdi
     mov     $SEED_NIL_SYM, %rsi
     call    eval
     cmp     $SEED_A_SYM, %rax
-    jne     .seed_cond_test_failed
+    jne     .seed_cond_computed_true_failed
 
     lea     seed_cond_computed_false_expr(%rip), %rdi
     mov     $SEED_NIL_SYM, %rsi
     call    eval
     cmp     $SEED_B_SYM, %rax
-    jne     .seed_cond_test_failed
+    jne     .seed_cond_computed_false_failed
 
     xor     %eax, %eax
     jmp     .seed_main_done
@@ -793,8 +803,8 @@ main:
     mov     $72, %eax
     jmp     .seed_main_done
 
-.seed_cond_test_failed:
-    lea     fmt_cond_test_failed(%rip), %rdi
+.seed_cond_skip_failed:
+    lea     fmt_cond_skip_failed(%rip), %rdi
     xor     %eax, %eax
 #ifdef MCCARTHY_TEST_STACK_ALIGNMENT
     test    $15, %rsp
@@ -802,6 +812,50 @@ main:
 #endif
     call    printf
     mov     $73, %eax
+    jmp     .seed_main_done
+
+.seed_cond_first_true_failed:
+    lea     fmt_cond_first_true_failed(%rip), %rdi
+    xor     %eax, %eax
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .stack_alignment_failure
+#endif
+    call    printf
+    mov     $74, %eax
+    jmp     .seed_main_done
+
+.seed_cond_no_match_failed:
+    lea     fmt_cond_no_match_failed(%rip), %rdi
+    xor     %eax, %eax
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .stack_alignment_failure
+#endif
+    call    printf
+    mov     $75, %eax
+    jmp     .seed_main_done
+
+.seed_cond_computed_true_failed:
+    lea     fmt_cond_computed_true_failed(%rip), %rdi
+    xor     %eax, %eax
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .stack_alignment_failure
+#endif
+    call    printf
+    mov     $76, %eax
+    jmp     .seed_main_done
+
+.seed_cond_computed_false_failed:
+    lea     fmt_cond_computed_false_failed(%rip), %rdi
+    xor     %eax, %eax
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .stack_alignment_failure
+#endif
+    call    printf
+    mov     $77, %eax
     jmp     .seed_main_done
 
 .seed_main_done:
