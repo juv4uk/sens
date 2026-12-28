@@ -59,6 +59,36 @@ MCCARTHY_TEST_STACK_ALIGNMENT=1 MCCARTHY_TEST_BITWORD_STATS=1 bash "$ROOT/linux/
 MCCARTHY_TEST_STACK_ALIGNMENT=1 MCCARTHY_TEST_BITWORD_STATS=1 bash "$ROOT/linux/build.sh" "$TMP/kernel-2"
 cmp "$TMP/kernel-1" "$TMP/kernel-2"
 file "$TMP/kernel-1" | grep -q "statically linked"
+
+for tool in readelf nm; do
+  command -v "$tool" >/dev/null 2>&1 || {
+    echo "ПОМИЛКА: для перевірки самодостатності ELF потрібен інструмент $tool" >&2
+    exit 1
+  }
+done
+
+readelf -lW "$TMP/kernel-1" > "$TMP/kernel-program-headers.txt"
+if grep -Eq 'INTERP|Requesting program interpreter' "$TMP/kernel-program-headers.txt"; then
+  echo "ПОМИЛКА: ядро має зовнішній динамічний завантажувач" >&2
+  cat "$TMP/kernel-program-headers.txt" >&2
+  exit 1
+fi
+
+readelf -dW "$TMP/kernel-1" > "$TMP/kernel-dynamic-section.txt" 2>&1
+if grep -Eq '\\(NEEDED\\)|libc\\.so|ld-linux' "$TMP/kernel-dynamic-section.txt"; then
+  echo "ПОМИЛКА: ядро має зовнішню динамічну залежність" >&2
+  cat "$TMP/kernel-dynamic-section.txt" >&2
+  exit 1
+fi
+
+nm -u "$TMP/kernel-1" > "$TMP/kernel-undefined-symbols.txt"
+if [[ -s "$TMP/kernel-undefined-symbols.txt" ]]; then
+  echo "ПОМИЛКА: ядро має невизначені зовнішні символи" >&2
+  cat "$TMP/kernel-undefined-symbols.txt" >&2
+  exit 1
+fi
+
+echo "УСПІХ: ядро не має PT_INTERP, DT_NEEDED або невизначених символів"
 sha256sum "$TMP/kernel-1"
 
 echo "=== Штатна точка входу build-kernel.sh ==="
