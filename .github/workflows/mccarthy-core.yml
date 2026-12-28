@@ -71,16 +71,45 @@ jobs:
           set -euo pipefail
           bash mccarthy-core/tests/isa-baseline/check-isa-baseline.sh
 
-      - name: Профіль власника — Intel Core i5-6400 / Skylake Client у QEMU
+      - name: Підготувати seed і CPUID-свідка для QEMU через TCC
         env:
           CC: tcc
-          QEMU_X86_64: qemu-x86_64
-          MCCARTHY_SKYLAKE_QEMU_CPU: "Skylake-Client,family=6,model=94,stepping=3,hle=off,rtm=off,xsavec=off,clflushopt=on"
         shell: bash
         run: |
           set -euo pipefail
-          echo "Перевіряється QEMU CPU: $MCCARTHY_SKYLAKE_QEMU_CPU"
-          bash mccarthy-core/tests/seed-machine/qemu-skylake.sh
+          bash mccarthy-core/tests/seed-machine/qemu-skylake.sh --prepare "$RUNNER_TEMP/mccarthy-skylake"
+
+      - name: QEMU user-mode — профіль власника Skylake Client v3 / CPUID
+        env:
+          MCCARTHY_SKYLAKE_QEMU_CPU: "Skylake-Client-v3,family=6,model=94,stepping=3,hle=off,rtm=off,xsavec=off,clflushopt=on"
+        shell: bash
+        run: |
+          set -euo pipefail
+          QEMU_BIN="$(command -v qemu-x86_64)"
+          echo "QEMU: $QEMU_BIN"
+          qemu-x86_64 --version | tee "$RUNNER_TEMP/mccarthy-skylake/qemu-version.txt"
+          echo "CPU: $MCCARTHY_SKYLAKE_QEMU_CPU" | tee "$RUNNER_TEMP/mccarthy-skylake/cpu-model.txt"
+          qemu-x86_64 -cpu "$MCCARTHY_SKYLAKE_QEMU_CPU" "$RUNNER_TEMP/mccarthy-skylake/skylake-cpuid-probe" | tee "$RUNNER_TEMP/mccarthy-skylake/cpu-profile.txt"
+          grep -Fx "CPU_PROFILE_OK family=6 model=94 stepping=3 vendor=GenuineIntel" "$RUNNER_TEMP/mccarthy-skylake/cpu-profile.txt"
+
+      - name: QEMU user-mode — виконати seed під профілем i5-6400
+        env:
+          MCCARTHY_SKYLAKE_QEMU_CPU: "Skylake-Client-v3,family=6,model=94,stepping=3,hle=off,rtm=off,xsavec=off,clflushopt=on"
+        shell: bash
+        run: |
+          set -euo pipefail
+          qemu-x86_64 -cpu "$MCCARTHY_SKYLAKE_QEMU_CPU" "$RUNNER_TEMP/mccarthy-skylake/mccarthy-eval" > "$RUNNER_TEMP/mccarthy-skylake/seed.actual"
+          diff -u "$RUNNER_TEMP/mccarthy-skylake/expected" "$RUNNER_TEMP/mccarthy-skylake/seed.actual"
+          echo "УСПІХ: seed пройшов обидві історичні траси та внутрішні ATOM-перевірки на Skylake Client v3."
+
+      - name: Зберегти QEMU-докази Skylake
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mccarthy-skylake-qemu-${{ github.run_id }}
+          path: ${{ runner.temp }}/mccarthy-skylake/
+          retention-days: 14
+          if-no-files-found: warn
 
       - name: Smoke benchmark evaluator на hosted Linux (не baseline i5-6400)
         shell: bash
