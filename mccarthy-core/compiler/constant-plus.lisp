@@ -24,7 +24,7 @@
            (LESSP (CAR (CDR EXPR)) 65536)
            (NOT (LESSP (CAR (CDR (CDR EXPR))) 0))
            (LESSP (CAR (CDR (CDR EXPR))) 65536)
-           (EQ (CDR (CDR (CDR EXPR))) NIL))
+           (NULL (CDR (CDR (CDR EXPR)))))
          (WRITE-BYTES
            (CONS
              (BITS 10111000)
