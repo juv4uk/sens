@@ -1,8 +1,15 @@
-# Поточний центр реконструкції / Current reconstruction entry point
+# Історичний snapshot реконструкції — 2026-09-22
 
-Дата snapshot: 2026-09-22
+**Статус:** архівний знімок стану на 22 вересня 2026 року. Цей файл збережено для історичного контексту; він більше не є поточною точкою входу, не визначає актуальну архітектуру `mccarthy-core` і не підтверджує нинішній статус задач або зовнішніх блокерів.
 
-Цей файл є локальною точкою входу для повної реконструкції McCarthy Lisp 1959/1960 у цьому репозиторії.
+Для поточного стану ядра використовуй:
+- [`AGENTS.md`](../AGENTS.md) — обов'язкові правила роботи;
+- [`STRUCTURE.md`](../STRUCTURE.md) — поточна карта модулів і перевірок;
+- [`WIRTH-METHOD.md`](../WIRTH-METHOD.md) — метод розвитку й спрощення;
+- [`README.md`](../README.md) — реалізовані можливості та збірка;
+- [`BITS-REPRESENTATION.md`](BITS-REPRESENTATION.md) — точне представлення, snapshot і відновлення BITS.
+
+Усі задачі, блокери та назви authority нижче наведені так, як їх було зафіксовано у snapshot 2026-09-22. Їхній поточний стан потрібно перевіряти окремо.
 
 ## Мета
 
@@ -43,7 +50,9 @@ McCarthy historical sources
 
 my-lisp semantic authority підключається лише для пізнішого comparison/bridge. Вона не повинна непомітно переписувати історичну семантику.
 
-## Current major tasks
+## Задачі, зафіксовані у snapshot 2026-09-22
+
+Наведені нижче номери та назви — історичний перелік; цей документ не повідомляє їхній поточний стан.
 
 - #7 RECONSTRUCTION-1960
 - #8 RECON-01
@@ -54,7 +63,7 @@ my-lisp semantic authority підключається лише для пізні
 - #13 CML-BRIDGE-1
 - #14 DUAL-WITNESS-1
 
-External compiler blocker:
+Зовнішній блокер, зафіксований у snapshot:
 - juv4uk/cml#180 — general first-class application, потрібне для повного historical apply/eval.
 
 ## Evidence discipline
@@ -71,7 +80,7 @@ Local snapshots у docs/references/ є convenience copies. Вони зберіг
 
 1959 draft, errata 1959, published form 1960 і пізні McCarthy retrospectives — різні evidence layers. Не змішувати їх у одну виправлену версію без явно записаної трансформації.
 
-## Нова політика мовних функцій — 2026-09-22
+## Політика мовних функцій, зафіксована 2026-09-22
 
 У реконструкції **кожна мовна функція або форма має historical provenance**. McCarthy 1960 є core layer; LISP I 1960 та LISP 1.5 є окремими historical facility layers. Modern machine/runtime machinery дозволена лише як implementation witness і не може вигадувати нову Lisp semantics.
 
