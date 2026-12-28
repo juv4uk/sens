@@ -52,17 +52,35 @@ jobs:
         run: |
           tcc -v
           bash mccarthy-core/tests/tcc/run.sh
-      - name: Без розширень процесора, і на процесорі 2006 року (QEMU Conroe)
-        # objdump і QEMU потрібні лише для перевірки, не для збирання.
-        run: |
-          sudo apt-get install -y -q qemu-user
-          CC=tcc bash mccarthy-core/tests/isa-baseline/check-isa-baseline.sh
-
-      - name: Skylake Client / i5-6400 у QEMU та запуск seed
+      - name: Підготувати QEMU user-mode для профілів CPU
         shell: bash
         run: |
           set -euo pipefail
-          CC=tcc bash mccarthy-core/tests/seed-machine/qemu-skylake.sh
+          sudo apt-get update -q
+          sudo apt-get install -y -q qemu-user
+          qemu-x86_64 --version
+          command -v qemu-x86_64
+
+      - name: Базова ISA на QEMU Conroe
+        # Це перевірка сумісності базового x86-64, не збирання.
+        env:
+          CC: tcc
+          QEMU_X86_64: qemu-x86_64
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash mccarthy-core/tests/isa-baseline/check-isa-baseline.sh
+
+      - name: Профіль власника — Intel Core i5-6400 / Skylake Client у QEMU
+        env:
+          CC: tcc
+          QEMU_X86_64: qemu-x86_64
+          MCCARTHY_SKYLAKE_QEMU_CPU: "Skylake-Client,family=6,model=94,stepping=3,hle=off,rtm=off,xsavec=off,clflushopt=on"
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Перевіряється QEMU CPU: $MCCARTHY_SKYLAKE_QEMU_CPU"
+          bash mccarthy-core/tests/seed-machine/qemu-skylake.sh
 
       - name: Smoke benchmark evaluator на hosted Linux (не baseline i5-6400)
         shell: bash
