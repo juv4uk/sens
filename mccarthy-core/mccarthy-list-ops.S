@@ -12,7 +12,6 @@
     .globl caar
     .globl cadr
     .globl caddr
-    .globl cddr
     .globl cadar
     .globl caddar
 
@@ -266,23 +265,6 @@ caddr:                          /* car(cdr(cdr(rdi))) */
     mov     %rax, %rdi
     add     $8, %rsp
     jmp     car
-
-cddr:                           /* cdr(cdr(rdi)) */
-#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
-    mov     %rsp, %r11
-    and     $15, %r11
-    cmp     $8, %r11
-    jne     .Llist_stack_alignment_failure
-#endif
-    sub     $8, %rsp
-#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
-    test    $15, %rsp
-    jnz     .Llist_stack_alignment_failure
-#endif
-    call    cdr
-    mov     %rax, %rdi
-    add     $8, %rsp
-    jmp     cdr
 
 caar:                           /* car(car(rdi)) */
 #ifdef MCCARTHY_TEST_STACK_ALIGNMENT
