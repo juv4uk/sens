@@ -29,7 +29,7 @@ prepare_seed() {
 
   "$CC" -o "$out/skylake-cpuid-probe" "$out/skylake-cpuid-probe.S"
   "$CC" -O0 -o "$out/mccarthy-eval" "$out/mccarthy-eval.S" "$out/mccarthy-list-ops.S"
-  printf '(A . B)\\n(A . A)\\n' > "$out/expected"
+  printf '(A . B)\n(A . A)\n' > "$out/expected"
 }
 
 check_tcc
@@ -53,7 +53,6 @@ command -v "$QEMU" >/dev/null 2>&1 || {
 prepare_seed "$TMP"
 
 echo "=== QEMU CPU profile: $CPU_MODEL ==="
-"$CC" -o "$TMP/skylake-cpuid-probe" "$TMP/skylake-cpuid-probe.S"
 if "$QEMU" -cpu "$CPU_MODEL" "$TMP/skylake-cpuid-probe" > "$TMP/cpu-profile.txt"; then
   cat "$TMP/cpu-profile.txt"
 else
@@ -65,9 +64,7 @@ else
 fi
 grep -Fx "CPU_PROFILE_OK family=6 model=94 stepping=3 vendor=GenuineIntel" "$TMP/cpu-profile.txt"
 
-echo "=== Збірка seed через TCC ==="
-"$CC" -O0 -o "$TMP/mccarthy-eval" "$TMP/mccarthy-eval.S" "$TMP/mccarthy-list-ops.S"
-printf '(A . B)\n(A . A)\n' > "$TMP/expected"
+echo "=== Seed зібрано через TCC ==="
 
 echo "=== Seed на QEMU Skylake Client (профіль i5-6400) ==="
 "$QEMU" -cpu "$CPU_MODEL" "$TMP/mccarthy-eval" > "$TMP/skylake.actual"
