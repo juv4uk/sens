@@ -1,5 +1,5 @@
-; DIM4 — чотирибітний простір із 16 можливих позицій; усі 16 призначені.
-; Чотири додані координати — прямі оператори чинного обчислювача.
+; DIM4 — чотирибітний простір із 16 можливих позицій; 12 призначені.
+; Чотири координати залишаються незайнятими за прямим уточненням власника.
 ; Точні DIM4 координати:
 ; DIM4 0000 APPLY
 ; DIM4 0001 EVAL
@@ -7,10 +7,10 @@
 ; DIM4 0011 DEFINE
 ; DIM4 0100 NOT
 ; DIM4 0101 NULL
-; DIM4 0110 CAR
-; DIM4 0111 CDR
-; DIM4 1000 CONS
-; DIM4 1001 QUOTE
+; DIM4 0110 UNASSIGNED
+; DIM4 0111 UNASSIGNED
+; DIM4 1000 UNASSIGNED
+; DIM4 1001 UNASSIGNED
 ; DIM4 1010 LOOKUP
 ; DIM4 1011 BIND
 ; DIM4 1100 EVCON
@@ -21,7 +21,6 @@
 ; DIM4 — кодова проєкція, а не окремий runtime-диспетчер.
 (DEFINE APPLY
   (LAMBDA (F ARGS)
-    (DECLARE (BITS 0010))
     (DECLARE (BITS 0010))
     (EVAL (CONS F (APPQ ARGS)) NIL)))
 
