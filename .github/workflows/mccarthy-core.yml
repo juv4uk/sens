@@ -43,8 +43,44 @@ jobs:
       - name: Зібрати ядро Windows самим TinyCC і перевірити його
         shell: bash
         run: |
-          curl -fsSL -o "$RUNNER_TEMP/tcc.zip" https://download.savannah.gnu.org/releases/tinycc/tcc-0.9.27-win64-bin.zip
-          echo "34a721949a2583fdff725312da092fa0f5f1f284b702e6f811c6954714faabb2  $RUNNER_TEMP/tcc.zip" | sha256sum -c -
-          7z x "$RUNNER_TEMP/tcc.zip" -o"$RUNNER_TEMP/tcc" > /dev/null
+          set -euo pipefail
+          TCC_ARCHIVE="$RUNNER_TEMP/tcc.zip"
+          TCC_SHA256="34a721949a2583fdff725312da092fa0f5f1f284b702e6f811c6954714faabb2"
+          TCC_URLS=(
+            "https://mirror.easyname.de/nongnu/tinycc/tcc-0.9.27-win64-bin.zip"
+            "https://debian.netcologne.de/savannah/tinycc/tcc-0.9.27-win64-bin.zip"
+            "https://mirrors.fe.up.pt/pub/nongnu/tinycc/tcc-0.9.27-win64-bin.zip"
+            "https://ossplanet.org/mirror/nongnu/tinycc/tcc-0.9.27-win64-bin.zip"
+            "https://download.savannah.gnu.org/releases/tinycc/tcc-0.9.27-win64-bin.zip"
+          )
+
+          # Дзеркала TinyCC перевіряються одним незмінним контрольним відбитком.
+          TCC_READY=false
+          for TCC_URL in "${TCC_URLS[@]}"; do
+            rm -f "$TCC_ARCHIVE"
+            echo "Завантаження TinyCC: $TCC_URL"
+            if ! curl --fail --location --silent --show-error \
+              --connect-timeout 10 --max-time 45 \
+              --retry 1 --retry-all-errors --retry-delay 2 \
+              --output "$TCC_ARCHIVE" "$TCC_URL"; then
+              echo "Дзеркало недоступне; пробую наступне."
+              continue
+            fi
+
+            if printf '%s  %s\\n' "$TCC_SHA256" "$TCC_ARCHIVE" | sha256sum --check --status; then
+              echo "Контрольний відбиток TinyCC підтверджено."
+              TCC_READY=true
+              break
+            fi
+
+            echo "Контрольний відбиток не збігається; цей архів відхилено."
+          done
+
+          if [[ "$TCC_READY" != true ]]; then
+            echo "Не вдалося отримати перевірений архів TinyCC з жодного джерела."
+            exit 1
+          fi
+
+          7z x "$TCC_ARCHIVE" -o"$RUNNER_TEMP/tcc" > /dev/null
           TCC="$RUNNER_TEMP/tcc/tcc/tcc.exe" bash mccarthy-core/windows/build-tcc.sh "$RUNNER_TEMP/sens-core-tcc.exe"
           KERNEL="$RUNNER_TEMP/sens-core-tcc.exe" bash mccarthy-core/tests/windows-tcc/run.sh
