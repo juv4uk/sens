@@ -2367,7 +2367,7 @@ read_list_tail:
     mov     %r12, %rdi
     call    cons
 .read_list_done:
-    pop     %r14
+    add     $8, %rsp
     pop     %r13
     pop     %r12
     ret
