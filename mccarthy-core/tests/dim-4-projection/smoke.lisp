@@ -36,3 +36,8 @@
   (EQ (BITS 010) (BITS 10))
   (EQ (QUOTE BITS) (QUOTE BITS)))
 
+(LIST
+  (CAR (QUOTE (A . B)))
+  (CDR (QUOTE (A . B)))
+  (CONS (QUOTE A) (QUOTE B))
+  (QUOTE A))

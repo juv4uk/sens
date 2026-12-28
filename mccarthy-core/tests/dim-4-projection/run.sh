@@ -18,10 +18,10 @@ expected_dim4_codes="$(cat <<'EXPECTED'
 0011 DEFINE
 0100 NOT
 0101 NULL
-0110 UNASSIGNED
-0111 UNASSIGNED
-1000 UNASSIGNED
-1001 UNASSIGNED
+0110 CAR
+0111 CDR
+1000 CONS
+1001 QUOTE
 1010 LOOKUP
 1011 BIND
 1100 EVCON
@@ -38,8 +38,8 @@ if [[ "$actual_dim4_codes" != "$expected_dim4_codes" ]]; then
 fi
 
 assigned_count="$(printf '%s\n' "$actual_dim4_codes" | awk '$2 != "UNASSIGNED" { n++ } END { print n+0 }')"
-if [[ "$assigned_count" -ne 12 ]]; then
-  echo "ПОМИЛКА: DIM4 має містити рівно 12 призначених позицій" >&2
+if [[ "$assigned_count" -ne 16 ]]; then
+  echo "ПОМИЛКА: DIM4 має містити рівно 16 призначених позицій" >&2
   exit 1
 fi
 
