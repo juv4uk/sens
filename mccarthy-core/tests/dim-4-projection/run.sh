@@ -11,9 +11,21 @@ if grep -Eq '^\(DEFINE DIM4-[A-Z-]+-CODE ' "$ROOT/dim-4.lisp"; then
   exit 1
 fi
 
-dim4_rows="$(grep -E '^; DIM4 [0-9]' "$ROOT/dim-4.lisp" || true)"
-if [[ -n "$dim4_rows" ]]; then
-  invalid_dim4_rows="$(printf '%s\n' "$dim4_rows" | grep -Ev '^; DIM4 [01]{4} [A-Z][A-Z0-9-]*
+awk '
+/^; DIM4 [0-9]/ {
+    if (NF != 4 || $2 != "DIM4" || $3 !~ /^[01][01][01][01]$/ || $4 !~ /^[A-Z][A-Z0-9-]*$/ || $4 == "UNASSIGNED") {
+        exit 1
+    }
+    if (seen_code[$3] || seen_name[$4]) {
+        exit 1
+    }
+    seen_code[$3] = 1
+    seen_name[$4] = 1
+}
+' "$ROOT/dim-4.lisp" || {
+  echo "ПОМИЛКА: DIM4 допускає лише явні унікальні призначення без рядків-заповнювачів" >&2
+  exit 1
+}
 
 for function_name in APPLY APPQ EVAL EVCON EVLIS ASSOC PAIR APPEND BITS; do
   definitions="$(grep -Ec "^\\(DEFINE $function_name([[:space:]]|$)" "$ROOT/dim-4.lisp" || true)"
@@ -94,7 +106,7 @@ if ! grep -q '^CONDITION kind=INVALID-BITS-FORM$' "$TMP/invalid-bits.actual"; th
   exit 1
 fi
 
-echo "УСПІХ: Lisp-проєкція, часткові DIM4-призначення без автозаповнення та всі фази DIM/BITS"
+echo "УСПІХ: Lisp-проєкція, явні часткові призначення DIM4 та всі фази DIM/BITS"
  || true)"
   if [[ -n "$invalid_dim4_rows" ]]; then
     echo "ПОМИЛКА: запис DIM4 має містити рівно чотири біти й одне ім'я ідентичності" >&2
