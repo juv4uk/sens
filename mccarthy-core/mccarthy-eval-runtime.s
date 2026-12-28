@@ -119,6 +119,12 @@ eval:
     mov     %rdi, %r12
     mov     %rsi, %r13
 
+    /* Explicit () is an immediate value distinct from the NIL symbol. */
+    cmp     $EMPTY_LIST_VALUE, %r12
+    jne     .Lme_not_empty_list
+    mov     $EMPTY_LIST_VALUE, %rax
+    jmp     .Lme_eval_done
+.Lme_not_empty_list:
     test    $3, %r12
     jz      .Lme_not_atom
     /* T self-evaluates, matching how NIL already, implicitly,
