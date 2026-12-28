@@ -1,10 +1,14 @@
 ; SPDX-License-Identifier: SEE LICENSE IN LICENSE
 ; DIM6 — шестибітний простір із місткістю 64 функціональні ідентичності.
-; Перші призначення обслуговують формування точних машинних байтів.
+; Поточні функції підтримують формування байтів і компіляцію вузького зрізу ядра.
 ; DIM6: 000000 BYTE-WORD
 ; DIM6: 000001 EMIT-32
+; DIM6: 000010 COMPILE-RETURN
+; DIM6: 000011 COMPILE-PLUS
+; DIM6: 000100 COMPILE-EXPR
 ; BYTE-WORD перетворює значення байта на восьмибітне DIM-слово.
 ; EMIT-32 формує чотири байти little-endian для беззнакової 16-бітної сталої.
+; COMPILE-RETURN, COMPILE-PLUS і COMPILE-EXPR формують виконуваний зріз x86-64.
 
 (DEFINE BYTE-WORD
   (LABEL BYTE-WORD
@@ -280,3 +284,57 @@
         (BYTE-WORD (QUOTIENT N 256))
         (BITS 00000000)
         (BITS 00000000)))))
+
+(DEFINE COMPILE-RETURN
+  (LABEL COMPILE-RETURN
+    (LAMBDA (N)
+      (COND
+        ((AND (NUMBERP N)
+              (NOT (LESSP N 0))
+              (LESSP N 65536))
+         (WRITE-BYTES
+           (LIST
+             (BITS 10111000)
+             (BYTE-WORD (REMAINDER N 256))
+             (BYTE-WORD (QUOTIENT N 256))
+             (BITS 00000000)
+             (BITS 00000000)
+             (BITS 11000011))))
+        (T NIL)))))
+
+(DEFINE COMPILE-PLUS
+  (LABEL COMPILE-PLUS
+    (LAMBDA (EXPR)
+      (COND
+        ((ATOM EXPR) NIL)
+        ((NOT (EQ (CAR EXPR) (QUOTE PLUS))) NIL)
+        ((NULL (CDR EXPR)) NIL)
+        ((NULL (CDR (CDR EXPR))) NIL)
+        ((NOT (NULL (CDR (CDR (CDR EXPR))))) NIL)
+        ((NOT (NUMBERP (CAR (CDR EXPR)))) NIL)
+        ((NOT (NUMBERP (CAR (CDR (CDR EXPR))))) NIL)
+        ((LESSP (CAR (CDR EXPR)) 0) NIL)
+        ((NOT (LESSP (CAR (CDR EXPR)) 65536)) NIL)
+        ((LESSP (CAR (CDR (CDR EXPR))) 0) NIL)
+        ((NOT (LESSP (CAR (CDR (CDR EXPR))) 65536)) NIL)
+        (T
+          (WRITE-BYTES
+            (CONS
+              (BITS 10111000)
+              (APPEND
+                (EMIT-32 (CAR (CDR EXPR)))
+                (CONS
+                  (BITS 00000101)
+                  (APPEND
+                    (EMIT-32 (CAR (CDR (CDR EXPR))))
+                    (CONS (BITS 11000011) NIL)))))))))))
+
+(DEFINE COMPILE-EXPR
+  (LABEL COMPILE-EXPR
+    (LAMBDA (EXPR)
+      (COND
+        ((NOT (ATOM EXPR))
+          (COMPILE-PLUS EXPR))
+        ((NUMBERP EXPR)
+          (COMPILE-RETURN EXPR))
+        (T NIL)))))
