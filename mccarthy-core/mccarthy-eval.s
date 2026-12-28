@@ -6,22 +6,55 @@
  *   bit0 == 0  -> pointer to a 16-byte cons cell (car:8, cdr:8),
  *                 always 16-byte aligned so bit0 is naturally 0.
  *
- * Implements exactly the branches exercised by the two traces in
- * docs/correspondence/mccarthy-1960-eval-apply-walkthrough-2026-08-28.md:
- *   Trace 1: eval[(CONS (QUOTE A) (QUOTE B)); NIL]        = (A . B)
+ * The two original traces remain the executable compatibility baseline:
+ *   Trace 1: eval[(CONS (QUOTE A) (QUOTE B)); NIL]          = (A . B)
  *   Trace 2: eval[((LAMBDA (X) (CONS X X)) (QUOTE A)); NIL] = (A . A)
- * Branches present: atom->assoc, QUOTE, CAR, CDR, CONS, LAMBDA
- * (with real append/pair/evlis). LABEL, ATOM, EQ, COND are not
- * exercised by either trace and are omitted -- not because they're
- * hard, but because nothing here calls them; adding one is the same
- * pattern as CAR/CDR, not a new idea.
+ * Implemented forms: atom->assoc, QUOTE, ATOM, CAR, CDR, CONS, LAMBDA.
+ * ATOM follows the 1960 published evaluator formula; its result is the
+ * seed's tagged T or NIL symbol, not the raw machine 1/0 returned by atomp.
+ * EQ, COND and LABEL remain outside this small verified step.
  */
+
+#include "mccarthy-seed-symbols.inc"
 
     .section .rodata
 fmt_result:
     .asciz "(%c . %c)\n"
 fmt_heap_oom:
     .asciz "ПОМИЛКА: купу Маккарті вичерпано або її покажчик пошкоджено\n"
+fmt_atom_test_failed:
+    .asciz "ПОМИЛКА: порушено семантику ATOM (атом має давати T, cons — NIL)\n"
+
+    .section .data
+    .align 16
+seed_atom_true_a_quote_args:
+    .quad SEED_A_SYM, SEED_NIL_SYM
+seed_atom_true_a_quote:
+    .quad SEED_QUOTE_SYM, seed_atom_true_a_quote_args
+seed_atom_true_a_args:
+    .quad seed_atom_true_a_quote, SEED_NIL_SYM
+seed_atom_true_a_expr:
+    .quad SEED_ATOM_SYM, seed_atom_true_a_args
+
+seed_atom_true_nil_quote_args:
+    .quad SEED_NIL_SYM, SEED_NIL_SYM
+seed_atom_true_nil_quote:
+    .quad SEED_QUOTE_SYM, seed_atom_true_nil_quote_args
+seed_atom_true_nil_args:
+    .quad seed_atom_true_nil_quote, SEED_NIL_SYM
+seed_atom_true_nil_expr:
+    .quad SEED_ATOM_SYM, seed_atom_true_nil_args
+
+seed_atom_false_value:
+    .quad SEED_A_SYM, SEED_B_SYM
+seed_atom_false_quote_args:
+    .quad seed_atom_false_value, SEED_NIL_SYM
+seed_atom_false_quote:
+    .quad SEED_QUOTE_SYM, seed_atom_false_quote_args
+seed_atom_false_args:
+    .quad seed_atom_false_quote, SEED_NIL_SYM
+seed_atom_false_expr:
+    .quad SEED_ATOM_SYM, seed_atom_false_args
 
     .section .bss
     .align 16
@@ -38,8 +71,7 @@ heap_ptr:
     .globl cdr
     .globl eval
 
-/* ---- symbol table: tagged immediates (id << 1) | 1 ---- */
-/* NIL=1, A=3, B=5, QUOTE=7, CONS=9, CAR=11, CDR=13, LAMBDA=15, X=17. */
+/* ---- tagged symbol identities are in mccarthy-seed-symbols.inc ---- */
 
 /* ---------------------------------------------------------------
  * cons(rdi=car_val, rsi=cdr_val) -> rax = tagged pointer
@@ -237,14 +269,32 @@ eval:
     test    %rax, %rax
     jz      .head_not_atom
 
-    cmp     $7, %r14
-    jne     .try_car
+    cmp     $SEED_QUOTE_SYM, %r14
+    jne     .try_atom
     mov     %r12, %rdi
     call    cadr
     jmp     .eval_done
 
+.try_atom:
+    cmp     $SEED_ATOM_SYM, %r14
+    jne     .try_car
+    mov     %r12, %rdi
+    call    cadr
+    mov     %rax, %rdi
+    mov     %r13, %rsi
+    call    eval
+    mov     %rax, %rdi
+    call    atomp
+    test    %rax, %rax
+    jz      .atom_false
+    mov     $SEED_T_SYM, %rax
+    jmp     .eval_done
+.atom_false:
+    mov     $SEED_NIL_SYM, %rax
+    jmp     .eval_done
+
 .try_car:
-    cmp     $11, %r14
+    cmp     $SEED_CAR_SYM, %r14
     jne     .try_cdr
     mov     %r12, %rdi
     call    cadr
@@ -256,7 +306,7 @@ eval:
     jmp     .eval_done
 
 .try_cdr:
-    cmp     $13, %r14
+    cmp     $SEED_CDR_SYM, %r14
     jne     .try_cons
     mov     %r12, %rdi
     call    cadr
@@ -268,7 +318,7 @@ eval:
     jmp     .eval_done
 
 .try_cons:
-    cmp     $9, %r14
+    cmp     $SEED_CONS_SYM, %r14
     jne     .eval_done          /* T-> plain-call fallback: neither trace needs it */
     mov     %r12, %rdi
     call    cadr
@@ -289,7 +339,7 @@ eval:
 .head_not_atom:
     mov     %r12, %rdi
     call    caar
-    cmp     $15, %rax
+    cmp     $SEED_LAMBDA_SYM, %rax
     jne     .eval_done          /* LABEL not exercised by either trace */
 
     mov     %r12, %rdi
@@ -330,9 +380,9 @@ print_sym:
     cmp     $8, %r11
     jne     .stack_alignment_failure
 #endif
-    cmp     $3, %rdi
+    cmp     $SEED_A_SYM, %rdi
     je      .is_a
-    cmp     $5, %rdi
+    cmp     $SEED_B_SYM, %rdi
     je      .is_b
     mov     $'?', %al
     ret
@@ -394,8 +444,8 @@ main:
     lea     heap(%rip), %rax
     mov     %rax, heap_ptr(%rip)
 .heap_limit_loop:
-    mov     $3, %rdi
-    mov     $1, %rsi
+    mov     $SEED_A_SYM, %rdi
+    mov     $SEED_NIL_SYM, %rsi
     call    cons
     dec     %r12d
     jne     .heap_limit_loop
@@ -420,92 +470,124 @@ main:
     mov     %rax, heap_ptr(%rip)
 
     /* ---- Trace 1: e1 = (CONS (QUOTE A) (QUOTE B)) ---- */
-    mov     $3, %rdi
-    mov     $1, %rsi
+    mov     $SEED_A_SYM, %rdi
+    mov     $SEED_NIL_SYM, %rsi
     call    cons                 /* (A) */
-    mov     $7, %rdi
+    mov     $SEED_QUOTE_SYM, %rdi
     mov     %rax, %rsi
     call    cons                 /* qA = (QUOTE A) */
     mov     %rax, %r12           /* r12 = qA */
 
-    mov     $5, %rdi
-    mov     $1, %rsi
+    mov     $SEED_B_SYM, %rdi
+    mov     $SEED_NIL_SYM, %rsi
     call    cons                 /* (B) */
-    mov     $7, %rdi
+    mov     $SEED_QUOTE_SYM, %rdi
     mov     %rax, %rsi
     call    cons                 /* qB = (QUOTE B) */
     mov     %rax, %r13           /* r13 = qB */
 
     mov     %r13, %rdi
-    mov     $1, %rsi
+    mov     $SEED_NIL_SYM, %rsi
     call    cons                 /* (qB) */
     mov     %r12, %rdi
     mov     %rax, %rsi
     call    cons                 /* (qA qB) */
-    mov     $9, %rdi
+    mov     $SEED_CONS_SYM, %rdi
     mov     %rax, %rsi
     call    cons                 /* e1 = (CONS qA qB) */
 
     mov     %rax, %rdi
-    mov     $1, %rsi
+    mov     $SEED_NIL_SYM, %rsi
     call    eval                 /* result1 = eval[e1;NIL] */
     mov     %rax, %rdi
     call    print_pair           /* prints "(A . B)" */
 
     /* ---- Trace 2: e2 = ((LAMBDA (X) (CONS X X)) (QUOTE A)) ---- */
-    mov     $17, %rdi
-    mov     $1, %rsi
+    mov     $SEED_X_SYM, %rdi
+    mov     $SEED_NIL_SYM, %rsi
     call    cons                 /* params = (X) */
     mov     %rax, %r12
 
-    mov     $17, %rdi
-    mov     $1, %rsi
+    mov     $SEED_X_SYM, %rdi
+    mov     $SEED_NIL_SYM, %rsi
     call    cons                 /* (X) */
-    mov     $17, %rdi
+    mov     $SEED_X_SYM, %rdi
     mov     %rax, %rsi
     call    cons                 /* (X X) */
-    mov     $9, %rdi
+    mov     $SEED_CONS_SYM, %rdi
     mov     %rax, %rsi
     call    cons                 /* body = (CONS X X) */
     mov     %rax, %r13
 
     mov     %r13, %rdi
-    mov     $1, %rsi
+    mov     $SEED_NIL_SYM, %rsi
     call    cons                 /* (body) */
     mov     %r12, %rdi
     mov     %rax, %rsi
     call    cons                 /* (params body) */
-    mov     $15, %rdi
+    mov     $SEED_LAMBDA_SYM, %rdi
     mov     %rax, %rsi
     call    cons                 /* lambda_expr = (LAMBDA params body) */
     mov     %rax, %r14
 
-    mov     $3, %rdi
-    mov     $1, %rsi
+    mov     $SEED_A_SYM, %rdi
+    mov     $SEED_NIL_SYM, %rsi
     call    cons                 /* (A) */
-    mov     $7, %rdi
+    mov     $SEED_QUOTE_SYM, %rdi
     mov     %rax, %rsi
     call    cons                 /* arg1 = (QUOTE A) */
 
     mov     %rax, %rdi
-    mov     $1, %rsi
+    mov     $SEED_NIL_SYM, %rsi
     call    cons                 /* (arg1) */
     mov     %r14, %rdi
     mov     %rax, %rsi
     call    cons                 /* e2 = (lambda_expr arg1) */
 
     mov     %rax, %rdi
-    mov     $1, %rsi
+    mov     $SEED_NIL_SYM, %rsi
     call    eval                 /* result2 = eval[e2;NIL] */
     mov     %rax, %rdi
     call    print_pair           /* prints "(A . A)" */
 
+    /* Перевіряємо ATOM[A] = T, ATOM[NIL] = T, ATOM[cons] = NIL. */
+    lea     seed_atom_true_a_expr(%rip), %rdi
+    mov     $SEED_NIL_SYM, %rsi
+    call    eval
+    cmp     $SEED_T_SYM, %rax
+    jne     .seed_atom_test_failed
+
+    lea     seed_atom_true_nil_expr(%rip), %rdi
+    mov     $SEED_NIL_SYM, %rsi
+    call    eval
+    cmp     $SEED_T_SYM, %rax
+    jne     .seed_atom_test_failed
+
+    lea     seed_atom_false_expr(%rip), %rdi
+    mov     $SEED_NIL_SYM, %rsi
+    call    eval
+    cmp     $SEED_NIL_SYM, %rax
+    jne     .seed_atom_test_failed
+
+    xor     %eax, %eax
+    jmp     .seed_main_done
+
+.seed_atom_test_failed:
+    lea     fmt_atom_test_failed(%rip), %rdi
+    xor     %eax, %eax
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .stack_alignment_failure
+#endif
+    call    printf
+    mov     $71, %eax
+
+.seed_main_done:
     add     $8, %rsp
     pop     %r14
     pop     %r13
     pop     %r12
     pop     %rbx
-    xor     %eax, %eax
     ret
 #endif
 

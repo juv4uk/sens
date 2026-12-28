@@ -22,6 +22,7 @@ echo "=== Автономна мінімальна машинна реаліза�
 cp "$ROOT/mccarthy-eval.s" "$TMP/mccarthy-eval.S"
 cp "$ROOT/mccarthy-list-ops.S" "$TMP/mccarthy-list-ops.S"
 cp "$ROOT/mccarthy-symbols.inc" "$TMP/mccarthy-symbols.inc"
+cp "$ROOT/mccarthy-seed-symbols.inc" "$TMP/mccarthy-seed-symbols.inc"
 "$CC" -O0 -o "$TMP/mccarthy-eval" "$TMP/mccarthy-eval.S" "$TMP/mccarthy-list-ops.S"
 printf '(A . B)\n(A . A)\n' > "$TMP/mccarthy-eval.expected"
 "$TMP/mccarthy-eval" > "$TMP/mccarthy-eval.actual"

@@ -17,6 +17,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 cp "$core/mccarthy-eval.s" "$tmp/mccarthy-eval.S"
 cp "$core/mccarthy-list-ops.S" "$tmp/mccarthy-list-ops.S"
 cp "$core/mccarthy-symbols.inc" "$tmp/mccarthy-symbols.inc"
+cp "$core/mccarthy-seed-symbols.inc" "$tmp/mccarthy-seed-symbols.inc"
 
 "$tcc" -c \
   -Dmain=seed_sysv_main \
