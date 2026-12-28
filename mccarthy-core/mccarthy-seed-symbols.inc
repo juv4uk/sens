@@ -14,3 +14,4 @@
 .set SEED_ATOM_SYM,   19
 .set SEED_T_SYM,      21
 .set SEED_EQ_SYM,     23
+.set SEED_COND_SYM,   25
