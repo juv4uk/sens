@@ -1,5 +1,6 @@
 ; Narrow executable code-generation slice for the full SENS evaluator.
-; COMPILE-RETURN accepts an unsigned 8-bit integer and emits B8 <imm32> C3.
+; COMPILE-RETURN accepts an unsigned 16-bit integer and emits B8 <imm32> C3.
+; The immediate is assembled from two generated little-endian bytes.
 ; Output is a raw x86-64 function fragment, not an ELF/PE file or full compiler.
 
 (DEFINE BYTE-WORD
@@ -274,12 +275,12 @@
       (COND
         ((AND (NUMBERP N)
               (NOT (LESSP N 0))
-              (LESSP N 256))
+              (LESSP N 65536))
          (WRITE-BYTES
            (LIST
              (BITS 10111000)
-             (BYTE-WORD N)
-             (BITS 00000000)
+             (BYTE-WORD (REMAINDER N 256))
+             (BYTE-WORD (QUOTIENT N 256))
              (BITS 00000000)
              (BITS 00000000)
              (BITS 11000011))))
