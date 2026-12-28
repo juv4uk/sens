@@ -50,7 +50,4 @@ echo "=== Seed на QEMU Skylake Client (профіль i5-6400) ==="
 diff -u "$TMP/expected" "$TMP/skylake.actual"
 echo "УСПІХ: seed виконав обидві історичні траси під моделлю Skylake Client; внутрішні перевірки ATOM пройшли."
 
-echo "=== Seed на QEMU Conroe (мінімальний ISA-базис) ==="
-"$QEMU" -cpu Conroe "$TMP/mccarthy-eval" > "$TMP/conroe.actual"
-diff -u "$TMP/expected" "$TMP/conroe.actual"
-echo "УСПІХ: seed виконав обидві історичні траси під моделлю Conroe."
+echo "Conroe — окремий мінімальний ISA-базис; його перевіряє tests/isa-baseline/check-isa-baseline.sh у попередньому кроці workflow."

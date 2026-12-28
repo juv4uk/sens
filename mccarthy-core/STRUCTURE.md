@@ -54,7 +54,7 @@
 - **Історичний обчислювач:** `tests/historical-core/`, `tests/historical-errata-1959/`, `tests/historical-facility-extensions/`, `tests/historical-reclamation/`.
 - **Функції LISP 1.5:** `tests/lisp15-library-primitives/`, `tests/lisp15-library-functions/`, `tests/appendix-b-funarg/`, `tests/appendix-b-prog/`, `tests/appendix-b-proplists/`.
 - **Можливості runtime:** `tests/array-feature/`, `tests/kernel-boundaries/`, `tests/eval-module/`.
-- **Машинне насіння:** `tests/seed-machine/` перевіряє угоду виклику, вирівнювання стека, вичерпання купи, виконання під QEMU Skylake Client і Conroe та окремий Windows x64 виконуваний файл.
+- **Машинне насіння:** `tests/seed-machine/` перевіряє угоду виклику, вирівнювання стека, вичерпання купи, виконання seed під QEMU Skylake Client, окремий Conroe ISA-baseline та Windows x64 виконуваний файл.
 - **Продуктивність seed:** `tests/seed-machine/benchmark.sh` вимірює повторні виклики `eval` без побудови виразу й друку в часовій ділянці; фізичний Windows i5-6400 і WSL2 фіксуються як різні середовища. Інструкції: `docs/SKylake-QEMU-AND-BENCHMARK.md`.
 - **Окремі свідки:** `tests/cml-bridge/`.
 
