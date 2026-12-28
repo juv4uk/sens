@@ -11,7 +11,7 @@ main:
     push    %r15
     sub     $8, %rsp
 
-    /* Основний запуск зберігає початкові дві траси та перевірки ATOM. */
+    /* Основний запуск зберігає дві траси та внутрішні перевірки ATOM/EQ. */
     lea     mccarthy_program_main(%rip), %r11
     xor     %edi, %edi
     xor     %esi, %esi

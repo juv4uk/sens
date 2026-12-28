@@ -9,10 +9,9 @@
  * The two original traces remain the executable compatibility baseline:
  *   Trace 1: eval[(CONS (QUOTE A) (QUOTE B)); NIL]          = (A . B)
  *   Trace 2: eval[((LAMBDA (X) (CONS X X)) (QUOTE A)); NIL] = (A . A)
- * Implemented forms: atom->assoc, QUOTE, ATOM, CAR, CDR, CONS, LAMBDA.
- * ATOM follows the 1960 published evaluator formula; its result is the
- * seed's tagged T or NIL symbol, not the raw machine 1/0 returned by atomp.
- * EQ, COND and LABEL remain outside this small verified step.
+ * Implemented forms: atom->assoc, QUOTE, ATOM, EQ, CAR, CDR, CONS, LAMBDA.
+ * ATOM and EQ return tagged T or NIL symbols, not raw machine booleans.
+ * COND and LABEL remain outside this small verified step.
  */
 
 #include "mccarthy-seed-symbols.inc"
@@ -24,6 +23,8 @@ fmt_heap_oom:
     .asciz "ПОМИЛКА: купу Маккарті вичерпано або її покажчик пошкоджено\n"
 fmt_atom_test_failed:
     .asciz "ПОМИЛКА: порушено семантику ATOM (атом має давати T, cons — NIL)\n"
+fmt_eq_test_failed:
+    .asciz "ПОМИЛКА: порушено семантику EQ (очікувалося T або NIL)\n"
 
     .section .data
     .align 16
@@ -55,6 +56,25 @@ seed_atom_false_args:
     .quad seed_atom_false_quote, SEED_NIL_SYM
 seed_atom_false_expr:
     .quad SEED_ATOM_SYM, seed_atom_false_args
+
+/* Сталі форми (EQ (QUOTE A) (QUOTE A)) та (EQ (QUOTE A) (QUOTE B)). */
+seed_eq_true_args_tail:
+    .quad seed_atom_true_a_quote, SEED_NIL_SYM
+seed_eq_true_args:
+    .quad seed_atom_true_a_quote, seed_eq_true_args_tail
+seed_eq_true_expr:
+    .quad SEED_EQ_SYM, seed_eq_true_args
+
+seed_eq_false_quote_b_args:
+    .quad SEED_B_SYM, SEED_NIL_SYM
+seed_eq_false_quote_b:
+    .quad SEED_QUOTE_SYM, seed_eq_false_quote_b_args
+seed_eq_false_args_tail:
+    .quad seed_eq_false_quote_b, SEED_NIL_SYM
+seed_eq_false_args:
+    .quad seed_atom_true_a_quote, seed_eq_false_args_tail
+seed_eq_false_expr:
+    .quad SEED_EQ_SYM, seed_eq_false_args
 
     .section .bss
     .align 16
@@ -201,7 +221,7 @@ eval:
 
 .try_atom:
     cmp     $SEED_ATOM_SYM, %r14
-    jne     .try_car
+    jne     .try_eq
     mov     %r12, %rdi
     call    cadr
     mov     %rax, %rdi
@@ -214,6 +234,31 @@ eval:
     mov     $SEED_T_SYM, %rax
     jmp     .eval_done
 .atom_false:
+    mov     $SEED_NIL_SYM, %rax
+    jmp     .eval_done
+
+.try_eq:
+    cmp     $SEED_EQ_SYM, %r14
+    jne     .try_car
+    mov     %r12, %rdi
+    call    cadr
+    mov     %rax, %rdi
+    mov     %r13, %rsi
+    call    eval
+    mov     %rax, (%rsp)
+    mov     %r12, %rdi
+    call    caddr
+    mov     %rax, %rdi
+    mov     %r13, %rsi
+    call    eval
+    mov     %rax, %rsi
+    mov     (%rsp), %rdi
+    call    eq_prim
+    test    %rax, %rax
+    jz      .eq_false
+    mov     $SEED_T_SYM, %rax
+    jmp     .eval_done
+.eq_false:
     mov     $SEED_NIL_SYM, %rax
     jmp     .eval_done
 
@@ -493,6 +538,19 @@ main:
     cmp     $SEED_NIL_SYM, %rax
     jne     .seed_atom_test_failed
 
+    /* EQ повертає T для однакових атомів і NIL для різних. */
+    lea     seed_eq_true_expr(%rip), %rdi
+    mov     $SEED_NIL_SYM, %rsi
+    call    eval
+    cmp     $SEED_T_SYM, %rax
+    jne     .seed_eq_test_failed
+
+    lea     seed_eq_false_expr(%rip), %rdi
+    mov     $SEED_NIL_SYM, %rsi
+    call    eval
+    cmp     $SEED_NIL_SYM, %rax
+    jne     .seed_eq_test_failed
+
     xor     %eax, %eax
     jmp     .seed_main_done
 
@@ -505,6 +563,16 @@ main:
 #endif
     call    printf
     mov     $71, %eax
+
+.seed_eq_test_failed:
+    lea     fmt_eq_test_failed(%rip), %rdi
+    xor     %eax, %eax
+#ifdef MCCARTHY_TEST_STACK_ALIGNMENT
+    test    $15, %rsp
+    jnz     .stack_alignment_failure
+#endif
+    call    printf
+    mov     $72, %eax
 
 .seed_main_done:
     add     $8, %rsp
