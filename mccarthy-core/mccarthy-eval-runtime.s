@@ -14,7 +14,7 @@
 /* Служби ядра, які використовує обчислювач:
  * спільний стан даних ядра: symtab (таблиця адрес імен символів, тільки читання).
  * array_linear_index, array_nth_node, atomp, caar, cadar, caddar,
- * caddr, cadr, car, cddr, cdr, cons, deflist_prim, dim_width,
+ * caddr, cadr, car, cdr, cons, deflist_prim, dim_width,
  * division_by_zero, eq_prim, equal_prim, fixnump, flag_prim,
  * get_prim, getfix, integer_overflow, mkfix, negative_exponent,
  * prog_feature, remflag_prim, remprop_prim, stack_exhausted,
@@ -1505,8 +1505,9 @@ eval:
     call    cadr                /* new value */
     mov     %rax, %r12          /* r12 = new value (e no longer needed) */
     mov     %r13, %rdi
-    call    cddr                /* coordinates */
+    call    cdr                /* skip value */
     mov     %rax, %rdi
+    call    cdr                /* coordinates */
     mov     %r14, %rsi          /* dims */
     call    array_linear_index
     mov     %rax, %rsi
