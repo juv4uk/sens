@@ -347,8 +347,8 @@ if [[ "$status" -ne 3 ]] || ! grep -Fxq 'CONDITION kind=BITS-FILE-OPEN' "$TMP/ex
   exit 1
 fi
 
-# /dev/full opens successfully but rejects writes with ENOSPC. This verifies
-# that a failed binary snapshot write is not reported as a successful export.
+# /dev/full успішно відкривається, але відхиляє запис із ENOSPC.
+# Перевіряємо, що помилка знімка не маскується під успішний експорт.
 if [[ "$(uname -s)" == "Linux" && -e /dev/full ]]; then
   status=0
   (cd "$ROOT" && MCCARTHY_BITS_FILE=/dev/full "$kernel" "$TMP/export-open.lisp" > "$TMP/export-write.stdout" 2> "$TMP/export-write.stderr") || status=$?
