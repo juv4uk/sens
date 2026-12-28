@@ -123,5 +123,36 @@ done
 
 echo
 echo "Наборів TCC: $passed успішно, помилок $failed"
-echo "Пропущено: closeout (апаратна перевірка на машині власника), windows-tcc (потрібен виконуваний файл Windows)"
-[[ "$failed" -eq 0 ]]
+if [[ "$failed" -ne 0 ]]; then
+  exit 1
+fi
+
+# Опційний Stage 1 witness: зберігаємо рівно той kernel image, для якого
+# подвійна збірка дала однакові байти й пройшли всі TCC-регресії.
+if [[ -n "${MCCARTHY_WITNESS_DIR:-}" ]]; then
+  mkdir -p "$MCCARTHY_WITNESS_DIR"
+  cp "$TMP/kernel-1" "$MCCARTHY_WITNESS_DIR/mccarthy-kernel"
+  TCC_BIN="$(command -v "$CC")"
+  "$TCC_BIN" -v > "$MCCARTHY_WITNESS_DIR/tcc-version.txt" 2>&1
+  {
+    echo "format=SENS-MCCARTHY-KERNEL-WITNESS-v1"
+    echo "role=stage1-kernel-built-by-target-tcc"
+    echo "self_hosted_compiler=false"
+    echo "source_commit=${GITHUB_SHA:-local-unrecorded}"
+    echo "target_tcc_source_commit=ec246b34fea6d0ff5851f954194a9cfa392067ce"
+    echo "runner_os=${RUNNER_OS:-local}"
+    echo "runner_arch=${RUNNER_ARCH:-local}"
+    echo "tcc_path=$TCC_BIN"
+    echo "tcc_sha256=$(sha256sum "$TCC_BIN" | awk '{print $1}')"
+    echo "kernel_sha256=$(sha256sum "$MCCARTHY_WITNESS_DIR/mccarthy-kernel" | awk '{print $1}')"
+    echo "kernel_bytes=$(wc -c < "$MCCARTHY_WITNESS_DIR/mccarthy-kernel" | tr -d ' ')"
+    echo "source_kernel_sha256=$(sha256sum "$ROOT/mccarthy-kernel.s" | awk '{print $1}')"
+    echo "source_eval_runtime_sha256=$(sha256sum "$ROOT/mccarthy-eval-runtime.s" | awk '{print $1}')"
+    echo "source_list_ops_sha256=$(sha256sum "$ROOT/mccarthy-list-ops.S" | awk '{print $1}')"
+    echo "source_symbols_sha256=$(sha256sum "$ROOT/mccarthy-symbols.inc" | awk '{print $1}')"
+    echo "source_linux_runtime_sha256=$(sha256sum "$ROOT/linux/rt.c" | awk '{print $1}')"
+    echo "tests_passed=$passed"
+    echo "tests_failed=$failed"
+  } > "$MCCARTHY_WITNESS_DIR/manifest.txt"
+  echo "УСПІХ: Stage 1 kernel image і manifest збережено для наступного покоління bootstrap."
+fi
