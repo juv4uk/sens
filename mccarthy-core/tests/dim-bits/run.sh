@@ -7,9 +7,13 @@ TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 
 kernel="${KERNEL:-}"
+storage_stats_enabled=0
 if [[ -z "$kernel" ]]; then
   kernel="$TMP/mccarthy-kernel"
-  bash "$ROOT/linux/build.sh" "$kernel"
+  MCCARTHY_TEST_BITWORD_STATS=1 bash "$ROOT/linux/build.sh" "$kernel"
+  storage_stats_enabled=1
+elif [[ "${MCCARTHY_REQUIRE_BITWORD_STATS:-0}" == "1" ]]; then
+  storage_stats_enabled=1
 fi
 if [[ ! -f "$kernel" ]]; then
   echo "ПОМИЛКА: виконуваний файл ядра не знайдено: $kernel" >&2
@@ -111,6 +115,78 @@ if [[ "$status" -ne 3 ]] || [[ -s "$TMP/dim-is-not-a-number.stdout" ]] || ! cmp 
   echo "stderr:" >&2
   cat "$TMP/dim-is-not-a-number.stderr" >&2
   exit 1
+fi
+
+# Prove that BITS 0 consumes exactly one payload bit.
+if [[ "$storage_stats_enabled" == "1" ]]; then
+  printf '(BITS 0)\n' > "$TMP/one-bit.lisp"
+  printf '0\n' > "$TMP/one-bit.expected"
+  status=0
+  (cd "$ROOT" && MCCARTHY_TEST_BITWORD_STATS=1 "$kernel" "$TMP/one-bit.lisp" > "$TMP/one-bit.actual" 2> "$TMP/one-bit.stderr") || status=$?
+  if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/one-bit.expected" "$TMP/one-bit.actual"; then
+    echo "ПОМИЛКА: (BITS 0) не друкується точно" >&2
+    cat "$TMP/one-bit.actual" "$TMP/one-bit.stderr" >&2
+    exit 1
+  fi
+  if ! grep -Fxq 'BITS-STATS words=1 payload-bits=1' "$TMP/one-bit.stderr"; then
+    echo "ПОМИЛКА: (BITS 0) не займає рівно один payload-біт" >&2
+    cat "$TMP/one-bit.stderr" >&2
+    exit 1
+  fi
+
+  # Words start at unaligned positions. Repeated values must reuse descriptors.
+  cat > "$TMP/packed-boundaries.lisp" <<'SOURCE'
+(BITS 0)
+(BITS 00)
+(BITS 101)
+(BITS 0100)
+(BITS 1111111)
+(BITS 00000000)
+(BITS 101010101)
+(BITS 000000000000000)
+(BITS 1111111111111111)
+(BITS 10000000000000001)
+(BITS 0)
+(BITS 0100)
+(BITS 101010101)
+(EQ (BITS 0) (BITS 0))
+(EQ (BITS 0) (BITS 00))
+SOURCE
+  cat > "$TMP/packed-boundaries.expected" <<'EXPECTED'
+0
+00
+101
+0100
+1111111
+00000000
+101010101
+000000000000000
+1111111111111111
+10000000000000001
+0
+0100
+101010101
+T
+NIL
+EXPECTED
+  status=0
+  (cd "$ROOT" && MCCARTHY_TEST_BITWORD_STATS=1 "$kernel" "$TMP/packed-boundaries.lisp" > "$TMP/packed-boundaries.actual" 2> "$TMP/packed-boundaries.stderr") || status=$?
+  if [[ "$status" -ne 0 ]] || ! cmp -s "$TMP/packed-boundaries.expected" "$TMP/packed-boundaries.actual"; then
+    echo "ПОМИЛКА: слова на невирівняних межах спотворено" >&2
+    cat "$TMP/packed-boundaries.actual" "$TMP/packed-boundaries.stderr" >&2
+    exit 1
+  fi
+  if ! grep -Fxq 'BITS-STATS words=10 payload-bits=82' "$TMP/packed-boundaries.stderr"; then
+    echo "ПОМИЛКА: слова вирівнюються або повтори споживають додаткові біти" >&2
+    cat "$TMP/packed-boundaries.stderr" >&2
+    exit 1
+  fi
+  echo "УСПІХ: BITS 0 = 1 біт; 10 унікальних слів займають рівно 82 біти"
+elif [[ "${MCCARTHY_REQUIRE_BITWORD_STATS:-0}" == "1" ]]; then
+  echo "ПОМИЛКА: обов'язкову перевірку фізичного пакування не скомпільовано" >&2
+  exit 1
+else
+  echo "ПРИМІТКА: облік payload пропущено для готового виконуваного файла без тестового лічильника"
 fi
 
 echo "УСПІХ: DIM зберігає ширину в списках; EQ розрізняє ширину; ATOM і числова межа правильні"

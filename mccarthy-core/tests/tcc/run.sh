@@ -54,8 +54,8 @@ if ld --version >/dev/null 2>&1; then
   exit 1
 fi
 
-MCCARTHY_TEST_STACK_ALIGNMENT=1 bash "$ROOT/linux/build.sh" "$TMP/kernel-1"
-MCCARTHY_TEST_STACK_ALIGNMENT=1 bash "$ROOT/linux/build.sh" "$TMP/kernel-2"
+MCCARTHY_TEST_STACK_ALIGNMENT=1 MCCARTHY_TEST_BITWORD_STATS=1 bash "$ROOT/linux/build.sh" "$TMP/kernel-1"
+MCCARTHY_TEST_STACK_ALIGNMENT=1 MCCARTHY_TEST_BITWORD_STATS=1 bash "$ROOT/linux/build.sh" "$TMP/kernel-2"
 cmp "$TMP/kernel-1" "$TMP/kernel-2"
 file "$TMP/kernel-1" | grep -q "statically linked"
 sha256sum "$TMP/kernel-1"
@@ -63,6 +63,7 @@ sha256sum "$TMP/kernel-1"
 # Повторно використовуємо цей виконуваний файл у наборах, що приймають KERNEL.
 # Набори зі своїми тестовими варіантами також успадковують CC=tcc.
 export KERNEL="$TMP/kernel-1"
+export MCCARTHY_REQUIRE_BITWORD_STATS=1
 
 passed=0
 failed=0
