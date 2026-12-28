@@ -6,6 +6,7 @@
 ; DIM6: 000010 COMPILE-RETURN
 ; DIM6: 000011 COMPILE-PLUS
 ; DIM6: 000100 COMPILE-EXPR
+; DIM6: 000101 EMIT-ADD-IMM32
 ; BYTE-WORD перетворює значення байта на восьмибітне DIM-слово.
 ; EMIT-32 формує чотири байти little-endian для беззнакової 16-бітної сталої.
 ; COMPILE-RETURN, COMPILE-PLUS і COMPILE-EXPR формують виконуваний зріз x86-64.
@@ -285,6 +286,12 @@
         (BITS 00000000)
         (BITS 00000000)))))
 
+(DEFINE EMIT-ADD-IMM32
+  (LAMBDA (N)
+    (CONS
+      (BITS 00000101)
+      (EMIT-32 N))))
+
 (DEFINE COMPILE-RETURN
   (LABEL COMPILE-RETURN
     (LAMBDA (N)
@@ -323,11 +330,9 @@
               (BITS 10111000)
               (APPEND
                 (EMIT-32 (CAR (CDR EXPR)))
-                (CONS
-                  (BITS 00000101)
-                  (APPEND
-                    (EMIT-32 (CAR (CDR (CDR EXPR))))
-                    (CONS (BITS 11000011) NIL)))))))))))
+                (APPEND
+                  (EMIT-ADD-IMM32 (CAR (CDR (CDR EXPR))))
+                  (CONS (BITS 11000011) NIL))))))))))
 
 (DEFINE COMPILE-EXPR
   (LABEL COMPILE-EXPR
