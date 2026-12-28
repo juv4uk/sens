@@ -121,7 +121,7 @@ jobs:
           call build-tcc.bat -c "%RUNNER_TEMP%\tcc-bootstrap\tcc\tcc.exe" -t x86_64
           if errorlevel 1 exit /b 1
           tcc.exe -v
-          tcc.exe -v 2>&1 | findstr /C:"0.9.28rc 2026-12-27 mob@ec246b3"
+          tcc.exe -v 2>&1 | findstr /C:"0.9.28rc 2026-12-27_mob@ec246b3"
           if errorlevel 1 exit /b 1
       - name: Зібрати ядро Windows самим TinyCC 0.9.28rc і перевірити його
         shell: bash
