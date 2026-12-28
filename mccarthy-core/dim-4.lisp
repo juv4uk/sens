@@ -1,24 +1,26 @@
-; DIM4 — чотирибітний простір із 16 можливих позицій; 12 призначені.
-; Чотири координати залишаються незайнятими за прямим уточненням власника.
-; Точні DIM4 координати:
+; SPDX-License-Identifier: SEE LICENSE IN LICENSE
+; DIM4 — чотирибітний простір із 16 унікальних функціональних ідентичностей, 16/16.
+; Розташування кодів незалежне від старих доменних таблиць; сумісних відображень немає.
+; Кожна позиція має точну ширину чотири біти; кожна ідентичність займає одне місце.
 ; DIM4 0000 APPLY
 ; DIM4 0001 EVAL
 ; DIM4 0010 LAMBDA
 ; DIM4 0011 DEFINE
 ; DIM4 0100 NOT
 ; DIM4 0101 NULL
-; DIM4 0110 UNASSIGNED
-; DIM4 0111 UNASSIGNED
-; DIM4 1000 UNASSIGNED
-; DIM4 1001 UNASSIGNED
+; DIM4 0110 APPQ
+; DIM4 0111 ASSOC
+; DIM4 1000 PAIR
+; DIM4 1001 BITS
 ; DIM4 1010 LOOKUP
 ; DIM4 1011 BIND
 ; DIM4 1100 EVCON
 ; DIM4 1101 EVLIS
 ; DIM4 1110 LIST
 ; DIM4 1111 APPEND
-; APPQ, ASSOC, PAIR і BITS — допоміжні визначення Lisp-проєкції, не позиції DIM4.
-; DIM4 — кодова проєкція, а не окремий runtime-диспетчер.
+; APPQ, ASSOC, PAIR і BITS — реальні резиденти DIM4 з єдиними визначеннями.
+; Кодбук не створює псевдоімен координат, адаптерів чи окремого runtime-диспетчера.
+
 (DEFINE APPLY
   (LAMBDA (F ARGS)
     (EVAL (CONS F (APPQ ARGS)) NIL)))
