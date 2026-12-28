@@ -20,13 +20,35 @@ jobs:
     # Ядро без gcc (sens#6807): TinyCC окремо компілює два асемблерні
     # модулі й компонує їх, без GNU as і ld.
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Поставити TinyCC
-        run: sudo apt-get update -q && sudo apt-get install -y -q tcc && tcc -v
-      - name: Усі сумісні набори лише на TinyCC, без GCC, as і ld
-        run: bash mccarthy-core/tests/tcc/run.sh
+      - uses: actions/checkout@v4
+        with:
+          repository: TinyCC/tinycc
+          ref: ec246b34fea6d0ff5851f954194a9cfa392067ce
+          path: tinycc-src
+          fetch-depth: 1
+      - name: Підготувати початковий TinyCC для самозбирання
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q tcc
+          tcc -v
+      - name: Зібрати закріплений TinyCC 0.9.28rc для Linux x86_64
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C tinycc-src checkout -B mob ec246b34fea6d0ff5851f954194a9cfa392067ce
+          cd tinycc-src
+          CC=tcc ./configure --prefix="$RUNNER_TEMP/tcc-0.9.28rc"
+          make -j2
+          ./tcc -v 2>&1 | tee "$RUNNER_TEMP/tcc-version.txt"
+          grep -F "0.9.28rc 2026-12-27 mob@ec246b3" "$RUNNER_TEMP/tcc-version.txt"
+          echo "$PWD" >> "$GITHUB_PATH"
+      - name: Усі сумісні набори лише на TinyCC 0.9.28rc
+        run: |
+          tcc -v
+          bash mccarthy-core/tests/tcc/run.sh
       - name: Без розширень процесора, і на процесорі 2006 року (QEMU Conroe)
         # objdump і QEMU потрібні лише для перевірки, не для збирання.
         run: |
@@ -36,51 +58,68 @@ jobs:
   windows:
     # Цільова ОС ядра: єдиний компілятор — TinyCC.
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
-      - name: Зібрати ядро Windows самим TinyCC і перевірити його
+      - uses: actions/checkout@v4
+        with:
+          repository: TinyCC/tinycc
+          ref: ec246b34fea6d0ff5851f954194a9cfa392067ce
+          path: tinycc-src
+          fetch-depth: 1
+      - name: Отримати початковий TinyCC для самозбирання Windows
         shell: bash
         run: |
           set -euo pipefail
-          TCC_ARCHIVE="$RUNNER_TEMP/tcc.zip"
+          TCC_ARCHIVE="$RUNNER_TEMP/tcc-bootstrap.zip"
           TCC_SHA256="34a721949a2583fdff725312da092fa0f5f1f284b702e6f811c6954714faabb2"
           TCC_URLS=(
-            "https://mirror.easyname.de/nongnu/tinycc/tcc-0.9.27-win64-bin.zip"
             "https://debian.netcologne.de/savannah/tinycc/tcc-0.9.27-win64-bin.zip"
             "https://mirrors.fe.up.pt/pub/nongnu/tinycc/tcc-0.9.27-win64-bin.zip"
             "https://ossplanet.org/mirror/nongnu/tinycc/tcc-0.9.27-win64-bin.zip"
             "https://download.savannah.gnu.org/releases/tinycc/tcc-0.9.27-win64-bin.zip"
           )
 
-          # Дзеркала TinyCC перевіряються одним незмінним контрольним відбитком.
           TCC_READY=false
           for TCC_URL in "${TCC_URLS[@]}"; do
             rm -f "$TCC_ARCHIVE"
-            echo "Завантаження TinyCC: $TCC_URL"
+            echo "Завантаження початкового TinyCC: $TCC_URL"
             if ! curl --fail --location --silent --show-error \
               --connect-timeout 10 --max-time 45 \
               --retry 1 --retry-all-errors --retry-delay 2 \
               --output "$TCC_ARCHIVE" "$TCC_URL"; then
-              echo "Дзеркало недоступне; пробую наступне."
+              echo "Джерело недоступне; пробую наступне."
               continue
             fi
 
             if echo "$TCC_SHA256  $TCC_ARCHIVE" | sha256sum --check --status; then
-              echo "Контрольний відбиток TinyCC підтверджено."
+              echo "Контрольний відбиток початкового TinyCC підтверджено."
               TCC_READY=true
               break
             fi
 
-            echo "Контрольний відбиток не збігається; цей архів відхилено."
+            echo "Архів не відповідає контрольному відбитку; його відхилено."
           done
 
           if [[ "$TCC_READY" != true ]]; then
-            echo "Не вдалося отримати перевірений архів TinyCC з жодного джерела."
+            echo "Не вдалося отримати перевірений початковий TinyCC."
             exit 1
           fi
 
-          7z x "$TCC_ARCHIVE" -o"$RUNNER_TEMP/tcc" > /dev/null
-          TCC="$RUNNER_TEMP/tcc/tcc/tcc.exe" bash mccarthy-core/windows/build-tcc.sh "$RUNNER_TEMP/sens-core-tcc.exe"
+          7z x "$TCC_ARCHIVE" -o"$RUNNER_TEMP/tcc-bootstrap" > /dev/null
+      - name: Зібрати закріплений TinyCC 0.9.28rc для Windows x86_64
+        shell: cmd
+        run: |
+          git -C tinycc-src checkout -B mob ec246b34fea6d0ff5851f954194a9cfa392067ce
+          cd /d "%GITHUB_WORKSPACE%\tinycc-src\win32"
+          call build-tcc.bat -c "%RUNNER_TEMP%\tcc-bootstrap\tcc\tcc.exe" -t x86_64
+          if errorlevel 1 exit /b 1
+          tcc.exe -v
+          tcc.exe -v 2>&1 | findstr /C:"0.9.28rc 2026-12-27 mob@ec246b3"
+          if errorlevel 1 exit /b 1
+      - name: Зібрати ядро Windows самим TinyCC 0.9.28rc і перевірити його
+        shell: bash
+        run: |
+          TCC="$PWD/tinycc-src/win32/tcc.exe" bash mccarthy-core/windows/build-tcc.sh "$RUNNER_TEMP/sens-core-tcc.exe"
           KERNEL="$RUNNER_TEMP/sens-core-tcc.exe" bash mccarthy-core/tests/windows-tcc/run.sh
