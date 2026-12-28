@@ -36,6 +36,7 @@ msg_symtab_full:     .asciz "CONDITION kind=SYMTAB-FULL\n"
 msg_strheap_full:    .asciz "CONDITION kind=STRHEAP-FULL\n"
 msg_token_too_long:  .asciz "CONDITION kind=TOKEN-TOO-LONG\n"
 msg_invalid_bits_form: .asciz "CONDITION kind=INVALID-BITS-FORM\n"
+msg_define_bits_word: .asciz "CONDITION kind=DEFINE-BITS-WORD expected=bitword\n"
 msg_bitheap_full:     .asciz "CONDITION kind=BITHEAP-FULL\n"
 msg_bitword_table_full: .asciz "CONDITION kind=BITWORD-TABLE-FULL\n"
 msg_unexpected_eof:  .asciz "CONDITION kind=UNEXPECTED-EOF\n"
@@ -3230,6 +3231,10 @@ main:
  * so the two don't silently diverge in behavior. */
 process_buffer:
     push    %rbx
+    push    %r12
+    push    %r13
+    push    %r14
+    push    %r15
     sub     $16, %rsp
 .pb_loop:
     call    skip_ws
@@ -3241,7 +3246,7 @@ process_buffer:
     call    read_sexpr
     mov     %rax, %rbx           /* the top-level form just read */
 
-    /* is it (DEFINE name expr)? -- DEFINE is top-level-only. */
+    /* Верхньорівнева форма DEFINE має просте ім’я або заголовок з BITS. */
     mov     %rbx, %rdi
     call    atomp
     test    %rax, %rax
@@ -3251,27 +3256,88 @@ process_buffer:
     cmp     $DEFINE_SYM, %rax
     jne     .pb_try_array
 .pb_is_define:
+    /* Обидві форми лишаються допустимими:
+     * (DEFINE NAME FORM) — звичайне визначення;
+     * (DEFINE (NAME (BITS WORD)) FORM) — визначення з кодовою ідентичністю.
+     * Для другої форми BITS зберігається як властивість символу NAME. */
+    mov     %rbx, %rdi
+    call    cadr
+    mov     %rax, %r12
+    mov     %r12, %rdi
+    call    atomp
+    test    %rax, %rax
+    jnz     .pb_define_legacy
 
-    /* DEFINE binds name to the RAW, unevaluated form -- not eval[expr].
-     * eval only recognizes LABEL/LAMBDA as the head of a call, never
-     * as a standalone value-producing expression; plain_call's assoc
-     * needs to get the raw (LABEL name (LAMBDA ...)) form back so it
-     * can reconstruct and re-eval the call correctly. This makes
-     * DEFINE a function-definition form (like defun), not a general
-     * evaluated-constant binding -- a scoping choice, not an oversight. */
-    mov     %rbx, %rdi
-    call    cadr                 /* name */
-    mov     %rax, (%rsp)
-    mov     %rbx, %rdi
-    call    caddr                /* raw definition form, e.g. (LABEL ...) */
-    mov     (%rsp), %rdi         /* name */
+    /* Заголовок має рівно два поля: NAME та непорожнє BITS-слово. */
+    mov     %r12, %rdi
+    call    cdr
+    mov     %rax, %rdi
+    call    cdr
+    cmp     $NIL_SYM, %rax
+    jne     .pb_define_bits_word
+
+    mov     %r12, %rdi
+    call    car
+    mov     %rax, %r13
+    mov     %r13, %rax
+    and     $3, %rax
+    cmp     $1, %rax
+    jne     .pb_define_bits_word
+
+    mov     %r12, %rdi
+    call    cadr
+    mov     %rax, %r14
+    mov     %r14, %rax
+    and     $3, %rax
+    cmp     $2, %rax
+    jne     .pb_define_bits_word
+    mov     %r14, %rdi
+    call    dim_width
+    test    %rax, %rax
+    jz      .pb_define_bits_word
+
+    /* BITS зберігається у plist символу функції та читається через GET. */
+    lea     sym_BITS(%rip), %rdi
+    call    intern
+    mov     %rax, %r12
+    mov     $NIL_SYM, %rsi
+    mov     %r14, %rdi
+    call    cons
     mov     %rax, %rsi
-    call    cons                 /* (name . raw-form) */
+    mov     %r13, %rdi
+    call    cons
+    mov     %rax, %rdi
+    mov     $NIL_SYM, %rsi
+    call    cons
+    mov     %rax, %rdi
+    mov     %r12, %rsi
+    call    deflist_prim
+
+    jmp     .pb_define_body
+
+.pb_define_legacy:
+    mov     %r12, %r13
+    mov     %r13, %rax
+    and     $3, %rax
+    cmp     $1, %rax
+    jne     .pb_define_bits_word
+
+.pb_define_body:
+    mov     %rbx, %rdi
+    call    caddr
+    mov     %rax, %r15
+    mov     %r13, %rdi
+    mov     %r15, %rsi
+    call    cons
     mov     %rax, %rdi
     mov     global_env(%rip), %rsi
-    call    cons                 /* ((name.value) . global_env) */
+    call    cons
     mov     %rax, global_env(%rip)
-    jmp     .pb_loop            /* DEFINE prints nothing; silent success */
+    jmp     .pb_loop
+
+.pb_define_bits_word:
+    lea     msg_define_bits_word(%rip), %rdi
+    jmp     fatal_condition
 
 .pb_try_array:
     /* is it (ARRAY specs)? -- ARRAY is top-level-only for the same
@@ -3305,6 +3371,10 @@ process_buffer:
 
 .pb_done:
     add     $16, %rsp
+    pop     %r15
+    pop     %r14
+    pop     %r13
+    pop     %r12
     pop     %rbx
     ret
 
@@ -3367,7 +3437,7 @@ sym_REMFLAG:    .asciz "REMFLAG"
 sym_ARRAY:      .asciz "ARRAY"
 sym_ARRAYOBJ:   .asciz "ARRAYOBJ"
 sym_WRITE_BYTES: .asciz "WRITE-BYTES"
-sym_DECLARE:     .asciz "DECLARE"
+sym_BITS:        .asciz "BITS"
 sym_APPEND:     .asciz "APPEND"
 
 /* Exact Ukrainian (укр) names from current SENS tables for every

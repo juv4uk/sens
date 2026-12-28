@@ -1,26 +1,10 @@
-; SPDX-License-Identifier: SEE LICENSE IN LICENSE
-; DIM4 — автономний чотирибітний простір із 16 власними функціями, 16/16.
-; Усі координати мають точну ширину чотири біти; імена належать новій драбині.
-; DIM4: 0000 ENV-ENTRY
-; DIM4: 0001 ENV-LOOKUP
-; DIM4: 0010 ENV-DEFAULT
-; DIM4: 0011 ENV-BIND
-; DIM4: 0100 ENV-KEYS
-; DIM4: 0101 ENV-VALUES
-; DIM4: 0110 LIST-MAP
-; DIM4: 0111 LIST-MAP-CAR
-; DIM4: 1000 LIST-MAP-CDR
-; DIM4: 1001 LIST-REVERSE
-; DIM4: 1010 LIST-COPY
-; DIM4: 1011 LIST-MEMBER
-; DIM4: 1100 LIST-APPEND
-; DIM4: 1101 LIST-PAIR
-; DIM4: 1110 TREE-COPY
-; DIM4: 1111 TREE-MEMBER
-; Базові процедури обчислювача нижче є внутрішніми засобами реалізації, не координатами DIM4.
-; Арифметичні та математичні функції належать DIM12+.
+; DIM4 — чотирибітний простір ідентичностей: 16 можливих координат.
+; Єдине прямо задане призначення в цій проєкції:
+; DIM4: 0100 APPLY
+; ENV/LIST/TREE нижче — допоміжні функції, не координати DIM4.
+; Базові процедури обчислювача визначені окремо від кодових ідентичностей.
 
-(DEFINE APPLY
+(DEFINE (APPLY (BITS 0100))
   (LAMBDA (F ARGS)
     (EVAL (CONS F (APPQ ARGS)) NIL)))
 
@@ -149,7 +133,7 @@
     WORD))
 
 
-; Функції DIM4 для середовищ.
+; Допоміжні функції для середовищ; без координат DIM4.
 (DEFINE ENV-ENTRY
   (LABEL ENV-ENTRY
     (LAMBDA (KEY ENV)
@@ -203,7 +187,7 @@
             (CDR (CAR ENV))
             (ENV-VALUES (CDR ENV))))))))
 
-; Функції DIM4 для обходу списків.
+; Допоміжні функції для обходу списків; без координат DIM4.
 (DEFINE LIST-MAP
   (LABEL LIST-MAP
     (LAMBDA (FN VALUES)
@@ -275,7 +259,7 @@
             (CONS (CAR KEYS) (CAR VALUES))
             (LIST-PAIR (CDR KEYS) (CDR VALUES))))))))
 
-; Функції DIM4 для дерев.
+; Допоміжні функції для дерев; без координат DIM4.
 (DEFINE TREE-COPY
   (LABEL TREE-COPY
     (LAMBDA (TREE)
