@@ -3,9 +3,9 @@
 # demo.lisp). Kernel читає програму з argv[1] -- розширення означає
 # писати новий .lisp-файл, не чіпаючи цей скрипт чи асемблер.
 # Спробуй: ./build-kernel.sh listutils.lisp
+# MCCARTHY_KERNEL_OUT може задати окремий шлях для виконуваного файла.
 set -euo pipefail
 cd "$(dirname "$0")"
-# -s (strip symbols при лінкуванні) -- детермінований білд, див.
-# коментар у build.sh / issue #28 / tests/closeout/.
-bash linux/build.sh mccarthy-kernel
-./mccarthy-kernel "${1:-demo.lisp}"
+kernel_out="${MCCARTHY_KERNEL_OUT:-mccarthy-kernel}"
+bash linux/build.sh "$kernel_out"
+"$kernel_out" "${1:-demo.lisp}"
