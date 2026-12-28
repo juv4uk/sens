@@ -126,5 +126,7 @@ jobs:
       - name: Зібрати ядро Windows самим TinyCC 0.9.28rc і перевірити його
         shell: bash
         run: |
-          TCC="$PWD/tinycc-src/win32/tcc.exe" bash mccarthy-core/windows/build-tcc.sh "$RUNNER_TEMP/sens-core-tcc.exe"
+          export TCC="$PWD/tinycc-src/win32/tcc.exe"
+          "$TCC" -v
+          bash mccarthy-core/windows/build-tcc.sh "$RUNNER_TEMP/sens-core-tcc.exe"
           KERNEL="$RUNNER_TEMP/sens-core-tcc.exe" bash mccarthy-core/tests/windows-tcc/run.sh
