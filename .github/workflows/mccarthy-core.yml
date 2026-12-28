@@ -258,6 +258,7 @@ jobs:
           # визначення з того самого закріпленого вихідного коміту 0.9.28rc.
           cp tinycc-src/win32/lib/kernel32.def "$RUNNER_TEMP/tcc-bootstrap/tcc/lib/kernel32.def"
           TCC_BOOTSTRAP_BIN="$RUNNER_TEMP/tcc-bootstrap/tcc/tcc.exe"
+          TCC_BOOTSTRAP_POSIX="$(cygpath -u "$TCC_BOOTSTRAP_BIN")"
           TCC_BOOTSTRAP_BANNER="$("$TCC_BOOTSTRAP_BIN" -v 2>&1)"
           printf '%s\n' "$TCC_BOOTSTRAP_BANNER"
           {
@@ -267,7 +268,7 @@ jobs:
             echo "bootstrap_archive_sha256=$TCC_SHA256"
             echo "bootstrap_path=$TCC_BOOTSTRAP_BIN"
             echo "bootstrap_banner=$TCC_BOOTSTRAP_BANNER"
-            echo "bootstrap_sha256=$(sha256sum "$TCC_BOOTSTRAP_BIN" | awk '{print $1}')"
+            echo "bootstrap_sha256=$(sha256sum "$TCC_BOOTSTRAP_POSIX" | awk '{print $1}')"
             echo "runner_os=$RUNNER_OS"
             echo "runner_arch=$RUNNER_ARCH"
           } > "$RUNNER_TEMP/tcc-bootstrap-windows-manifest.txt"
@@ -306,6 +307,7 @@ jobs:
           set -euo pipefail
           WITNESS="$RUNNER_TEMP/mccarthy-kernel-witness-windows"
           mkdir -p "$WITNESS"
+          WITNESS_POSIX="$(cygpath -u "$WITNESS")"
           cp "$RUNNER_TEMP/sens-core-tcc.exe" "$WITNESS/mccarthy-kernel.exe"
           cp "$RUNNER_TEMP/tcc-bootstrap-windows-complete.txt" "$WITNESS/bootstrap-manifest.txt"
           TCC_BIN="$PWD/tinycc-src/win32/tcc.exe"
@@ -320,8 +322,8 @@ jobs:
             echo "runner_arch=$RUNNER_ARCH"
             echo "tcc_path=$TCC_BIN"
             echo "tcc_sha256=$(sha256sum "$TCC_BIN" | awk '{print $1}')"
-            echo "kernel_sha256=$(sha256sum "$WITNESS/mccarthy-kernel.exe" | awk '{print $1}')"
-            echo "kernel_bytes=$(wc -c < "$WITNESS/mccarthy-kernel.exe" | tr -d ' ')"
+            echo "kernel_sha256=$(sha256sum "$WITNESS_POSIX/mccarthy-kernel.exe" | awk '{print $1}')"
+            echo "kernel_bytes=$(wc -c < "$WITNESS_POSIX/mccarthy-kernel.exe" | tr -d ' ')"
             echo "source_kernel_sha256=$(sha256sum mccarthy-core/mccarthy-kernel.s | awk '{print $1}')"
             echo "source_eval_runtime_sha256=$(sha256sum mccarthy-core/mccarthy-eval-runtime.s | awk '{print $1}')"
             echo "source_list_ops_sha256=$(sha256sum mccarthy-core/mccarthy-list-ops.S | awk '{print $1}')"
@@ -340,6 +342,7 @@ jobs:
           set -euo pipefail
           WITNESS="$RUNNER_TEMP/mccarthy-seed-witness-windows"
           mkdir -p "$WITNESS"
+          WITNESS_POSIX="$(cygpath -u "$WITNESS")"
           cp "$RUNNER_TEMP/tcc-bootstrap-windows-complete.txt" "$WITNESS/bootstrap-manifest.txt"
           TCC_BIN="$PWD/tinycc-src/win32/tcc.exe"
           export TCC="$TCC_BIN"
@@ -361,7 +364,7 @@ jobs:
             echo "target_tcc_source_commit=ec246b34fea6d0ff5851f954194a9cfa392067ce"
             echo "tcc_path=$TCC_BIN"
             echo "tcc_sha256=$(sha256sum "$TCC_BIN" | awk '{print $1}')"
-            echo "seed_sha256=$(sha256sum "$WITNESS/mccarthy-seed.exe" | awk '{print $1}')"
+            echo "seed_sha256=$(sha256sum "$WITNESS_POSIX/mccarthy-seed.exe" | awk '{print $1}')"
             echo "source_eval_sha256=$(sha256sum mccarthy-core/mccarthy-eval.s | awk '{print $1}')"
             echo "source_list_ops_sha256=$(sha256sum mccarthy-core/mccarthy-list-ops.S | awk '{print $1}')"
             echo "source_symbols_sha256=$(sha256sum mccarthy-core/mccarthy-seed-symbols.inc | awk '{print $1}')"
