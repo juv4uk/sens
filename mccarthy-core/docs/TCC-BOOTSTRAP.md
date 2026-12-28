@@ -24,7 +24,8 @@
    - Той самий runner збирає та виконує автономний seed.
    - Linux запускає повний `tests/tcc/run.sh`, QEMU ISA/CPU witnesses та перевірку повторюваності ядра.
    - Windows запускає `tests/windows-tcc/run.sh` та нативний Windows x64 seed witness.
-   - CI artifacts містять source SHA, bootstrap SHA, target TCC SHA, seed/kernel SHA та точні контрольні результати.
+   - CI artifacts містять source SHA, bootstrap SHA, target TCC SHA, seed SHA та точні контрольні результати.
+   - Додатковий Stage 1 artifact зберігає побайтно перевірений виконуваний образ ядра й manifest із TCC/source SHA-256, розміром, платформою та кількістю успішних регресій.
 
 ## Чому Stage 0 відрізняється
 
@@ -68,6 +69,7 @@ Archive: tcc-0.9.27-win64-bin.zip
 - [ ] Stage 0 версія/походження/hash записані в artifacts.
 - [ ] Обидва Stage 0 збирають target TCC із того самого source commit.
 - [ ] Target TCC збирає ядро й seed на своїй платформі.
+- [ ] Linux і Windows публікують Stage 1 kernel image + manifest як GitHub Actions artifacts.
 - [ ] Linux та Windows TCC suites завершуються SUCCESS на exact commit.
 - [ ] Жоден крок не вимагає TCC із ПК власника.
 
