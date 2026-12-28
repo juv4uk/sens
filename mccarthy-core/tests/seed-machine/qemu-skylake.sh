@@ -5,28 +5,52 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 CC="${CC:-tcc}"
 QEMU="${QEMU_X86_64:-qemu-x86_64}"
-CPU_MODEL="${MCCARTHY_SKYLAKE_QEMU_CPU:-Skylake-Client,family=6,model=94,stepping=3,hle=off,rtm=off,xsavec=off,clflushopt=on}"
+CPU_MODEL="${MCCARTHY_SKYLAKE_QEMU_CPU:-Skylake-Client-v3,family=6,model=94,stepping=3,hle=off,rtm=off,xsavec=off,clflushopt=on}"
+
+check_tcc() {
+  case "$(basename "$CC")" in
+    tcc|tcc.exe) ;;
+    *) echo "ПОМИЛКА: потрібен TinyCC (TCC); отримано CC=$CC" >&2; return 2 ;;
+  esac
+  command -v "$CC" >/dev/null 2>&1 || {
+    echo "ПОМИЛКА: TinyCC не знайдено: $CC" >&2
+    return 2
+  }
+}
+
+prepare_seed() {
+  local out="$1"
+  mkdir -p "$out"
+  cp "$ROOT/tests/seed-machine/skylake-cpuid-probe.S" "$out/skylake-cpuid-probe.S"
+  cp "$ROOT/mccarthy-eval.s" "$out/mccarthy-eval.S"
+  cp "$ROOT/mccarthy-list-ops.S" "$out/mccarthy-list-ops.S"
+  cp "$ROOT/mccarthy-symbols.inc" "$out/mccarthy-symbols.inc"
+  cp "$ROOT/mccarthy-seed-symbols.inc" "$out/mccarthy-seed-symbols.inc"
+
+  "$CC" -o "$out/skylake-cpuid-probe" "$out/skylake-cpuid-probe.S"
+  "$CC" -O0 -o "$out/mccarthy-eval" "$out/mccarthy-eval.S" "$out/mccarthy-list-ops.S"
+  printf '(A . B)\\n(A . A)\\n' > "$out/expected"
+}
+
+check_tcc
+if [[ "${1:-}" == "--prepare" ]]; then
+  [[ $# -eq 2 && -n "$2" ]] || {
+    echo "Використання: qemu-skylake.sh --prepare КАТАЛОГ" >&2
+    exit 2
+  }
+  prepare_seed "$2"
+  echo "QEMU_SKYLAKE_FIXTURES=READY"
+  exit 0
+fi
+
+QEMU="${QEMU_X86_64:-qemu-x86_64}"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
-
-case "$(basename "$CC")" in
-  tcc|tcc.exe) ;;
-  *) echo "ПОМИЛКА: потрібен TinyCC (TCC); отримано CC=$CC" >&2; exit 2 ;;
-esac
-command -v "$CC" >/dev/null 2>&1 || {
-  echo "ПОМИЛКА: TinyCC не знайдено: $CC" >&2
-  exit 2
-}
 command -v "$QEMU" >/dev/null 2>&1 || {
   echo "ПОМИЛКА: qemu-x86_64 не знайдено: $QEMU" >&2
   exit 2
 }
-
-cp "$ROOT/tests/seed-machine/skylake-cpuid-probe.S" "$TMP/skylake-cpuid-probe.S"
-cp "$ROOT/mccarthy-eval.s" "$TMP/mccarthy-eval.S"
-cp "$ROOT/mccarthy-list-ops.S" "$TMP/mccarthy-list-ops.S"
-cp "$ROOT/mccarthy-symbols.inc" "$TMP/mccarthy-symbols.inc"
-cp "$ROOT/mccarthy-seed-symbols.inc" "$TMP/mccarthy-seed-symbols.inc"
+prepare_seed "$TMP"
 
 echo "=== QEMU CPU profile: $CPU_MODEL ==="
 "$CC" -o "$TMP/skylake-cpuid-probe" "$TMP/skylake-cpuid-probe.S"
