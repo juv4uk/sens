@@ -9,7 +9,7 @@
 #endif
 typedef int (*generated_function)(void);
 int main(int argc, char **argv) {
-    static const int expected[3] = {42, 0, 255};
+    static const int expected[5] = {42, 0, 255, 256, 65535};
     FILE *input;
     unsigned char code[6];
     int count = 0;
@@ -19,9 +19,10 @@ int main(int argc, char **argv) {
         void *memory;
         int result;
         if (!got) break;
-        if (got != 6 || count >= 3 || code[0] != 0xB8 ||
-            code[2] || code[3] || code[4] || code[5] != 0xC3 ||
-            code[1] != (unsigned char)expected[count]) return 3;
+        if (got != 6 || count >= 5 || code[0] != 0xB8 ||
+            code[3] || code[4] || code[5] != 0xC3 ||
+            code[1] != (unsigned char)(expected[count] & 0xff) ||
+            code[2] != (unsigned char)((expected[count] >> 8) & 0xff)) return 3;
 #if defined(_WIN32)
         DWORD old_protection;
         memory = VirtualAlloc(NULL, 6, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
@@ -44,6 +45,6 @@ int main(int argc, char **argv) {
         if (result != expected[count]) return 6;
         count++;
     }
-    if (ferror(input) || fclose(input) || count != 3) return 7;
+    if (ferror(input) || fclose(input) || count != 5) return 7;
     return 0;
 }
