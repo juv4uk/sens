@@ -2312,18 +2312,26 @@ peek_dot:
     ret
 
 read_list:
+    /* зберегти callee-saved r14 до вибору термінатора списку */
+    push    %r14
     mov     $EMPTY_LIST_VALUE, %r14
-    jmp     .read_list_common
+    call    .read_list_common
+    pop     %r14
+    ret
 
-/* A non-empty proper list still uses NIL as its current cdr terminator.
- * Keep this entry separate from read_list, where an explicit () datum
- * receives its own immediate value. */
+/* Непорожні proper lists використовують NIL_SYM як термінатор cdr. */
 read_list_tail:
+    /* зберегти callee-saved r14 до вибору термінатора списку */
+    push    %r14
     mov     $NIL_SYM, %r14
+    call    .read_list_common
+    pop     %r14
+    ret
+
 .read_list_common:
     push    %r12
     push    %r13
-    push    %r14
+    sub     $8, %rsp
     call    skip_ws
     mov     input_ptr(%rip), %rdi
     movzbl  (%rdi), %eax
