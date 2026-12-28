@@ -12,7 +12,7 @@ BYTE-WORD 000000
 EMIT-32 000001
 EXPECTED
 )"
-actual_codes="$(sed -nE 's/^; DIM6: ([01]{6}) ([A-Z-]+)$/\2 \1/p' "$ROOT/dim-6.lisp")"
+actual_codes="$(sed -nE 's/^; DIM6: ([01]{6}) ([A-Z0-9-]+)$/\2 \1/p' "$ROOT/dim-6.lisp")"
 if [[ "$actual_codes" != "$expected_codes" ]]; then
   echo "ПОМИЛКА: DIM6-кодбук не відповідає реальним функціям" >&2
   diff -u <(printf '%s\n' "$expected_codes") <(printf '%s\n' "$actual_codes") >&2 || true
