@@ -9,8 +9,10 @@
     .section .rodata
 env_gc_stats:        .asciz "MCCARTHY_GC_STATS"
 env_bits_file:       .asciz "MCCARTHY_BITS_FILE"
+env_code_file:       .asciz "MCCARTHY_CODE_FILE"
 env_bits_load_file:  .asciz "MCCARTHY_BITS_LOAD_FILE"
 env_bits_file_mode:  .asciz "wb"
+code_file_mode:      .asciz "ab"
 fmt_mode_rb:         .asciz "rb"
 env_bitword_stats:   .asciz "MCCARTHY_TEST_BITWORD_STATS"
 env_repl_surface:    .asciz "MCCARTHY_SURFACE"
@@ -23,6 +25,11 @@ msg_bits_file_open:  .asciz "CONDITION kind=BITS-FILE-OPEN\n"
 msg_bits_file_write: .asciz "CONDITION kind=BITS-FILE-WRITE\n"
 msg_bits_file_read:   .asciz "CONDITION kind=BITS-FILE-READ\n"
 msg_bits_file_format: .asciz "CONDITION kind=BITS-FILE-FORMAT\n"
+msg_codegen_bytes_open: .asciz "CONDITION kind=CODEGEN-BYTES-OPEN\n"
+msg_codegen_bytes_write: .asciz "CONDITION kind=CODEGEN-BYTES-WRITE\n"
+msg_codegen_bytes_type: .asciz "CONDITION kind=CODEGEN-BYTES-TYPE\n"
+msg_codegen_bytes_width: .asciz "CONDITION kind=CODEGEN-BYTES-WIDTH\n"
+msg_codegen_bytes_list: .asciz "CONDITION kind=CODEGEN-BYTES-LIST\n"
 msg_stack_exhausted: .asciz "CONDITION kind=STACK-EXHAUSTED\n"
 msg_heap_exhausted:  .asciz "CONDITION kind=HEAP-EXHAUSTED\n"
 msg_symtab_full:     .asciz "CONDITION kind=SYMTAB-FULL\n"
@@ -190,6 +197,7 @@ gc_markstack:               /* explicit marking stack: each cell pushed at most 
     .text
     .globl main
     .globl eval
+    .globl write_bytes
     .globl symtab
     .globl array_linear_index
     .globl array_nth_node
@@ -2790,6 +2798,126 @@ export_bitwords:
     lea     msg_bits_file_write(%rip), %rdi
     jmp     fatal_condition
 
+
+/* write_bytes(rdi=proper list of exact 8-bit BITS) -> rax=original list.
+ * Raw machine-code output is separate from the MBITSv1 runtime snapshot.
+ * Each BITS item contributes exactly one byte in MSB-first order.
+ * Validate the complete list before opening the file.
+ */
+write_bytes:
+    push    %rbx
+    push    %rbp
+    push    %r12
+    push    %r13
+    push    %r14
+    push    %r15
+    sub     $8, %rsp
+    mov     %rdi, %rbx
+    mov     %rbx, %r14
+.wb_validate:
+    cmp     $NIL_SYM, %r14
+    je      .wb_validated
+    test    $3, %r14
+    jnz     .wb_list_error
+    mov     (%r14), %rdi
+    mov     %rdi, %rax
+    and     $3, %eax
+    cmp     $2, %eax
+    jne     .wb_type_error
+    call    bitword_width
+    test    %rax, %rax
+    jz      .wb_type_error
+    cmp     $8, %rax
+    jne     .wb_width_error
+    mov     8(%r14), %r14
+    jmp     .wb_validate
+.wb_validated:
+    cmp     $NIL_SYM, %rbx
+    je      .wb_return
+    lea     env_code_file(%rip), %rdi
+    call    getenv
+    test    %rax, %rax
+    jz      .wb_open_error
+    mov     %rax, %rdi
+    lea     code_file_mode(%rip), %rsi
+    call    fopen
+    test    %rax, %rax
+    jz      .wb_open_error
+    mov     %rax, %r12
+    mov     %rbx, %r14
+.wb_next_word:
+    cmp     $NIL_SYM, %r14
+    je      .wb_close
+    mov     (%r14), %rdi
+    call    bitword_bit_offset
+    mov     %rax, %r13
+    xor     %r15d, %r15d
+    xor     %r10d, %r10d
+.wb_bit_loop:
+    cmp     $8, %r15d
+    jae     .wb_write_byte
+    mov     %r13, %rax
+    add     %r15, %rax
+    mov     %rax, %rdx
+    and     $7, %edx
+    mov     $7, %ecx
+    sub     %edx, %ecx
+    shr     $3, %rax
+    lea     bitheap(%rip), %rdx
+    movzbl  (%rdx,%rax,1), %eax
+    shr     %cl, %eax
+    and     $1, %eax
+    shl     $1, %r10d
+    or      %eax, %r10d
+    inc     %r15d
+    jmp     .wb_bit_loop
+.wb_write_byte:
+    movb    %r10b, (%rsp)
+    mov     %rsp, %rdi
+    mov     $1, %rsi
+    mov     $1, %rdx
+    mov     %r12, %rcx
+    call    fwrite
+    cmp     $1, %rax
+    jne     .wb_write_error
+    mov     8(%r14), %r14
+    jmp     .wb_next_word
+.wb_close:
+    mov     %r12, %rdi
+    call    fclose
+    test    %eax, %eax
+    jnz     .wb_close_error
+.wb_return:
+    mov     %rbx, %rax
+    add     $8, %rsp
+    pop     %r15
+    pop     %r14
+    pop     %r13
+    pop     %r12
+    pop     %rbp
+    pop     %rbx
+    ret
+.wb_open_error:
+    lea     msg_codegen_bytes_open(%rip), %rdi
+    jmp     fatal_condition
+.wb_type_error:
+    lea     msg_codegen_bytes_type(%rip), %rdi
+    jmp     fatal_condition
+.wb_width_error:
+    lea     msg_codegen_bytes_width(%rip), %rdi
+    jmp     fatal_condition
+.wb_list_error:
+    lea     msg_codegen_bytes_list(%rip), %rdi
+    jmp     fatal_condition
+.wb_write_error:
+    mov     %r12, %rdi
+    call    fclose
+    lea     msg_codegen_bytes_write(%rip), %rdi
+    jmp     fatal_condition
+.wb_close_error:
+    lea     msg_codegen_bytes_write(%rip), %rdi
+    jmp     fatal_condition
+
 /* =================================================================
  * Top-level driver: read forms from `program`, evaluate each with
  * an accumulating global_env, print results. (DEFINE name expr)
@@ -2935,6 +3063,8 @@ main:
     lea     sym_ARRAY(%rip), %rdi
     call    intern
     lea     sym_ARRAYOBJ(%rip), %rdi
+    call    intern
+    lea     sym_WRITE_BYTES(%rip), %rdi
     call    intern
 
     movq    $NIL_SYM, global_env(%rip)
@@ -3205,6 +3335,7 @@ sym_FLAG:       .asciz "FLAG"
 sym_REMFLAG:    .asciz "REMFLAG"
 sym_ARRAY:      .asciz "ARRAY"
 sym_ARRAYOBJ:   .asciz "ARRAYOBJ"
+sym_WRITE_BYTES: .asciz "WRITE-BYTES"
 sym_APPEND:     .asciz "APPEND"
 
 /* Exact Ukrainian (укр) names from current SENS tables for every
@@ -3281,6 +3412,7 @@ ukr_logor: .asciz "логічне-побітове-або"
 ukr_remprop: .asciz "вилучити-властивість-на-місці!"
 ukr_sassoc: .asciz "пошук-асоціації"
 ukr_search: .asciz "знайти-початковий-індекс-підпослідовності"
+ukr_write_bytes: .asciz "записати-байти"
 ukr_lisp_surface_pairs:
     .quad ukr_nil, sym_NIL
     .quad ukr_t, sym_T
@@ -3344,6 +3476,7 @@ ukr_lisp_surface_pairs:
     .quad ukr_remprop, sym_REMPROP
     .quad ukr_sassoc, lisp_SASSOC
     .quad ukr_search, lisp_SEARCH
+    .quad ukr_write_bytes, sym_WRITE_BYTES
     .quad 0, 0
 
 #ifndef _WIN32

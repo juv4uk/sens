@@ -66,3 +66,4 @@
 .set REMFLAG_SYM,    225
 .set ARRAY_SYM,      229
 .set ARRAYOBJ_SYM,   233
+.set WRITE_BYTES_SYM, 237

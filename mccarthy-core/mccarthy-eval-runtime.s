@@ -1224,7 +1224,7 @@ eval:
  * Do not inherit x86's modulo-64 count masking. */
 .Lme_try_leftshift:
     cmp     $LEFTSHIFT_SYM, %r14
-    jne     .Lme_plain_call
+    jne     .Lme_try_write_bytes
     mov     %r12, %rdi
     call    cadr
     mov     %rax, %rdi
@@ -1268,6 +1268,18 @@ eval:
 .Lme_leftshift_done:
     mov     %rax, %rdi
     call    mkfix
+    jmp     .Lme_eval_done
+
+.Lme_try_write_bytes:
+    cmp     $WRITE_BYTES_SYM, %r14
+    jne     .Lme_plain_call
+    mov     %r12, %rdi
+    call    cadr
+    mov     %rax, %rdi
+    mov     %r13, %rsi
+    call    eval
+    mov     %rax, %rdi
+    call    write_bytes
     jmp     .Lme_eval_done
 
 .Lme_plain_call:
