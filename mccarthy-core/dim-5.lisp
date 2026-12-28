@@ -46,39 +46,6 @@
 ; DIM5: 11110 LIST-FIVE
 ; DIM5: 11111 PROPER-LISTP
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 (DEFINE PAIRLIS
   (LAMBDA (KEYS VALUES TAIL)
     (APPEND
