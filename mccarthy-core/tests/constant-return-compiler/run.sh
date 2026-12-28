@@ -17,16 +17,16 @@ PROGRAM="$TMP/compiler-run.lisp"
 CODE_FILE="$TMP/generated-code.bin"
 CODE_FILE_ARG="$CODE_FILE"
 if command -v cygpath >/dev/null 2>&1; then CODE_FILE_ARG="$(cygpath -w "$CODE_FILE")"; fi
-cat "$ROOT/dim-6.lisp" "$ROOT/compiler/constant-return.lisp" > "$PROGRAM"
+cat "$ROOT/dim-6.lisp" "$ROOT/compiler/constant-return.lisp" "$ROOT/compiler/constant-plus.lisp" > "$PROGRAM"
 cat >> "$PROGRAM" <<'SOURCE'
 
-(COMPILE-RETURN 42)
-(COMPILE-RETURN 0)
-(COMPILE-RETURN 255)
-(COMPILE-RETURN 256)
-(COMPILE-RETURN 65535)
-(COMPILE-RETURN 65536)
-(COMPILE-RETURN -1)
+(COMPILE-EXPR 42)
+(COMPILE-EXPR 0)
+(COMPILE-EXPR 255)
+(COMPILE-EXPR 256)
+(COMPILE-EXPR 65535)
+(COMPILE-EXPR 65536)
+(COMPILE-EXPR -1)
 SOURCE
 status=0
 kernel_status=0
