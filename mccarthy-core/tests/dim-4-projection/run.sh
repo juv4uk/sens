@@ -7,7 +7,37 @@ TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 
 if grep -Eq '^\(DEFINE DIM4-[A-Z-]+-CODE ' "$ROOT/dim-4.lisp"; then
-  echo "ПОМИЛКА: додаткові псевдовизначення DIM4-CODE не допускаються" >&2
+  echo "ПОМИЛКА: псевдовизначення DIM4-CODE не допускаються; кодбук фіксується окремими координатами" >&2
+  exit 1
+fi
+
+expected_dim4_codes="$(cat <<'EXPECTED'
+0000 APPLY
+0001 EVAL
+0010 LAMBDA
+0011 DEFINE
+0100 NOT
+0101 NULL
+0110 CDAR
+0111 CDDR
+1000 CAAR
+1001 CADR
+1010 LOOKUP
+1011 BIND
+1100 EVCON
+1101 EVLIS
+1110 LIST
+1111 APPEND
+EXPECTED
+)"
+actual_dim4_codes="$(sed -nE 's/^; DIM4 ([01]{4}) ([A-Z-]+)$/\1 \2/p' "$ROOT/dim-4.lisp")"
+if [[ "$actual_dim4_codes" != "$expected_dim4_codes" ]]; then
+  echo "ПОМИЛКА: DIM4 має не повний або неканонічний кодбук 16/16" >&2
+  diff -u <(printf '%s\n' "$expected_dim4_codes") <(printf '%s\n' "$actual_dim4_codes") >&2 || true
+  exit 1
+fi
+if [[ "$(printf '%s\n' "$actual_dim4_codes" | wc -l)" -ne 16 ]]; then
+  echo "ПОМИЛКА: DIM4 має не 16 призначених позицій" >&2
   exit 1
 fi
 
