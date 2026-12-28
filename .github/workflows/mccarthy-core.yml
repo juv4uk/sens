@@ -19,7 +19,7 @@ jobs:
   kernel-tcc:
     # Ядро без gcc (sens#6807): TinyCC окремо компілює два асемблерні
     # модулі й компонує їх, без GNU as і ld.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -29,12 +29,29 @@ jobs:
           ref: ec246b34fea6d0ff5851f954194a9cfa392067ce
           path: tinycc-src
           fetch-depth: 1
-      # LEGACY bootstrap із hosted runner. Нова політика власника — точний PC TCC; міграція в #6865.
-      - name: LEGACY — початковий TinyCC із Linux runner до #6865
+      # Runner-native Stage 0: точний пакет TCC із Ubuntu 24.04.
+      - name: Bootstrap TCC 0.9.27 на GitHub runner (Linux)
+        shell: bash
         run: |
+          set -euo pipefail
+          BOOTSTRAP_PACKAGE="0.9.27+git20200814.62c30a4a-1"
           sudo apt-get update -q
-          sudo apt-get install -y -q tcc
-          tcc -v
+          sudo apt-get install -y -q "tcc=$BOOTSTRAP_PACKAGE"
+          TCC_BOOTSTRAP_BIN="$(command -v tcc)"
+          TCC_BOOTSTRAP_BANNER="$("$TCC_BOOTSTRAP_BIN" -v 2>&1)"
+          printf '%s\\n' "$TCC_BOOTSTRAP_BANNER"
+          grep -F "0.9.27" <<< "$TCC_BOOTSTRAP_BANNER"
+          mkdir -p "$RUNNER_TEMP/tcc-bootstrap-linux"
+          {
+            echo "format=SENS-MCCARTHY-TCC-BOOTSTRAP-v1"
+            echo "bootstrap_origin=ubuntu-24.04-github-hosted-runner"
+            echo "bootstrap_package=tcc=$BOOTSTRAP_PACKAGE"
+            echo "bootstrap_path=$TCC_BOOTSTRAP_BIN"
+            echo "bootstrap_banner=$TCC_BOOTSTRAP_BANNER"
+            echo "bootstrap_sha256=$(sha256sum "$TCC_BOOTSTRAP_BIN" | awk '{print $1}')"
+            echo "runner_os=$RUNNER_OS"
+            echo "runner_arch=$RUNNER_ARCH"
+          } > "$RUNNER_TEMP/tcc-bootstrap-linux/manifest.txt"
       - name: Зібрати закріплений TinyCC 0.9.28rc для Linux x86_64
         shell: bash
         run: |
@@ -137,6 +154,7 @@ jobs:
           cp mccarthy-core/mccarthy-list-ops.S "$WITNESS/mccarthy-list-ops.S"
           cp mccarthy-core/mccarthy-symbols.inc "$WITNESS/mccarthy-symbols.inc"
           cp mccarthy-core/mccarthy-seed-symbols.inc "$WITNESS/mccarthy-seed-symbols.inc"
+          cp "$RUNNER_TEMP/tcc-bootstrap-linux/manifest.txt" "$WITNESS/bootstrap-manifest.txt"
           TCC_BIN="$(command -v tcc)"
           "$TCC_BIN" -O0 -o "$WITNESS/mccarthy-seed" \
             "$WITNESS/mccarthy-eval.S" "$WITNESS/mccarthy-list-ops.S"
@@ -151,7 +169,8 @@ jobs:
             echo "source_commit=$GITHUB_SHA"
             echo "runner_os=$RUNNER_OS"
             echo "runner_arch=$RUNNER_ARCH"
-            echo "bootstrap_status=legacy-hosted-runner-bootstrap-not-owner-pc"
+            echo "bootstrap_status=github-hosted-runner-native"
+            echo "bootstrap_sha256=$(awk -F= '/^bootstrap_sha256=/{print $2}' "$WITNESS/bootstrap-manifest.txt")"
             echo "target_tcc_source_commit=ec246b34fea6d0ff5851f954194a9cfa392067ce"
             echo "tcc_path=$TCC_BIN"
             echo "tcc_sha256=$(sha256sum "$TCC_BIN" | awk '{print $1}')"
@@ -183,8 +202,8 @@ jobs:
           ref: ec246b34fea6d0ff5851f954194a9cfa392067ce
           path: tinycc-src
           fetch-depth: 1
-      # LEGACY bootstrap 0.9.27. Не вважати його PC-bootstrap; замінити за доказами з #6865.
-      - name: LEGACY — Windows bootstrap 0.9.27 до #6865
+      # Runner-native Stage 0: перевірений upstream binary для Windows x64.
+      - name: Bootstrap TCC 0.9.27 на GitHub runner (Windows)
         shell: bash
         run: |
           set -euo pipefail
@@ -227,6 +246,20 @@ jobs:
           # Bootstrap 0.9.27 не містить нового імпорту WinAPI; беремо його
           # визначення з того самого закріпленого вихідного коміту 0.9.28rc.
           cp tinycc-src/win32/lib/kernel32.def "$RUNNER_TEMP/tcc-bootstrap/tcc/lib/kernel32.def"
+          TCC_BOOTSTRAP_BIN="$RUNNER_TEMP/tcc-bootstrap/tcc/tcc.exe"
+          TCC_BOOTSTRAP_BANNER="$("$TCC_BOOTSTRAP_BIN" -v 2>&1)"
+          printf '%s\\n' "$TCC_BOOTSTRAP_BANNER"
+          {
+            echo "format=SENS-MCCARTHY-TCC-BOOTSTRAP-v1"
+            echo "bootstrap_origin=verified-upstream-archive-on-github-hosted-runner"
+            echo "bootstrap_archive=tcc-0.9.27-win64-bin.zip"
+            echo "bootstrap_archive_sha256=$TCC_SHA256"
+            echo "bootstrap_path=$TCC_BOOTSTRAP_BIN"
+            echo "bootstrap_banner=$TCC_BOOTSTRAP_BANNER"
+            echo "bootstrap_sha256=$(sha256sum "$TCC_BOOTSTRAP_BIN" | awk '{print $1}')"
+            echo "runner_os=$RUNNER_OS"
+            echo "runner_arch=$RUNNER_ARCH"
+          } > "$RUNNER_TEMP/tcc-bootstrap-windows-manifest.txt"
       - name: Зібрати закріплений TinyCC 0.9.28rc для Windows x86_64
         shell: cmd
         run: |
@@ -237,6 +270,17 @@ jobs:
           tcc.exe -v
           tcc.exe -v 2>&1 | findstr /C:"0.9.28rc 2026-12-27_mob@ec246b3"
           if errorlevel 1 exit /b 1
+      - name: Зафіксувати bootstrap і цільовий TCC Windows
+        shell: bash
+        run: |
+          set -euo pipefail
+          TCC_BIN="$PWD/tinycc-src/win32/tcc.exe"
+          {
+            cat "$RUNNER_TEMP/tcc-bootstrap-windows-manifest.txt"
+            echo "target_tcc_source_commit=ec246b34fea6d0ff5851f954194a9cfa392067ce"
+            echo "target_tcc_banner=$("$TCC_BIN" -v 2>&1)"
+            echo "target_tcc_sha256=$(sha256sum "$TCC_BIN" | awk '{print $1}')"
+          } > "$RUNNER_TEMP/tcc-bootstrap-windows-complete.txt"
       - name: Зібрати ядро Windows самим TinyCC 0.9.28rc і перевірити його
         shell: bash
         run: |
@@ -257,6 +301,7 @@ jobs:
           set -euo pipefail
           WITNESS="$RUNNER_TEMP/mccarthy-seed-witness-windows"
           mkdir -p "$WITNESS"
+          cp "$RUNNER_TEMP/tcc-bootstrap-windows-complete.txt" "$WITNESS/bootstrap-manifest.txt"
           TCC_BIN="$PWD/tinycc-src/win32/tcc.exe"
           export TCC="$TCC_BIN"
           bash mccarthy-core/windows/build-seed-tcc.sh "$WITNESS/mccarthy-seed.exe"
@@ -272,7 +317,8 @@ jobs:
             echo "source_commit=$GITHUB_SHA"
             echo "runner_os=$RUNNER_OS"
             echo "runner_arch=$RUNNER_ARCH"
-            echo "bootstrap_status=legacy-hosted-runner-bootstrap-not-owner-pc"
+            echo "bootstrap_status=github-hosted-runner-native"
+            echo "bootstrap_sha256=$(awk -F= '/^bootstrap_sha256=/{print $2}' "$WITNESS/bootstrap-manifest.txt")"
             echo "target_tcc_source_commit=ec246b34fea6d0ff5851f954194a9cfa392067ce"
             echo "tcc_path=$TCC_BIN"
             echo "tcc_sha256=$(sha256sum "$TCC_BIN" | awk '{print $1}')"
