@@ -24,6 +24,8 @@ cat >> "$PROGRAM" <<'SOURCE'
 (COMPILE-RETURN 0)
 (COMPILE-RETURN 255)
 (COMPILE-RETURN 256)
+(COMPILE-RETURN 65535)
+(COMPILE-RETURN 65536)
 (COMPILE-RETURN -1)
 SOURCE
 status=0
@@ -50,7 +52,7 @@ if ! cmp -s "$TMP/expected.bin" "$CODE_FILE"; then
   cat "$TMP/compiler.stderr" >&2
   exit 1
 fi
-echo "УСПІХ: згенеровані байти точно відповідають трьом допустимим значенням"
+echo "УСПІХ: згенеровані байти точно відповідають п'ятьом значенням у межах 16 біт"
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) EXECUTOR="$TMP/execute-generated.exe" ;;
   *) EXECUTOR="$TMP/execute-generated" ;;
@@ -66,7 +68,7 @@ cmp -s "$TMP/executed.expected" "$TMP/executed.normalized" || {
   cat "$TMP/executed.normalized" >&2
   exit 1
 }
-echo "УСПІХ: виконані x86-64 функції повернули 42, 0 і 255"
+echo "УСПІХ: виконані x86-64 функції повернули 42, 0, 255, 256 і 65535"
 assert_condition() {
   local expression="$1" expected="$2" status=0
   echo "Перевірка відмови: $expected"
@@ -83,4 +85,4 @@ assert_condition '(WRITE-BYTES (LIST 0))' CODEGEN-BYTES-TYPE
 assert_condition '(WRITE-BYTES (LIST (BITS 1)))' CODEGEN-BYTES-WIDTH
 assert_condition '(WRITE-BYTES (CONS (BITS 00000000) 0))' CODEGEN-BYTES-LIST
 assert_condition '(WRITE-BYTES (LIST (BITS 00000000)))' CODEGEN-BYTES-OPEN
-echo "УСПІХ: три x86-64 функції згенеровано й виконано; межі й помилки перевірено"
+echo "УСПІХ: п'ять x86-64 функцій згенеровано й виконано; 65536 та -1 відхилено; межі й помилки перевірено"
