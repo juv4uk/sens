@@ -140,7 +140,7 @@ jobs:
           TCC_BIN="$(command -v tcc)"
           "$TCC_BIN" -O0 -o "$WITNESS/mccarthy-seed" \
             "$WITNESS/mccarthy-eval.S" "$WITNESS/mccarthy-list-ops.S"
-          printf '(A . B)\\n(A . A)\\n' > "$WITNESS/expected"
+          printf '(A . B)\n(A . A)\n' > "$WITNESS/expected"
           "$WITNESS/mccarthy-seed" > "$WITNESS/actual"
           diff -u "$WITNESS/expected" "$WITNESS/actual"
           "$TCC_BIN" -v > "$WITNESS/tcc-version.txt" 2>&1
@@ -260,7 +260,7 @@ jobs:
           TCC_BIN="$PWD/tinycc-src/win32/tcc.exe"
           export TCC="$TCC_BIN"
           bash mccarthy-core/windows/build-seed-tcc.sh "$WITNESS/mccarthy-seed.exe"
-          printf '(A . B)\\n(A . A)\\n' > "$WITNESS/expected"
+          printf '(A . B)\n(A . A)\n' > "$WITNESS/expected"
           "$WITNESS/mccarthy-seed.exe" > "$WITNESS/actual-raw"
           tr -d '\\r' < "$WITNESS/actual-raw" > "$WITNESS/actual"
           diff -u "$WITNESS/expected" "$WITNESS/actual"
