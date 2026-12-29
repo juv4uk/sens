@@ -1,4 +1,4 @@
-; SPDX-License-Identifier: SEE LICENSE IN LICENSE
+; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ; DIM2 — чотири точні двобітні структурні знаки.
 ; Коди є DIM-словами; BITS зберігає обидва біти, зокрема початковий нуль.
 ; Це позначення структури, а не викличні функції.

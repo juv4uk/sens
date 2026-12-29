@@ -1,6 +1,6 @@
 # Поверхня хоста, потрібна компіляторному ядру SENS
 
-<!-- SPDX-License-Identifier: SEE LICENSE IN LICENSE -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 **Знімок:** `main@6444febd` · **Дата:** 2026-12-06
 **Метод:** читання коду. Нічого не виконувалося.

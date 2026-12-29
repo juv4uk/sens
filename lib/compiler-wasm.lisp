@@ -1,4 +1,4 @@
-; SPDX-License-Identifier: SEE LICENSE IN LICENSE
+; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ; Компілятор мовою SENS у WebAssembly, крок 1 (sens#6806): модуль, що друкує
 ; заданий текст через WASI. Чисел немає: байт -- це вісім слів так/ні
 ; (старший біт перший), літера -- слово Д7 (її код ASCII), довжини рахуються

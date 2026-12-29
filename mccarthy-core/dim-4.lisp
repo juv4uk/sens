@@ -1,4 +1,4 @@
-; SPDX-License-Identifier: SEE LICENSE IN LICENSE
+; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 
 (DEFINE (APPLY (BITS 0100))
   (LAMBDA (F ARGS)

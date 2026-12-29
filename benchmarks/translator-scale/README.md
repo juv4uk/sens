@@ -1,6 +1,6 @@
 # Транслятор SENS: швидкість залежно від розміру джерела
 
-<!-- SPDX-License-Identifier: SEE LICENSE IN LICENSE -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 ## Питання
 

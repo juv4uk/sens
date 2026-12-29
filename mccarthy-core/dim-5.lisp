@@ -1,4 +1,4 @@
-; SPDX-License-Identifier: SEE LICENSE IN LICENSE
+; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ; DIM5 — повний набір похідних функцій для оточень, списків і структур.
 ; DIM5 має п'ять бітів і місткість 2^5 = 32 ідентичності.
 ; Усі 32 позиції призначено функціям у точному п'ятибітному порядку.

@@ -1,6 +1,6 @@
 # Відповідь на зовнішній аудит 2026-12-07
 
-<!-- SPDX-License-Identifier: SEE LICENSE IN LICENSE -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Аудит: `pasted-text-20261207-021445.txt`, знімок `ac0b76e9`, 7 грудня 2026.
 Цей документ фіксує, що з нього **підтверджено**, що **виправлено**, і що

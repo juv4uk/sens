@@ -1,6 +1,6 @@
 # Відсутні локальні цілі в GitHub Actions workflow
 
-<!-- SPDX-License-Identifier: SEE LICENSE IN LICENSE -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 ## Поточний інвентар
 

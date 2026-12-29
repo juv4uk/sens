@@ -1,4 +1,4 @@
-; SPDX-License-Identifier: SEE LICENSE IN LICENSE
+; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ; DIM6 — шестибітний простір із місткістю 64 функціональні ідентичності.
 ; Поточні функції підтримують формування байтів і компіляцію вузького зрізу ядра.
 ; DIM6: 000000 BYTE-WORD

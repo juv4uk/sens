@@ -1,4 +1,4 @@
-; SPDX-License-Identifier: SEE LICENSE IN LICENSE
+; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ; DIM3 — повний набір восьми точних трьохбітних ідентичностей.
 ; 000 — порожня структура; решта сім кодів належать примітивам Маккарті.
 ; Тут зберігаються саме коди. DIM-слово 000 не перетворюється на NIL,

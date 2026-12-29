@@ -1,6 +1,6 @@
 # Еквівалентність скороченого набору таблиць
 
-<!-- SPDX-License-Identifier: SEE LICENSE IN LICENSE -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 **Критерій 3 з #6383:** «для програми, що вкладається в профіль, потік тритів побайтово той самий, що з повним набором».
 

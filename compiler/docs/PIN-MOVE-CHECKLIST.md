@@ -1,6 +1,6 @@
 # Чекліст переходу CML на SENS Contract 12.0
 
-<!-- SPDX-License-Identifier: SEE LICENSE IN LICENSE -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 > **СТАН: ВИКОНАНО 2026-12-07.** Перехід відбувся комітом `f6ede47`: пін
 > піднято до `a1438816`, `src/sens_compat.rs` видалено, 233 входження

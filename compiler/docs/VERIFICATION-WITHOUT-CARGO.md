@@ -1,6 +1,6 @@
 # Що можна перевірити без `cargo`
 
-<!-- SPDX-License-Identifier: SEE LICENSE IN LICENSE -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 **Навіщо цей документ.** У середовищі, де працював агент, Rust встановити
 неможливо: `cargo` і `rustc` відсутні, а `static.rust-lang.org` і `sh.rustup.rs`

@@ -1,6 +1,6 @@
 # Контракт експорту CML: підтягнуто до чинного стану
 
-<!-- SPDX-License-Identifier: SEE LICENSE IN LICENSE -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 **Дата:** 2026-12-07 · **Файл:** `sens-cml-export.contract` · **Споживач:** CML
 

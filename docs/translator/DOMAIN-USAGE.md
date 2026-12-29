@@ -1,6 +1,6 @@
 # Спостережені домени у виході поточного транслятора
 
-<!-- SPDX-License-Identifier: SEE LICENSE IN LICENSE -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 **Питання:** які домени фактично присутні у тріт-потоках програм, які приймає поточний Zig frontend?
 

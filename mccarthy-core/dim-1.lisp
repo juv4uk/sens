@@ -1,4 +1,4 @@
-; SPDX-License-Identifier: SEE LICENSE IN LICENSE
+; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ; DIM1 — дві точні однобітні ідентичності.
 ; BITS повертає DIM-слово як текст: це не десяткове число, NIL або T.
 ; Ширина тут дорівнює одному біту й є частиною коду.

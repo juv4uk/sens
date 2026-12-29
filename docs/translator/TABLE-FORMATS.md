@@ -1,6 +1,6 @@
 # Формати зберігання доменних таблиць: виміряне порівняння
 
-<!-- SPDX-License-Identifier: SEE LICENSE IN LICENSE -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 **Питання:** як зберігати драбину D1–D11, щоб артефакт був компактним, а пошук поверхні — швидким?
 

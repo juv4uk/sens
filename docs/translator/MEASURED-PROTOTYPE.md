@@ -1,6 +1,6 @@
 # BitView → T5M: перший вимірювальний експеримент
 
-<!-- SPDX-License-Identifier: SEE LICENSE IN LICENSE -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 **Статус чисел:** INVALIDATED — TIMER_AND_COUNTER_BUGS  
 **Статус механізму:** експериментальний direct encoder готового visible bit-view → T5M.  

@@ -1,6 +1,6 @@
 # D7 не має латинських літер — наступний блокер корпусу
 
-<!-- SPDX-License-Identifier: SEE LICENSE IN LICENSE -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 **Дата:** 2026-12-07 · **Стан:** виміряно, не виправлено
 
