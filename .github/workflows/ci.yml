@@ -41,3 +41,5 @@ jobs:
         run: bash scripts/check-core1-self-load.sh
       - name: Свідки Core1 (позитивні й негативні)
         run: bash scripts/check-core1-native.sh
+      - name: Свідки двійкового (слово з шириною)
+        run: bash scripts/check-binary-word.sh

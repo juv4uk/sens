@@ -168,6 +168,7 @@ impl DomainIdentity {
                         | 0b110101011
                         | 0b110100110
                         | 0b110101001
+                        | 0b110110110
                 ) =>
             {
                 Some(CoreDomainIdentity::D9(value))

@@ -333,6 +333,8 @@ enum D9PrimitiveKind {
     Prefix,
     First,
     StringP,
+    /// `двійкове`: написане слово з нулів і одиниць стає одним атомом.
+    BinaryWord,
     ReadAll,
 }
 
@@ -348,11 +350,12 @@ fn d9_primitive_kind(identity: crate::DomainIdentity) -> Option<D9PrimitiveKind>
         0b110101011 => Some(D9PrimitiveKind::First),
         0b110100110 => Some(D9PrimitiveKind::StringP),
         0b110101001 => Some(D9PrimitiveKind::ReadAll),
+        0b110110110 => Some(D9PrimitiveKind::BinaryWord),
         _ => None,
     }
 }
 
-/// True only for the seven ratified D9 value mechanisms required by the
+/// True only for the eight admitted D9 value mechanisms required by the
 /// machine-admission wire checker. This is deliberately outside
 /// CoreDomainIdentity: D9 identity remains universal-domain identity, not Core.
 pub(crate) fn has_d9_mechanism(identity: crate::DomainIdentity) -> bool {
@@ -376,7 +379,8 @@ pub(crate) fn invoke_d9_mechanism(
             | D9PrimitiveKind::Rest
             | D9PrimitiveKind::First
             | D9PrimitiveKind::StringP
-            | D9PrimitiveKind::ReadAll => 1,
+            | D9PrimitiveKind::ReadAll
+            | D9PrimitiveKind::BinaryWord => 1,
         };
         if args.len() != expected {
             return Err(LanguageError::new(
@@ -398,6 +402,7 @@ pub(crate) fn invoke_d9_mechanism(
             D9PrimitiveKind::ReadAll => {
                 super::special_forms::read_all_values(args, environment, span)?
             }
+            D9PrimitiveKind::BinaryWord => binary_word_value(&args[0], span)?,
         };
         if matches!(
             kind,
@@ -412,6 +417,53 @@ pub(crate) fn invoke_d9_mechanism(
         }
         Ok(value)
     })())
+}
+
+/// Зібрати слово з написаних знаків 0 і 1. Ширина — кількість знаків, тож
+/// `000` і `0` лишаються різними атомами. Інші значення відхиляються.
+fn binary_word_value(value: &Value, span: Span) -> Result<Value, LanguageError> {
+    fn collect(value: &Value, bits: &mut String) -> bool {
+        match value {
+            // Знаки написаного слова доходять сюди точними комірками Д7:
+            // 0110000 — це «0», 0110001 — це «1».
+            Value::DomainIdentity(crate::DomainIdentity::D7(cell)) => {
+                match cell.word().packed_bits() {
+                    0b0110000 => bits.push('0'),
+                    0b0110001 => bits.push('1'),
+                    _ => return false,
+                }
+            }
+            Value::Pair(_) => {
+                let mut tail = value;
+                loop {
+                    match tail {
+                        Value::Pair(pair) => {
+                            if !collect(&pair.head, bits) {
+                                return false;
+                            }
+                            tail = &pair.tail;
+                        }
+                        Value::Nil => return true,
+                        _ => return false,
+                    }
+                }
+            }
+            _ => return false,
+        }
+        true
+    }
+    let mut bits = String::new();
+    if collect(value, &mut bits)
+        && !bits.is_empty()
+        && bits.bytes().all(|byte| matches!(byte, b'0' | b'1'))
+    {
+        return Ok(Value::Symbol(bits.into()));
+    }
+    Err(LanguageError::new(
+        ErrorKind::Type,
+        format!("двійкове очікує слово з нулів і одиниць; отримано {value}"),
+        span,
+    ))
 }
 
 /// Canonical value-call mechanism bridge for migrated exact-domain identities.
@@ -853,15 +905,16 @@ mod d9_admission_agreement_tests {
     }
 
     #[test]
-    fn the_admitted_mechanism_set_has_exactly_seven_members() {
-        // Коментар у `has_d9_mechanism` каже «сім ратифікованих D9-механізмів».
+    fn the_admitted_mechanism_set_has_exactly_eight_members() {
+        // Сім рядкових механізмів і `двійкове`, доданий словом власника
+        // 29.12.2026, щоб таблиці доменів писали ключі з їхньою шириною.
         // Якщо число зміниться, це мусить бути свідомим рішенням.
         let admitted = (0..512u16)
             .filter(|bits| has_d9_mechanism(d9(*bits)))
             .count();
         assert_eq!(
-            admitted, 7,
-            "ратифікований набір механізмів D9 мусить містити сім кодів"
+            admitted, 8,
+            "набір механізмів D9 мусить містити вісім кодів"
         );
     }
 
@@ -880,7 +933,7 @@ mod d9_admission_agreement_tests {
             carriers > mechanisms,
             "носіїв ({carriers}) мусить бути більше за механізми ({mechanisms})"
         );
-        assert_eq!(carriers, 7 + 128, "сім явних кодів плюс 128 селекторів");
+        assert_eq!(carriers, 8 + 128, "вісім явних кодів плюс 128 селекторів");
     }
 
     #[test]

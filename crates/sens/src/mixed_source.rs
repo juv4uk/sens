@@ -1138,6 +1138,11 @@ fn lift_expression(
     let Expr { kind, span } = expression;
     match kind {
         ExprKind::List(items) if !items.is_empty() => {
+            // `(двійкове 000)` — слово з написаною шириною. Читач бере його
+            // тут, доки нулі на початку ще не загублені.
+            if let Some(word) = binary_word_form(source, &items, bound_names)? {
+                return Ok(Expr { kind: word, span });
+            }
             let mut lifted = items.to_vec();
 
             // In the explicitly approved machine-source mode, keep the
@@ -1323,6 +1328,49 @@ fn lift_expression(
         }
         other => Ok(Expr { kind: other, span }),
     }
+}
+
+/// Форма `(двійкове w)`, де `w` складається лише з 0 і 1: це виклик точного
+/// резидента Д9 з написаними знаками як даними, доки нулі на початку не
+/// загублено. `000` і `0` — різні слова, ширина не обмежена доменом.
+fn binary_word_form(
+    source: &str,
+    items: &[Expr],
+    bound_names: &HashSet<String>,
+) -> Result<Option<ExprKind>, LanguageError> {
+    let [head, argument] = items else {
+        return Ok(None);
+    };
+    if source_spelling(source, head) != Some("двійкове") || bound_names.contains("двійкове") {
+        return Ok(None);
+    }
+    let Some(spelling) = source_spelling(source, argument) else {
+        return Ok(None);
+    };
+    if spelling.is_empty() || !spelling.bytes().all(|byte| matches!(byte, b'0' | b'1')) {
+        return Ok(None);
+    }
+    let exact = |bits: &str, span| -> Result<Expr, LanguageError> {
+        let word = parse_binary_source_words(bits)?[0].word;
+        Ok(Expr {
+            kind: ExprKind::DomainIdentity(DomainIdentity::from_source_word(word)),
+            span,
+        })
+    };
+    let data = Expr {
+        kind: ExprKind::List(Rc::from([
+            exact("001", argument.span)?,
+            Expr {
+                kind: ExprKind::Symbol(spelling.into()),
+                span: argument.span,
+            },
+        ])),
+        span: argument.span,
+    };
+    Ok(Some(ExprKind::List(Rc::from([
+        exact("110110110", head.span)?,
+        data,
+    ]))))
 }
 
 // Recover an exact payload from the outer quote form. The mixed reader may
