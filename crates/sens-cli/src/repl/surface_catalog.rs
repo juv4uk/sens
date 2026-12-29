@@ -125,6 +125,11 @@ fn parse_domain_table(width: u8, source: &str) -> Result<Vec<SurfaceEntry>, Stri
             }
             let surface = expr_symbol(&parts[0])
                 .ok_or_else(|| format!("D{width}:{bits}: назва проєкції має бути символом"))?;
+            // Тіло означення в кінці рядка не є проєкцією; його форму
+            // перевіряє `crates/sens/build.rs`.
+            if surface == "definition" {
+                continue;
+            }
             let slot = names
                 .iter_mut()
                 .find(|slot| slot.surface == surface)

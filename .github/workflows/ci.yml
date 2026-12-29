@@ -1,0 +1,43 @@
+name: SENS CI · Core1
+
+# Основа перевірки — Core1 (lib/core1.lisp) та його свідки.
+# McCarthy має власні workflow і тут не перевіряється.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "mccarthy-core/**"
+      - ".github/workflows/mccarthy-*.yml"
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "mccarthy-core/**"
+      - ".github/workflows/mccarthy-*.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core1:
+    name: Core1 виконується самою SENS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      SENS_BIN: ${{ github.workspace }}/target/ci-meta/sens
+      SENS_TRIT_BIN: ${{ github.workspace }}/target/ci-meta/sens-trit
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: ./.github/actions/install-zig
+      - name: Зібрати sens і sens-trit
+        run: cargo build --locked --profile ci-meta -p sens-cli --bin sens --bin sens-trit
+      - name: Core1 завантажує себе (позитивний і негативний свідки)
+        run: bash scripts/check-core1-self-load.sh
+      - name: Свідки Core1 (позитивні й негативні)
+        run: bash scripts/check-core1-native.sh
