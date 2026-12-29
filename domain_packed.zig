@@ -11,20 +11,19 @@
 //!
 //! | Таблиця | Сирі | gzip -9 |
 //! | :--- | ---: | ---: |
-//! | D2 | 937 | 496 |
-//! | D7 | 11 594 | 2 886 |
-//! | D10 | 246 160 | 48 569 |
-//! | D11 | 233 441 | 11 301 |
-//! | **Разом** | **492 132** | **63 252** |
+//! | D2 | 1 175 | 523 |
+//! | D7 | 13 948 | 2 463 |
+//! | D10 | 240 514 | 24 423 |
+//! | D11 | 279 543 | 8 458 |
+//! | **Разом** | **535 180** | **35 867** |
 //!
-//! Економія — 428 880 байтів, 75,9 % усієї можливої. Comptime-індекс над
-//! D1, D3–D6, D8, D9 не змінюється, тому швидкість пошуку та сама.
+//! Економія — 499 313 байтів (93,3 % сирого розміру). Comptime-індекс над D1, D3–D6, D8, D9 не змінюється, тому швидкість пошуку та сама.
 //!
 //! **Розпаковувати треба один раз на трансляцію, а не на кожен пошук:**
 //! виміряно ≈68 мкс на D7 і ≈12 мкс на D2 (`docs/translator/DOMAIN-STAGING.md`
 //! §2.8). На 1000 токенів це було б 68 мс.
 //!
-//! Блоби генерує `scripts/pack_domains.py`; `--check` ловить дрейф.
+//! Блоби — це `gzip -9` (без часу) відповідних `dN.lisp`; дрейф ловлять тести нижче.
 
 const std = @import("std");
 const pack = @import("research/zig-codecs/domain_pack.zig");
@@ -36,13 +35,13 @@ pub const compressed_d10 = @embedFile("lib/domains/packed/d10.gz");
 pub const compressed_d11 = @embedFile("lib/domains/packed/d11.gz");
 
 /// Розпаковані розміри — щоб викликач знав, який буфер виділяти.
-pub const capacity_d2 = 937;
-pub const capacity_d7 = 11_594;
-pub const capacity_d10 = 246_160;
-pub const capacity_d11 = 233_441;
+pub const capacity_d2 = 1_175;
+pub const capacity_d7 = 13_948;
+pub const capacity_d10 = 240_514;
+pub const capacity_d11 = 279_543;
 
 /// Сумарна економія проти сирих таблиць, байтів.
-pub const saved_bytes = 428_880;
+pub const saved_bytes = 499_313;
 
 pub fn inflateD2(output: []u8) pack.Error!usize {
     return pack.inflateInto(compressed_d2, output);
@@ -114,9 +113,9 @@ test "замалий буфер D11 відхиляється й очищуєть
 
 test "стиснуті розміри відповідають заявленим" {
     // Якщо ці числа зміняться, зміниться й економія — і документ стане хибним.
-    try std.testing.expectEqual(@as(usize, 496), compressed_d2.len);
-    try std.testing.expectEqual(@as(usize, 2886), compressed_d7.len);
-    try std.testing.expectEqual(@as(usize, 48_569), compressed_d10.len);
-    try std.testing.expectEqual(@as(usize, 11_301), compressed_d11.len);
-    try std.testing.expectEqual(@as(usize, 63_252), compressed_d2.len + compressed_d7.len + compressed_d10.len + compressed_d11.len);
+    try std.testing.expectEqual(@as(usize, 523), compressed_d2.len);
+    try std.testing.expectEqual(@as(usize, 2_463), compressed_d7.len);
+    try std.testing.expectEqual(@as(usize, 24_423), compressed_d10.len);
+    try std.testing.expectEqual(@as(usize, 8_458), compressed_d11.len);
+    try std.testing.expectEqual(@as(usize, 35_867), compressed_d2.len + compressed_d7.len + compressed_d10.len + compressed_d11.len);
 }

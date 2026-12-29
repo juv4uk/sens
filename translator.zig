@@ -24,6 +24,13 @@ const domain_tables = [_][]const u8{
     @embedFile("lib/domains/d11.lisp"),
 };
 
+/// Назви d7 санскритської й англійської проєкцій лежать окремо.
+const d7_san_table = @embedFile("lib/domains/san/d7.lisp");
+const d7_en_table = @embedFile("lib/domains/en/d7.lisp");
+
+/// Рядок таблиці: `  (список (двійкове БІТИ) …`.
+const row_prefix = "(список (двійкове ";
+
 pub const Error = error{
     EmptyProgram,
     OutputTooSmall,
@@ -69,13 +76,10 @@ fn assertDomainTablesAreExact() void {
         var rows: usize = 0;
         var lines = std.mem.splitScalar(u8, table, '\n');
         while (lines.next()) |line| {
-            if (line.len < 4 or line[0] != ' ' or line[1] != ' ' or line[2] != '(') continue;
-            var end: usize = 3;
-            while (end < line.len and (line[end] == '0' or line[end] == '1')) : (end += 1) {}
-            const bits = line[3..end];
-            if (bits.len == 0) {
+            if (!std.mem.startsWith(u8, line, "  " ++ row_prefix)) continue;
+            const bits = lineBits(line) orelse {
                 @compileError("domain row has no binary coordinate");
-            }
+            };
             if (bits.len != domain) {
                 @compileError("domain coordinate width does not match its domain");
             }
@@ -186,8 +190,8 @@ fn findBytes(haystack: []const u8, needle: []const u8) ?usize {
 fn lineBits(line: []const u8) ?[]const u8 {
     var position: usize = 0;
     while (position < line.len and std.ascii.isWhitespace(line[position])) : (position += 1) {}
-    if (position >= line.len or line[position] != '(') return null;
-    position += 1;
+    if (!std.mem.startsWith(u8, line[position..], row_prefix)) return null;
+    position += row_prefix.len;
 
     const start = position;
     while (position < line.len and !std.ascii.isWhitespace(line[position]) and line[position] != ')') : (position += 1) {}
@@ -431,7 +435,11 @@ const GlyphMatch = struct {
 };
 
 fn findD7Glyph(source: []const u8, projection: Projection) Error!GlyphMatch {
-    const table = domain_tables[6];
+    const table = switch (projection) {
+        .uk, .ukr => domain_tables[6],
+        .san => d7_san_table,
+        .en => d7_en_table,
+    };
     var best: ?GlyphMatch = null;
 
     var line_start: usize = 0;

@@ -43,3 +43,5 @@ jobs:
         run: bash scripts/check-core1-native.sh
       - name: Свідки двійкового (слово з шириною)
         run: bash scripts/check-binary-word.sh
+      - name: Таблиці доменів читає сама SENS
+        run: bash scripts/check-domain-tables-read.sh

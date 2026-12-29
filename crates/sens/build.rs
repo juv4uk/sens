@@ -1,5 +1,5 @@
 use std::{
-    collections::HashSet,
+    collections::HashMap,
     env, fs,
     path::{Path, PathBuf},
     process::Command,
@@ -137,24 +137,75 @@ fn add_entry(
     out.push_str(&format!("    Entry {{ source: ProjectionSource::{source}, domain: {domain}, bits: {}, column: {}, value: ProjectionValue::{kind}({}) }},\n", rust_str(bits), rust_str(column), rust_str(text)));
 }
 
-fn validate_definition_cell(field: &Expr, label: &str, bits: &str) {
-    let Expr::List(pair) = field else {
-        panic!("{label}: malformed definition cell at {bits}");
+/// Рядок таблиці: `(список (двійкове БІТИ) (як-є ((назва значення) …)) (функція …)?)`.
+struct TableRow<'a> {
+    bits: &'a str,
+    names: &'a [Expr],
+    definition: Option<&'a Expr>,
+}
+
+fn table_rows<'a>(root: &'a Expr, label: &str) -> Vec<TableRow<'a>> {
+    let Expr::List(table) = root else {
+        panic!("{label}: expected root list")
     };
-    assert_eq!(pair.len(), 2, "{label}: definition cell must have one value at {bits}");
-    assert_eq!(symbol(&pair[0], label), "definition", "{label}: unexpected metadata cell at {bits}");
-    let Expr::List(body) = &pair[1] else {
-        panic!("{label}: definition must be a typed body at {bits}");
+    assert_eq!(symbol(&table[0], label), "список", "{label}: unsupported table schema");
+    table[1..]
+        .iter()
+        .map(|row| {
+            let Expr::List(fields) = row else {
+                panic!("{label}: malformed row {row:?}")
+            };
+            assert!(
+                fields.len() == 3 || fields.len() == 4,
+                "{label}: row must be (список ключ назви означення?) {row:?}"
+            );
+            assert_eq!(symbol(&fields[0], label), "список", "{label}: malformed row");
+            let Expr::List(key) = &fields[1] else {
+                panic!("{label}: row key must be (двійкове …)")
+            };
+            assert!(
+                key.len() == 2 && symbol(&key[0], label) == "двійкове",
+                "{label}: row key must be (двійкове …)"
+            );
+            let bits = symbol(&key[1], label);
+            let Expr::List(quoted) = &fields[2] else {
+                panic!("{label}: names must be quoted data at {bits}")
+            };
+            assert!(
+                quoted.len() == 2 && symbol(&quoted[0], label) == "як-є",
+                "{label}: names must be quoted data at {bits}"
+            );
+            let Expr::List(names) = &quoted[1] else {
+                panic!("{label}: names must be a list at {bits}")
+            };
+            TableRow {
+                bits,
+                names,
+                definition: fields.get(3),
+            }
+        })
+        .collect()
+}
+
+/// Означення рядка — сама `(функція …)`; її ім'я стоїть у колонці `укр`.
+fn definition_name<'a>(row: &TableRow<'a>, label: &str) -> &'a str {
+    let bits = row.bits;
+    let Some(Expr::List(function)) = row.definition else {
+        panic!("{label}: definition must be a SENS function at {bits}")
     };
-    assert_eq!(body.len(), 2, "{label}: body cell must contain one form at {bits}");
-    assert_eq!(symbol(&body[0], label), "body", "{label}: unsupported definition kind at {bits}");
-    let Expr::List(form) = &body[1] else {
-        panic!("{label}: function body must be a SENS form at {bits}");
-    };
-    assert!(form.len() >= 3, "{label}: incomplete function definition at {bits}");
-    assert_eq!(symbol(&form[0], label), "визначити", "{label}: row body is not a function definition at {bits}");
-    let name = symbol(&form[1], label);
-    assert!(!name.is_empty(), "{label}: empty function name at {bits}");
+    assert!(
+        function.len() >= 3 && symbol(&function[0], label) == "функція",
+        "{label}: row body is not a function at {bits}"
+    );
+    row.names
+        .iter()
+        .find_map(|field| match field {
+            Expr::List(pair) if pair.len() == 2 && symbol(&pair[0], label) == "укр" => {
+                Some(symbol(&pair[1], label))
+            }
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("{label}: a function needs its укр name at {bits}"))
 }
 
 /// Означення функцій таблиць беруться прямо з рядків `lib/domains/dN.lisp`:
@@ -169,38 +220,20 @@ fn table_definitions(root: &Path, out: &mut String) {
         let source =
             fs::read_to_string(&path).unwrap_or_else(|error| panic!("{relative}: {error}"));
         let forms = parse_all(&source, &relative);
-        let [Expr::List(table)] = &forms[..] else {
+        let [table] = &forms[..] else {
             panic!("{relative}: expected one root list")
         };
-        for row in &table[1..] {
-            let Expr::List(fields) = row else {
-                panic!("{relative}: malformed row {row:?}")
-            };
-            let Some(cell) = fields.get(7) else {
+        for row in table_rows(table, &relative) {
+            let Some(function_form) = row.definition else {
                 continue;
             };
-            let bits = symbol(&fields[0], &relative);
-            validate_definition_cell(cell, &relative, bits);
-            // (definition (body (визначити назва (функція …))))
-            let Expr::List(pair) = cell else {
-                unreachable!()
-            };
-            let Expr::List(body) = &pair[1] else {
-                unreachable!()
-            };
-            let Expr::List(form) = &body[1] else {
-                unreachable!()
-            };
-            assert_eq!(
-                form.len(),
-                3,
-                "{relative}: definition must be one value at {bits}"
-            );
+            let bits = row.bits;
+            let name = definition_name(&row, &relative);
             let mut function = String::new();
-            render_form(&form[2], &mut function);
+            render_form(function_form, &mut function);
             out.push_str(&format!(
                 "    ({domain}, 0b{bits}, {}, {}),\n",
-                rust_str(symbol(&form[1], &relative)),
+                rust_str(name),
                 rust_str(&function)
             ));
         }
@@ -262,75 +295,64 @@ fn domain_tables(root: &Path, compiler: &std::ffi::OsStr, out: &mut String) {
         let relative = format!("lib/domains/d{domain}.lisp");
         let path = root.join(&relative);
         println!("cargo:rerun-if-changed={}", path.display());
+        // Три таблиці поспіль: dN, en/dN, san/dN зі спільними ключами.
         let forms = parse_all(sources[usize::from(domain) - 1], &relative);
-        assert_eq!(forms.len(), 1, "{relative}: expected one root form");
-        let Expr::List(root_form) = &forms[0] else {
-            panic!("{relative}: expected root list")
-        };
-        assert_eq!(
-            symbol(&root_form[0], &relative),
-            "domain-table-1",
-            "{relative}: unsupported table schema"
-        );
-        let mut count = 0usize;
-        let mut coordinates = HashSet::new();
-        for row in &root_form[1..] {
-            let Expr::List(fields) = row else {
-                panic!("{relative}: malformed row {row:?}")
-            };
-            assert!(
-                fields.len() == 7 || fields.len() == 8,
-                "{relative}: row must contain bits, six projections and at most one definition"
-            );
-            let bits = symbol(&fields[0], &relative);
-            assert_eq!(
-                bits.len(),
-                usize::from(domain),
-                "{relative}: wrong exact coordinate width {bits}"
-            );
-            assert!(
-                bits.bytes().all(|bit| matches!(bit, b'0' | b'1')),
-                "{relative}: non-binary coordinate {bits}"
-            );
-            assert!(
-                coordinates.insert(bits.to_owned()),
-                "{relative}: duplicate coordinate {bits}"
-            );
-            let mut columns = HashSet::new();
-            for field in &fields[1..7] {
-                let Expr::List(pair) = field else {
-                    panic!("{relative}: malformed projection {field:?}")
-                };
+        assert_eq!(forms.len(), 3, "{relative}: expected three table files");
+        let mut merged: Vec<(&str, HashMap<&str, &Expr>)> = Vec::new();
+        for (part, form) in forms.iter().enumerate() {
+            let rows = table_rows(form, &relative);
+            if part > 0 {
+                assert_eq!(rows.len(), merged.len(), "{relative}: table files disagree");
+            }
+            for (index, row) in rows.iter().enumerate() {
+                let bits = row.bits;
                 assert_eq!(
-                    pair.len(),
-                    2,
-                    "{relative}: malformed projection pair {pair:?}"
+                    bits.len(),
+                    usize::from(domain),
+                    "{relative}: wrong exact coordinate width {bits}"
                 );
-                let column = symbol(&pair[0], &relative);
                 assert!(
-                    columns.insert(column),
-                    "{relative}: duplicate {column} projection at {bits}"
+                    bits.bytes().all(|bit| matches!(bit, b'0' | b'1')),
+                    "{relative}: non-binary coordinate {bits}"
                 );
-                add_entry(
-                    out,
-                    "DomainTable",
-                    domain,
-                    bits,
-                    column,
-                    &pair[1],
-                    &relative,
-                );
+                if part == 0 {
+                    assert!(
+                        merged.iter().all(|(seen, _)| *seen != bits),
+                        "{relative}: duplicate coordinate {bits}"
+                    );
+                    merged.push((bits, HashMap::new()));
+                    if row.definition.is_some() {
+                        definition_name(row, &relative);
+                    }
+                }
+                assert_eq!(merged[index].0, bits, "{relative}: table files disagree");
+                for field in row.names {
+                    let Expr::List(pair) = field else {
+                        panic!("{relative}: malformed projection {field:?}")
+                    };
+                    assert_eq!(
+                        pair.len(),
+                        2,
+                        "{relative}: malformed projection pair {pair:?}"
+                    );
+                    let column = symbol(&pair[0], &relative);
+                    assert!(
+                        merged[index].1.insert(column, &pair[1]).is_none(),
+                        "{relative}: duplicate {column} projection at {bits}"
+                    );
+                }
             }
-            assert_eq!(
-                columns.len(),
-                6,
-                "{relative}: a row must include all six projections"
-            );
-            if let Some(definition) = fields.get(7) {
-                validate_definition_cell(definition, &relative, bits);
-            }
-            count += 1;
         }
+        for (bits, columns) in &merged {
+            for column in ["ук", "укр", "san", "en", "LISP", "sym"] {
+                let value = columns.get(column).unwrap_or_else(|| {
+                    panic!("{relative}: missing {column} projection at {bits}")
+                });
+                add_entry(out, "DomainTable", domain, bits, column, value, &relative);
+            }
+            assert_eq!(columns.len(), 6, "{relative}: unexpected projection at {bits}");
+        }
+        let count = merged.len();
         let expected = 1usize << domain;
         assert_eq!(
             count, expected,

@@ -21,6 +21,7 @@ static DOMAIN_TABLES: [&str; 11] = [
 ];
 
 const MAX_NESTING: usize = 256;
+const ROW_PREFIX: &[u8] = "(список (двійкове ".as_bytes();
 const MAX_LEXICAL_NAMES: usize = 256;
 const MAX_NUMERIC_DIGITS: usize = 64;
 const MAX_NUMERIC_WIDTH: usize = 192;
@@ -267,10 +268,11 @@ fn line_bits(line: &[u8]) -> Option<&[u8]> {
     while position < line.len() && line[position].is_ascii_whitespace() {
         position += 1;
     }
-    if line.get(position) != Some(&b'(') {
+    // Рядок таблиці: `(список (двійкове БІТИ) …`.
+    if !line[position..].starts_with(ROW_PREFIX) {
         return None;
     }
-    position += 1;
+    position += ROW_PREFIX.len();
     let start = position;
     while position < line.len() && !line[position].is_ascii_whitespace() && line[position] != b')' {
         position += 1;

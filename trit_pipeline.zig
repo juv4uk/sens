@@ -63,12 +63,11 @@ pub fn buildIndex(entries: []Entry, tables: []const []const u8) usize {
         if (table.len == 0) continue;
         var lines = std.mem.splitScalar(u8, table, '\n');
         while (lines.next()) |line| {
-            if (line.len < 4) continue;
-            if (line[0] != ' ' or line[1] != ' ') continue;
-            if (line[2] != '(') continue;
-            var end: usize = 3;
+            const row_prefix = "  (список (двійкове ";
+            if (!std.mem.startsWith(u8, line, row_prefix)) continue;
+            var end: usize = row_prefix.len;
             while (end < line.len and (line[end] == '0' or line[end] == '1')) : (end += 1) {}
-            const bits_text = line[3..end];
+            const bits_text = line[row_prefix.len..end];
             if (bits_text.len == 0) continue;
 
             // Маркер поверхні — 6 БАЙТІВ: кириличні літери в UTF-8 важать по два.
