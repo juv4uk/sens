@@ -246,7 +246,7 @@
   (список (двійкове 11110011) (як-є ((en "all(not p)?") (LISP "ALL(NOT p)"))))
   (список (двійкове 11110100) (як-є ((en write-to-string) (LISP WRITE-TO-STRING))))
   (список (двійкове 11110101) (як-є ((en and) (LISP AND))))
-  (список (двійкове 11110110) (як-є ((en divide) (LISP DIVIDE))))
+  (список (двійкове 11110110) (як-є ((sym /) (en divide) (LISP DIVIDE))))
   (список (двійкове 11110111) (як-є ((en equal?) (LISP EQUAL))))
   (список (двійкове 11111000) (як-є ((en fsubr) (LISP FSUBR))))
   (список (двійкове 11111001) (як-є ((en make-vector) (LISP MAKE-VECTOR))))

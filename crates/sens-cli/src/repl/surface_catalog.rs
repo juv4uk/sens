@@ -152,6 +152,8 @@ fn parse_domain_table(width: u8, source: &str) -> Result<Vec<SurfaceEntry>, Stri
                 }
                 let surface = expr_symbol(&parts[0])
                     .ok_or_else(|| format!("{identity}: назва проєкції має бути символом"))?;
+                // В українській таблиці колонка зветься «знак».
+                let surface = if surface == "знак" { "sym" } else { surface };
                 let slot = entry
                     .names
                     .iter_mut()

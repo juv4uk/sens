@@ -40,4 +40,24 @@ grep -q 'no current D7 v2 glyph' <<<"$refusal" || {
   printf 'DOMAIN_TABLE_WRONG_REFUSAL %s\n' "$refusal" >&2
   exit 1
 }
+# Означення Д5 складене з функції Д4: (решта-першого (перше х)).
+echo "(решта-двох-перших (як-є (((а б) в) г)))" > "$scratch/composed.lisp"
+expect composed '(б)'
+
+# В українських таблицях лише знаки української розкладки (колонка ук таблиці Д7).
+# Зворотна риска лишається тільки як спосіб записати лапку в рядку.
+allowed=' !"%'"'"'()*+,.0-9:;=?_ЄІЇАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгдежзийклмнопрстуфхцчшщьюяєіїҐґ₴№\r-'
+foreign() { sed 's/\\"/"/g' "$1" | LC_ALL=C.UTF-8 grep -nP "[^$allowed]"; }
+for n in 1 2 3 4 5 6 7 8 9 10 11; do
+  if foreign "lib/domains/d$n.lisp" > "$scratch/foreign"; then
+    printf 'DOMAIN_TABLE_FOREIGN_SIGN d%s %.200s\n' "$n" "$(head -1 "$scratch/foreign")" >&2
+    exit 1
+  fi
+done
+# Негатив: латиниця й знак «/» помічаються.
+for sample in '(sym x)' '/п'; do
+  printf '%s\n' "$sample" > "$scratch/sample"
+  foreign "$scratch/sample" > /dev/null || { echo "DOMAIN_TABLE_SIGN_CHECK_BLIND $sample" >&2; exit 1; }
+done
+
 echo DOMAIN_TABLES_READ_OK

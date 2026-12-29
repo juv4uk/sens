@@ -214,4 +214,56 @@ mod tests {
         // Негатив: незакрита форма не стає означенням.
         assert!(evaluate_definition("(функція (х) х", &root, span).is_err());
     }
+
+    /// Повне двійкове дерево з різними листками.
+    fn tree(depth: u32, next: &mut u32) -> Value {
+        if depth == 0 {
+            *next += 1;
+            return Value::Symbol(next.to_string().into());
+        }
+        let head = tree(depth - 1, next);
+        let tail = tree(depth - 1, next);
+        Value::Pair(std::rc::Rc::new(crate::PairNode { head, tail }))
+    }
+
+    /// Кожен селектор таблиць складено з попередніх, а дає те саме, що й
+    /// ланцюжок із «перше» та «решта», записаний у його ключі.
+    #[test]
+    fn every_table_selector_follows_its_coordinate() {
+        let session = crate::Session::default();
+        let root = session.environment.session_root();
+        let span = Span { start: 0, end: 0 };
+        let input = tree(9, &mut 0);
+        let walk = |chain: &[bool]| {
+            chain.iter().rev().fold(input.clone(), |value, &first| {
+                let step = if first {
+                    special_forms::car_ref(&value, span)
+                } else {
+                    special_forms::cdr_ref(&value, span)
+                };
+                step.expect("дерево глибше за ланцюжок").clone()
+            })
+        };
+        let mut checked = 0;
+        for &(width, bits, name, source) in TABLE_DEFINITIONS {
+            let head = bits >> (width - 3);
+            if head != 0b100 && head != 0b011 {
+                continue;
+            }
+            let mut chain = vec![head == 0b100];
+            chain.extend((0..width - 3).rev().map(|at| bits >> at & 1 == 0));
+            let function = evaluate_definition(source, &root, span).unwrap();
+            let Value::Closure(closure) = &function else {
+                panic!("{name}: не функція");
+            };
+            let actual = closures::apply_values(closure.clone(), &[input.clone()], span)
+                .unwrap_or_else(|error| panic!("D{width}:{bits:b} {name}: {error:?}"));
+            assert_eq!(actual, walk(&chain), "D{width}:{bits:b} {name}");
+            // Негатив: інший перший крок веде в інше піддерево.
+            chain[0] = !chain[0];
+            assert_ne!(actual, walk(&chain), "D{width}:{bits:b} {name}");
+            checked += 1;
+        }
+        assert_eq!(checked, 4 + 8 + 16 + 64 + 128 + 256 + 512);
+    }
 }

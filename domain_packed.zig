@@ -11,13 +11,13 @@
 //!
 //! | Таблиця | Сирі | gzip -9 |
 //! | :--- | ---: | ---: |
-//! | D2 | 1 175 | 523 |
-//! | D7 | 13 948 | 2 463 |
-//! | D10 | 240 514 | 24 423 |
-//! | D11 | 279 543 | 8 458 |
-//! | **Разом** | **535 180** | **35 867** |
+//! | D2 | 816 | 334 |
+//! | D7 | 12 252 | 1 434 |
+//! | D10 | 252 505 | 24 091 |
+//! | D11 | 297 868 | 7 211 |
+//! | **Разом** | **563 441** | **33 070** |
 //!
-//! Економія — 499 313 байтів (93,3 % сирого розміру). Comptime-індекс над D1, D3–D6, D8, D9 не змінюється, тому швидкість пошуку та сама.
+//! Економія — 530 371 байтів (94,1 % сирого розміру). Comptime-індекс над D1, D3–D6, D8, D9 не змінюється, тому швидкість пошуку та сама.
 //!
 //! **Розпаковувати треба один раз на трансляцію, а не на кожен пошук:**
 //! виміряно ≈68 мкс на D7 і ≈12 мкс на D2 (`docs/translator/DOMAIN-STAGING.md`
@@ -35,13 +35,13 @@ pub const compressed_d10 = @embedFile("lib/domains/packed/d10.gz");
 pub const compressed_d11 = @embedFile("lib/domains/packed/d11.gz");
 
 /// Розпаковані розміри — щоб викликач знав, який буфер виділяти.
-pub const capacity_d2 = 1_175;
-pub const capacity_d7 = 13_948;
-pub const capacity_d10 = 240_514;
-pub const capacity_d11 = 279_543;
+pub const capacity_d2 = 816;
+pub const capacity_d7 = 12_252;
+pub const capacity_d10 = 252_505;
+pub const capacity_d11 = 297_868;
 
 /// Сумарна економія проти сирих таблиць, байтів.
-pub const saved_bytes = 499_313;
+pub const saved_bytes = 530_371;
 
 pub fn inflateD2(output: []u8) pack.Error!usize {
     return pack.inflateInto(compressed_d2, output);
@@ -113,9 +113,9 @@ test "замалий буфер D11 відхиляється й очищуєть
 
 test "стиснуті розміри відповідають заявленим" {
     // Якщо ці числа зміняться, зміниться й економія — і документ стане хибним.
-    try std.testing.expectEqual(@as(usize, 523), compressed_d2.len);
-    try std.testing.expectEqual(@as(usize, 2_463), compressed_d7.len);
-    try std.testing.expectEqual(@as(usize, 24_423), compressed_d10.len);
-    try std.testing.expectEqual(@as(usize, 8_458), compressed_d11.len);
-    try std.testing.expectEqual(@as(usize, 35_867), compressed_d2.len + compressed_d7.len + compressed_d10.len + compressed_d11.len);
+    try std.testing.expectEqual(@as(usize, 334), compressed_d2.len);
+    try std.testing.expectEqual(@as(usize, 1_434), compressed_d7.len);
+    try std.testing.expectEqual(@as(usize, 24_091), compressed_d10.len);
+    try std.testing.expectEqual(@as(usize, 7_211), compressed_d11.len);
+    try std.testing.expectEqual(@as(usize, 33_070), compressed_d2.len + compressed_d7.len + compressed_d10.len + compressed_d11.len);
 }

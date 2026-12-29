@@ -335,7 +335,11 @@ fn domain_tables(root: &Path, compiler: &std::ffi::OsStr, out: &mut String) {
                         2,
                         "{relative}: malformed projection pair {pair:?}"
                     );
-                    let column = symbol(&pair[0], &relative);
+                    // В українській таблиці колонка зветься «знак».
+                    let column = match symbol(&pair[0], &relative) {
+                        "знак" => "sym",
+                        other => other,
+                    };
                     assert!(
                         merged[index].1.insert(column, &pair[1]).is_none(),
                         "{relative}: duplicate {column} projection at {bits}"
