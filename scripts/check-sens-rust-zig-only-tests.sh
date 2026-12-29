@@ -5,7 +5,7 @@
 # It does not claim that the witnesses passed or decide their meaning.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-grep -Fq 'OWNER-ALL-LANGUAGES-RESEARCH-20261028:BEGIN' AGENTS.md
+grep -Fq 'OWNER-ALL-LANGUAGES-RESEARCH-20261028:BEGIN' docs/archive/AGENTS-2026-12-29.md
 for proof in \
   scripts/prove-repl-semantic-corpus.sh \
   tests/semantic/lisp-language-laws.lisp \
