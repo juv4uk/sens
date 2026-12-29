@@ -157,6 +157,87 @@ fn validate_definition_cell(field: &Expr, label: &str, bits: &str) {
     assert!(!name.is_empty(), "{label}: empty function name at {bits}");
 }
 
+/// Означення функцій таблиць беруться прямо з рядків `lib/domains/dN.lisp`:
+/// окремих двійкових копій немає. Build лише вирізає форму `(функція …)`;
+/// читає й виконує її сама мова під час першого звернення.
+fn table_definitions(root: &Path, out: &mut String) {
+    out.push_str("static TABLE_DEFINITIONS: &[(usize, u16, &str, &str)] = &[\n");
+    for domain in [4usize, 5, 6, 8, 9, 10, 11] {
+        let relative = format!("lib/domains/d{domain}.lisp");
+        let path = root.join(&relative);
+        println!("cargo:rerun-if-changed={}", path.display());
+        let source =
+            fs::read_to_string(&path).unwrap_or_else(|error| panic!("{relative}: {error}"));
+        let forms = parse_all(&source, &relative);
+        let [Expr::List(table)] = &forms[..] else {
+            panic!("{relative}: expected one root list")
+        };
+        for row in &table[1..] {
+            let Expr::List(fields) = row else {
+                panic!("{relative}: malformed row {row:?}")
+            };
+            let Some(cell) = fields.get(7) else {
+                continue;
+            };
+            let bits = symbol(&fields[0], &relative);
+            validate_definition_cell(cell, &relative, bits);
+            // (definition (body (визначити назва (функція …))))
+            let Expr::List(pair) = cell else {
+                unreachable!()
+            };
+            let Expr::List(body) = &pair[1] else {
+                unreachable!()
+            };
+            let Expr::List(form) = &body[1] else {
+                unreachable!()
+            };
+            assert_eq!(
+                form.len(),
+                3,
+                "{relative}: definition must be one value at {bits}"
+            );
+            let mut function = String::new();
+            render_form(&form[2], &mut function);
+            out.push_str(&format!(
+                "    ({domain}, 0b{bits}, {}, {}),\n",
+                rust_str(symbol(&form[1], &relative)),
+                rust_str(&function)
+            ));
+        }
+    }
+    out.push_str("];\n");
+}
+
+fn render_form(expr: &Expr, out: &mut String) {
+    match expr {
+        Expr::Symbol(value) => out.push_str(value),
+        Expr::Text(value) => {
+            out.push('"');
+            for ch in value.chars() {
+                match ch {
+                    '"' => out.push_str("\\\""),
+                    '\\' => out.push_str("\\\\"),
+                    '\n' => out.push_str("\\n"),
+                    '\r' => out.push_str("\\r"),
+                    '\t' => out.push_str("\\t"),
+                    other => out.push(other),
+                }
+            }
+            out.push('"');
+        }
+        Expr::List(items) => {
+            out.push('(');
+            for (index, item) in items.iter().enumerate() {
+                if index > 0 {
+                    out.push(' ');
+                }
+                render_form(item, out);
+            }
+            out.push(')');
+        }
+    }
+}
+
 fn domain_tables(root: &Path, compiler: &std::ffi::OsStr, out: &mut String) {
     let transferred = Command::new(compiler)
         .current_dir(root)
@@ -273,13 +354,6 @@ fn binary_bootstrap_words(root: &Path, output: &Path, compiler: &std::ffi::OsStr
         "lib/process.sens",
         "lib/tcp.sens",
         "lib/fs.sens",
-        "mccarthy-core/domains/d4.sens",
-        "mccarthy-core/domains/d5.sens",
-        "mccarthy-core/domains/d6.sens",
-        "mccarthy-core/domains/d8.sens",
-        "mccarthy-core/domains/d9.sens",
-        "mccarthy-core/domains/d10.sens",
-        "mccarthy-core/domains/d11.sens",
         "language-contract.lisp",
         "contracts/bija3-l1-l5-ratification.lisp",
         "contracts/d4-bootstrap-ratification.lisp",
@@ -552,6 +626,10 @@ fn main() {
     let mut generated = String::from("pub(super) static ENTRIES: &[Entry] = &[\n");
     domain_tables(&root, &compiler, &mut generated);
     generated.push_str("];\n");
+    let mut definitions = String::new();
+    table_definitions(&root, &mut definitions);
+    fs::write(output.join("table_definitions.rs"), definitions)
+        .expect("write generated table definitions");
     let destination = output.join("domain_projection_catalog.rs");
     fs::write(destination, generated).expect("write generated projection catalog");
 }
