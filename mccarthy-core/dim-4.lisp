@@ -20,7 +20,7 @@
       (COND
         ((EQ E (QUOTE T)) T)
         ((ATOM E)
-          (CDR (пошук-асоціації E A (LAMBDA () NIL))))
+          (ASSOC E A))
         ((ATOM (CAR E))
           (COND
             ((EQ (CAR E) (QUOTE QUOTE))
@@ -44,7 +44,7 @@
             (T
               (EVAL
                 (CONS
-                  (CDR (пошук-асоціації (CAR E) A (LAMBDA () NIL)))
+                  (ASSOC (CAR E) A)
                   (APPQ (EVLIS (CDR E) A)))
                 A))))
         ((EQ (CAR (CAR E)) (QUOTE LABEL))
@@ -60,8 +60,8 @@
         ((EQ (CAR (CAR E)) (QUOTE LAMBDA))
           (EVAL
             (CAR (CDR (CDR (CAR E))))
-            (приєднати
-              (пара
+            (APPEND
+              (PAIR
                 (CAR (CDR (CAR E)))
                 (EVLIS (CDR E) A))
               A)))))))
@@ -86,6 +86,36 @@
             (EVAL (CAR M) A)
             (EVLIS (CDR M) A)))))))
 
+(DEFINE ASSOC
+  (LABEL ASSOC
+    (LAMBDA (X A)
+      (COND
+        ((EQ A NIL) NIL)
+        ((EQ X (CAR (CAR A)))
+          (CDR (CAR A)))
+        (T
+          (ASSOC X (CDR A)))))))
+
+(DEFINE PAIR
+  (LABEL PAIR
+    (LAMBDA (X Y)
+      (COND
+        ((EQ X NIL) NIL)
+        (T
+          (CONS
+            (CONS (CAR X) (CAR Y))
+            (PAIR (CDR X) (CDR Y))))))))
+
+(DEFINE APPEND
+  (LABEL APPEND
+    (LAMBDA (X Y)
+      (COND
+        ((EQ X NIL) Y)
+        (T
+          (CONS
+            (CAR X)
+            (APPEND (CDR X) Y)))))))
+
 ; DIM — точне двійкове слово.
 ;
 ; Читач ядра розпізнає форму (BITS <слово>) до десяткового parse_int:
@@ -98,6 +128,33 @@
   (LAMBDA (WORD)
     WORD))
 
+
+(DEFINE ENV-ENTRY
+  (LABEL ENV-ENTRY
+    (LAMBDA (KEY ENV)
+      (COND
+        ((EQ ENV NIL) NIL)
+        ((EQ KEY (CAR (CAR ENV)))
+          (CAR ENV))
+        (T
+          (ENV-ENTRY KEY (CDR ENV)))))))
+
+(DEFINE ENV-LOOKUP
+  (LAMBDA (KEY ENV)
+    (COND
+      ((ENV-ENTRY KEY ENV)
+        (CDR (ENV-ENTRY KEY ENV)))
+      (T NIL))))
+
+(DEFINE ENV-DEFAULT
+  (LABEL ENV-DEFAULT
+    (LAMBDA (KEY ENV DEFAULT)
+      (COND
+        ((EQ ENV NIL) DEFAULT)
+        ((EQ KEY (CAR (CAR ENV)))
+          (CDR (CAR ENV)))
+        (T
+          (ENV-DEFAULT KEY (CDR ENV) DEFAULT))))))
 
 (DEFINE ENV-BIND
   (LAMBDA (KEY VALUE ENV)
@@ -143,6 +200,20 @@
   (LAMBDA (PAIRS)
     (LIST-MAP (QUOTE CDR) PAIRS)))
 
+(DEFINE LIST-REVERSE-ONTO
+  (LABEL LIST-REVERSE-ONTO
+    (LAMBDA (VALUES RESULT)
+      (COND
+        ((EQ VALUES NIL) RESULT)
+        (T
+          (LIST-REVERSE-ONTO
+            (CDR VALUES)
+            (CONS (CAR VALUES) RESULT)))))))
+
+(DEFINE LIST-REVERSE
+  (LAMBDA (VALUES)
+    (LIST-REVERSE-ONTO VALUES NIL)))
+
 (DEFINE LIST-COPY
   (LABEL LIST-COPY
     (LAMBDA (VALUES)
@@ -161,6 +232,26 @@
         ((EQ ITEM (CAR VALUES)) VALUES)
         (T
           (LIST-MEMBER ITEM (CDR VALUES)))))))
+
+(DEFINE LIST-APPEND
+  (LABEL LIST-APPEND
+    (LAMBDA (LEFT RIGHT)
+      (COND
+        ((EQ LEFT NIL) RIGHT)
+        (T
+          (CONS
+            (CAR LEFT)
+            (LIST-APPEND (CDR LEFT) RIGHT)))))))
+
+(DEFINE LIST-PAIR
+  (LABEL LIST-PAIR
+    (LAMBDA (KEYS VALUES)
+      (COND
+        ((EQ KEYS NIL) NIL)
+        (T
+          (CONS
+            (CONS (CAR KEYS) (CAR VALUES))
+            (LIST-PAIR (CDR KEYS) (CDR VALUES))))))))
 
 (DEFINE TREE-COPY
   (LABEL TREE-COPY
