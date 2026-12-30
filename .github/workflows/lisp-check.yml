@@ -1,0 +1,41 @@
+name: Перевірка змінених .lisp
+
+# Кожна правка .lisp: файл має й далі збиратися та давати той самий результат.
+# Власні функції, що лишилися у змінених файлах, показано примітками.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**.lisp"
+      - "!lib/domains/**"
+      - "!mccarthy-core/**"
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Коміт, з яким порівнювати (порожньо — попередній)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  lisp:
+    name: Змінені файли збираються й дають той самий результат
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: ./.github/actions/install-zig
+      - name: Зібрати sens і sens-trit
+        run: cargo build --locked --profile ci-meta -p sens-cli --bin sens --bin sens-trit
+      - name: Зібрати транслятор, що показує власні функції
+        run: cargo build --locked --release --manifest-path benchmarks/translator-rust/Cargo.toml --target-dir target/translator
+      - name: Перевірити змінені файли
+        env:
+          BASE: ${{ inputs.base || github.event.before }}
+        run: bash scripts/check-changed-lisp.sh "$BASE"
