@@ -99,33 +99,6 @@
     WORD))
 
 
-(DEFINE ENV-ENTRY
-  (LABEL ENV-ENTRY
-    (LAMBDA (KEY ENV)
-      (COND
-        ((EQ ENV NIL) NIL)
-        ((EQ KEY (CAR (CAR ENV)))
-          (CAR ENV))
-        (T
-          (ENV-ENTRY KEY (CDR ENV)))))))
-
-(DEFINE ENV-LOOKUP
-  (LAMBDA (KEY ENV)
-    (COND
-      ((ENV-ENTRY KEY ENV)
-        (CDR (ENV-ENTRY KEY ENV)))
-      (T NIL))))
-
-(DEFINE ENV-DEFAULT
-  (LABEL ENV-DEFAULT
-    (LAMBDA (KEY ENV DEFAULT)
-      (COND
-        ((EQ ENV NIL) DEFAULT)
-        ((EQ KEY (CAR (CAR ENV)))
-          (CDR (CAR ENV)))
-        (T
-          (ENV-DEFAULT KEY (CDR ENV) DEFAULT))))))
-
 (DEFINE ENV-BIND
   (LAMBDA (KEY VALUE ENV)
     (CONS
