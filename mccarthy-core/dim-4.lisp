@@ -20,7 +20,7 @@
       (COND
         ((EQ E (QUOTE T)) T)
         ((ATOM E)
-          (ASSOC E A))
+          (CDR (пошук-асоціації E A (LAMBDA () NIL))))
         ((ATOM (CAR E))
           (COND
             ((EQ (CAR E) (QUOTE QUOTE))
@@ -85,16 +85,6 @@
           (CONS
             (EVAL (CAR M) A)
             (EVLIS (CDR M) A)))))))
-
-(DEFINE ASSOC
-  (LABEL ASSOC
-    (LAMBDA (X A)
-      (COND
-        ((EQ A NIL) NIL)
-        ((EQ X (CAR (CAR A)))
-          (CDR (CAR A)))
-        (T
-          (ASSOC X (CDR A)))))))
 
 ; DIM — точне двійкове слово.
 ;
