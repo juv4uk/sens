@@ -42,14 +42,14 @@ fn main() -> ExitCode {
                     ExitCode::SUCCESS
                 }
             }
-            Err(error) => report_error(error),
+            Err(error) => report_error(error, &source),
         };
     }
 
     match translate_to_trit_string(&source) {
         Ok(trits) if write_success(&trits).is_ok() => ExitCode::SUCCESS,
         Ok(_) => ExitCode::from(1),
-        Err(error) => report_error(error),
+        Err(error) => report_error(error, &source),
     }
 }
 
@@ -94,8 +94,13 @@ fn write_trace(detailed: &DetailedTranslation) -> std::io::Result<()> {
     Ok(())
 }
 
-fn report_error(error: TranslationError) -> ExitCode {
+fn report_error(error: TranslationError, source: &[u8]) -> ExitCode {
     let mut stdout = std::io::stdout().lock();
-    let _ = writeln!(stdout, "ERR\t{}", error.name());
+    let _ = write!(stdout, "ERR\t{}", error.name());
+    if let TranslationError::OwnFunction { start, end } = error {
+        let _ = stdout.write_all(b"\t");
+        let _ = stdout.write_all(&source[start..end]);
+    }
+    let _ = writeln!(stdout);
     ExitCode::from(1)
 }

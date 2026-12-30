@@ -99,6 +99,8 @@ pub enum TranslationError {
     UnresolvedCallHead,
     InvalidBinder,
     MissingLambdaBody,
+    /// Визначення функції з назвою, якої немає в драбині. Байти назви.
+    OwnFunction { start: usize, end: usize },
 }
 
 impl TranslationError {
@@ -125,6 +127,7 @@ impl TranslationError {
             Self::UnresolvedCallHead => "UnresolvedCallHead",
             Self::InvalidBinder => "InvalidBinder",
             Self::MissingLambdaBody => "MissingLambdaBody",
+            Self::OwnFunction { .. } => "OwnFunction",
         }
     }
 }
@@ -861,6 +864,54 @@ impl<'source, 'output> Parser<'source, 'output> {
         }
     }
 
+    /// `(визначити назва (функція …))` або `(визначити назва функція-драбини)`,
+    /// де `назва` не з драбини, — власна функція. Її не пропускаємо.
+    fn reject_own_function(&self) -> Result<(), TranslationError> {
+        let source = self.source;
+        let mut cursor = self.cursor + 1;
+        let next_token = |cursor: &mut usize| {
+            skip_source_ignored(source, cursor);
+            let start = *cursor;
+            *cursor = token_end(source, start);
+            (start, *cursor)
+        };
+        let same_word = |token: &[u8], surface: &str| -> Result<bool, TranslationError> {
+            let Some(word) = domain_index().lookup(token)? else {
+                return Ok(false);
+            };
+            let wanted = domain_index()
+                .lookup(surface.as_bytes())?
+                .ok_or(TranslationError::MissingDomainWord)?;
+            Ok(word.domain == wanted.domain && word.bits == wanted.bits)
+        };
+
+        let (head_start, head_end) = next_token(&mut cursor);
+        let head = &source[head_start..head_end];
+        if self.is_bound(head) || !same_word(head, "визначити")? {
+            return Ok(());
+        }
+        let (start, end) = next_token(&mut cursor);
+        let name = &source[start..end];
+        if name.is_empty() || numeric_candidate(name) || domain_index().lookup(name)?.is_some() {
+            return Ok(());
+        }
+        skip_source_ignored(source, &mut cursor);
+        let is_function = if source.get(cursor) == Some(&b'(') {
+            cursor += 1;
+            let (value_start, value_end) = next_token(&mut cursor);
+            same_word(&source[value_start..value_end], "функція")?
+        } else {
+            let (value_start, value_end) = next_token(&mut cursor);
+            domain_index()
+                .lookup(&source[value_start..value_end])?
+                .is_some_and(|word| matches!(word.domain, 3..=6 | 8 | 9))
+        };
+        if is_function {
+            return Err(TranslationError::OwnFunction { start, end });
+        }
+        Ok(())
+    }
+
     fn list(&mut self, depth: usize, role: TokenRole) -> Result<(), TranslationError> {
         if role != TokenRole::Quoted
             && self.peek_head_is("функція".as_bytes())
@@ -871,6 +922,9 @@ impl<'source, 'output> Parser<'source, 'output> {
             let result = self.lambda_list(depth);
             self.numeric_width = previous_numeric_width;
             return result;
+        }
+        if role != TokenRole::Quoted {
+            self.reject_own_function()?;
         }
         let open = self.cursor;
         let previous_numeric_width = self.numeric_width;
@@ -914,7 +968,10 @@ impl<'source, 'output> Parser<'source, 'output> {
         } else {
             TokenRole::CallHead
         };
-        let item_role = if role == TokenRole::Quoted {
+        // Довга форма `(як-є X)` цитує так само, як `'X`: її аргумент — дані.
+        let quotes_argument = role == TokenRole::Quoted
+            || (self.peek_head_is("як-є".as_bytes()) && !self.is_bound("як-є".as_bytes()));
+        let item_role = if quotes_argument {
             TokenRole::Quoted
         } else {
             TokenRole::Datum
@@ -1105,9 +1162,7 @@ impl<'source, 'output> Parser<'source, 'output> {
 
     fn token(&mut self, role: TokenRole) -> Result<(), TranslationError> {
         let start = self.cursor;
-        while self.cursor < self.source.len() && !is_token_delimiter(self.source[self.cursor]) {
-            self.cursor += 1;
-        }
+        self.cursor = token_end(self.source, start);
         if self.cursor == start {
             return Err(TranslationError::MalformedSource);
         }
@@ -1119,10 +1174,29 @@ impl<'source, 'output> Parser<'source, 'output> {
             start,
             end: self.cursor,
         };
+        // Цитата робить зі списку дані. Як і в `sens --t5m-mint`: функції Д3–Д9
+        // й числа лишаються собою, одна літера — одне слово Д7, решта (і
+        // `так`/`ні`) — список літер.
         if role == TokenRole::Quoted {
-            return self.text7(token, token_span, OutputRole::QuotedDatum);
+            if let Some(word) = domain_index().lookup(token)? {
+                if matches!(word.domain, 3..=6 | 8 | 9) {
+                    return self
+                        .sink
+                        .word(word, token_span, OutputRole::QuotedDatum);
+                }
+            }
+            if !numeric_candidate(token) {
+                if let Ok((glyph, length)) = find_d7_glyph(token) {
+                    if length == token.len() {
+                        return self
+                            .sink
+                            .word(glyph, token_span, OutputRole::QuotedDatum);
+                    }
+                }
+                return self.text7(token, token_span, OutputRole::QuotedDatum);
+            }
         }
-        if self.is_bound(token) {
+        if self.is_bound(token) && role != TokenRole::Quoted {
             return self.text7(token, token_span, OutputRole::LexicalReference);
         }
 
@@ -1140,13 +1214,6 @@ impl<'source, 'output> Parser<'source, 'output> {
             return Err(TranslationError::UnresolvedCallHead);
         }
         if numeric_candidate(token) {
-            if self
-                .source
-                .get(self.cursor..self.cursor.saturating_add(2))
-                .is_some_and(|next| next[0] == b'.' && next[1].is_ascii_digit())
-            {
-                return Err(TranslationError::UnsupportedNumericLiteral);
-            }
             if has_decimal_or_exponent_marker(token) {
                 return self.exact_rational(token, token_span);
             }
@@ -1296,6 +1363,23 @@ fn is_token_delimiter(byte: u8) -> bool {
     byte.is_ascii_whitespace() || matches!(byte, b'(' | b')' | b';' | b'"' | b'.')
 }
 
+/// Кінець слова. Крапка між цифрами — частина числа (`1.5`), а не крапкова пара.
+fn token_end(source: &[u8], start: usize) -> usize {
+    let mut end = start;
+    loop {
+        while end < source.len() && !is_token_delimiter(source[end]) {
+            end += 1;
+        }
+        let decimal_dot = numeric_candidate(&source[start..end])
+            && source.get(end) == Some(&b'.')
+            && source.get(end + 1).is_some_and(u8::is_ascii_digit);
+        if !decimal_dot {
+            return end;
+        }
+        end += 1;
+    }
+}
+
 fn scan_d5_numeric_tree(
     source: &[u8],
     start: usize,
@@ -1406,9 +1490,7 @@ fn scan_numeric_datum(
         }
         _ => {
             let start = *cursor;
-            while *cursor < source.len() && !is_token_delimiter(source[*cursor]) {
-                *cursor += 1;
-            }
+            *cursor = token_end(source, start);
             if *cursor == start {
                 return Err(TranslationError::MalformedSource);
             }
@@ -1464,7 +1546,7 @@ fn exponent_marker_length(source: &[u8], position: usize) -> usize {
 fn has_decimal_or_exponent_marker(token: &[u8]) -> bool {
     let mut position = 0;
     while position < token.len() {
-        if token[position] == b',' {
+        if matches!(token[position], b',' | b'.' | b'/') {
             return true;
         }
         let marker_len = exponent_marker_length(token, position);
@@ -1715,6 +1797,22 @@ fn parse_exact_rational(token: &[u8]) -> Result<ExactRational, TranslationError>
         return Err(TranslationError::UnsupportedNumericLiteral);
     }
 
+    // Звичайний дріб `3/4`; знак знаменника переноситься на чисельник.
+    if let Some(slash) = token.iter().position(|&byte| byte == b'/') {
+        let numerator = parse_unsigned_decimal(&token[start..slash])?;
+        let mut rest = &token[slash + 1..];
+        let mut negative = negative;
+        if let Some((&sign @ (b'-' | b'+'), tail)) = rest.split_first() {
+            negative ^= sign == b'-';
+            rest = tail;
+        }
+        let denominator = parse_unsigned_decimal(rest)?;
+        if denominator.is_zero() {
+            return Err(TranslationError::UnsupportedNumericLiteral);
+        }
+        return Ok(reduced_rational(negative, numerator, denominator));
+    }
+
     let mut exponent_position = None;
     let mut exponent_marker_len = 0;
     let mut comma_position = None;
@@ -1726,7 +1824,7 @@ fn parse_exact_rational(token: &[u8]) -> Result<ExactRational, TranslationError>
             exponent_marker_len = marker_len;
             break;
         }
-        if token[position] == b',' {
+        if matches!(token[position], b',' | b'.') {
             if comma_position.is_some() {
                 return Err(TranslationError::UnsupportedNumericLiteral);
             }
@@ -1757,7 +1855,7 @@ fn parse_exact_rational(token: &[u8]) -> Result<ExactRational, TranslationError>
     let mut fraction_digits = 0;
     position = start;
     while position < effective_end {
-        if token[position] != b',' {
+        if !matches!(token[position], b',' | b'.') {
             if digit_count >= digits.len() {
                 return Err(TranslationError::NumericOverflow);
             }
@@ -1816,21 +1914,24 @@ fn parse_exact_rational(token: &[u8]) -> Result<ExactRational, TranslationError>
     if denominator.is_zero() {
         return Err(TranslationError::NumericOverflow);
     }
+    Ok(reduced_rational(negative, numerator, denominator))
+}
+
+/// Скорочує дріб; знаменник уже перевірено на нуль.
+fn reduced_rational(negative: bool, numerator: U256, denominator: U256) -> ExactRational {
     if numerator.is_zero() {
-        return Ok(ExactRational {
+        return ExactRational {
             negative: false,
             numerator: U256::ZERO,
             denominator: U256::ONE,
-        });
+        };
     }
     let divisor = greatest_common_divisor(numerator, denominator);
-    numerator = numerator.div_rem(divisor).expect("nonzero divisor").0;
-    denominator = denominator.div_rem(divisor).expect("nonzero divisor").0;
-    Ok(ExactRational {
+    ExactRational {
         negative,
-        numerator,
-        denominator,
-    })
+        numerator: numerator.div_rem(divisor).expect("nonzero divisor").0,
+        denominator: denominator.div_rem(divisor).expect("nonzero divisor").0,
+    }
 }
 
 impl U256 {
@@ -1960,6 +2061,72 @@ mod tests {
             format!("{}2{}", trits("'1".as_bytes()), trits(b"1"))
         );
         assert_eq!(trits("п'ять".as_bytes()), trits("\"п'ять\"".as_bytes()));
+    }
+
+    #[test]
+    fn long_quote_form_reads_its_argument_as_data() {
+        for datum in ["так", "(так ні)", "(1 2)", "(1,5 2)", "(аб (вг де))"] {
+            let long = format!("(як-є {datum})");
+            let short = format!("'{datum}");
+            assert_eq!(trits(long.as_bytes()), trits(short.as_bytes()), "{datum}");
+        }
+        // У цитаті функція драбини й числа лишаються собою, літера — одне слово.
+        assert_eq!(
+            trits("'(перше 1,5)".as_bytes()),
+            trits("(як-є (перше (частка 3 2)))".as_bytes())
+        );
+        assert_eq!(
+            trits("'(1 2)".as_bytes()),
+            ["10", "001", "00", "10", "000000000001", "00", "000000000010", "01", "01"].join("2")
+        );
+        assert_eq!(
+            trits("'а".as_bytes()),
+            ["10", "001", "00", "1100110", "01"].join("2")
+        );
+        // Без цитати список із числом на місці функції лишається відмовою.
+        let mut output = [super::Trit::Zero; 256];
+        assert_eq!(
+            super::translate("(перше (1 2))".as_bytes(), &mut output),
+            Err(super::TranslationError::UnresolvedCallHead)
+        );
+    }
+
+    #[test]
+    fn own_functions_are_not_translated() {
+        let mut output = [super::Trit::Zero; 512];
+        for (source, name) in [
+            ("(визначити моя (функція (х) х))", "моя"),
+            ("(визначити моя додати)", "моя"),
+            ("(перше (визначити моя (функція (х) х)))", "моя"),
+        ] {
+            let start = source.find(name).unwrap();
+            assert_eq!(
+                super::translate(source.as_bytes(), &mut output),
+                Err(super::TranslationError::OwnFunction {
+                    start,
+                    end: start + name.len()
+                }),
+                "{source}"
+            );
+        }
+        // Виклик назви, якої немає в драбині.
+        assert_eq!(
+            super::translate("(моя 1)".as_bytes(), &mut output),
+            Err(super::TranslationError::UnresolvedCallHead)
+        );
+        // Назва з драбини, дані, параметр на місці функції та цитата проходять.
+        for source in [
+            "(визначити канон-закон-результат (функція (х) х))",
+            "(визначити х 1,5)",
+            "(функція (діяти) (діяти 1))",
+            "(як-є (визначити моя (функція (х) х)))",
+            "'(визначити моя (функція (х) х))",
+        ] {
+            assert!(
+                super::translate(source.as_bytes(), &mut output).is_ok(),
+                "{source}"
+            );
+        }
     }
 
     #[test]
@@ -2128,9 +2295,26 @@ mod tests {
             .iter()
             .all(|word| &source[word.source_span.start..word.source_span.end] != b""));
         assert_eq!(
-            translate_detailed(b"3/4").unwrap_err(),
+            translate_detailed(b"1/0").unwrap_err(),
             TranslationError::UnsupportedNumericLiteral
         );
+    }
+
+    #[test]
+    fn fraction_and_dot_spellings_lower_like_the_main_translator() {
+        for (spelling, same_as) in [
+            ("3/4", "(частка 3 4)"),
+            ("-3/6", "(частка -1 2)"),
+            ("1/-2", "(частка -1 2)"),
+            ("4/2", "(частка 2 1)"),
+            ("0/5", "(частка 0 1)"),
+            ("1.5", "1,5"),
+            ("-1.25", "(частка -5 4)"),
+            ("(додати 1/2 0.5)", "(додати (частка 1 2) (частка 1 2))"),
+            ("'(1.5 . 2)", "'((частка 3 2) . 2)"),
+        ] {
+            assert_eq!(trits(spelling.as_bytes()), trits(same_as.as_bytes()), "{spelling}");
+        }
     }
 
     #[test]
@@ -2254,7 +2438,10 @@ mod tests {
             (b"#b101", TranslationError::ForbiddenMachineLiteral),
             ("(так".as_bytes(), TranslationError::UnterminatedList),
             (b"1,", TranslationError::UnsupportedNumericLiteral),
-            (b"3/4", TranslationError::UnsupportedNumericLiteral),
+            (b"1/0", TranslationError::UnsupportedNumericLiteral),
+            (b"1,5/2", TranslationError::UnsupportedNumericLiteral),
+            (b"3/4/5", TranslationError::UnsupportedNumericLiteral),
+            (b"1.5.2", TranslationError::UnsupportedNumericLiteral),
             (
                 "1е+".as_bytes(),
                 TranslationError::UnsupportedNumericLiteral,
