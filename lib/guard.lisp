@@ -33,22 +33,6 @@
 ; Розрізняємо локальні знання, повноваження власника та зовнішнє дослідження.
 ; Невизначеність — стан вибору маршруту, не глухий кут.
 ; Розрізняємо локальні знання, рішення власника та зовнішнє дослідження.
-(визначити захист-невідоме-маршрути
-  (функція ()
-    (як-є
-      (((route ask-agent)
-        (when ecosystem-local-or-component-owned)
-        (action ask-responsible-live-agent)
-        (verify commit-or-artifact-or-direct-source))
-       ((route ask-owner)
-        (when authority-choice-intent-license-or-destructive-scope)
-        (action ask-owner-explicitly)
-        (verify owner-decision-record))
-       ((route research-web)
-        (when external-current-or-primary-source-needed)
-        (action search-authoritative-external-sources)
-        (verify citations-and-access-date))))))
-
 (визначити створити-захист-висновок
   (функція (рішення стан-свідчення предмет стан контракт різниця вплив порада докази)
     (за-умовою
