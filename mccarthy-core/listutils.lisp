@@ -1,9 +1,3 @@
-(DEFINE MYAPPEND
-  (LABEL MYAPPEND
-    (LAMBDA (X Y)
-      (COND ((EQ X NIL) Y)
-            (T (CONS (CAR X) (MYAPPEND (CDR X) Y)))))))
-
 (DEFINE PAIRUP
   (LABEL PAIRUP
     (LAMBDA (X) (CONS X X))))
@@ -14,6 +8,6 @@
       (COND ((EQ X NIL) NIL)
             (T (CONS (F (CAR X)) (MYMAP F (CDR X))))))))
 
-(MYAPPEND (QUOTE (A B)) (QUOTE (C D)))
+(приєднати (QUOTE (A B)) (QUOTE (C D)))
 (зворот (QUOTE (A B C)))
 (MYMAP PAIRUP (QUOTE (A B C)))

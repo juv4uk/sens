@@ -6,12 +6,6 @@
   (LAMBDA (X)
     (PLUS X X)))
 
-(DEFINE MYAPPEND
-  (LABEL MYAPPEND
-    (LAMBDA (X Y)
-      (COND ((EQ X NIL) Y)
-            (T (CONS (CAR X) (MYAPPEND (CDR X) Y)))))))
-
 (DEFINE FF
   (LABEL FF
     (LAMBDA (X)
