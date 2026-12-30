@@ -1,0 +1,88 @@
+name: Аудит власних імен — ділянка 6
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/own-name-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Трансляція 106 файлів ділянки 6
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Отримати main
+        uses: actions/checkout@v5
+
+      - name: Підготувати закріплений Rust toolchain
+        uses: dtolnay/rust-toolchain@1.99.0
+
+      - name: Підготувати Zig transport
+        uses: ./.github/actions/install-zig
+
+      - name: Зібрати транслятор
+        run: cargo build --locked -p sens-cli --bin sens --bin sens-trit --features zig-transport
+
+      - name: Транслювати й переглянути всі файли ділянки
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/sens-own-name-audit"
+          mkdir -p "$out"
+          printf 'файл\tтрансляція\tперегляд\n' > "$out/підсумок.tsv"
+          count=0
+          compiled=0
+          viewed=0
+          failed=0
+
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              tests/*|lib/*|benchmarks/*|mccarthy-core/*|research/*|scripts/*|contracts/*|knowledge/*|docs/*)
+                continue
+                ;;
+            esac
+
+            count=$((count + 1))
+            rel="${file%.lisp}"
+            target="$out/$rel.sens"
+            log="$out/$rel.compile.log"
+            view="$out/$rel.view.txt"
+            mkdir -p "$(dirname "$target")"
+
+            compile_status="помилка"
+            view_status="не виконано"
+            if target/debug/sens --t5m-mint "$file" "$target" --core1-profile > "$log" 2>&1; then
+              compiled=$((compiled + 1))
+              compile_status="зібрано"
+              if target/debug/sens-trit view "$target" > "$view" 2>> "$log"; then
+                viewed=$((viewed + 1))
+                view_status="переглянуто"
+              else
+                view_status="помилка"
+                failed=$((failed + 1))
+              fi
+            else
+              failed=$((failed + 1))
+            fi
+
+            printf '%s\t%s\t%s\n' "$file" "$compile_status" "$view_status" >> "$out/підсумок.tsv"
+          done < <(git ls-files -z '*.lisp')
+
+          printf 'Усього: %s\nЗібрано: %s\nПереглянуто: %s\nПомилок: %s\n' "$count" "$compiled" "$viewed" "$failed" | tee "$out/лічильники.txt"
+          cat "$out/підсумок.tsv" >> "$GITHUB_STEP_SUMMARY"
+
+          test "$count" -eq 106
+
+      - name: Зберегти результати трансляції та двійкові перегляди
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: власні-імена-ділянка-6
+          path: ${{ runner.temp }}/sens-own-name-audit
+          if-no-files-found: warn
+          retention-days: 3
