@@ -1,4 +1,5 @@
 (QUOTE HELLO)
 (CONS (QUOTE A) (QUOTE B))
-(відобразити-залишки (QUOTE (A B C)) (LAMBDA (TAIL) T))
-(відобразити-залишки NIL (LAMBDA (TAIL) T))
+(DEFINE MYLEN (LABEL MYLEN (LAMBDA (LST) (COND ((EQ LST NIL) NIL) (T (CONS T (MYLEN (CDR LST))))))))
+(MYLEN (QUOTE (A B C)))
+(MYLEN NIL)
