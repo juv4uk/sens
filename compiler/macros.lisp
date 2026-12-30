@@ -154,9 +154,6 @@
       ((тотожне? (car expr) (quote defmacro)) (cml-macro-control-yes))
       ((cml-macro-control-yes) (cml-macro-control-no)))))
 
-(def defmacro-name (lambda (expr) (car (cdr expr))))
-(def defmacro-params (lambda (expr) (car (cdr (cdr expr)))))
-(def defmacro-body (lambda (expr) (car (cdr (cdr (cdr expr))))))
 
 (def expand
   (lambda (expr table)
@@ -179,19 +176,14 @@
   (lambda (expr table)
     (cond
       ((cml-macro-value-truthy? (alist-get table (car expr)))
-       (expand (eval-macro-body (macro-entry-body (alist-get table (car expr)))
-                                (bind-params (macro-entry-params (alist-get table (car expr)))
+       (expand (eval-macro-body (решта (alist-get table (car expr)))
+                                (bind-params (перше (alist-get table (car expr)))
                                              (cdr expr)))
                table))
       ((cml-macro-control-yes) (expand-list expr table)))))
 
-; macro table entries store (params . body); helpers to read them back
-; out of that pair shape -- named distinctly from defmacro-params/-body
-; (which read straight off a (defmacro name params body) form) since
-; `def` has no notion of overloading and a name collision would silently
-; shadow the earlier definition instead of erroring.
-(def macro-entry-params (lambda (entry) (car entry)))
-(def macro-entry-body (lambda (entry) (cdr entry)))
+; Запис таблиці макросів має форму (параметри . тіло); для доступу
+; використовуються готові проєкції першого елемента та решти пари.
 
 (def expand-list
   (lambda (expr table)
@@ -208,8 +200,8 @@
 
 (def add-macro-definition
   (lambda (expr table)
-    (cons (cons (defmacro-name expr)
-                (cons (defmacro-params expr) (defmacro-body expr)))
+    (cons (cons (друге expr)
+                (cons (третє expr) (четверте expr)))
           table)))
 
 (def expand-program-with
