@@ -33,15 +33,7 @@
 ; Not exhaustively tested -- same maturity level as fpga-lisp's
 ; assembler.my, a proven-real artifact, not a guarantee of full parity.
 
-; --- explicit bridge from current SENS predicate domains to the CML
-; macro meta-language. CML's historical `atom` means "not a pair", including
-; structural (), while current SENS keeps structural empty distinct from the
-; atom/pair predicate. Keep that distinction explicit instead of coercing ().
-(def macro-empty?
-  (lambda (value)
-    (cond
-      ((атом? value) (тотожне? value (quote ())))
-      ((атом? (quote cml-macro-control)) (атом? (сполучити (quote cml-macro-control) ()))))))
+; Порожній список перевіряє готова функція D4 `порожній?`.
 
 ; Current SENS COND consumes exact D1/D3 control, while the historical CML
 ; macro meta-language still observes T/() as data. Keep that bridge local:
@@ -59,13 +51,13 @@
 (def cml-macro-value-truthy?
   (lambda (value)
     (cond
-      ((macro-empty? value) (cml-macro-control-no))
+      ((порожній? value) (cml-macro-control-no))
       ((cml-macro-control-yes) (cml-macro-control-yes)))))
 
 (def macro-atom?
   (lambda (value)
     (cond
-      ((macro-empty? value) (cml-macro-control-yes))
+      ((порожній? value) (cml-macro-control-yes))
       ((атом? value) (cml-macro-control-yes))
       ((cml-macro-control-yes) (cml-macro-control-no)))))
 
@@ -89,7 +81,7 @@
     (cond
       ((macro-atom? params)
        (cond
-         ((macro-empty? params) ())
+         ((порожній? params) ())
          ((cml-macro-control-yes) (cons (cons params args) ()))))
       ((macro-atom? args) ())
       ((cml-macro-control-yes)
@@ -105,7 +97,7 @@
     (cond
       ((macro-atom? expr)
        (cond
-         ((macro-empty? expr) ())
+         ((порожній? expr) ())
          ((тотожне? expr (quote nil)) ())
          ((тотожне? expr (quote t)) (quote t))
          ((cml-macro-control-yes) (alist-get cml-macro-bindings expr))))
@@ -161,7 +153,7 @@
       ((macro-atom? expr) expr)
       ((macro-atom? (car expr))
        (cond
-         ((macro-empty? (car expr)) (expand-list expr table))
+         ((порожній? (car expr)) (expand-list expr table))
          ((тотожне? (car expr) (quote quote)) expr)
          ((cml-macro-control-yes) (expand-call expr table))))
       ((cml-macro-control-yes) (expand-list expr table)))))
