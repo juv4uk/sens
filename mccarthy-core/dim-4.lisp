@@ -44,7 +44,7 @@
             (T
               (EVAL
                 (CONS
-                  (ASSOC (CAR E) A)
+                  (CDR (пошук-асоціації (CAR E) A (LAMBDA () NIL)))
                   (APPQ (EVLIS (CDR E) A)))
                 A))))
         ((EQ (CAR (CAR E)) (QUOTE LABEL))
