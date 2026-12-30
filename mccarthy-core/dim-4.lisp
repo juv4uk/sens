@@ -96,26 +96,6 @@
         (T
           (ASSOC X (CDR A)))))))
 
-(DEFINE PAIR
-  (LABEL PAIR
-    (LAMBDA (X Y)
-      (COND
-        ((EQ X NIL) NIL)
-        (T
-          (CONS
-            (CONS (CAR X) (CAR Y))
-            (PAIR (CDR X) (CDR Y))))))))
-
-(DEFINE APPEND
-  (LABEL APPEND
-    (LAMBDA (X Y)
-      (COND
-        ((EQ X NIL) Y)
-        (T
-          (CONS
-            (CAR X)
-            (APPEND (CDR X) Y)))))))
-
 ; DIM — точне двійкове слово.
 ;
 ; Читач ядра розпізнає форму (BITS <слово>) до десяткового parse_int:
