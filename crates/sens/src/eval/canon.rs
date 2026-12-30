@@ -613,15 +613,18 @@ fn apply_callable_value(
                     closures::apply_values(closure.clone(), arguments, span)
                 }
                 Some(Value::Builtin(ref builtin)) => (builtin.func)(arguments, environment, span),
-                _ => Err(LanguageError::new(
-                    ErrorKind::Type,
-                    format!(
-                        "D4:0000 застосувати: D{} {} не має допущеного механізму виклику",
-                        identity.width(),
-                        identity
-                    ),
-                    span,
-                )),
+                _ => super::selector_law::invoke_unclaimed(*identity, arguments, environment, span)
+                    .unwrap_or_else(|| {
+                        Err(LanguageError::new(
+                            ErrorKind::Type,
+                            format!(
+                                "D4:0000 застосувати: D{} {} не має допущеного механізму виклику",
+                                identity.width(),
+                                identity
+                            ),
+                            span,
+                        ))
+                    }),
             }
         }
         _ => Err(LanguageError::new(
@@ -660,15 +663,19 @@ pub(crate) fn invoke_domain_identity(
             }
         }
 
-        return invoke_d9_mechanism(domain_identity, args, environment, span).unwrap_or_else(
-            || {
-                Err(LanguageError::new(
-                    ErrorKind::Type,
-                    format!("D9 identity has no admitted value-call mechanism: {identity}"),
-                    span,
-                ))
-            },
-        );
+        if let Some(result) = invoke_d9_mechanism(domain_identity, args, environment, span) {
+            return result;
+        }
+        if let Some(result) =
+            super::selector_law::invoke_unclaimed(domain_identity, args, environment, span)
+        {
+            return canonicalize_domain_result(identity, result?, span);
+        }
+        return Err(LanguageError::new(
+            ErrorKind::Type,
+            format!("D9 identity has no admitted value-call mechanism: {identity}"),
+            span,
+        ));
     }
 
     if let Some(result) = invoke_d4_sequence(identity, args, environment, span) {
@@ -712,6 +719,12 @@ pub(crate) fn invoke_domain_identity(
         if let Some(value) = result {
             return canonicalize_domain_result(identity, value, span);
         }
+    }
+
+    if let Some(result) =
+        super::selector_law::invoke_unclaimed(identity.into(), args, environment, span)
+    {
+        return canonicalize_domain_result(identity, result?, span);
     }
 
     Err(LanguageError::new(

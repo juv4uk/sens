@@ -44,8 +44,8 @@ fn evaluate_definition(
     super::evaluate(form, root)
 }
 
-/// Підключення за назвою: коли ім'я невідоме, а таблиця Д4, Д8 чи Д11 його
-/// означує, виконується лише це одне означення й зв'язується в корені сесії.
+/// Підключення за назвою: коли ім'я невідоме, а якась таблиця його означує,
+/// виконується лише це одне означення й зв'язується в корені сесії.
 pub(super) fn connect_by_name(
     wanted: &str,
     environment: &Environment,
@@ -78,7 +78,8 @@ pub(super) fn connect_by_name(
     } else if wanted.starts_with("перше-") || wanted.starts_with("решта-") {
         &[8, 11]
     } else {
-        return Ok(None);
+        // Будь-яка інша назва з тілом у таблиці (К13.2).
+        &[4, 5, 6, 8, 9, 10, 11]
     };
     let root = environment.session_root();
     for &width in widths {
@@ -155,6 +156,24 @@ fn call_from_table(
     }
 }
 
+/// Чи несе рядок таблиці означення цього слова.
+pub(super) fn has_definition(identity: DomainIdentity) -> bool {
+    TABLE_DEFINITIONS
+        .iter()
+        .any(|(width, bits, ..)| *width == identity.width() && *bits == identity.packed_bits())
+}
+
+/// Контракт 13, К13.2: коли власного механізму в рушія немає, слово
+/// виконує означення з його рядка таблиці.
+pub(super) fn invoke_unclaimed(
+    identity: DomainIdentity,
+    args: &[Value],
+    environment: &Environment,
+    span: Span,
+) -> Option<Result<Value, LanguageError>> {
+    has_definition(identity).then(|| call_from_table(identity, args, environment, span))
+}
+
 pub(super) fn invoke(
     identity: DomainIdentity,
     args: &[Value],
@@ -213,6 +232,31 @@ mod tests {
         assert!(rejected.is_empty(), "{}", rejected.join("\n"));
         // Негатив: незакрита форма не стає означенням.
         assert!(evaluate_definition("(функція (х) х", &root, span).is_err());
+    }
+
+    /// Рядок з тілом виконується без окремого переліку; порожній рядок ні.
+    #[test]
+    fn a_row_with_a_body_runs_and_an_empty_row_does_not() {
+        let session = crate::Session::default();
+        let root = session.environment.session_root();
+        let span = Span { start: 0, end: 0 };
+        let identity = |bits: &str| {
+            let word = crate::parse_binary_source_words(bits).unwrap()[0].word;
+            DomainIdentity::from_source_word(word)
+        };
+        let row = |name: &str| {
+            let &(width, bits, ..) = TABLE_DEFINITIONS
+                .iter()
+                .find(|(_, _, row, _)| *row == name)
+                .expect("рядок таблиці з тілом");
+            identity(&format!("{bits:0width$b}"))
+        };
+        let found = row("обчислити-умови");
+        assert!(!is_table_function(found) && has_definition(found));
+        // Текстовий домен Д7 таблиць з означеннями не має.
+        let empty = identity("0000000");
+        assert!(!has_definition(empty));
+        assert!(invoke_unclaimed(empty, &[], &root, span).is_none());
     }
 
     /// Повне двійкове дерево з різними листками.

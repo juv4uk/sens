@@ -573,7 +573,7 @@ fn evaluate_list(
                         || selector_law::is_table_function(identity)
                         || selector_law::is_selector(identity)
                         || environment.domain_code_slot(identity).is_some())
-                        .then_some(core_identity)
+                    .then_some(core_identity)
                 });
             if let Some(identity) = exact_callable {
                 return dispatch_domain_call(identity, &items[1..], environment, span);
@@ -835,7 +835,9 @@ pub(super) fn apply_exact_domain_value(
 ) -> Result<EvalStep, LanguageError> {
     // Точні селектори Д3–Д10 мають однаковий закон і як голова,
     // і як передане значення; особливо Д9 не губиться в Core-маршруті.
-    if selector_law::is_selector(*identity) || selector_law::is_table_function(*identity) && identity.width() >= 5 {
+    if selector_law::is_selector(*identity)
+        || selector_law::is_table_function(*identity) && identity.width() >= 5
+    {
         let mut values = Vec::with_capacity(arguments.len());
         for argument in arguments {
             values.push(evaluate(argument, environment)?);
@@ -864,6 +866,15 @@ pub(super) fn apply_exact_domain_value(
             .map(EvalStep::Value);
     }
     let Some(bound) = environment.domain_code_slot(*identity) else {
+        if selector_law::has_definition(*identity) {
+            let mut values = Vec::with_capacity(arguments.len());
+            for argument in arguments {
+                values.push(evaluate(argument, environment)?);
+            }
+            return selector_law::invoke_unclaimed(*identity, &values, environment, span)
+                .expect("the table row has a definition")
+                .map(EvalStep::Value);
+        }
         return Err(LanguageError::new(
             ErrorKind::Type,
             format!(
