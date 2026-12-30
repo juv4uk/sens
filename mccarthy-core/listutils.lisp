@@ -1,7 +1,3 @@
-(DEFINE PAIRUP
-  (LABEL PAIRUP
-    (LAMBDA (X) (CONS X X))))
-
 (DEFINE MYMAP
   (LABEL MYMAP
     (LAMBDA (F X)
@@ -10,4 +6,4 @@
 
 (приєднати (QUOTE (A B)) (QUOTE (C D)))
 (зворот (QUOTE (A B C)))
-(MYMAP PAIRUP (QUOTE (A B C)))
+(PAIR (QUOTE (A B C)) (QUOTE (A B C)))
