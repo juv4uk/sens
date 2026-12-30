@@ -60,8 +60,8 @@
         ((EQ (CAR (CAR E)) (QUOTE LAMBDA))
           (EVAL
             (CAR (CDR (CDR (CAR E))))
-            (APPEND
-              (PAIR
+            (приєднати
+              (пара
                 (CAR (CDR (CAR E)))
                 (EVLIS (CDR E) A))
               A)))))))
@@ -95,26 +95,6 @@
           (CDR (CAR A)))
         (T
           (ASSOC X (CDR A)))))))
-
-(DEFINE PAIR
-  (LABEL PAIR
-    (LAMBDA (X Y)
-      (COND
-        ((EQ X NIL) NIL)
-        (T
-          (CONS
-            (CONS (CAR X) (CAR Y))
-            (PAIR (CDR X) (CDR Y))))))))
-
-(DEFINE APPEND
-  (LABEL APPEND
-    (LAMBDA (X Y)
-      (COND
-        ((EQ X NIL) Y)
-        (T
-          (CONS
-            (CAR X)
-            (APPEND (CDR X) Y)))))))
 
 ; DIM — точне двійкове слово.
 ;
@@ -200,20 +180,6 @@
   (LAMBDA (PAIRS)
     (LIST-MAP (QUOTE CDR) PAIRS)))
 
-(DEFINE LIST-REVERSE-ONTO
-  (LABEL LIST-REVERSE-ONTO
-    (LAMBDA (VALUES RESULT)
-      (COND
-        ((EQ VALUES NIL) RESULT)
-        (T
-          (LIST-REVERSE-ONTO
-            (CDR VALUES)
-            (CONS (CAR VALUES) RESULT)))))))
-
-(DEFINE LIST-REVERSE
-  (LAMBDA (VALUES)
-    (LIST-REVERSE-ONTO VALUES NIL)))
-
 (DEFINE LIST-COPY
   (LABEL LIST-COPY
     (LAMBDA (VALUES)
@@ -232,26 +198,6 @@
         ((EQ ITEM (CAR VALUES)) VALUES)
         (T
           (LIST-MEMBER ITEM (CDR VALUES)))))))
-
-(DEFINE LIST-APPEND
-  (LABEL LIST-APPEND
-    (LAMBDA (LEFT RIGHT)
-      (COND
-        ((EQ LEFT NIL) RIGHT)
-        (T
-          (CONS
-            (CAR LEFT)
-            (LIST-APPEND (CDR LEFT) RIGHT)))))))
-
-(DEFINE LIST-PAIR
-  (LABEL LIST-PAIR
-    (LAMBDA (KEYS VALUES)
-      (COND
-        ((EQ KEYS NIL) NIL)
-        (T
-          (CONS
-            (CONS (CAR KEYS) (CAR VALUES))
-            (LIST-PAIR (CDR KEYS) (CDR VALUES))))))))
 
 (DEFINE TREE-COPY
   (LABEL TREE-COPY
