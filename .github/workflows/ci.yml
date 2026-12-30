@@ -1,19 +1,16 @@
 name: SENS CI · Core1
 
 # Основа перевірки — Core1 (lib/core1.lisp) та його свідки.
-# McCarthy має власні workflow і тут не перевіряється.
 
 on:
   push:
     branches: [main]
     paths-ignore:
       - "mccarthy-core/**"
-      - ".github/workflows/mccarthy-*.yml"
   pull_request:
     branches: [main]
     paths-ignore:
       - "mccarthy-core/**"
-      - ".github/workflows/mccarthy-*.yml"
   workflow_dispatch:
 
 permissions:
